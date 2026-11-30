@@ -1234,9 +1234,9 @@
   }
   function weekDrinks(s) {   // 술 (2026-11-12): 이번 주 끝에 길드에 있는 모험가가 씀씀이 성향별 확률(식사와 같은 econ.mealBuyRate)로 1잔. 길드 마진 econ.drinkMargin[길드 등급]
     const E = s.cfg.econ, QC = s.cfg.quirk;
-    const DM = E.drinkMargin || [2, 3, 4, 5, 6, 7, 8]; s.drinks = [];
-    for (const a of s.advs) if (a.alive && a.state === 'town' && s.R() < Math.min(1, E.mealBuyRate[a.spend] * (a.quirk === 'drunk' && QC ? QC.drunkDrink : 1))) { const m = (DM[s.grade] || DM[0]) + (upg(s, '주점') ? (E.upMargin || 5) : 0); s.gold += m; s.month.tavern += m; s.month.drinks = (s.month.drinks || 0) + 1; s.drinks.push(a.id); }
+    s.drinks = s.drinks || [];   // 2026-11-30 넘김 글 32절 지시 6: 주 끝에 확률로 마시던 술을 없앰 — 술은 놀 거리(funBeat)로만 팔림. s.drinks = 이번 주에 술을 마신 사람
     if (QC) for (const id of s.drinks) { const a = s.advs.find(x => x.id === id); if (!a || a.quirk !== 'drunk' || a.qkMo === Math.floor(s.week / WPM)) continue; const b = s.advs.find(x => x.id !== id && s.drinks.includes(x.id)); if (!b) continue; a.qkMo = Math.floor(s.week / WPM); b.attach = Math.min(100, b.attach + QC.drunkAttach); relAdd(s, a.id, b.id, QC.drunkRel || 0); qkLog(s, a, 'drinkPal', `${J(a.name, '이', '가')} ${J(b.name, '과', '와')} 주점에서 한잔 기울였습니다. (술꾼)`); }
+    s.drinks = [];   // 다음 주의 술은 다시 셈
   }
   const qkSkipW = (s, a) => { if (a.qkW !== s.week) { a.qkW = s.week; a.qkS = qkSkip(s, a); } return a.qkS; };   // 버릇(늦잠 · 비)은 주에 한 번만 굴림 — 걸리면 그 주는 게시판 의뢰를 맡지 않음
   // 쉬는 중에 파티 권유를 받을 마음 (1-3) [조정]: 체력을 반 넘게 잃어 쉬는 사람은 늘 거절
@@ -1541,7 +1541,7 @@
   }
   function qkSkip(s, a) {   // 이번 주 게시판 의뢰를 맡지 않는 버릇 (리스크 · 보호 구간 뒤)
     const QC = s.cfg.quirk;
-    if (a.quirk === 'drunk' && s.R() < qkRisk(s, a, QC.drunkSleep) * ((s.drinks || []).includes(a.id) ? 2 : 1)) { qkLog(s, a, 'oversleep', `${J(a.name, '이', '가')} 지난밤 주점에서 늦게까지 마셔 늦잠을 잤습니다. (술꾼 · 이번 주는 쉼)`); return true; }
+    if (a.quirk === 'drunk' && s.R() < qkRisk(s, a, QC.drunkSleep) * (a.drk2D != null && a.drk2D === Math.floor(s.tick / 10) - 1 ? 2 : 1)) { qkLog(s, a, 'oversleep', `${J(a.name, '이', '가')} 지난밤 주점에서 늦게까지 마셔 늦잠을 잤습니다. (술꾼 · 이번 주는 쉼)`); return true; }
     if (a.quirk === 'omen' && QKr().rainy(s.seed, s.week) && s.R() < qkRisk(s, a, QC.omenRain)) { qkLog(s, a, 'omenWait', `${J(a.name, '이', '가')} 비가 그칠 때까지 출발을 미뤘습니다. (미신가)`); return true; }
     return false;
   }
@@ -1969,7 +1969,8 @@
     { id: 'bench', name: '의뢰인 대기 벤치', kind: 'floor', price: 400, max: 1, img: 'deco_bench', fx: '의뢰 성공 시 +5G' },
     { id: 'map', name: '낡은 지도', kind: 'wall', price: 400, max: 1, img: 'deco_map', fx: '의뢰 성공 시 경험치 +5' },
     { id: 'fireplace', name: '벽난로', kind: 'fire', price: 500, max: 1, img: 'deco_fireplace', fx: '부상 기간 −1주 (최소 1주)' },
-    { id: 'trophy', name: '트로피 장식장', kind: 'floor', price: 650, max: 1, img: 'deco_trophy', fx: '매달 ×2 의뢰 1건 보장' }
+    { id: 'trophy', name: '트로피 장식장', kind: 'floor', price: 650, max: 1, img: 'deco_trophy', fx: '매달 ×2 의뢰 1건 보장' },
+    { id: 'darts', name: '다트판', kind: 'wall', price: 2500, max: 1, img: 'deco_crest', fx: '놀 거리: 한 판 20G', open: true }   // 2026-11-30 넘김 글 32절 지시 8 [임시 · 조정]: 놓는 값 2,500G · 하나까지 · 처음부터 · 그림은 임시(게시판 장식 그림)
   ];
   const DECO_BY = Object.fromEntries(DECO.map(d => [d.id, d]));
   const LN = 14, OLD_TABLES = [[4, 9], [7, 9], [10, 9], [4, 12], [7, 12], [10, 12]];   // 예전 고정 테이블 자리 (예전 저장 옮겨 담기용)
@@ -1994,7 +1995,7 @@
   const placedN = (s, id) => s.place.items.filter(it => it.id === id).length;
   // 설비 해금 (2026-11-13 사용자 결정): 처음엔 테이블 2세트만, 테이블 3·4세트와 장식 8종은 서브 퀘스트(리퀘스트) 보상으로 열림 (docs/design/named_sub_quest_v1.md 보상 연동 메모)
   const unlockOf = s => (s.unlock = s.unlock || { table: 2, deco: {} });
-  const capOf = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; const u = unlockOf(s); return id === 'table' ? Math.min(d.max, u.table) : (u.deco[id] ? d.max : 0); };
+  const capOf = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; const u = unlockOf(s); return id === 'table' ? Math.min(d.max, u.table) : (u.deco[id] || d.open ? d.max : 0); };
   function unlockReward(s, id) {   // 서브 퀘스트 보상 연결 자리: 'table' = 테이블 1세트 더 (최대 4) / 장식 id = 그 장식 열기
     const u = unlockOf(s), d = DECO_BY[id]; if (!d) return false;
     if (id === 'table') { if (u.table >= d.max) return false; u.table++; log(s, `테이블을 ${u.table}세트까지 놓을 수 있게 되었습니다.`, 'unlock'); return true; }
@@ -2466,6 +2467,7 @@
     launchPend(s);        // 준비를 마친 파티가 떠남
     for (const a of s.advs) if (a.alive && a.state === 'injured') { if (a.untilT == null) a.untilT = (a.until || 0) * W; if (s.tick >= a.untilT) { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.untilT = null; a.readyT = s.tick; a.lookT = s.tick; } }   // 5. 부상이 끝남
     regen(s);             // 6. 길드 안의 회복
+    funBeat(s);           // 2026-11-30 넘김 글 32절: 재미 — 줄어듦 · 장식이 스밈 · 놀기 · 마을 나들이
     beatLook(s);          // 7. 길드 안 사람들의 다음 걸음
     if ((s.tick + 1) % W === 0) weekDrinks(s);   // 주의 끝: 술 (그 주에 길드에 남은 사람)
     s.tick++;             // 8.
@@ -2483,6 +2485,67 @@
       if (a.hpMax == null) maxOf(s, a);
       if (a.hp < a.hpMax) a.hp = Math.min(a.hpMax, a.hp + a.hpMax * r);
       if (a.mp < a.mpMax) a.mp = Math.min(a.mpMax, a.mp + a.mpMax * r);
+    }
+  }
+  // ---------- 2026-11-30 「재미」 (넘김 글 32절 · 결정 기록 25절 · 글 규칙 9절) — 모험가마다 숨은 수치 0 ~ 100. 화면에 숫자 · 막대를 보이지 않음 ----------
+  //   값은 모두 [임시 · 조정] (결정 기록 25-12). 하루 = 10박자
+  const FUN = { day: 10, townDay: 5, questDay: 10, line: [30, 50, 70], stop: 10, low: 10, outBeats: 10, outCost: 60,
+    toys: { drink: { price: 5, gain: 10 }, darts: { price: 20, gain: 40, deco: 'darts' }, map: { price: 0, gain: 5, deco: 'map' }, trophy: { price: 0, gain: 5, deco: 'trophy' } },
+    seep: ['plant', 'bench', 'locker', 'boardDeco', 'banner', 'fireplace'], drunkMax: 2 };
+  const FUN_SAY = {   // 글 규칙 9절 (사용자가 고름 2026-11-30)
+    bored: ['좀 심심한데… 뭐 할 거 없나.', '일만 했더니 머리가 굳었어. 좀 풀어야겠다.', '아, 몸이 근질근질해! 재밌는 거 없어?', '놀고는 싶은데… 돈 안 드는 걸로.', '오늘은 좀 놀자. 번 돈은 쓰라고 있는 거지!', '…따분하군.', '누구 나랑 놀 사람? 심심해 죽겠어!'],
+    drink: ['크으, 이 맛에 일하지!', '한 잔만 더. 진짜 딱 한 잔만.', '일 끝나고 마시는 술이 제일이야.'],
+    darts: ['좋아, 한가운데!', '아, 빗나갔네… 한 판 더!', '누구 나랑 한 판 붙을래?'],
+    map: ['여기, 여기! 내가 지난번에 갔던 데야.', '이 숲 너머엔 뭐가 있을까….', '다음엔 저쪽으로 가 보고 싶네.'],
+    trophy: ['언젠가 내 것도 저기 올려야지.', '이건 누가 따 온 거야? 대단한데.', '볼 때마다 뿌듯하단 말이지.'],
+    full: ['아, 잘 놀았다! 이제 일하러 가 볼까.', '이제 좀 살 것 같네.', '충분히 쉬었어. 다음 일 보자.'],
+    out: ['여기선 더 못 놀겠어. 마을에 좀 다녀올게.', '도저히 못 참겠다. 마을 주점이나 가야지.', '하루만 놀다 올게. 찾지 마!'],
+    back: ['다녀왔어! 마을 주점도 나쁘지 않던데?', '아, 잘 놀았다. 돈은 좀 썼지만….', '역시 놀 땐 놀아야 해. 이제 일하자.'] };
+  function funSay(s, a, key, list) {   // 한 사람이 같은 줄을 연달아 말하지 않음 · 대사는 s.funSay에 쌓고 로비(actors.js)가 꺼내 말풍선으로 (겹치면 건너뜀)
+    let L = (list || FUN_SAY[key].map((t, i) => i)).filter(i => FUN_SAY[key][i] !== a.funLast); if (!L.length) L = list || [0];
+    const t = FUN_SAY[key][L[Math.floor(s.R() * L.length)]]; a.funLast = t;
+    const q = s.funSay = s.funSay || []; q.push({ id: a.id, text: t }); if (q.length > 20) q.shift();
+  }
+  function funBoredLine(a) {   // 7절 「고르는 법」 1: 보통이 아닌 성향 가운데 하나 · 셋이 모두 보통이면 1번
+    const L = []; if (a.risk === 0) L.push(1); if (a.risk === 2) L.push(2); if (a.spend === 0) L.push(3); if (a.spend === 2) L.push(4); if (a.social === 0) L.push(5); if (a.social === 2) L.push(6);
+    return L.length ? L : [0];
+  }
+  function funPick(s, a) {   // 오늘 쓸 수 있는 놀 거리 (한 사람이 하루에 한 번 · 술꾼은 술만 하루 두 잔)
+    const day = Math.floor(s.tick / FUN.day), cd = a.funCD = a.funCD || {}, ok = k => { const T = FUN.toys[k]; return (!T.deco || hasDeco(s, T.deco)) && (a.wallet || 0) >= T.price; };
+    if (a.quirk === 'drunk') { if (a.drkD !== day) { a.drkD = day; a.drkN = 0; } return a.drkN < FUN.drunkMax && ok('drink') ? 'drink' : null; }   // 25-13: 늘 술부터 · 술만
+    const fresh = k => !(cd[k] != null && s.tick < cd[k]);
+    const order = a.spend === 0 ? ['map', 'trophy', 'drink', 'darts'] : ['darts', 'drink', 'map', 'trophy'];   // 절약: 돈이 안 드는 것부터 [임시: 돈 드는 것은 싼 것부터] · 보통 · 낭비: 돈 드는 것부터
+    return order.find(k => fresh(k) && ok(k)) || null;
+  }
+  function funBeat(s) {
+    const per = FUN.day, seepN = FUN.seep.filter(id => hasDeco(s, id)).length, st = s.stats;
+    for (const a of s.advs) {
+      if (!a.alive) continue; if (a.fun == null) a.fun = 100;
+      if (a.state === 'away') {   // 마을 나들이에서 돌아옴 (25-7)
+        if (s.tick >= (a.outT || 0)) { a.state = 'town'; a.sub = 'idle'; a.fun = 100; a.funPlay = false; a.readyT = s.tick; a.lookT = s.tick; funSay(s, a, 'back', a.outPaid > 0 ? [0, 1, 2] : [0, 2]); }   // 라-5는 돈을 못 쓴 사람에게 안 나옴
+        continue;
+      }
+      a.fun = Math.max(0, a.fun - (a.state === 'quest' ? FUN.questDay : FUN.townDay) / per);   // 수행 · 부상 중은 길드와 같게 [임시]
+      if (a.state !== 'town') continue;
+      if (seepN) a.fun = Math.min(100, a.fun + seepN / per);   // 25-9: 장식 하나마다 하루 +1
+      if (a.sub === 'prep') continue;
+      const toy = funPick(s, a);
+      if (a.fun < FUN.low && !toy) {   // 25-7: 바닥나고 더 놀 수 없으면 하루 동안 마을로
+        const pay = Math.min(FUN.outCost, Math.max(0, a.wallet || 0)); a.wallet -= pay; a.outPaid = pay;
+        a.state = 'away'; a.outT = s.tick + FUN.outBeats; a.funPlay = false; st.funOut = (st.funOut || 0) + 1; st.funOutG = (st.funOutG || 0) + pay; a.funOutN = (a.funOutN || 0) + 1;
+        funSay(s, a, 'out'); continue;
+      }
+      if (!a.funPlay && a.fun < FUN.line[a.spend != null ? a.spend : 1]) { a.funPlay = true; funSay(s, a, 'bored', funBoredLine(a)); }
+      if (!a.funPlay) continue;
+      if (100 - a.fun < FUN.stop || !toy) { a.funPlay = false; continue; }   // 덜 찼어도 오늘 쓸 것이 없으면 멈춤
+      const T = FUN.toys[toy]; a.wallet -= T.price; s.gold += T.price; s.month.tavern += T.price; a.funSpent = (a.funSpent || 0) + T.price; st.funIn = (st.funIn || 0) + T.price;
+      if (toy === 'drink') { s.month.drinks = (s.month.drinks || 0) + 1; (s.drinks = s.drinks || []).includes(a.id) || s.drinks.push(a.id); if (a.quirk === 'drunk') { a.drkN++; if (a.drkN === 2) a.drk2D = Math.floor(s.tick / per); } }
+      else if (toy === 'darts') s.month.darts = (s.month.darts || 0) + 1;
+      if (a.quirk !== 'drunk') a.funCD[toy] = s.tick + per;
+      a.fun = Math.min(100, a.fun + T.gain); a.lookT = Math.max(a.lookT || 0, s.tick + 1);   // 한 번 노는 데 1박자 — 그 박자에는 게시판을 보지 않음
+      st.funPlays = (st.funPlays || 0) + 1;
+      if (100 - a.fun < FUN.stop) { a.funPlay = false; funSay(s, a, 'full'); }
+      else funSay(s, a, toy, toy === 'darts' && a.social === 0 ? [0, 1] : null);   // 나-6은 독불장군에게 안 나옴
     }
   }
   function beatLook(s) {  // 7: 쉼 · 기다림이 끝난 사람, 그리고 다음 일을 고를 차례가 된 사람 (쉬기를 먼저 마친 사람부터 · 1-3)
