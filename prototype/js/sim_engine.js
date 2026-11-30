@@ -153,17 +153,18 @@
     return m;
   }
   // 2026-11-20 결정 64: 소재 기준가 = 등급 기본값 × 수고(2.5 ÷ 주로 나오는 의뢰에서 한 번에 가져오는 수, matEffort 범위) × 희귀(30% 이상으로 나오는 의뢰가 없으면 matRareK). 게임 · 시뮬레이터가 같이 씀
+  const MAT_DIV = 10;   // 2026-11-30 넘김 글 36절 (덧붙임 · 소재 값): 예전 기준가(정수) ÷ 10 → 반올림 · 최소 1G. 속으로 0.1G를 들지 않음
   function matBaseTable(econ) {
     const G = gameData(), out = {}, E = econ || {}; if (!G || !G.content || !E.matBaseOn) return out;
     const SP = E.matGradeP || [6, 9, 12, 30, 36, 48, 90], R = E.matEffort || [0.5, 2], rk = E.matRareK != null ? E.matRareK : 2, p0 = 2.5;
     const Q = G.content.quests.filter(q => (q.board || q.core) && q.type >= 0);
     for (const m of G.content.materials) {
-      if (m.price) { out[m.id] = m.price; continue; }
+      if (m.price) { out[m.id] = Math.max(1, Math.round(m.price / MAT_DIV)); continue; }
       const b = SP[Math.max(0, 'FEDCBAS'.indexOf(m.grade))]; let best = null;
       for (const t of Q) { const r = (t.rewards || []).find(x => x.m === m.id); if (!r || r.p < 30) continue; const sc = (r.role === '주' ? 1000 : 0) + r.p; if (!best || sc > best.sc) best = { t, sc }; }
-      if (!best) { out[m.id] = Math.max(1, Math.round(b * rk)); continue; }
+      if (!best) { out[m.id] = Math.max(1, Math.round(Math.max(1, Math.round(b * rk)) / MAT_DIV)); continue; }
       const T = best.t, per = T.enemies && T.enemies.length ? T.enemies.reduce((a, e) => a + (e.count || 1), 0) : p0;
-      out[m.id] = Math.max(1, Math.round(b * Math.min(R[1], Math.max(R[0], p0 / per))));
+      out[m.id] = Math.max(1, Math.round(Math.max(1, Math.round(b * Math.min(R[1], Math.max(R[0], p0 / per)))) / MAT_DIV));
     }
     return out;
   }
@@ -448,7 +449,7 @@
     const baseMat = T => (T.rewards || []).reduce((b, r) => (!b || r.p > b.p ? r : b), null)?.m;
     // 2026-11-17 경제 개편 V2 결정 12: 게임 dropMats 와 같은 자동 매입 70% · 위탁 10% · 월말 자동 판매(음식 아닌 소재 10개 남김)
     const SIM_MAT = {}; { const G = gameData(); if (G && G.content) for (const m of G.content.materials) SIM_MAT[m.id] = m; }
-    const SELL_P = [6, 9, 12, 30, 36, 48, 90], GRL = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+    const SELL_P = [1, 1, 1, 3, 4, 5, 9], GRL = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
     // 2026-11-19 V4 3단계 (결정 44): 사냥터 · 채집지 개체수 (게임 resOf · resWeekly 와 같음)
     const baseMatOf = T0 => T0 ? ((T0.rewards || []).reduce((b, r) => (!b || r.p > b.p ? r : b), null) || {}).m : null;
     const RES_G = {}, RES_IDS = (() => { const o = {}; for (const k in TPL) for (const t of TPL[k]) { const m = baseMatOf(t), g = +k.split('_')[1]; if (m) { o[m] = o[m] || !!(t.enemies && t.enemies.length); RES_G[m] = Math.min(RES_G[m] != null ? RES_G[m] : 9, g); } } return o; })();

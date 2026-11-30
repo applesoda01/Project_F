@@ -139,7 +139,7 @@
       hold(true); const s = getS(), t = s.tut;
       if (t.rid == null || !(s.req && s.req.open.some(r => r.id === t.rid))) { const r = Gm.tutReq(s, 'f_req_bat01'); t.rid = r ? r.id : null; root.UI.reqBadge && root.UI.reqBadge(); }
       say('FT0006', 1, () => {
-        if (!t.gave1000) { t.gave1000 = true; s.gold += 1000; s.month.other = (s.month.other || 0) + 1000; Gm.log(s, '리나가 청소하다 찾은 금화 1,000G를 금고에 넣었습니다.', 'sys'); root.UI.hud(); }
+        if (!t.gave1000) { t.gave1000 = true; s.gold += 100; s.month.other = (s.month.other || 0) + 100; Gm.log(s, '리나가 청소하다 찾은 금화 100G를 금고에 넣었습니다.', 'sys'); root.UI.hud(); }
         t.ph = 'office';
       });
     }
@@ -221,7 +221,7 @@
   // ---------- 상황별 안내 (기본 튜토리얼 뒤, 한 주에 하나) ----------
   const alive = s => s.advs.filter(a => a.alive);
   const SIT = [
-    ['FT0021', s => s.gold < 0, s => { s.gold += 500; s.month.other = (s.month.other || 0) + 500; Gm.log(s, '리나가 비상금 500G를 금고에 넣었습니다. (한 번만)', 'sys'); }, 'g:ledger'],
+    ['FT0021', s => s.gold < 0, s => { s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); }, 'g:ledger'],
     ['FT0010', s => (s.history || []).length >= 1, null, 'g:ledger'],
     ['FT0013', s => !!s.built['집무실'], null, 'g:board'],   // 2026-11-23 4차 1: 게시판만 열고 끝나던 것 → 의뢰 배분 · 기본 수수료까지
     ['FT0017', s => s.advs.some(a => a.alive && a.state === 'injured'), null, 'g:injury', s => (s.advs.find(a => a.alive && a.state === 'injured') || {}).id],

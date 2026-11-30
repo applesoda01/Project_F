@@ -100,7 +100,7 @@
   q('#dUnlock').onclick = () => { for (const d of Gm.DECO) while (Gm.unlockReward(s, d.id)) {} Gm.log(s, '[디버그] 설비 보상 열기: 테이블 4세트 · 장식 8종', 'debug'); UI.hud(); UI.open('fac'); };   // [개발] 서브 퀘스트 보상 대신 설비를 모두 엶 (2026-11-13)
   if (/[?&]lab=kitchen/.test(location.search)) setTimeout(kitchenLab, 300);
   q('#dWalk').onclick = e => { e.currentTarget.classList.toggle('on', Director.demoWalk()); };
-  q('#dGold').onclick = () => { s.gold += 5000; Gm.log(s, '[디버그] 금고에 5,000G를 넣었습니다.', 'debug'); UI.hud(); };
+  q('#dGold').onclick = () => { s.gold += 500; Gm.log(s, '[디버그] 금고에 500G를 넣었습니다.', 'debug'); UI.hud(); };
   q('#dLayer').onclick = e => { debug = !debug; e.currentTarget.classList.toggle('on', debug); };
   q('#dStill').onclick = e => { still = !still; e.currentTarget.classList.toggle('on', still); };
   q('#dTemp').onclick = () => { location.search = Assets.forceTemp ? '' : '?temp=1'; };

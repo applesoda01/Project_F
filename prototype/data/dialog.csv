@@ -14,7 +14,7 @@ promo_declined,1,awkward,{name} 씨는 아직 생각이 없대요…,전직 거�
 promo_declined,2,smile,애착이 깊어지면 마음이 바뀔지도 몰라요. 3개월 뒤에 다시 여쭤볼게요.,
 monthly_deficit,1,worried,"마스터, 지난달은 {loss}G 적자였어요. 의뢰 {quests}건 중 {success}건 성공이에요.",월간 보고 · 적자
 monthly_deficit,2,serious,게시판 칸 배분을 한번 봐 주시겠어요?,
-monthly_good,1,laugh,"지난달은 순조로웠어요! 순이익 {net}G, 의뢰 {quests}건 중 {success}건 성공({rate}%)이에요.","월간 보고 · 순이익 500G 이상, 성공률 60% 이상"
+monthly_good,1,laugh,"지난달은 순조로웠어요! 순이익 {net}G, 의뢰 {quests}건 중 {success}건 성공({rate}%)이에요.","월간 보고 · 순이익 50G 이상, 성공률 60% 이상"
 monthly_meal,1,smile,식당 매출도 {meal}G 나왔어요.,월간 보고 · 순조로울 때 식당 매출이 있으면 덧붙임
 monthly_low,1,serious,지난달 의뢰 성공률이 {rate}%로 낮았어요.,월간 보고 · 성공률 60% 미만
 monthly_low,2,awkward,모험가분들 실력에 비해 의뢰가 버거운 것 같아요. 순이익은 {net}G예요.,

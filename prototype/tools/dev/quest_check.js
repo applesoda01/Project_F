@@ -39,7 +39,7 @@ const maxOf=a=>{a.hp=a.hpMax||a.hp;};const fresh=(seed)=>{const g=Gm.newGame(Sim
 {const g=fresh();Gm.qlvOf(g,'q_slay_F').won3=true;Gm.qlvOf(g,'q_hunt_F_2').won3=true;Gm.bossCheck(g);const B=(g.boss||{})[0];ok('8 한 의뢰인의 두 틀을 Lv 3까지 해냄',B&&B.state==='open'&&B.q.nodes.length===4,`보스 종이 ${B?B.state:'없음'} · 칸 ${B?B.q.nodes.map(c=>c.k+(c.boss?'(보스)':'')).join(' '):''} · 보상 ${B?B.q.reward:0}G`);}
 // 9: 주문 — 「반짝이면 다 내 거」 Lv 2
 {const g=fresh();g.tut=null;Gm.qlvOf(g,'q_mine_F').lv=2;g.gold=1000;const n0=g.board.length;const r=Gm.nqOrder(g,'q_mine_F',2);
- const q=r.q;ok('9 주문: 반짝이면 다 내 거 Lv 2',r.ok&&g.gold===800&&g.board.length===n0+1&&q.fee===0,`금고 1000 → ${g.gold} · 종이 +${g.board.length-n0} · 수수료 ${q&&q.fee}`);
+ const q=r.q;ok('9 주문: 반짝이면 다 내 거 Lv 2',r.ok&&g.gold===1000-2*(g.cfg.quest.rewardPerLv||10)&&g.board.length===n0+1&&q.fee===0,`금고 1000 → ${g.gold} · 종이 +${g.board.length-n0} · 수수료 ${q&&q.fee}`);
  const P=g.advs.filter(a=>a.alive).slice(0,3);for(const a of P)a.stats=a.stats.map(()=>20);g.board.splice(g.board.indexOf(q),1);const w0=P.map(a=>a.wallet);Gm.nqLaunchT(g,q,P);const x=g.active[g.active.length-1];let k=0;while(!x.end&&k++<500)Gm.nqBeatT(g);
  ok('9 그 종이를 해냄',x.end&&Gm.qlvOf(g,'q_mine_F').lv===3&&!(g.gq||[]).length,`끝남 ${x.end} · 주머니 +${Math.round(P.reduce((t,a,i)=>t+a.wallet-w0[i],0))} · 열린 레벨 ${Gm.qlvOf(g,'q_mine_F').lv}`);}
 // 10: 아무도 못 감 → 경고 카드
