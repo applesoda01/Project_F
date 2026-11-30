@@ -203,15 +203,16 @@ const fledFrac = (c, fb) => { const keep = FLEE_BASE; FLEE_BASE = fb; const f = 
 const fightFr = FR.filter(f => f.side === 'fight');
 const avgOver = (gear, key, prep) => fightFr.reduce((t, fr) => t + paper([person(0, 0, gear, prep)], cellsOf(fr, 1), { fightOnly: true })[key], 0) / fightFr.length;
 const bare = { beats: avgOver(null, 'beats'), front: avgOver(null, 'front') };
-const mkGear = (w, h, l, r) => ({ weapon: w, armor: { heavy: { def: h, hp: 0, mp: 0 }, light: { def: l, hp: 0, mp: 10 }, robe: { def: r, hp: 0, mp: 20 } } });
+const ARM_HP = { heavy: 12, light: 8, robe: 4 };   // 2026-11-30 넘김 글 39절 · 결정 기록 26-7: F급 갑옷의 체력 (본래 표 50 · 40 · 30의 뜻을 새 바닥의 크기로)
+const mkGear = (w, h, l, r, hpOn = true) => ({ weapon: w, armor: { heavy: { def: h, hp: hpOn ? ARM_HP.heavy : 0, mp: 0 }, light: { def: l, hp: hpOn ? ARM_HP.light : 0, mp: 10 }, robe: { def: r, hp: hpOn ? ARM_HP.robe : 0, mp: 20 } } });
 // 16-18 ②: heavy 방어 = 1. light · robe는 1이나 0 — 그 갑옷을 입는 직업 혼자 Lv 1(싸움 종이 다섯)에서 잃는 체력이 줄어드는 비율이 전사의 heavy 1에 더 가까운 쪽
 const avgC = (c, gear) => fightFr.reduce((t, fr) => t + paper([person(c, 0, gear)], cellsOf(fr, 1), { fightOnly: true }).front, 0) / fightFr.length;
 const cut = (c, g) => 1 - avgC(c, g) / Math.max(1e-9, avgC(c, null));
-const CUT_W = cut(0, mkGear(0, 1, 0, 0)), CUT = { light: [1, 4].map(c => cut(c, mkGear(0, 0, 1, 0))), robe: [2, 3].map(c => cut(c, mkGear(0, 0, 0, 1))) };
+const CUT_W = cut(0, mkGear(0, 1, 0, 0, false)), CUT = { light: [1, 4].map(c => cut(c, mkGear(0, 0, 1, 0, false))), robe: [2, 3].map(c => cut(c, mkGear(0, 0, 0, 1, false))) };   // 방어 고르기는 체력 없이 (16-18 그대로)
 const pick01 = a => { const m = a.reduce((t, x) => t + x, 0) / a.length; return Math.abs(m - CUT_W) <= Math.abs(0 - CUT_W) ? 1 : 0; };
-const DEF = [1, pick01(CUT.light), pick01(CUT.robe)], DEF_RAW = bisect(d => avgOver(mkGear(0, d, 0, 0), 'front') <= bare.front * 0.75, 0, 40, 20);
-const WEAP_RAW = bisect(w => avgOver(mkGear(w, 0, 0, 0), 'beats') <= bare.beats * 0.85, 0, 60, 20), WEAP = Math.round(WEAP_RAW);   // 무기: 박자 −15%쯤이 되는 정수
-const ARM = mkGear(0, ...DEF), GEAR = mkGear(WEAP, ...DEF), WPN = mkGear(WEAP, 0, 0, 0);
+const DEF = [1, pick01(CUT.light), pick01(CUT.robe)], DEF_RAW = bisect(d => avgOver(mkGear(0, d, 0, 0, false), 'front') <= bare.front * 0.75, 0, 40, 20);
+const WEAP_RAW = bisect(w => avgOver(mkGear(w, 0, 0, 0, false), 'beats') <= bare.beats * 0.85, 0, 60, 20), WEAP = Math.round(WEAP_RAW);   // 무기: 박자 −15%쯤이 되는 정수
+const ARM = mkGear(0, ...DEF), GEAR = mkGear(WEAP, ...DEF), WPN = mkGear(WEAP, 0, 0, 0, false);
 
 // ---------- 표 ----------
 const out = [];
@@ -235,10 +236,10 @@ out.push('## 3. Lv 1 종이를 다섯 직업이 혼자 (장비 없음)', '', `| 
 for (const fr of FR) { const c = cellsOf(fr, 1); out.push(`| ${fr.name} (${fr.giver}) | ${fr.side === 'fight' ? '싸움' : '일 · ' + ST[fr.work]} | ${CL.map((_, k) => { const e = paper([person(k, 0)], c); return tag(e) + (e.fled ? ` (놓침 ${r1(e.fled)})` : ''); }).join(' | ')} |`); }
 out.push('', '- 싸움 쪽은 전사, 일 쪽은 그 능력치의 직업이 목표(20박자쯤 · 싸움은 40%쯤)에 맞춘 사람입니다(16-7). 「놓침」 = 달아난 까치의 평균 마릿수.', '');
 
-out.push('## 4. 장비 (16-13 · 16-18) [조정] — F급 · 무기 (다섯 무기 같은 값) · 갑옷은 방어만(체력 보탬 없음) · 정수', '',
+out.push('## 4. 장비 (16-13 · 16-18) [조정] — F급 · 무기 (다섯 무기 같은 값) · 갑옷은 방어 + 체력(39절 · 26-7) · 정수', '',
   '| | 무기 공격력 | heavy (전사) | light (궁수 · 도적) | robe (마법사 · 성직자) |', '| --- | :---: | :---: | :---: | :---: |',
   '| 지금 | 10 | 방어 10 · 체력 50 | 8 · 40 · 마력 10 | 6 · 30 · 마력 20 |',
-  `| **새 값** | **${WEAP}** | **방어 ${DEF[0]}** | **방어 ${DEF[1]}** · 마력 10 | **방어 ${DEF[2]}** · 마력 20 |`, '',
+  `| **새 값** | **${WEAP}** | **방어 ${DEF[0]} · 체력 +${ARM_HP.heavy}** | **방어 ${DEF[1]} · 체력 +${ARM_HP.light}** · 마력 10 | **방어 ${DEF[2]} · 체력 +${ARM_HP.robe}** · 마력 20 |`, '',
   `(16-18: heavy 방어는 1로 고정 · light · robe는 1이나 0 가운데 그 직업 혼자에서 잃는 체력이 줄어드는 비율이 전사의 heavy 1(${pct(CUT_W)} 줄어듦)에 가까운 쪽 — light ${CUT.light.map(pct).join(' · ')} · robe ${CUT.robe.map(pct).join(' · ')} 줄어듦. 목표 × 0.75에 맞는 heavy 방어는 ${r1(DEF_RAW)} · 무기는 ${r1(WEAP_RAW)} → ${WEAP}. 마력 보탬은 지금 값 그대로)`, '');
 out.push('전사 혼자 · Lv 1 싸움 종이 (몬스터 칸만) — 장비와 준비물의 값 (16-4 · 16-12):', '', '| 틀 (버릇) | 장비 없음 | F 무기만 | F 갑옷만 | **F 무기 + 갑옷** | 날 세우기 (공격 +20%) | 덧대기 (받는 피해 −20%) | 물약 1병 |', '| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |');
 for (const fr of fightFr) { const c = cellsOf(fr, 1), e = (g, p) => { const r = paper([person(0, 0, g, p)], c, { fightOnly: true }); return tag(r) + (r.fled ? ` · 놓침 ${r1(r.fled)}` : ''); };
@@ -339,7 +340,7 @@ if (process.argv.includes('--write')) {
     frames: FR.map(fr => ({ id: FRAME_ID[fr.name], name: fr.name, workName: fr.workName, workImg: fr.workImg, giver: GIVER.indexOf(fr.giver), side: fr.side, mon: fr.mon, work: fr.work, trap: !!fr.trap, lv: [1, 2, 3].map(lv => cellsOf(fr, lv).map(cellOut)) })),
     base: [1, 2, 3].map(lv => ({ lv, mon: 'plain', waves: lv === 1 ? 1 : 2, work: workAmt(lv), trap: trapAmt(lv) })),
     bosses: [0, 1, 2, 3, 4].map(gv => ({ giver: gv, mon: GBOSS[gv].mon, frames: FR.filter(f => GIVER.indexOf(f.giver) === gv).map(f => FRAME_ID[f.name]), nodes: GBOSS[gv].nodes.map(cellOut) })),
-    gear: { F: { weapon: WEAP, heavy: { def: DEF[0] }, light: { def: DEF[1], mp: 10 }, robe: { def: DEF[2], mp: 20 } } },
+    gear: { F: { weapon: WEAP, heavy: { def: DEF[0], hp: ARM_HP.heavy }, light: { def: DEF[1], hp: ARM_HP.light, mp: 10 }, robe: { def: DEF[2], hp: ARM_HP.robe, mp: 20 } } },
   };
   fs.writeFileSync(path.join(__dirname, '..', 'data', 'quest_frames_F.json'), JSON.stringify(data, null, 2) + '\n');
   console.error('틀 자료를 썼습니다: prototype/data/quest_frames_F.json');

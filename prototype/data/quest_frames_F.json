@@ -1141,14 +1141,17 @@
     "F": {
       "weapon": 8,
       "heavy": {
-        "def": 1
+        "def": 1,
+        "hp": 12
       },
       "light": {
         "def": 1,
+        "hp": 8,
         "mp": 10
       },
       "robe": {
         "def": 1,
+        "hp": 4,
         "mp": 20
       }
     }
