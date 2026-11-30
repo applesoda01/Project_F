@@ -12,7 +12,7 @@ const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
 function run(seed, kind) {
   const g = Gm.newGame(Sim.defaults(), seed); Gm.autoPlace(g, true);
   const Y = [0, 1].map(() => ({ fee: 0, meal: 0, play: 0, sell: 0, goldSum: 0, weeks: 0, advW: 0, trips: 0, outs: 0 }));
-  const POPT = [180, 300, 500, 750, 1000], popW = POPT.map(() => null); let smithW = null;   // 넘김 글 40절: 인구가 문턱을 처음 넘는 주 · 대장간이 선 주
+  const POPT = [180, 300, 500, 750, 1000], popW = POPT.map(() => null); let smithW = null; const seenL = new Set(), inv0 = {}; let buyN = 0, buyG = 0, giftN = 0, craftN = 0, craftG = 0;   // 41절: 만들어 건넨 장비 · 공임   // 넘김 글 40절: 인구가 문턱을 처음 넘는 주 · 대장간이 선 주
   let gold12 = 0, goldMin = Infinity, emptyBeats = 0, leftSum = 0, firstBoss = null, allBoss = null, lvAtAll = null;
   for (let w = 0; w < WEEKS; w++) {
     const y = Y[w < YW ? 0 : 1], done0 = g.stats.done + g.stats.fail, out0 = g.stats.funOut || 0, m0 = { fee: g.month.fee, meal: g.month.meal, play: g.month.tavern, sell: g.month.sell || 0 }, mo0 = g.week;
@@ -29,11 +29,13 @@ function run(seed, kind) {
     if (w < 12) gold12 += g.gold / 12; goldMin = Math.min(goldMin, g.gold); leftSum += g.board.filter(q => q.nw).length;
     const B = Object.values(g.boss || {}), dn = B.filter(b => b.state === 'done');
     POPT.forEach((v, i) => { if (popW[i] == null && (g.pop || 0) >= v) popW[i] = g.week; }); if (smithW == null && (g.townUnlock || {}).smith) smithW = g.week;
+    for (const x of g.smithLog || []) if (!seenL.has(x)) { seenL.add(x); if (x.t === 'buy') { buyN++; buyG += x.price || 0; } else if (x.t === 'gift') giftN++; }
+    for (const id in g.gearInv || {}) { const n = g.gearInv[id], d = n - (inv0[id] || 0); if (d > 0) { craftN += d; craftG += d * ((Gm.craftInfo(g, id) || {}).fee || 0); } inv0[id] = n; }   // 창고가 는 만큼 = 만든 수 (건네면 줄어듦 — 같은 주에 만들고 건넨 것은 smithLog의 gift로 셈)
     if (firstBoss == null && dn.length) firstBoss = g.week;
     if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
   }
   const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
-  return { popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
+  return { buyN, buyG, giftN, craftN, craftG, popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
 }
 const r1 = x => x == null || isNaN(x) ? '—' : Math.round(x * 10) / 10, avg = (R, f) => { const v = R.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
 const out = [`### 7번 봇 셋의 표 — **새 눈금(한 사람 몫 10G)** · 씨앗 ${SEED0}~${SEED0 + N - 1} · ${N}판 · ${WEEKS}주`, ''];
@@ -52,5 +54,7 @@ function R0() { return ALL.idle[0].fr; }
 { const T = [180, 300, 500, 750, 1000], cell = (R, f) => { const v = R.map(f), ok = v.filter(x => x != null); return ok.length ? `${r1(ok.reduce((s, x) => s + x, 0) / ok.length)}주${ok.length < R.length ? ` (못 넘음 ${R.length - ok.length})` : ''}` : `— (못 넘음 ${R.length})`; };
   out.push('', '| 봇 | ' + T.map(v => `인구 ${v.toLocaleString()} 처음 넘은 주`).join(' | ') + ' | 「떠돌이 대장장이」를 끝낸 주 | 72주 끝의 인구 |', '| --- |' + T.map(() => ' ---: |').join('') + ' ---: | ---: |');
   for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${T.map((_, i) => cell(R, r => r.popW[i])).join(' | ')} | ${cell(R, r => r.smithW)} | ${Math.round(avg(R, r => r.popEnd))} (${Math.round(Math.min(...R.map(r => r.popEnd)))} ~ ${Math.round(Math.max(...R.map(r => r.popEnd)))}) |`); }
+  out.push('', '| 봇 | 만든 장비 (72주 · 한 판) | 공임에 쓴 돈 | 만들어 건넨 장비 | 모험가가 산 칸 · 쓴 돈 |', '| --- | ---: | ---: | ---: | ---: |');
+  for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${r1(avg(R, r => r.craftN))}개 | ${Math.round(avg(R, r => r.craftG))}G | ${r1(avg(R, r => r.giftN))}칸 | ${r1(avg(R, r => r.buyN))}칸 · ${Math.round(avg(R, r => r.buyG))}G |`); }
   out.push('', '- 넘김 글 40절: 평균은 넘은 판만으로 셈 · (못 넘음 n) = 72주 안에 못 넘은 판의 수. 「주」는 게임의 주(0부터 센 g.week).'); }
 console.log(out.join('\n'));

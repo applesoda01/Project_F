@@ -942,7 +942,7 @@
   const gearSlot = it => GEAR_T.findIndex(L => L.includes(it.gtype));
   function craftInfo(s, id) {
     const it = GEAR_ITEMS().find(i => i.id === id); if (!it) return null; const g = GR.indexOf(it.grade);
-    return { item: it, g, k: gearSlot(it), fee: ((s.cfg.gear.craftFee || [3, 6, 12, 24, 48, 96, 192])[g]) || 0, need: (it.recipe || []).map(r => ({ m: r.m, n: r.n, have: (s.mats || {})[r.m] || 0 })), own: (s.gearInv || {})[id] || 0 };
+    return { item: it, g, k: gearSlot(it), fee: ((s.cfg.gear.craftFee || [30, 45, 60, 75, 90, 105, 120])[g]) || 0, need: (it.recipe || []).map(r => ({ m: r.m, n: r.n, have: (s.mats || {})[r.m] || 0 })), own: (s.gearInv || {})[id] || 0 };
   }
   function craftWhy(s, id) {
     if (!(s.townUnlock || {}).smith) return '대장간이 아직 없습니다';
