@@ -12,6 +12,7 @@ const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
 function run(seed, kind) {
   const g = Gm.newGame(Sim.defaults(), seed); Gm.autoPlace(g, true);
   const Y = [0, 1].map(() => ({ fee: 0, meal: 0, play: 0, sell: 0, goldSum: 0, weeks: 0, advW: 0, trips: 0, outs: 0 }));
+  const POPT = [180, 300, 500, 750, 1000], popW = POPT.map(() => null); let smithW = null;   // 넘김 글 40절: 인구가 문턱을 처음 넘는 주 · 대장간이 선 주
   let gold12 = 0, goldMin = Infinity, emptyBeats = 0, leftSum = 0, firstBoss = null, allBoss = null, lvAtAll = null;
   for (let w = 0; w < WEEKS; w++) {
     const y = Y[w < YW ? 0 : 1], done0 = g.stats.done + g.stats.fail, out0 = g.stats.funOut || 0, m0 = { fee: g.month.fee, meal: g.month.meal, play: g.month.tavern, sell: g.month.sell || 0 }, mo0 = g.week;
@@ -27,11 +28,12 @@ function run(seed, kind) {
     y.trips += g.stats.done + g.stats.fail - done0; y.outs += (g.stats.funOut || 0) - out0;
     if (w < 12) gold12 += g.gold / 12; goldMin = Math.min(goldMin, g.gold); leftSum += g.board.filter(q => q.nw).length;
     const B = Object.values(g.boss || {}), dn = B.filter(b => b.state === 'done');
+    POPT.forEach((v, i) => { if (popW[i] == null && (g.pop || 0) >= v) popW[i] = g.week; }); if (smithW == null && (g.townUnlock || {}).smith) smithW = g.week;
     if (firstBoss == null && dn.length) firstBoss = g.week;
     if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
   }
   const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
-  return { firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
+  return { popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
 }
 const r1 = x => x == null || isNaN(x) ? '—' : Math.round(x * 10) / 10, avg = (R, f) => { const v = R.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
 const out = [`### 7번 봇 셋의 표 — **새 눈금(한 사람 몫 10G)** · 씨앗 ${SEED0}~${SEED0 + N - 1} · ${N}판 · ${WEEKS}주`, ''];
@@ -47,4 +49,8 @@ for (const [k, nm] of BOTS) for (const yi of [0, 1]) { const R = ALL[k], Yk = R.
   out.push(`| ${nm} · ${yi + 1}년차${yi ? ` (${WEEKS - YW}주)` : ''} | ${Math.round(fac / earn * 100)}% (시설 ${Math.round(fac)}G ÷ 번 돈 ${Math.round(earn)}G) | ${Math.round(fee)}G · ${Math.round(fac)}G (${Math.round(fac / (fee + fac) * 100)}%) | ${Math.round(avg(Yk, y => y.goldSum / y.weeks))}G | 아직 없음 | ${r1(avg(Yk, y => y.trips / y.advW))}번 | ${r1(avg(Yk, y => y.play / y.advW))}G | ${(avg(Yk, y => y.outs / y.advW) * 4).toFixed(2)}번 | ${Math.round(avg(Yk, y => y.sell))}G (${Math.round(avg(Yk, y => y.sell) / (fee + fac + avg(Yk, y => y.sell)) * 100)}%) |`); }
 out.push('', `- ${sec}초. ① 번 돈은 수수료에서 거꾸로 셈(수수료 ÷ ${R0()} × (1 − ${R0()})) — 지명 · 계약 보수 · 리퀘스트 보상은 빠짐. ④는 품삯이 있는 시설이 아직 없어 「아직 없음」.`);
 function R0() { return ALL.idle[0].fr; }
+{ const T = [180, 300, 500, 750, 1000], cell = (R, f) => { const v = R.map(f), ok = v.filter(x => x != null); return ok.length ? `${r1(ok.reduce((s, x) => s + x, 0) / ok.length)}주${ok.length < R.length ? ` (못 넘음 ${R.length - ok.length})` : ''}` : `— (못 넘음 ${R.length})`; };
+  out.push('', '| 봇 | ' + T.map(v => `인구 ${v.toLocaleString()} 처음 넘은 주`).join(' | ') + ' | 「떠돌이 대장장이」를 끝낸 주 | 72주 끝의 인구 |', '| --- |' + T.map(() => ' ---: |').join('') + ' ---: | ---: |');
+  for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${T.map((_, i) => cell(R, r => r.popW[i])).join(' | ')} | ${cell(R, r => r.smithW)} | ${Math.round(avg(R, r => r.popEnd))} (${Math.round(Math.min(...R.map(r => r.popEnd)))} ~ ${Math.round(Math.max(...R.map(r => r.popEnd)))}) |`); }
+  out.push('', '- 넘김 글 40절: 평균은 넘은 판만으로 셈 · (못 넘음 n) = 72주 안에 못 넘은 판의 수. 「주」는 게임의 주(0부터 센 g.week).'); }
 console.log(out.join('\n'));
