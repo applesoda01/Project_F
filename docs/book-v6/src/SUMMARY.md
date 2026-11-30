@@ -53,6 +53,7 @@
     - [장비](ch06/gear.md)
     - [물약과 소재](ch06/potion.md)
     - [요리](ch06/cooking.md)
+    - [새 설계 · 장비와 강화](ch06/gear-v6.md)
 - [길드와 마을](ch07/README.md)
     - [시설](ch07/facilities.md)
     - [길드 내부 꾸미기](ch07/housing.md)
