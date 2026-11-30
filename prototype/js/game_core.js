@@ -1259,8 +1259,9 @@
     s.pend = s.pend.filter(p => p.t > s.tick);
     for (const p of due) {
       const party = p.ids.map(id => s.advs.find(a => a.id === id));
-      if (party.some(m => !m || !m.alive || m.state !== 'town')) { s.board.push(p.q); for (const m of party) if (m && m.sub === 'prep') m.sub = 'idle'; continue; }   // 그사이 갈 수 없게 됨 → 종이를 되돌림
+      if (party.some(m => !m || !m.alive || m.state !== 'town')) { if (p.boss != null) { const B = (s.boss || {})[p.boss]; if (B) B.state = 'wait'; } else s.board.push(p.q); for (const m of party) if (m && m.sub === 'prep') m.sub = 'idle'; continue; }   // 보스는 예약으로 되돌아가 다시 모임   // 그사이 갈 수 없게 됨 → 종이를 되돌림
       for (const m of party) m.sub = 'idle';
+      if (p.boss != null) { const B = (s.boss || {})[p.boss]; if (B) { B.state = 'away'; B.plan = null; } }
       if (p.q.nw) nqLaunch(s, p.q, party); else launchParty(s, p.q, party, p.pp, { beat: true });
     }
   }
@@ -1279,7 +1280,7 @@
     return { id: s.nextId++, nw: true, tid, g: 0, lv, nodes, reward: per * lv, name: f.name || (T && T.name), giver: f.giver, side: f.side,
       type: T && T.type >= 0 ? T.type : f.giver, req: [f.work], weeks: 1, posted: s.week, fameS: T && T.fameS, death: T && T.death };
   }
-  const paperTaken = (s, tid) => s.board.some(q => q.tid === tid) || (s.pend || []).some(p => p.q.tid === tid) || s.active.some(x => x.q && x.q.tid === tid && x.nw);
+  const paperTaken = (s, tid) => s.board.some(q => q.tid === tid) || (s.pend || []).some(p => p.q.tid === tid && p.boss == null) || s.active.some(x => x.q && x.q.tid === tid && x.nw);
   function boardFill(s) {   // ③-C: 주가 바뀌는 박자에 — 게시판에도 없고 원정 중도 아닌 틀마다 한 장 · 만료 없음
     if (!NWQ(s)) return;
     nqWarnWeekly(s);   // ③-M: 지난 한 주 동안 아무도 못 간 종이
@@ -1435,16 +1436,35 @@
       log(s, `${nm} 의뢰가 리퀘스트 장에 올라왔습니다.`, 'req');   // [임시 글]
     }
   }
+  // 2026-11-30 넘김 글 30절 지시 1 · 33절: 보스의 예약 — 원정 중인 사람도 골라 두고 모두 길드에 모이면 「준비 중」(holdParty와 같은 걸음)을 거쳐 떠남
+  //   s.boss[g].state: 'open' 보낼 수 있음 → 'wait' 모이는 중(B.plan = 고른 사람) → 'prep' 준비 중(s.pend에 있음) → 'away' 원정 중 → 'done' 해냄
+  //   보스에 보내는 사람은 거절하지 않고 섭외비도 없음 (사용자 13:56) · 골라 둔 사람은 게시판 의뢰를 받지 않음(reqReserved)
+  const bossPlanOf = (s, a) => Object.values(s.boss || {}).some(B => (B.state === 'wait' || B.state === 'prep') && (B.plan || []).includes(a.id));
   function bossSendWhy(s, giver, ids) {
     const B = (s.boss || {})[giver]; if (!B || B.state !== 'open') return '보낼 수 있는 보스 의뢰가 없습니다';
     if (!ids || !ids.length || ids.length > 3) return '셋까지 고를 수 있습니다';
-    const P = ids.map(id => s.advs.find(a => a.id === id)); if (P.some(a => !a || !a.alive || a.state !== 'town' || (a.sub && !['idle', 'rest', 'wait'].includes(a.sub)))) return '길드에 있는 사람만 보낼 수 있습니다';
+    const P = ids.map(id => s.advs.find(a => a.id === id)); if (P.some(a => !a || !a.alive)) return '보낼 수 없는 사람이 있습니다';
+    if (P.some(a => reqReserved(s, a))) return '다른 일에 가기로 한 사람이 있습니다';
     return null;
   }
   function bossSend(s, giver, ids) {
     const why = bossSendWhy(s, giver, ids); if (why) return { ok: false, why };
-    const B = s.boss[giver], P = ids.map(id => s.advs.find(a => a.id === id)); B.state = 'away';
-    nqLaunch(s, B.q, P); return { ok: true };
+    const B = s.boss[giver]; B.state = 'wait'; B.plan = ids.slice(); B.planW = s.week;
+    bossTick(s); return { ok: true };
+  }
+  function bossCancel(s, giver) {
+    const B = (s.boss || {})[giver]; if (!B || (B.state !== 'wait' && B.state !== 'prep')) return { ok: false, why: '취소할 출발이 없습니다' };
+    if (B.state === 'prep') { s.pend = (s.pend || []).filter(p => p.q !== B.q); for (const id of B.plan || []) { const a = s.advs.find(z => z.id === id); if (a && a.sub === 'prep') a.sub = 'idle'; } }
+    B.state = 'open'; B.plan = null; return { ok: true };
+  }
+  function bossTick(s) {   // 박자마다: 모인 예약은 준비에 들어감 · 갈 수 없게 된 예약은 풂
+    for (const g in (s.boss || {})) { const B = s.boss[g]; if (B.state !== 'wait') continue;
+      const P = (B.plan || []).map(id => s.advs.find(a => a.id === id));
+      if (P.some(a => !a || !a.alive)) { B.state = 'open'; B.plan = null; log(s, `${B.q.name} 의뢰에 보낼 파티가 흩어졌습니다.`, 'sys'); continue; }   // [임시 글]
+      if (!P.every(a => a.state === 'town' && ['idle', 'rest', 'wait'].includes(a.sub || 'idle'))) continue;
+      B.state = 'prep'; (s.pend = s.pend || []).push({ q: B.q, ids: B.plan.slice(), t: s.tick + (s.cfg.adv.prepBeats || 0), boss: +g });
+      for (const a of P) a.sub = 'prep';
+    }
   }
   function autoBoss(s) {   // 자동 플레이 · 경영 봇(⑤-A): 보스에는 길드에 있는 가장 센 셋을 보냄 (체력이 90% 넘게 찼을 때)
     if (!NWQ(s)) return;
@@ -2204,7 +2224,7 @@
   const autoWaitOk = (s, id) => { const a = s.advs.find(x => x.id === id); return !!a && a.state === 'quest' && a.until - s.week <= REQ_CFG.autoWait; };   // 자동 예약: 원정에서 autoWait주 안에 돌아오는 사람만 (부상자는 기다리지 않음)
   const reqWaitOf = (s, r) => reqPartyOf(s, r).filter(a => reqBusy(s, a));   // 예약: 아직 돌아오지 않은 파티원
   const reqReserved0 = (s, a) => reqOf(s).open.some(r => r.state === 'queued' && r.party.includes(a.id));
-  const reqReserved = (s, a) => reqReserved0(s, a) || !!(s.dg && s.dg.plan && s.dg.plan.party.includes(a.id));   // 2026-11-20 던전 예약자도 게시판 의뢰를 받지 않고 기다림   // 보내기를 누른 지명 파티의 예약자 = 돌아와도 게시판 의뢰를 받지 않고 기다림
+  const reqReserved = (s, a) => reqReserved0(s, a) || !!(s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) || bossPlanOf(s, a);   // 2026-11-30 보스 예약자도   // 2026-11-20 던전 예약자도 게시판 의뢰를 받지 않고 기다림   // 보내기를 누른 지명 파티의 예약자 = 돌아와도 게시판 의뢰를 받지 않고 기다림
   function reqSend(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); if (!r || r.state !== 'open' || !reqNominated(NQ_BY[r.key]) || reqSendWhy(s, r)) return false; r.state = 'queued'; return true; }
   function reqLaunchTut(s, rid) {   // 2026-11-23 버그 9: 튜토리얼 리퀘스트는 보내기 즉시 출발 (다음 주를 기다리지 않음). 시뮬 · 관문 1에는 튜토리얼 리퀘스트가 없어 영향 없음
     const r = reqOf(s).open.find(x => x.id === rid); if (!r || !r.tut || r.state !== 'queued') return false;
@@ -2442,6 +2462,7 @@
     }
     nqBeat(s);            // 2026-11-27 바닥 5: 새 의뢰의 원정이 칸을 한 박자 지남 (끝나면 그 자리에서 정산)
     returns(s, 'beat');   // 3 · 4. 옛 게시판 원정의 귀환 (미리 셈한 결과 · 떠난 때부터 70박자)
+    bossTick(s);          // 2026-11-30 보스의 예약: 모였으면 준비에 들어감
     launchPend(s);        // 준비를 마친 파티가 떠남
     for (const a of s.advs) if (a.alive && a.state === 'injured') { if (a.untilT == null) a.untilT = (a.until || 0) * W; if (s.tick >= a.untilT) { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.untilT = null; a.readyT = s.tick; a.lookT = s.tick; } }   // 5. 부상이 끝남
     regen(s);             // 6. 길드 안의 회복
@@ -2514,7 +2535,7 @@
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
-  Object.assign(api, { nqOrder, nqOrderWhy, bossSend, bossSendWhy, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
+  Object.assign(api, { nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);

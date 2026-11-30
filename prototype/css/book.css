@@ -1138,6 +1138,18 @@ p > .rq-pow{margin-left:2px;vertical-align:middle}   /* 메인 퀘스트 제안 
 .mt-src{font-style:normal;font:700 11px/1 sans-serif;padding:3px 6px;border-radius:9px;background:#e9dcc2;color:#5a4632;flex:none}
 .mt-src.mk{background:#dbe7d0;color:#3d5a2c}.mt-src.car{background:#ead7c6;color:#7a4320}
 /* ---------- 던전 (2026-11-21 3단계 · 시안 docs/design/mockups/dungeon_1120/dg_req) ---------- */
+/* 2026-11-30 리퀘스트 장의 보스 자리 (넘김 글 30절 지시 1 · 시안): 「큰일」 묶음 · 얇은 줄 */
+.bk-rq .rq-bh{margin-top:2px}
+.bk-rq .rq-bl{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:6px;border-radius:10px;background:linear-gradient(180deg,rgba(122,63,28,.10),rgba(122,63,28,.04));border:1.5px solid rgba(122,63,28,.35)}
+.bk-rq .rq-bs{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto 96px;align-items:center;gap:10px;height:40px;padding:0 10px 0 6px;border-radius:6px;background:rgba(255,250,238,.7);border:1.5px solid rgba(110,72,36,.28);cursor:pointer;text-align:left;font:400 14px var(--hf);color:var(--ux-ink)}
+.bk-rq .rq-bs:hover{background:#fff6de}
+.bk-rq .rq-bs.on{background:#fff3cf;border-color:#a8792a;box-shadow:0 0 0 2px rgba(201,150,62,.35)}
+.bk-rq .rq-bs img{width:30px;height:30px;object-fit:contain}
+.bk-rq .rq-bs b{font:700 16px/1 var(--hf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-rq .rq-bs .bs-mt{font-size:13px;color:var(--ux-wood);white-space:nowrap}
+.bk-rq .rq-bs .bs-gold{display:inline-flex;align-items:center;gap:4px;font:700 14px var(--hf);color:#8a5a12;white-space:nowrap}.bk-rq .rq-bs .bs-gold i{width:16px;height:16px;background:url(../assets/ui/hud/icon_coin.png) center/contain no-repeat}
+.bk-rq .rq-bs .bs-st{font:700 13px var(--hf);font-style:normal;text-align:right;white-space:nowrap;color:var(--ux-wood)}.bk-rq .rq-bs .bs-st.away{color:#2f6f9a}.bk-rq .rq-bs .bs-st.go{color:#a0461c}.bk-rq .rq-bs .bs-st.ok{color:#3f7a3a}.bk-rq .rq-bs .bs-st.wait{color:#b07a12}
+.bk-rq .rq-bs.s-done{opacity:.6}
 .bk-rq .rq-dg{position:relative;display:flex;gap:14px;align-items:center;width:100%;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:linear-gradient(180deg,#f3e9d6,#eadcc0);border:2px solid #8a5a2b;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);cursor:pointer;text-align:left;font:inherit;color:inherit}
 .bk-rq .rq-dg.on{border-color:#c48a2a;box-shadow:0 0 0 3px rgba(212,160,60,.35),inset 0 0 0 2px rgba(255,255,255,.6)}
 .bk-rq .rq-dg.new{animation:dgPulse 1.6s ease-in-out 3}
