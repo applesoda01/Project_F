@@ -2548,6 +2548,30 @@
       else funSay(s, a, toy, toy === 'darts' && a.social === 0 ? [0, 1] : null);   // 나-6은 독불장군에게 안 나옴
     }
   }
+  // ---------- 2026-11-30 바닥 ⑤-A 봇 셋 (넘김 글 31절 지시 2 · 35절 · 명세 ⑤-A) — 재기용. 주가 바뀔 때 한 번 부름 ----------
+  //   idle 가만히: 테이블만(도구가 첫 주에 autoPlace) · 메인 리퀘스트 · 보스에 가장 센 셋. 돈은 쓰지 않음
+  //   manage 경영: 지금의 자동 플레이 + 경고 카드의 Lv 2 이상 종이를 뗌 + 열린 가장 높은 레벨의 종이가 2주째 안 붙은 틀을 금고가 그 값의 3배 넘을 때 주문
+  //   heart 마음: 경영 + 계약할 수 있으면 기본 조건으로 계약 + 계약한 사람을 열린 가장 높은 레벨의 종이에 지명(q.only — 봇만 씀, 게임 화면에는 아직 없는 길)
+  function botStep(s, kind) {
+    if (kind === 'idle') { autoMain(s); autoBoss(s); return; }
+    autoRequests(s);
+    if (NWQ(s)) {
+      for (const w of (s.warn || []).slice()) if (w.lv >= 2) withdrawQuest(s, w.qid);
+      const B = s.botSeen = s.botSeen || {};
+      for (const f of FRD.frames) { const V = qlvOf(s, f.id), lv = V.lv || 1;
+        if (s.board.some(q => q.nw && q.tid === f.id && q.lv === lv) || s.active.some(x => x.nw && x.q.tid === f.id && x.q.lv === lv)) { B[f.id] = s.week; continue; }
+        if (B[f.id] == null) B[f.id] = s.week;
+        const rw = (s.cfg.quest.rewardPerLv || 100) * lv;
+        if (s.week - B[f.id] >= 2 && s.gold > rw * 3 && !nqOrderWhy(s, f.id, lv)) { nqOrder(s, f.id, lv); B[f.id] = s.week; } }
+    }
+    if (kind === 'heart') {
+      if (contractOpen(s)) for (const a of s.advs) if (a.alive && !a.contract && !contractWhy(s, a)) contractPropose(s, a.id);
+      for (const q of s.board) if (q.nw && q.botOnly) { q.only = null; q.botOnly = false; }
+      const C = s.advs.filter(a => a.alive && a.contract && a.state === 'town');
+      const P = s.board.filter(q => q.nw && q.gq == null).sort((x, y) => y.lv - x.lv);
+      for (const a of C) { const q = P.find(z => z.only == null); if (!q) break; q.only = a.id; q.botOnly = true; }
+    }
+  }
   function beatLook(s) {  // 7: 쉼 · 기다림이 끝난 사람, 그리고 다음 일을 고를 차례가 된 사람 (쉬기를 먼저 마친 사람부터 · 1-3)
     const A = s.cfg.adv, W = BPW(s);
     for (const a of s.advs) {
@@ -2598,7 +2622,7 @@
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
-  Object.assign(api, { nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
+  Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);

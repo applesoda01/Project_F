@@ -1,0 +1,50 @@
+// 7번 봇 셋의 표 (2026-11-30 넘김 글 31절 지시 2 · 3 · 32절 지시 10-4 · 35절 · 명세 ⑤-A · ⑤-D)
+//   node prototype/tools/dev/bot_table.js [판 수=100] [주=72] [첫 씨앗=7000]
+//   옛 눈금(한 사람 몫 100G)의 값 그대로 잼 — 35절 지시 3
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const JS = path.join(__dirname, '..', '..', 'js');
+const ctx = { console, Math, JSON, Date }; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['data_gen.js', 'combat.js', 'sim_engine.js', 'game_core.js']) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f });
+const Sim = ctx.GuildSim, Gm = ctx.GuildGame;
+const N = +(process.argv[2] || 100), WEEKS = +(process.argv[3] || 72), SEED0 = +(process.argv[4] || 7000), BW = 70, YW = 48;
+const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
+function run(seed, kind) {
+  const g = Gm.newGame(Sim.defaults(), seed); Gm.autoPlace(g, true);
+  const Y = [0, 1].map(() => ({ fee: 0, meal: 0, play: 0, goldSum: 0, weeks: 0, advW: 0, trips: 0, outs: 0 }));
+  let gold12 = 0, goldMin = Infinity, emptyBeats = 0, leftSum = 0, firstBoss = null, allBoss = null, lvAtAll = null;
+  for (let w = 0; w < WEEKS; w++) {
+    const y = Y[w < YW ? 0 : 1], done0 = g.stats.done + g.stats.fail, out0 = g.stats.funOut || 0, m0 = { fee: g.month.fee, meal: g.month.meal, play: g.month.tavern }, mo0 = g.week;
+    Gm.botStep(g, kind);
+    const end = (Math.floor(g.tick / BW) + 1) * BW;
+    while (g.tick < end) { if (g.main && g.main.state === 'live') break; Gm.stepBeat(g); if (!g.board.some(q => q.nw)) emptyBeats++; }
+    if (kind !== 'idle') { Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); }
+    // 장부: 달이 바뀌면 s.month가 새로 시작함 → 이번 주에 늘어난 몫만 셈
+    const nm = g.week !== mo0 && g.week % Gm.WPM === 0, h = nm ? (g.history[g.history.length - 1] || {}) : null;
+    const d = k => nm ? ((h[k] || 0) - m0[k === 'tavern' ? 'play' : k] + (g.month[k] || 0)) : (g.month[k] || 0) - m0[k === 'tavern' ? 'play' : k];
+    y.fee += d('fee'); y.meal += d('meal'); y.play += d('tavern');
+    y.goldSum += g.gold; y.weeks++; const alive = g.advs.filter(a => a.alive); y.advW += alive.length;
+    y.trips += g.stats.done + g.stats.fail - done0; y.outs += (g.stats.funOut || 0) - out0;
+    if (w < 12) gold12 += g.gold / 12; goldMin = Math.min(goldMin, g.gold); leftSum += g.board.filter(q => q.nw).length;
+    const B = Object.values(g.boss || {}), dn = B.filter(b => b.state === 'done');
+    if (firstBoss == null && dn.length) firstBoss = g.week;
+    if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
+  }
+  const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
+  return { firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
+}
+const r1 = x => x == null || isNaN(x) ? '—' : Math.round(x * 10) / 10, avg = (R, f) => { const v = R.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+const out = [`### 7번 봇 셋의 표 — **옛 눈금(한 사람 몫 100G)** · 씨앗 ${SEED0}~${SEED0 + N - 1} · ${N}판 · ${WEEKS}주`, ''];
+const t0 = Date.now(), ALL = {};
+for (const [k] of BOTS) { ALL[k] = []; for (let i = 0; i < N; i++) ALL[k].push(run(SEED0 + i, k)); }
+const sec = ((Date.now() - t0) / 1000).toFixed(1);
+out.push('| 봇 | 첫 보스의 주 | 첫 묶음을 마친 주 (다섯 모두 · 마친 판) | 그때 주력 Lv (위 셋) | 금고: 첫 석 달 평균 · 가장 낮은 값 | 남은 종이 · 게시판이 빈 날 (판 합) | 쓰러짐 · 죽음 | 주머니 (끝) |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+for (const [k, nm] of BOTS) { const R = ALL[k];
+  out.push(`| ${nm} | ${r1(avg(R, r => r.firstBoss))}주 | ${r1(avg(R, r => r.allBoss))}주 · ${R.filter(r => r.allBoss != null).length}/${N} | ${r1(avg(R, r => r.lvAtAll))} | ${Math.round(avg(R, r => r.gold12))} · ${Math.round(avg(R, r => r.goldMin))}G | ${r1(avg(R, r => r.left))}장 · ${r1(avg(R, r => r.emptyDays))}일 | ${r1(avg(R, r => r.inj))} · ${r1(avg(R, r => r.deaths))} | ${Math.round(avg(R, r => r.wallet))}G |`); }
+out.push('', '| 봇 · 해 | ① 모험가가 번 돈 가운데 길드 시설에서 쓴 몫 [어림] | ② 길드 수입: 수수료 · 시설(식사 + 놀 거리) | ③ 금고의 평균 | ④ 품삯보다 못 번 달 (시설마다) | 한 사람이 한 주에 다녀온 횟수 | 한 사람이 한 주에 재미에 쓴 돈 | 한 사람이 한 달에 마을로 나간 횟수 |', '| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |');
+for (const [k, nm] of BOTS) for (const yi of [0, 1]) { const R = ALL[k], Yk = R.map(r => r.Y[yi]); if (!Yk[0].weeks) continue;
+  const fee = avg(Yk, y => y.fee), fac = avg(Yk, y => y.meal + y.play), fr = R[0].fr, earn = fee * (1 - fr) / fr;
+  out.push(`| ${nm} · ${yi + 1}년차${yi ? ` (${WEEKS - YW}주)` : ''} | ${Math.round(fac / earn * 100)}% (시설 ${Math.round(fac)}G ÷ 번 돈 ${Math.round(earn)}G) | ${Math.round(fee)}G · ${Math.round(fac)}G (${Math.round(fac / (fee + fac) * 100)}%) | ${Math.round(avg(Yk, y => y.goldSum / y.weeks))}G | 아직 없음 | ${r1(avg(Yk, y => y.trips / y.advW))}번 | ${r1(avg(Yk, y => y.play / y.advW))}G | ${(avg(Yk, y => y.outs / y.advW) * 4).toFixed(2)}번 |`); }
+out.push('', `- ${sec}초. ① 번 돈은 수수료에서 거꾸로 셈(수수료 ÷ ${R0()} × (1 − ${R0()})) — 지명 · 계약 보수 · 리퀘스트 보상은 빠짐. ④는 품삯이 있는 시설이 아직 없어 「아직 없음」.`);
+function R0() { return ALL.idle[0].fr; }
+console.log(out.join('\n'));
