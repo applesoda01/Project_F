@@ -2489,9 +2489,9 @@
     }
   }
   // ---------- 2026-11-30 「재미」 (넘김 글 32절 · 결정 기록 25절 · 글 규칙 9절) — 모험가마다 숨은 수치 0 ~ 100. 화면에 숫자 · 막대를 보이지 않음 ----------
-  //   값은 모두 [임시 · 조정] (결정 기록 25-12). 하루 = 10박자 · 2026-11-30 36절 지시 3(27-10): 술 1G +20 · 다트 2G +40 · 마을 나들이 6G
+  //   값은 모두 [임시 · 조정] (결정 기록 25-12). 하루 = 10박자 · 2026-11-30 36절 지시 3(27-10 · 27-12): 술 1G +10 · 다트 2G +40 · 마을 나들이 6G
   const FUN = { day: 10, townDay: 5, questDay: 10, line: [30, 50, 70], stop: 10, low: 10, outBeats: 10, outCost: 6,
-    toys: { drink: { price: 1, gain: 20 }, darts: { price: 2, gain: 40, deco: 'darts' }, map: { price: 0, gain: 5, deco: 'map' }, trophy: { price: 0, gain: 5, deco: 'trophy' } },
+    toys: { drink: { price: 1, gain: 10 }, darts: { price: 2, gain: 40, deco: 'darts' }, map: { price: 0, gain: 5, deco: 'map' }, trophy: { price: 0, gain: 5, deco: 'trophy' } },
     seep: ['plant', 'bench', 'locker', 'boardDeco', 'banner', 'fireplace'], drunkMax: 2 };
   const FUN_SAY = {   // 글 규칙 9절 (사용자가 고름 2026-11-30)
     bored: ['좀 심심한데… 뭐 할 거 없나.', '일만 했더니 머리가 굳었어. 좀 풀어야겠다.', '아, 몸이 근질근질해! 재밌는 거 없어?', '놀고는 싶은데… 돈 안 드는 걸로.', '오늘은 좀 놀자. 번 돈은 쓰라고 있는 거지!', '…따분하군.', '누구 나랑 놀 사람? 심심해 죽겠어!'],
