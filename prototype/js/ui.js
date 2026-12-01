@@ -517,7 +517,7 @@
     mk.innerHTML = BOOK.map(c => `<button data-ch="${c.id}" style="--bm:${c.col}"><i>${c.name}</i></button>`).join('');
     mk.onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = BOOK.find(x => x.id === b.dataset.ch); if (c && !c.pops.includes(popup)) UI.open(c.pops.find(p => p !== 'sell' || s.built['판매창구']) || c.pops[0]); };
     const subGo = sub => {
-      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : 'detail'; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
+      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : 'detail'; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
     q('#bookSub').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) subGo(b.dataset.sub); };
     q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .mg-more [data-sub], .bk-back [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
@@ -1795,6 +1795,37 @@
     const left = Math.max(0, c.end - s.week + 1), used = Gm.cCallsLeft ? (s.cfg.contract.callMax - Gm.cCallsLeft(s, a)) : 0;
     return `<div class="ct-box"><b>계약 모험가</b> · ${c.start + 1}주 ~ ${c.end + 1}주 (남은 ${left}주) · 계약 수수료 ${Math.round(c.rate * 100)}% · 월 보수 ${c.pay}G · 지원 한도 ${c.sup}G · 지명 4주에 ${s.cfg.contract.callMax}번 중 ${used}번 사용${c.next ? ` · <b>다음 계약 ${c.next.weeks}주 정해짐</b>` : ''}</div>`;
   }
+  // ---------- 2026-12-01 화-4: 선물을 건네는 창 (넘김 글 「유키 · 화면」 5장 · 「선물」 명세 6장) ----------
+  //   미리 보이는 값은 giftShown(좋아하는 선물이 알려지기 전에는 두 배를 감춤) — giftAmount는 부르지 않음
+  let gfSel = null, gfLast = null;
+  function giftPage(a) {
+    const G = Gm.GIFTS || [], have = s.gifts || {}, own = G.filter(g => (have[g.id] || 0) > 0), att = Gm.attachTier(a);
+    if (!own.some(g => g.id === gfSel)) gfSel = own.length ? own[0].id : null;
+    let h = `<div class="gf-pg"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> ${STAGE[a.stage]} ${esc(a.cls)}<br>애착 <b>${Math.round(a.attach)}</b> <em class="st">${ATT_NAME[att]}</em>${a.likeKnown && a.like ? ` · 좋아하는 선물: <b>${esc((G.find(g => g.id === a.like) || {}).name || '')}</b>` : ''}</span></div>`;
+    if (gfLast && gfLast.aid === a.id) h += `<div class="gf-res"><span class="say">“${esc(gfLast.say)}”</span><span>${esc(gfLast.name)} — ${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} <b>+${gfLast.amt}</b>${gfLast.liked ? ` <em class="lk">좋아하는 선물: ${esc(gfLast.name)}</em>` : ''}</span></div>`;   // 건넨 뒤 한 줄과 반응
+    h += '<div class="gf-two"><div class="gf-list">';
+    if (!own.length) h += '<p class="muted gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';   // 14:57 정해진 글
+    for (const [k, nm] of [['attach', '애착 선물'], ['stat', '능력치 선물']]) { const L = own.filter(g => g.kind === k); if (!L.length) continue;
+      h += `<div class="gf-h">${nm}</div>` + L.map(g => `<button class="gf-it ${g.id === gfSel ? 'on' : ''}" data-gsel="${g.id}"><img src="assets/${g.icon}" alt=""><span>${esc(g.name)}</span><em>${have[g.id]}</em></button>`).join(''); }
+    h += '</div>';
+    const g = G.find(x => x.id === gfSel);
+    if (g) {
+      const v = Gm.giftShown(s, a, g.id), n = ((a.gifted || {})[g.id]) || 0, why = Gm.giftWhy(s, a, g.id);
+      const big = g.kind === 'attach' ? `<div class="gf-big"><em>애착</em><b>+${v}</b></div>` : `<div class="gf-big"><em>${STAT_NM[g.stat]}</em><b>${Math.round(a.stats[g.stat] || 0)} → ${Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v))}</b></div>`;
+      const nth = n > 0 ? `같은 선물은 줄 때마다 절반이 됩니다 (이번이 ${n + 1}번째)` : '';   // 14:57 정해진 글 (바닥이 있어 값은 giftShown 그대로)
+      h += `<div class="gf-det"><div class="gf-dh"><img src="assets/${g.icon}" alt=""><b>${esc(g.name)}</b><small>${g.kind === 'attach' ? '애착 선물' : '능력치 선물'} · 창고 ${have[g.id]}개</small></div>${big}${nth ? `<div class="gf-nth">${nth}</div>` : ''}
+        <button class="ux-btn primary gf-go" data-gg="${a.id}:${g.id}" ${why ? 'disabled' : ''}>건네기</button><div class="gf-why">${why ? esc(why) : ''}</div></div>`;
+    }
+    return h + '</div></div>';
+  }
+  function giftClick(v) {
+    const [aid, id] = v.split(':'), a = s.advs.find(x => x.id === +aid), g = (Gm.GIFTS || []).find(x => x.id === id); if (!a || !g) return;
+    const r = Gm.giftGive(s, a.id, id); if (!r.ok) { toast(r.why, 'warn'); return; }
+    const say = root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '';
+    gfLast = { aid: a.id, name: g.name, kind: r.kind, stat: g.stat, amt: r.amt, liked: r.liked, say };
+    toast(`${a.name}에게 ${g.name} — ${r.kind === 'attach' ? '애착' : STAT_NM[g.stat]} +${r.amt}${r.liked ? ' · 좋아하는 선물이었습니다!' : ''}`, 'success');   // 14:57 정해진 글
+    hooks.changed(); renderPopup();
+  }
   function contractPage(a) {
     const C = s.cfg.contract, D = Gm.contractDefault(s);
     if (!ctDraft || ctDraft.aid !== a.id) ctDraft = Object.assign({ aid: a.id }, D, { pay: Math.max(D.pay, Gm.contractMinPay(s, a)) });   // 결정 48: 기본 보수가 최소 보수보다 적으면 최소 보수로
@@ -1956,6 +1987,7 @@
     // 2026-11-23 사용자 A안: 경력 · 계약은 탭을 만들지 않고 맨 위 「← 명부로」 단추로 되돌아감
     if (document.getElementById('pop').classList.contains('book') && advView === 'career') return bkBack('advs', '명부로') + advCareerPage(a);
     if (document.getElementById('pop').classList.contains('book') && advView === 'contract') return bkBack('advs', '명부로') + contractPage(a);
+    if (document.getElementById('pop').classList.contains('book') && advView === 'gift') return bkBack('advs', '명부로') + giftPage(a);   // 2026-12-01 화-4
     const G = s.cfg.growth, cap = Gm.lvCapOf(s, a), need = G.lvA * Math.pow(a.lv, G.lvB), xp = a.lv >= cap ? 100 : Math.min(100, a.xp / need * 100);
     const path = a.cls1 === a.cls ? a.cls : `${a.cls1} → ${a.cls}`;
     const BK = document.getElementById('pop').classList.contains('book');   // 책 펼침판: 애착·다음 장비 빼고 막대 안에 수치
@@ -1965,7 +1997,8 @@
       ${(() => { const CBH = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null; if (!(CBH && CBH.ok)) return ''; const u = CBH.unit(a, i => Gm.finalStat(s, a, i), Gm.eqOf(a), 0); const hp = Math.round(u.maxHp), mp = Math.round(u.maxMp); const iw = a.state === 'injured' ? Math.max(0, a.until - s.week) : 0, itot = Math.max(iw, a.injuredAt != null ? a.until - a.injuredAt : iw + 1), ipc = iw ? Math.max(8, Math.round((itot - iw) / Math.max(1, itot) * 100)) : 100;   // 부상 표시 (2026-11-16 결정 · 11-17 구현): 부상이면 체력 막대를 회복한 만큼만 채우고 '부상 N주'
       if (BK) return `<div class="hm"><div class="vb hp${iw ? ' inj' : ''}"><span class="k">체력</span><i class="trk"><i${iw ? ` style="width:${ipc}%"` : ''}></i><em class="bv">${iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`}</em></i></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i><em class="bv">${fmt(mp)}/${fmt(mp)}</em></i></div><div class="vb ex"><span class="k">경험치</span><i class="trk"><i style="width:${xp}%"></i><em class="bv">${a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need))}</em></i></div></div>`; return `<div class="hm"><div class="vb hp"><span class="k">체력</span><i class="trk"><i></i></i><b>${hp}</b></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i></i><b>${mp}</b></div></div>`; })()}
       ${BK ? '' : `<div class="lv"><b>Lv ${a.lv}</b><div class="ux-bar blue"><i style="width:${xp}%"></i></div><span>${a.lv >= cap ? '레벨 상한' : '다음 레벨까지 ' + fmt(need - a.xp)}</span></div>`}</div></div>`;
-    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
+    const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
+    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     // 장비
     const CB_ = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, GE = s.cfg.gear;
@@ -2671,6 +2704,7 @@
       { const kd = e.target.closest('[data-kdet]'); if (kd) { kDet = kDet === kd.dataset.kdet ? null : kd.dataset.kdet; renderPopup(); return; } }
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량
       { const c = e.target.closest('[data-ct]'); if (c && popup === 'advs') { if (!c.disabled) contractClick(c.dataset.ct); return; } }
+      if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }
       if (t.dataset.rqmore) { rqNomMore = !rqNomMore; renderPopup(); return; }

@@ -302,6 +302,7 @@
     }
   }
   Smithy.open = function (t) { if (!ensure()) return; tab = t || 'shop'; say = (LINES[tab] || LINES.shop)[Math.floor(Math.random() * (LINES[tab] || LINES.shop).length)]; box.style.display = 'block'; render(); };
+  Smithy.react = att => { const r = LINES.react[Math.max(0, Math.min(LINES.react.length - 1, att || 0))]; return pick(Array.isArray(r) ? r : LINES.react); };   // 2026-12-01 화-4: 명부의 선물 창도 같은 반응 글을 씀
   Smithy.close = function () { if (box) box.style.display = 'none'; };
   Smithy.isOpen = () => !!(box && box.style.display !== 'none');
   root.Smithy = Smithy;

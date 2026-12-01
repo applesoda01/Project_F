@@ -1378,3 +1378,24 @@ body.bookOn #foodChip,.dlgOn #foodChip{opacity:0;pointer-events:none}
 .nq-row{margin-top:12px;display:flex;gap:10px;align-items:baseline}.nq-row b{font:700 15px var(--hf)}.nq-row span{font-size:13px}
 .nq-rw{display:flex;align-items:center;gap:8px}.nq-rw .gold{font-size:18px;font-weight:700}.nq-mat{display:inline-flex;flex-direction:column;align-items:center}.nq-mat img{width:38px;height:38px}.nq-mat small{font-size:11px;color:var(--ux-muted)}.nq-mat.done{opacity:.5}
 .nq-note{margin-top:8px;font-size:13px;color:var(--ux-muted)}
+/* 2026-12-01 화-4: 명부의 선물 창 (넘김 글 「유키 · 화면」 5장) — 왼쪽 창고의 선물 · 오른쪽 고른 선물 */
+.gf-pg{padding:0 24px 0 34px;color:#4a321c}
+.gf-who{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:8px;background:rgba(122,74,40,.07);margin-bottom:10px;font-size:15px;line-height:1.5}
+.gf-who .face{width:64px;height:64px;border-radius:50%;border:2px solid #b8862e;flex:none;overflow:hidden}
+.gf-who b{font-size:18px}.gf-who .st{font-style:normal;font-size:14px;color:#7a4a28}
+.gf-res{display:flex;flex-direction:column;gap:2px;padding:8px 14px;margin-bottom:10px;border-radius:8px;background:#eef6e6;border:1px solid #b9d3a2;font-size:15px}
+.gf-res .say{font-family:MaruBuri,serif;font-size:17px;color:#3f5a2c}.gf-res .lk{font-style:normal;margin-left:8px;color:#b0451f;font-weight:700}
+.gf-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.gf-list{display:flex;flex-direction:column;gap:5px;max-height:470px;overflow-y:auto;padding-right:4px}
+.gf-h{font:700 15px MaruBuri,serif;color:#7a5a3a;margin:6px 0 2px;border-bottom:1px dashed #cdb48a;padding-bottom:2px}
+.gf-it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;border:1.5px solid #dcc59c;background:#fffaf0;font:15px inherit;font-family:inherit;color:#4a321c;cursor:pointer;text-align:left}
+.gf-it img{width:34px;height:34px;flex:none}.gf-it span{flex:1;min-width:0}.gf-it em{font-style:normal;font-weight:700;color:#7a4a12}
+.gf-it.on{border-color:#c8862f;background:#fff1d4;box-shadow:0 0 0 2px rgba(200,134,47,.25)}
+.gf-none{padding:10px 4px}
+.gf-det{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:10px;border:1.5px solid #dcc59c;background:#fffaf0;min-height:260px}
+.gf-dh{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center}.gf-dh img{grid-row:span 2;width:44px;height:44px}.gf-dh b{font:700 19px MaruBuri,serif}.gf-dh small{color:#8a7258;font-size:13px}
+.gf-big{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-top:1px dashed #dcc59c;border-bottom:1px dashed #dcc59c}.gf-big em{font-style:normal;color:#7a5a3a;font-size:16px}.gf-big b{font:800 34px MaruBuri,serif;color:#2f7a3a}
+.gf-nth{font-size:14px;color:#a0541f}
+.gf-go{margin-top:auto}.gf-why{font-size:13px;color:#9a5a2a;min-height:18px;text-align:center}
+.av-acts .gf-off{font-size:12px;color:#8a7258;align-self:center}
+.gf-two .gf-list:only-child{grid-column:1/-1}.gf-pg{word-break:keep-all}
