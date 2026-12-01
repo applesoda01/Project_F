@@ -1430,7 +1430,7 @@
       if (!st.order.length) R += '<div class="od-empty">이번에는 살 물건이 없답니다.</div>';
     }
     if (RA && RA.here) {    // 16:27 정해짐: 먼 나라 상단 · 주인 오르한 (그림은 아직 없음)
-      R += `<div class="car-say"><b>오르한 <em class="tmp">그림 [임시]</em></b> “먼 길을 온 물건입니다. 값은 깎지 않습니다.”</div><div class="od-h">오르한에게서 사기 <small>머무는 동안만</small></div>` + (giftRows('rare', RA.wares) || '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>'); }
+      R += `<div class="car-say"><b>오르한 <em class="tmp">그림 [임시]</em></b> “먼 길을 온 물건입니다. 값은 깎지 않습니다.”</div><div class="od-h">오르한에게서 사기 <small>머무는 동안만</small></div>` + (giftRows('rare', RA.wares) || '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>') + (RA.wares.some(w => w.swap) ? '<div class="tr-note">바꾸는 물건은 한 번에 하나만 들여오고, 올 때마다 다른 것을 가져옵니다(여섯 가지를 차례로). 산 물건은 선물 창고에 들어가며, 쓰는 창에서 씁니다. <em class="tmp">[임시 글]</em></div>' : ''); }   // 65절 다
     const cons = s.cons || [], who = ids => ids.map(id => s.advs.find(a => a.id === id)).filter(Boolean), face = a => `<span class="tr-f" style="${faceStyle(a, 34, 180, 17)}"></span>`;
     L += `<div class="od-h od-h2">위탁 보관함 <small>모험가가 맡긴 소재 · 수수료 ${Math.round(cf * 100)}%</small></div>`;
     if (!cons.length) L += '<div class="od-log none">맡아 둔 소재가 없습니다. 지난 상단 값이 길드 매입 · 시장보다 훨씬 높으면 모험가가 소재를 맡깁니다.</div>';
@@ -1443,7 +1443,7 @@
     if (!(list || []).length) return '';
     let h = cid === 'rare' ? '' : '<div class="od-h">선물</div>';
     for (const w of list) { const g = (Gm.GIFTS || []).find(x => x.id === w.id); if (!g) continue; const p = Gm.giftPrice(s, w.id), rest = w.max - w.sold, poor = s.gold < p;
-      h += `<div class="car-row buy"><span class="ic sm"><img src="assets/${g.icon}" alt=""></span><span class="mp-n"><b>${esc(g.name)} <em class="car-x">${g.kind === 'attach' ? '애착 선물' : '능력치 선물'}</em></b><small>1개 <b${poor && rest ? ' class="gf-poor"' : ''}>${fmt(p)}G</b> · 남은 수 ${rest} / ${w.max} · 창고 ${(s.gifts || {})[w.id] || 0}</small></span><span class="car-btn"><button class="ux-btn sm" data-gb="${cid}:${w.id}" ${rest && !poor ? '' : 'disabled'} title="${rest ? (poor ? `금고가 모자랍니다 (${fmt(p)}G)` : '') : '다 팔렸습니다'}">${rest ? '사기' : '다 팔림'}</button></span></div>`; }
+      h += `<div class="car-row buy"><span class="ic sm"><img src="assets/${g.icon}" alt=""></span><span class="mp-n"><b>${esc(g.name)} <em class="car-x">${g.kind === 'attach' ? '애착 선물' : g.kind === 'item' ? '바꾸는 물건' : '능력치 선물'}</em></b><small>1개 <b${poor && rest ? ' class="gf-poor"' : ''}>${fmt(p)}G</b> · 남은 수 ${rest} / ${w.max} · 창고 ${(s.gifts || {})[w.id] || 0}</small></span><span class="car-btn"><button class="ux-btn sm" data-gb="${cid}:${w.id}" ${rest && !poor ? '' : 'disabled'} title="${rest ? (poor ? `금고가 모자랍니다 (${fmt(p)}G)` : '') : '다 팔렸습니다'}">${rest ? '사기' : '다 팔림'}</button></span></div>`; }
     return h;
   }
   function carClick(e) {
