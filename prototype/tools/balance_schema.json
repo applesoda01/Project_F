@@ -168,5 +168,15 @@
 "gift.rareGap": 2,
 "gift.rareNotice": 0,
 "gift.rareStat": 0,
-"gift.rareSwap": 0
+"gift.rareSwap": 0,
+"prep.on": 0,
+"prep.rate": 3,
+"prep.rateFree": 3,
+"prep.bigRate": 3,
+"prep.easyK": 0,
+"prep.needBeats": 0,
+"prep.needHp": 0,
+"prep.innPrice": 3,
+"prep.innPop": 3,
+"prep.innVal": 0
 }
