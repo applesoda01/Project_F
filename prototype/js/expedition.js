@@ -121,7 +121,7 @@
   const leftText = e => e.done ? '귀환' : e.x.nw ? Math.max(0, Math.ceil((e.x.deadT - getS().tick) / DAYB(getS()))) + '일 남음' : e.left <= 1 ? '곧 귀환' : e.left + '주 남음';
   // 칸 진행 점: 지난 곳 ● · 지금 곳 ◐(밝게) · 남은 곳 ○
   // 2026-12-01 화-14: 떠날 때 준비한 것 (x.prep · 55 · 56절) — 줄에는 작은 그림, 오버 창에는 사람마다 한 줄
-  const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 없어서', lowpay: '벌이가 적어서', thrift: '아끼느라', nomoney: '돈이 없어서', easy: '없어도 되는 일이라' };   // 5-5의 글 (saving은 아래 whyOf가 물건 이름을 넣음)
+  const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 없어서', lowpay: '벌이가 적어서', thrift: '아끼느라', nomoney: '돈이 없어서', easy: '없어도 되는 일이라', kitno: '필요 없다고 여겨서' };   // kitno [임시 글] (57절 0-3 · 5-5의 표에 없음)   // 5-5의 글 (saving은 아래 whyOf가 물건 이름을 넣음)
   const whyOf = (w, aid) => { if (w !== 'saving') return PREP_WHY[w] || w; const s = getS(), a = s.advs.find(o => o.id === aid), q = a && Gm.wishOf ? Gm.wishOf(s, a) : null, it = q && (((root.GAME_DATA || {}).content || {}).items || []).find(i => i.id === q.id), nm = it ? it.name : '장비'; const c = nm.charCodeAt(nm.length - 1); return `${nm}${c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'} 모으는 중이라`; };
   const dishIc = x => { const d = x.dish && (Gm.DISH || []).find(o => o.name === x.dish); return d && d.icon ? `<img src="assets/${d.icon}" alt="">` : '🍽'; };
   function prepIcons(x) {

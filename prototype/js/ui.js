@@ -346,6 +346,7 @@
     for (const L of logs) { if (L.dgOpen) dgOpenScene(); if (L.dgRoyal) dgRoyalScene(); }   // 2026-11-21 던전 열림 대화 · 정복 왕국 포상 (시안 확정)
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
+    for (const L of logs) if (L.kind === 'unlock' && (/ Lv \d.*받아도 됩니다/.test(L.text) || /되었습니다!$/.test(L.text) || /^한스가/.test(L.text))) toast(L.text, 'unlock');   // 화-20 시설이 오름(s.facUp) · 화-23 짝 · 한스
     for (const L of logs) {
       if (L.car && L.car.ev === 'notice') { const c = Gm.CARS.find(x => x.id === L.car.id); if (c) UI.say([{ name: '리나', face: 'smile', text: `마스터, ${c.name}이 ${L.car.n || 2}주 뒤에 들른대요! 좋아하는 물건(${CAR_LIKE[c.id] || '여러 가지'})을 창고에 모아 두면 비싸게 팔 수 있어요.` }]); }
       else if (L.car) { const c = Gm.CARS.find(x => x.id === L.car.id); if (c && L.car.ev === 'hi') carOpenQ = true; if (c) UI.say(L.car.ev === 'hi' ? [{ name: '리나', face: 'smile', text: `마스터, ${c.name}이 왔어요! 경영 → 상단에서 사고팔 수 있어요.` }, { name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'hi', L.car.lv) }].concat(L.car.esc ? [{ name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'esc') }] : []) : L.car.ev === 'escOk' || L.car.ev === 'escNg' ? [] : [{ name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'bye') }]); }   // 2026-11-20 사용자: 상단 방문 대화
@@ -1545,7 +1546,7 @@
   // ---------- 장부: 수입 · 지출 (지난달 | 이번 달) + 12개월 순이익 그래프 (docs/design/popup_ledger.md) ----------
   // 순이익 = 수입 − 지출(시설 건설비·기타). 관문 1의 "운영 순이익(m.net)"은 건설비를 빼고 계산하므로 따로 둠
   const LG_IN = [['fee', '의뢰 수수료'], ['resale', '소재 판매'], ['consign', '위탁 수수료'], ['car', '상단 판매'], ['meal', '식사 판매'], ['tavern', '놀 거리'], ['reqIn', '리퀘스트 보상'], ['subsidy', '왕국 보조금'], ['royal', '왕국 포상금']];
-  const LG_OUT = [['build', '시설 건설비'], ['enh', '강화'], ['giftBuy', '선물'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
+  const LG_OUT = [['build', '시설 건설비'], ['wage', '품삯'], ['enh', '강화'], ['giftBuy', '선물'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
   const LG_OPT = { enh: 1, giftBuy: 1, royal: 1, carBuy: 1, car: 1, consign: 1, cpay: 1, csup: 1, order: 1, gq: 1, gift: 1, prep: 1 };   // shop: 식당이 잡화 상인에게서 산 양념 (2026-11-19 결정 38)   // order: 길드 발주 선지급 − 거둔 돈 (2026-11-18 E8-4)
   const LG_EOM = { subsidy: 1 };   // 월말 결산 때 한꺼번에 들어오는 항목 (주점 매출은 2026-11-12부터 매주 술 1잔 단위라 제외)
   const lgIn = m => LG_IN.reduce((t, [k]) => t + (m[k] || 0), 0) + Object.values(m.fac || {}).reduce((t, v) => t + v, 0), lgOut = m => LG_OUT.reduce((t, [k]) => t + (m[k] || 0), 0), lgNet = m => lgIn(m) + lgOut(m);   // 화-19: 시설의 수입도 합계에 (game_core의 net과 같게)
@@ -1631,6 +1632,12 @@
     for (const [k, n] of LG_OUT) if (lgShow(k)) h += `<tr class="lg-k${lgSel === k ? ' on' : ''}" data-lgk="${k}"><td>${n}</td>${cell(k, prev, false)}${cell(k, cur, true)}</tr>`;
     h += `<tr class="sum out"><td>지출 합계</td><td class="n neg">${prev ? gG(lgOut(prev)) : '—'}</td><td class="n neg">${gG(lgOut(cur))}</td></tr>
       <tr class="tot"><td>순이익</td><td class="n ${prev && lgNet(prev) < 0 ? 'neg' : 'pos'}">${prev ? gG(lgNet(prev)) : '—'}</td><td class="n ${lgNet(cur) < 0 ? 'neg' : 'pos'}">${gG(lgNet(cur))}</td></tr></table>`;
+    if (prev && Gm.FAC) {   // 화-21: 지난달 시설마다 한 줄 (손님 수는 m.facN이 오면)
+      const W = prev.wages || [], rows = [];
+      for (const F of Gm.FAC) { const S0 = (s.fac || {})[F.id], w = W.find(x => x.fac === F.id), g = (prev.fac || {})[F.id] || 0, n = (prev.facN || {})[F.id];
+        if (w || g) rows.push(`<b>${esc(F.name)}</b>: ${n != null ? `손님 ${n}명 · ` : ''}+${fmt(g)}G · 품삯 −${w ? w.g : 0}G`); else if (S0 && S0.own) rows.push(`<b>${esc(F.name)}</b>: 창고 — 품삯 없음`); }
+      if (rows.length) h += `<div class="lg-fac"><div class="lg-fh">지난달 시설의 결산</div>${rows.map(r => `<div>${r}</div>`).join('')}</div>`;
+    }
     // 그래프: 최근 12개월 순이익 (건설비 포함). 0 기준선 위 = 이익, 아래 = 손해
     const hist = s.history.slice(-12);
     if (lgSel === '@adv') h += lgAdvHtml(prev);   // 2026-11-24 개선 1: 지난달 모험가의 성장
@@ -1853,15 +1860,23 @@
     hooks.changed(); renderPopup();
   }
   // ---------- 2026-12-01 화-15: 「소재 건네기」 (대장간 · 물약 상점 · 천막 공용) — agInfo · agGiveWhy · agGive ----------
-  const AG_NAME = { smith: '대장장이', greta: '그레타', mira: '미라' };
-  UI.agHtml = function (st, who) {
-    const I = Gm.agInfo && Gm.agInfo(st, who); if (!I) return '';
-    const F = (Gm.FAC || []).find(f => f.id === I.fac) || { name: '시설' };
-    let h = `<div class="ag-box"><div class="ag-h">소재 건네기 <small>소재 ${I.need}개를 건네면 길드에 ${esc(josa(F.name, '을', '를'))} ${who === 'mira' ? '잡아 줍니다' : '놓아 줍니다'}.</small></div>`;   // 5-5의 글
-    if (I.stage >= 2) return h + `<div class="ag-done">길드에 ${esc(josa(F.name, '을', '를'))} 놓을 수 있습니다.<button class="ux-btn sm primary" data-agfac="1">배치하러 가기</button></div></div>`;
+  const AG_NAME = { smith: '대장장이', greta: '그레타', mira: '미라', hans: '한스' };
+  function agRows(st, who, I) {   // 막대 + 소재마다 건네기 줄 (화-15 · 화-23 한스)
+    let h = '';
     h += `<div class="ag-bar"><i style="width:${Math.min(100, I.n / Math.max(1, I.need) * 100)}%"></i><b>${I.n} / ${I.need}</b></div>`;
     for (const m of I.mats) { const M = MATS[m.id] || { name: m.id }, why1 = Gm.agGiveWhy(st, who, m.id, 1), left = I.need - I.n, all = Math.min(m.have, left);
       h += `<div class="ag-row"><span class="ic">${matImg(M)}</span><span class="nm"><b>${esc(M.name)}${m.id === Gm.COIN ? ' <em class="tmp">그림 [임시]</em>' : ''}</b><small>창고 ${m.have}개</small></span><span class="bt"><button class="ux-btn sm" data-ag="${who}:${m.id}:1" ${why1 ? 'disabled' : ''}>1개</button>${all > 5 ? `<button class="ux-btn sm" data-ag="${who}:${m.id}:5">5개</button>` : ''}<button class="ux-btn sm primary" data-ag="${who}:${m.id}:${Math.max(1, all)}" ${why1 ? 'disabled' : ''}>건네기 ${Math.max(0, all)}개</button></span>${why1 ? `<small class="ag-why">${esc(why1)}</small>` : ''}</div>`; }
+    return h;
+  }
+  UI.agHtml = function (st, who) {
+    const I = Gm.agInfo && Gm.agInfo(st, who); if (!I) return '';
+    const F = (Gm.FAC || []).find(f => f.id === I.fac) || { name: '시설' };
+    if (who === 'hans') { let h = `<div class="ag-box"><div class="ag-h">한스에게 소재 건네기 <small>소재 ${I.need}개를 건네면 장식을 종류마다 하나씩 더 만들어 줍니다. <em class="tmp">[임시 글]</em></small></div>`;   // 화-23
+      if (I.stage >= 2) return h + `<div class="ag-done">장식을 종류마다 둘까지 놓을 수 있습니다. <em class="tmp">[임시 글]</em></div></div>`;
+      return h + agRows(st, who, I) + '</div>'; }
+    let h = `<div class="ag-box"><div class="ag-h">소재 건네기 <small>소재 ${I.need}개를 건네면 길드에 ${esc(josa(F.name, '을', '를'))} ${who === 'mira' ? '잡아 줍니다' : '놓아 줍니다'}.</small></div>`;   // 5-5의 글
+    if (I.stage >= 2) return h + `<div class="ag-done">길드에 ${esc(josa(F.name, '을', '를'))} 놓을 수 있습니다.<button class="ux-btn sm primary" data-agfac="1">배치하러 가기</button></div></div>`;
+    h += agRows(st, who, I);
     return h + '</div>';
   };
   UI.agAct = function (e, st, done) {   // 눌린 곳이 「소재 건네기」면 처리하고 참
@@ -1875,14 +1890,22 @@
   // ---------- 화-17: 시설의 창 (로비의 시설을 누르면) ----------
   let facWin = null, fwSure = false;
   const FACI_FX = { sharpen: '공격력 +20%', pad: '받는 피해 −20%', seer1: '일과 함정을 푸는 빠르기 +20%', seer2: '일과 함정을 푸는 빠르기 +20%', kit: '이번 원정에서 쓰러져도 부상 없이 돌아옵니다.', potion: '싸우다 체력이 낮아지면 마십니다.', mpotion: '싸우다 마력이 모자라면 마십니다.' };   // 5-5의 글
+  // 화-20: 시설의 레벨 막대 (facLv · cfg.fac.lvNeed · 식당은 'kitchen' = s.kitUsed)
+  function lvBar(fid) {
+    if (!Gm.facLv) return ''; const lv = Gm.facLv(s, fid), u = fid === 'kitchen' ? (s.kitUsed || 0) : (((s.fac || {})[fid] || {}).used || 0), N = (s.cfg.fac || {}).lvNeed || [30, 60], nx = N[lv - 1];
+    return `<div class="fl-lv"><b>Lv ${lv}</b>${nx != null ? `<span class="fl-bar"><i style="width:${Math.min(100, u / nx * 100)}%"></i><em>손님 ${u} / ${nx}</em></span>` : `<span class="fl-max">손님 ${u} · 가장 높은 레벨 <em class="tmp">[임시 글]</em></span>`}${lv >= 2 ? `<small>${lv - 1}G 더 받아도 됩니다 <em class="tmp">[임시 글]</em></small>` : ''}</div>`;
+  }
+  const nearNm = id => id === 'table' ? '테이블' : ((Gm.DECO_BY || {})[id] || {}).name || id;   // 화-23
+  const formNm = it => { const f = it && Gm.decoForm ? Gm.decoForm(s, it) : null; return f && (s.pairs || {})[f] != null ? Gm.FORM[f].name : ((Gm.DECO_BY || {})[it && it.id] || {}).name || ''; };   // 찾은 짝만 이름이 바뀜
   const FAC_WHO_IMG = { smith: 'assets/npc/npc_smith_stand.webp', greta: 'assets/npc/npc_granny_stand.webp', mira: null };
   function facWinHtml() {
     const F = (Gm.FAC || []).find(f => f.id === facWin); if (!F) return '';
     const S0 = (s.fac || {})[F.id] || { items: {} }, P = (Gm.PREP || []).filter(p => p.fac === F.id), mon = (s.month.fac || {})[F.id] || 0;
-    let L = `<div class="fw-who">${FAC_WHO_IMG[F.who] ? `<img src="${FAC_WHO_IMG[F.who]}" alt="">` : '<div class="fw-tmp">미라<br><small>초상 [임시]</small></div>'}<div><b>${esc(F.name)}</b><small>맡은 사람 · ${esc(AG_NAME[F.who] || '')}</small><div class="fw-mon">이번 달 손님 <b>${S0.monthN || 0}명</b> · 번 돈 <b>${fmt(mon)}G</b></div></div></div>`;
+    let L = `<div class="fw-who">${FAC_WHO_IMG[F.who] ? `<img src="${FAC_WHO_IMG[F.who]}" alt="">` : '<div class="fw-tmp">미라<br><small>초상 [임시]</small></div>'}<div><b>${esc(F.name)}</b><small>맡은 사람 · ${esc(AG_NAME[F.who] || '')}</small><div class="fw-mon">이번 달 손님 <b>${S0.monthN || 0}명</b> · 번 돈 <b>${fmt(mon)}G</b>${Gm.facLv ? ` · 달 끝 품삯 <b>${(((s.cfg.fac || {}).wage || [10, 15, 20])[Gm.facLv(s, F.id) - 1]) || 0}G</b>` : ''}</div></div></div>`;   // 화-21: 놓여 있으면 그 달 끝에 냄
+    { const H = Gm.facHelp ? Gm.facHelp(s, F.id) : []; if (H.length) L += `<div class="fw-help"><b>돕는 장식</b>${H.map(x => `<div>${esc(nearNm(x.id))} — ${esc(x.fx)}</div>`).join('')}</div>`; }   // 화-23
     const pit = s.place.items.find(o => o.id === F.id);
-    let R = `<div class="fw-top"><div class="ux-h">${esc(F.name)} <small>모험가가 떠날 때 들러서 삽니다.</small></div>${pit ? `<span class="fw-bt"><button class="ux-btn sm" data-fwmv="${pit.uid}">옮기기</button><button class="ux-btn sm ${fwSure ? 'warn' : ''}" data-fwst="${pit.uid}" title="다시 놓는 데는 돈이 들지 않습니다.">${fwSure ? '한 번 더 누르면 창고에' : '창고에 두기'}</button></span>` : ''}</div>`;   // 5-5: 옮기기 · 창고에 두기는 머리 오른쪽
-    for (const p of P) { const it = S0.items[p.id] || { price: 2, on: true }, have = (s.mats || {})[p.mat] || 0, M = MATS[p.mat] || { name: p.mat }, f = Gm.priceFeel ? Gm.priceFeel(s, it.price) : 'fair';
+    let R = `<div class="fw-top"><div class="ux-h">${esc(F.name)} <small>모험가가 떠날 때 들러서 삽니다.</small></div>${pit ? `<span class="fw-bt"><button class="ux-btn sm" data-fwmv="${pit.uid}">옮기기</button><button class="ux-btn sm ${fwSure ? 'warn' : ''}" data-fwst="${pit.uid}" title="다시 놓는 데는 돈이 들지 않습니다.">${fwSure ? '한 번 더 누르면 창고에' : '창고에 두기'}</button></span>` : ''}</div>${lvBar(F.id)}`;   // 5-5: 옮기기 · 창고에 두기는 머리 오른쪽
+    for (const p of P) { const it = S0.items[p.id] || { price: 2, on: true }, have = (s.mats || {})[p.mat] || 0, M = MATS[p.mat] || { name: p.mat }, f = Gm.priceFeel ? Gm.priceFeel(s, it.price, F.id) : 'fair';   // 화-20: 느끼는 값으로
       R += `<div class="fw-row${it.on ? '' : ' off'}"><div class="fw-n"><b>${esc(p.name)} <em class="tmp">그림 [임시]</em></b><small>${FACI_FX[p.id] || ''}</small></div>
         <div class="fw-p"><button data-fwp="${p.id}:-1" ${it.price <= 1 ? 'disabled' : ''}>◀</button><b>${it.price}G</b><button data-fwp="${p.id}:1" ${it.price >= 9 ? 'disabled' : ''}>▶</button><span class="kfeel ${f}">${{ cheap: '싸다', fair: '적당', pricey: '비싸다' }[f] || ''} · ${p.town === 'smith' ? '대장간' : p.town === 'potion' ? '물약 상점' : p.town === 'tent' ? '천막' : '마을'}에서는 ${Gm.innPrice(s)}G</span></div>
         <div class="fw-m"><span class="ic sm">${matImg(M)}</span>${esc(M.name)} ${have ? `<b>${have}개</b>` : '<b class="no">재료 없음</b>'}</div>
@@ -2069,6 +2092,8 @@
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
     if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
+    if (BK && a.useN && Gm.PREP) { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}`);
+      if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }   // 화-22: 쓴 적이 있는 갈래만 · 다음에 몸에 남을 때까지
     // 장비
     const CB_ = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, GE = s.cfg.gear;
     const slots = CB_ ? [['무기', CB_.WEAPON[a.core]], ['방어구', CB_.ARMOR[a.core]], ['장신구', Gm.gearType ? Gm.gearType(a.core, 2, a.accStat) : CB_.ACC[(a.core + 2) % 5]]] : [];   // 화-10: 장신구의 종류는 규칙(gearType)이 정함
@@ -2318,6 +2343,8 @@
     const d = items.find(x => x.id === fbSel), dn = Gm.placedN(s, d.id), dcap = Gm.capOf(s, d.id), dfull = dcap > 0 && dn >= dcap, placed = s.place.items.filter(it => it.id === d.id);
     const dbtn = !dcap ? '<span class="fb-soon">리퀘스트 보상으로 열림</span>' : dfull ? (dcap === 1 && placed[0] ? `<button class="ux-btn" data-pmove="${placed[0].uid}">옮기기</button>` : '<span class="fb-done">모두 놓음</span>') : `<button class="ux-btn primary" data-place="${d.id}" ${s.gold < Gm.decoPrice(s, d.id) ? 'disabled' : ''}>놓기 <b>${fmt(Gm.decoPrice(s, d.id))}G</b></button>`;
     const dinfo = `<div class="fi"><span class="ux-slot fb-ic big"><img src="${DECO_ICON(d.id)}" alt=""></span><div class="tx"><b>${d.name}${dcap ? ` <small>${dn}/${dcap}</small>` : ''}</b><em>${d.id === 'table' ? `1세트 = 2석 · 지금 ${Gm.seatsOf(s)}석 (한 주 식사 ${Gm.seatsOf(s)}명까지)` : (d.fx || d.desc || '')}</em><i>${DECO_WHERE[d.kind] || ''}${dn && d.id !== 'table' ? ' · 적용 중' : ''}${d.id === 'table' && dcap < d.max ? ` · ${dcap + 1}~${d.max}세트는 리퀘스트 보상` : ''}${!dcap ? ' · 리퀘스트 보상' : ''}</i></div><div class="bt">${dbtn}</div></div>`;
+    const PR = Object.keys(s.pairs || {}).filter(f => (Gm.FORM || {})[f]), HI = Gm.agInfo ? Gm.agInfo(s, 'hans') : null;   // 화-23: 찾은 짝만 · 한스
+    const L2 = (PR.length ? `<div class="fb-pairs"><b>찾은 짝</b>${PR.map(f => `<span>${esc(Gm.FORM[f].name)}</span>`).join('')}</div>` : '') + (HI && HI.stage > 0 ? UI.agHtml(s, 'hans') : '');
     const L = `<div class="ux-h">설비 <small>테이블 ${Gm.placedN(s, 'table')}/${Gm.capOf(s, 'table')}세트 · 장식 얻음 ${items.slice(1).filter(x => Gm.capOf(s, x.id)).length}/${items.length - 1}종</small></div><div class="fgrid">${items.map(dcard).join('')}</div>${dinfo}`;
     // 오른쪽 = 시설 장부 줄 목록 (2026-11-13 사용자 선택): 지을 수 있음 → 운영 중 → 잠김 · 준비 중(한 줄)
     const G = { run: [], can: [], lock: [] };
@@ -2334,7 +2361,7 @@
     }
     const sec = (t, a) => a.length ? `<div class="ux-h">${t} <small>${a.length}</small></div><div class="fb-list">${a.join('')}</div>` : '';
     const R_ = `<div class="ux-h fb-top">시설 <small>운영 ${G.run.length} · 지을 수 있음 ${G.can.length} · 잠김 ${G.lock.length}</small></div>` + sec('지을 수 있음', G.can) + sec('운영 중', G.run) + (G.lock.length ? `<button class="ux-h fb-fold" data-fblock="1">잠김 · 준비 중 <small>${G.lock.length}</small> <i>${fbLock ? '접기 ▾' : '펼치기 ▸'}</i></button>${fbLock ? `<div class="fb-list fb-lock2">${G.lock.join('')}</div>` : ''}` : '');   // 지을 수 있는 시설을 맨 위에, 잠김은 한 줄짜리 2열
-    return `<div class="bk2 bk-fac"><section class="bk-l">${L}</section><section class="bk-r">${R_}</section></div>`;
+    return `<div class="bk2 bk-fac"><section class="bk-l">${L}</section><section class="bk-r">${R_}${L2 ? `<div class="fb-deco2">${L2}</div>` : ''}</section></div>`;   // 화-23: 찾은 짝 · 한스는 오른쪽 아래
   }
   function facListHtml() {
     const all = ['게시판', '접수대', '주점', '판매창구'].concat(FACS), run = [], can = [], lock = [];
@@ -2505,13 +2532,13 @@
       const shop = !!s.cfg.econ.shopRate, RS = Gm.reqReserve(s), kp = m => (RS[m] || 0) + (s.cfg.econ.mealKeep || 0), free = m => ((s.mats || {})[m] || 0) - kp(m), spice = shop ? d.mats.filter(m => Gm.isStaple(s, m) && free(m) < 1) : [], lack = d.mats.filter(m => (!shop || !Gm.isStaple(s, m)) && free(m) < 1), none = lack.filter(m => !((s.mats || {})[m] > 0)), held = lack.filter(m => (s.mats || {})[m] > 0);   // 2026-11-19: 정말 없음 / 납품용으로 남겨 둠 구분   // 결정 46: 잡화 상인이 없으면 양념도 '재료 없음' (상시 발주로)
       const KL = s.kLast || {}, sold = (KL.sold || {})[d.name] || 0, left = (KL.left || {})[d.name] || 0, open = kDet === d.name, nm = esc(d.name);   // 2026-11-23 메뉴판 정리안 (사용자 19:59 「이렇게 진행해줘」): 카드 2줄 + 「자세히」
       const why = lack.length ? `${none.length ? `<span class="kwarn">재료 없음: ${none.map(m => esc((MATS[m] || {}).name || m)).join(' · ')} <small>(희귀 재료 — 매입가를 올리거나 토벌 의뢰로 모으기)</small></span>` : ''}${held.length ? `<span class="kwarn">${held.map(m => `${esc((MATS[m] || {}).name || m)} ${(s.mats || {})[m]}개 있지만 리퀘스트 납품용으로 남겨 둠`).join(' · ')}</span>` : ''}` : spice.length ? `<span class="kshop">창고에 없어 시장에서 삼: ${spice.map(m => `${esc((MATS[m] || {}).name || m)} ${Gm.shopPrice(s, m)}G`).join(' · ')}</span>` : '';
-      return `<div class="ks-r"><span class="lb">가격</span><button data-kpr="${nm}:-1" title="누르고 있으면 빨리 바뀝니다">−</button><b class="v">${mu.price}G</b><button data-kpr="${nm}:1" title="누르고 있으면 빨리 바뀝니다">+</button>${Gm.priceFeel ? (() => { const f = Gm.priceFeel(s, mu.price); return `<span class="kfeel ${f}" title="길드의 값으로 못 사는 모험가는 여관에서 먹고 떠납니다. 여관의 밥은 모든 능력치 +1입니다.">${{ cheap: '싸다', fair: '적당', pricey: '비싸다' }[f] || ''} · 여관에서는 ${Gm.innPrice(s)}G</span>`; })() : ''}<span>한 그릇 이익 <b class="${mg < 0 ? 'ux-minus' : 'ux-plus'}">${mg}G</b></span><span class="ks-st${st ? '' : ' out'}">${st ? `재고 <b>${st}</b>그릇` : '품절'}</span></div>`
+      return `<div class="ks-r"><span class="lb">가격</span><button data-kpr="${nm}:-1" title="누르고 있으면 빨리 바뀝니다">−</button><b class="v">${mu.price}G</b><button data-kpr="${nm}:1" title="누르고 있으면 빨리 바뀝니다">+</button>${Gm.priceFeel ? (() => { const f = Gm.priceFeel(s, mu.price, 'kitchen'); return `<span class="kfeel ${f}" title="길드의 값으로 못 사는 모험가는 여관에서 먹고 떠납니다. 여관의 밥은 모든 능력치 +1입니다.">${{ cheap: '싸다', fair: '적당', pricey: '비싸다' }[f] || ''} · 여관에서는 ${Gm.innPrice(s)}G</span>`; })() : ''}<span>한 그릇 이익 <b class="${mg < 0 ? 'ux-minus' : 'ux-plus'}">${mg}G</b></span><span class="ks-st${st ? '' : ' out'}">${st ? `재고 <b>${st}</b>그릇` : '품절'}</span></div>`
         + `<div class="ks-r"><span class="lb">준비</span><button data-kpp="${nm}:-1" ${mu.prep <= 0 ? 'disabled' : ''} title="남은 그릇이 이만큼 되도록 매주 출발 전에 만듭니다">−</button><b class="v">${mu.prep}</b><button data-kpp="${nm}:1" ${mu.prep >= 10 ? 'disabled' : ''} title="남은 그릇이 이만큼 되도록 매주 출발 전에 만듭니다">+</button><span class="mut">${KL.sold ? `지난주 팔림 <b class="ux-plus">${sold}</b>${left ? ` · 남음 <b class="ux-minus">${left}</b>` : ''}` : '첫 주'}</span><button class="ks-more" data-kdet="${nm}">${open ? '접기 ▾' : '자세히 ▸'}</button></div>`
         + (open ? `<div class="ks-det"><div><span>재료 1세트 = <b>${d.serv}</b>그릇 · 1그릇 원가 <b>${costV}G</b></span> · <span>손님 ×${(Math.round(k * 100) / 100)}</span>${mu.price !== b ? ` <button class="rs" data-kpr="${nm}:base" title="기준가로">기준가 ${b}G로</button>` : ''}</div>${why ? `<div>${why}</div>` : ''}<div class="kleft">남은 그릇 <button class="${mu.left === 'sale' ? 'on' : ''}" data-kleft="${nm}:sale" title="지난주에 만든 그릇이 남았으면 반값으로 팝니다">마감 할인</button><button class="${mu.left === 'free' ? 'on' : ''}" data-kleft="${nm}:free" title="버릴 그릇을 마을에 남은 모험가에게 무료로 대접합니다 (애착 +${s.cfg.econ.freeAttach != null ? s.cfg.econ.freeAttach : 1})">무료 식사</button>${Gm.oldBowl(s, d) && mu.left === 'sale' ? ` <span class="ksale">지금 마감 할인 ${Gm.salePrice(s, d)}G</span>` : ''}</div></div>` : (!st && none.length ? `<div class="ks-det"><div>${why}</div></div>` : ''));
     }
     return `<div class="kitchen"><div class="kpan"><div class="ux-h">소재 보관함 <small>음식 소재</small></div><div class="kpantry">${pantry}</div></div>
       <div class="kpan"><div class="ux-h">조리대</div><div class="kslots">${slots}</div>${pot}<button class="ux-btn kcook" data-kcook="1" ${kSel.length && !kAnim ? '' : 'disabled'}>만들어 보기</button>${msg}</div>
-      <div class="kpan wide"><div class="ux-h">메뉴판</div><div class="kmenuwrap">${menu}</div></div></div>`;
+      <div class="kpan wide"><div class="ux-h">메뉴판</div>${lvBar('kitchen')}<div class="kmenuwrap">${menu}</div></div></div>`;
   }
   // 길드 기록: 월 단위 카드(머리 = 그 달 결산) · 종류 아이콘 · 필터. 'sys'(버튼 반응)·'debug'는 기록에서 숨김
   const LK = {   // 종류 → [아이콘 글자, 이름, 필터 묶음]
@@ -2606,11 +2633,11 @@
     hooks.setSpeed && hooks.setSpeed(0);
     root.Lobby.ghostUid = PM.uid; root.Lobby.overlay = (g, list) => { if (PM) root.Lobby.drawPlace(g, s, list, PM); };
     pmLay.classList.add('on'); pmBar.classList.add('on');
-    pmBar.innerHTML = `<b>${d.name}</b> ${PM.uid != null ? '옮기기 · 무료' : `놓기 · ${fmt(Gm.decoPrice(s, d.id))}G`}<span class="pb-hint">${PM.drag ? '끌어서 초록 칸에 놓으세요 · 빨간 칸이면 제자리로' : '초록 칸을 누르세요 · 우클릭/Esc 취소'}</span><button class="ux-btn sm" data-pmx>취소</button>`;
+    pmBar.innerHTML = `<b>${d.name}</b> ${PM.uid != null ? '옮기기 · 무료' : `놓기 · ${fmt(Gm.decoPrice(s, d.id))}G`}<span class="pb-near"></span><span class="pb-hint">${PM.drag ? '끌어서 초록 칸에 놓으세요 · 빨간 칸이면 제자리로' : '초록 칸을 누르세요 · 우클릭/Esc 취소'}</span><button class="ux-btn sm" data-pmx>취소</button>`;
   };
   UI.placeEnd = function (cancel) {
     if (!PM) return;
-    PM = null; root.Lobby.ghostUid = null; root.Lobby.overlay = null;
+    PM = null; root.Lobby.ghostUid = null; root.Lobby.overlay = null; root.Lobby.nearHi = null;
     pmLay.classList.remove('on'); pmBar.classList.remove('on');
     hooks.setSpeed && hooks.setSpeed(pmSp);
   };
@@ -2625,6 +2652,19 @@
     const at = root.Lobby.pick(PM.id, pt[0], pt[1]);
     PM.at = at; PM.ok = !!at && Gm.placeOk(s, PM.id, at, PM.uid == null ? undefined : PM.uid);
     pmLay.style.cursor = at ? (PM.ok ? 'pointer' : 'not-allowed') : 'default';
+    pmNear();
+  }
+  function pmNear() {   // 화-23: 놓으려는 칸에서 닿는 시설 · 테이블 — 테두리와 효과의 글 (규칙의 decoNear · facHelp를 그 자리에 잠깐 놓고 부름)
+    const Lb = root.Lobby, el = pmBar && pmBar.querySelector('.pb-near'); Lb.nearHi = null; if (el) el.innerHTML = '';
+    if (!PM || !PM.at || !PM.ok || !Gm.decoNear || PM.at.gx == null) return;
+    const d = Gm.DECO_BY[PM.id], items = s.place.items; let it, tmp = null, keep = null, near = [], help = [], form = null;
+    if (PM.uid != null) { it = items.find(x => x.uid === PM.uid); if (!it) return; keep = { gx: it.gx, gy: it.gy }; it.gx = PM.at.gx; it.gy = PM.at.gy; }
+    else { tmp = { uid: -9, id: PM.id, gx: PM.at.gx, gy: PM.at.gy }; items.push(tmp); it = tmp; }
+    try { near = Gm.decoNear(s, it.uid); form = Gm.decoForm(s, it); if (d.kind === 'fac' || d.id === 'table') help = Gm.facHelp(s, d.kind === 'fac' ? PM.id : it.uid); }
+    finally { if (tmp) items.splice(items.indexOf(tmp), 1); else Object.assign(it, keep); }
+    const L = near.map(x => [x.uid, `${nearNm(x.id)} — ${x.fx}`]).concat(help.map(x => [x.uid, `${nearNm(x.id)}이(가) 도움 — ${x.fx}`]));
+    if (L.length) Lb.nearHi = new Set(L.map(x => x[0]));
+    if (el) el.innerHTML = (form && (s.pairs || {})[form] != null ? `<b class="pb-pair">${esc(Gm.FORM[form].name)}</b> ` : '') + L.map(x => `<i>${esc(x[1])}</i>`).join('');   // 찾지 않은 짝은 미리 알리지 않음
   }
   function pmDrop() {
     if (!PM || !PM.at) return;
@@ -2648,6 +2688,12 @@
     if (h && h.kind === 'fac' && pt) {
       const f = h.id, built = !!s.built[f];
       pmTip.innerHTML = `<b>${FAC_NAME[f] || f}</b>${built ? '' : ` · 짓기 ${fmt(Gm.facCost(s, f))}G`}`;
+      pmTip.style.left = Math.round(pt[0] + 18) + 'px'; pmTip.style.top = Math.round(pt[1] + 22) + 'px'; pmTip.classList.add('on');
+    } else if (h && h.kind === 'item' && pt && Gm.decoNear && !(pmMenu && pmMenu.classList.contains('on'))) {   // 화-23: 옆을 돕는 장식의 오버 창
+      const it = s.place.items.find(x => x.uid === h.uid), helps = it && Object.values(Gm.FORM || {}).some(F => F.from === it.id);
+      if (!helps) { pmTip.classList.remove('on'); return; }
+      const N = Gm.decoNear(s, it.uid);
+      pmTip.innerHTML = `<b>${esc(formNm(it))}</b><br>${N.length ? N.map(x => `돕는 것: ${esc(nearNm(x.id))} — ${esc(x.fx)}`).join('<br>') : '옆에 시설이 없습니다 <em class="tmp">[임시 글]</em>'}`;
       pmTip.style.left = Math.round(pt[0] + 18) + 'px'; pmTip.style.top = Math.round(pt[1] + 22) + 'px'; pmTip.classList.add('on');
     } else pmTip.classList.remove('on');
   }
@@ -2734,7 +2780,7 @@
     // B작업 (2026-11-12): 장식 이름 + 아이콘 3개(업그레이드 잠김 · 옮기기 · 치우기). 테이블은 업그레이드 없음. 닫기 버튼 없음
     const IC = n => `<i style="background-image:url(assets/ui/deco_menu/deco_${n}.png)"></i>`;
     pmMenu.classList.remove('warn');
-    pmMenu.innerHTML = `<b class="pm-nm">${d.name}</b><div class="pm-ics">`
+    pmMenu.innerHTML = `<b class="pm-nm">${esc(formNm(it))}</b><div class="pm-ics">`
       + (d.kind === 'fac' ? `<button class="pm-ic" data-pm="open" data-tip="시설 창 열기">${IC('up')}</button>` : d.kind !== 'table' ? `<button class="pm-ic lock" data-pm="up" data-tip="업그레이드 · 준비 중">${IC('up')}</button>` : '')
       + `<button class="pm-ic" data-pm="move" data-tip="옮기기 · 무료 (길게 눌러도 됩니다)">${IC('move')}</button><button class="pm-ic del" data-pm="del" data-tip="${d.kind === 'fac' ? '창고에 두기 · 다시 놓는 데는 돈이 들지 않습니다.' : '치우기 · 돈은 돌려받지 못합니다'}">${IC('del')}</button></div><div class="pm-tip"></div>`;   // 화-16 · 화-17: 시설은 「창고에 두기」와 시설 창
     const above = bx[1] - 8 >= 260;   // 위쪽 HUD와 겹치면 물건 아래에 띄움
@@ -2773,7 +2819,7 @@
       { const cb = e.target.closest('[data-cbuy]'); if (cb && popup === 'trade') { if (cb.disabled) return; const r = Gm.consignBuy(s, +cb.dataset.cbuy); toast(r.ok ? `위탁 소재 ${r.n}개를 ${fmt(r.cost)}G에 사들였습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return; } }
       if (popup === 'order' && (Gm.gqOn(s) ? gqClick(e) : orderClick(e))) return;
       if (popup === 'car' && carClick(e)) return;
-      if ((popup === 'tent' || popup === 'facw') && UI.agAct(e, s, () => renderPopup())) return;   // 화-15
+      if ((popup === 'tent' || popup === 'facw' || popup === 'fac') && UI.agAct(e, s, () => renderPopup())) return;   // 화-15
       if (popup === 'facw') { const fp = e.target.closest('[data-fwp]'), fo = e.target.closest('[data-fwo]');   // 화-17
         if (fp && !fp.disabled) { const [pid, d] = fp.dataset.fwp.split(':'), it = ((s.fac || {})[facWin] || { items: {} }).items[pid]; if (it) Gm.facSet(s, facWin, pid, { price: it.price + +d }); renderPopup(); return; }
         if (fo) { const it = ((s.fac || {})[facWin] || { items: {} }).items[fo.dataset.fwo]; if (it) Gm.facSet(s, facWin, fo.dataset.fwo, { on: !it.on }); renderPopup(); return; }

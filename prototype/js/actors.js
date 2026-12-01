@@ -154,6 +154,15 @@
     const G = root.GuildGame; if (!G || !G.likeHint) return; let n = 0;
     for (const a of s.advs) { const id = a.alive && G.likeHint(s, a); if (!LIKE_SAY[id] || n >= 2 || Math.random() > 0.5) continue; const ac = D.actors.get(a.id); if (ac && !ac.bubble) { say(ac, LIKE_SAY[id], 2.6); n++; } }
   };
+  // 2026-12-01 화-22: 몸에 남는 몫이 오르면 그 사람 머리 위에 「힘 +1」 (s.keepUp) — 말풍선이 있으면 2.5초 뒤에 다시
+  const KEEP_NM = ['힘', '민첩', '지력', '정신', '기교'], keepSeen = new WeakSet();
+  const keepTxt = k => typeof k.what === 'number' ? `${KEEP_NM[k.what]} +${Math.round(k.v * 10) / 10}` : k.what === 'hp' ? `최대 체력 +${k.v}` : k.what === 'mp' ? `최대 마력 +${k.v}` : k.what === 'attach' ? '애착 +1' : '';
+  D.keepUps = function (s, again) {
+    let wait = false;
+    for (const k of (s.keepUp || [])) { if (keepSeen.has(k)) continue; const ac = D.actors.get(k.id); if (!ac || !(k.v > 0)) { keepSeen.add(k); continue; } if (ac.bubble) { wait = true; continue; } keepSeen.add(k); say(ac, keepTxt(k), 2.2); }
+    if (wait && !again) D.timers.push({ t: D.t + 2.5, fn: () => D.keepUps(s, true) });
+  };
+  D.keepSeenAll = s => { for (const k of (s.keepUp || [])) keepSeen.add(k); };   // 불러온 판의 지난 것은 띄우지 않음
   D.onWeek = function (before, s, Board) {
     const SV = Math.max(0.5, SERVE - (root.GuildGame && root.GuildGame.upg && root.GuildGame.upg(s, '접수대') ? 0.5 : 0));   // 접수대 업그레이드: 응대 −0.5초
     D.flush();
@@ -234,10 +243,11 @@
       if (L.kind === 'quirk' && L.qev && L.who) { const a = s.advs.find(b => b.name === L.who[0]); const ac = a && D.actors.get(a.id); if (ac && !ac.bubble) say(ac, Speech.line(a, 'qk_' + L.qev), 2.6); }   // 2026-11-20 버릇이 터질 때 한마디 (사용자 결정: 말풍선 + 기록)
     }
     D.likeHints(s);
+    D.keepUps(s);
     if (s.funSay && s.funSay.length) { for (const e of s.funSay) { const ac = D.actors.get(e.id); if (ac && !ac.bubble) say(ac, e.text, 2.4); } s.funSay.length = 0; }   // 2026-11-30 재미의 말 (글 규칙 9절) — 겹치면 건너뜀
   };
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
-  D.init = function (s) { D.s = s;
+  D.init = function (s) { D.s = s; D.keepSeenAll(s);
     for (const a of s.advs) if (a.alive && a.state === 'town') {
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
