@@ -506,7 +506,7 @@ requestAnimationFrame(frame);
   const cam = () => window.__titleCam ? window.__titleCam() : t * 120;   // 위 스크립트의 카메라 x (도트)
   const wrap = (x, w) => ((x % w) + w) % w;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; const cx = cam();
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt; const cx = cam();   // B-1: 첫 그림의 시각이 last보다 이르면 dt가 음수 → flag_-1을 찾다 멈추던 것
     g.drawImage(sky, 0, 0);
     // 햇살 줄기: 해에서 뻗는 밝은 쐐기, 천천히 숨 쉼
     g.save(); g.globalAlpha = 0.10 + 0.05 * Math.sin(t * 1.6); g.fillStyle = '#fff6c8';
