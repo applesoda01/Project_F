@@ -1424,3 +1424,4 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .fw-mon b{display:inline;font:inherit;font-weight:700;font-size:15px}
 .ks-r .ks-st{white-space:nowrap}
 .kfeel{margin-right:6px}
+.fw-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.fw-bt{display:flex;gap:4px}.fw-bt .warn{background:#f8d9c6;border-color:#b0451f;color:#a63e14}

@@ -1623,8 +1623,9 @@
     const lgShow = k => ['fee', 'meal'].includes(k) || (k === 'subsidy' && subOn) || (prev && prev[k]) || cur[k];   // 2026-11-23 책 정리: 두 달 모두 0G인 줄은 숨김 (핵심 수입 3줄은 늘 보임)   // 2026-11-17: 쓸 때만 보이는 줄 (위탁 · 계약 · 침공 물약) — 장부가 책 한 쪽을 넘지 않게
     for (const [k, n] of LG_IN) if (lgShow(k)) { h += `<tr class="lg-k${lgSel === k ? ' on' : ''}" data-lgk="${k}"><td>${n}</td>${cell(k, prev, false)}${cell(k, cur, true)}</tr>`;
       if (k === 'meal') for (const F of (Gm.FAC || [])) { const v = m => ((m && m.fac) || {})[F.id] || 0; if (v(prev) || v(cur)) h += `<tr class="lg-k"><td>${esc(F.name)}</td><td class="n">${prev ? gG(v(prev)) : '—'}</td><td class="n">${gG(v(cur))}</td></tr>`; }   // 화-19: 시설마다 한 줄 (s.month.fac)
-      if (k === 'meal' && ((prev && prev.townN) || cur.townN)) { const tw = m => m && m.townN ? `${m.townN}번 · ${fmt(m.townGold || 0)}G` : '—'; h += `<tr class="lg-inn"><td>마을 가게에 놓친 돈</td><td class="n">${tw(prev)}</td><td class="n">${tw(cur)}</td></tr>`; }   // 합계에 넣지 않음
-      if (k === 'meal' && ((prev && prev.innN) || cur.innN)) { const inn = m => m && m.innN ? `${m.innN}명 · ${fmt(m.innGold || 0)}G` : '—'; h += `<tr class="lg-inn"><td>여관에서 먹은 모험가 · 놓친 돈</td><td class="n">${inn(prev)}</td><td class="n">${inn(cur)}</td></tr>`; } }   // 2026-12-01 화-13: 길드의 수입이 아니므로 합계에 넣지 않음
+      { const tn = m => m ? (m.townN || 0) - (m.innN || 0) : 0, tg = m => m ? (m.townGold || 0) - (m.innGold || 0) : 0;   // 5-5: 여관을 뺀 마을 가게 (townGold는 여관을 넣은 합)
+        if (k === 'meal' && (tn(prev) > 0 || tn(cur) > 0)) { const tw = m => tn(m) > 0 ? `${tn(m)}번 · ${fmt(tg(m))}G` : '—'; h += `<tr class="lg-inn"><td>마을 가게에 놓친 돈</td><td class="n">${tw(prev)}</td><td class="n">${tw(cur)}</td></tr>`; } }   // 합계에 넣지 않음
+      if (k === 'meal' && ((prev && prev.innN) || cur.innN)) { const inn = m => m && m.innN ? `${m.innN}명 · ${fmt(m.innGold || 0)}G` : '—'; h += `<tr class="lg-inn"><td>여관에 놓친 돈</td><td class="n">${inn(prev)}</td><td class="n">${inn(cur)}</td></tr>`; } }   // 2026-12-01 화-13: 길드의 수입이 아니므로 합계에 넣지 않음
     h += `<tr class="sum in"><td>수입 합계</td><td class="n">${prev ? gG(lgIn(prev)) : '—'}</td><td class="n">${gG(lgIn(cur))}</td></tr>
       <tr class="sec out"><th colspan="3">지출</th></tr>`;
     for (const [k, n] of LG_OUT) if (lgShow(k)) h += `<tr class="lg-k${lgSel === k ? ' on' : ''}" data-lgk="${k}"><td>${n}</td>${cell(k, prev, false)}${cell(k, cur, true)}</tr>`;
@@ -1856,8 +1857,8 @@
   UI.agHtml = function (st, who) {
     const I = Gm.agInfo && Gm.agInfo(st, who); if (!I) return '';
     const F = (Gm.FAC || []).find(f => f.id === I.fac) || { name: '시설' };
-    let h = `<div class="ag-box"><div class="ag-h">소재 건네기 <small>${esc(AG_NAME[who] || '')}에게 두 소재를 합쳐 ${I.need}개를 건네면 길드에 ${esc(josa(F.name, '을', '를'))} 놓아 줍니다</small></div>`;   // [임시 글]
-    if (I.stage >= 2) return h + `<div class="ag-done">길드에 ${esc(F.name)}${josa(F.name, '을', '를').slice(F.name.length)} 놓을 수 있습니다 <small>[임시 글]</small><button class="ux-btn sm primary" data-agfac="1">배치하러 가기</button></div></div>`;
+    let h = `<div class="ag-box"><div class="ag-h">소재 건네기 <small>소재 ${I.need}개를 건네면 길드에 ${esc(josa(F.name, '을', '를'))} ${who === 'mira' ? '잡아 줍니다' : '놓아 줍니다'}.</small></div>`;   // 5-5의 글
+    if (I.stage >= 2) return h + `<div class="ag-done">길드에 ${esc(josa(F.name, '을', '를'))} 놓을 수 있습니다.<button class="ux-btn sm primary" data-agfac="1">배치하러 가기</button></div></div>`;
     h += `<div class="ag-bar"><i style="width:${Math.min(100, I.n / Math.max(1, I.need) * 100)}%"></i><b>${I.n} / ${I.need}</b></div>`;
     for (const m of I.mats) { const M = MATS[m.id] || { name: m.id }, why1 = Gm.agGiveWhy(st, who, m.id, 1), left = I.need - I.n, all = Math.min(m.have, left);
       h += `<div class="ag-row"><span class="ic">${matImg(M)}</span><span class="nm"><b>${esc(M.name)}${m.id === Gm.COIN ? ' <em class="tmp">그림 [임시]</em>' : ''}</b><small>창고 ${m.have}개</small></span><span class="bt"><button class="ux-btn sm" data-ag="${who}:${m.id}:1" ${why1 ? 'disabled' : ''}>1개</button>${all > 5 ? `<button class="ux-btn sm" data-ag="${who}:${m.id}:5">5개</button>` : ''}<button class="ux-btn sm primary" data-ag="${who}:${m.id}:${Math.max(1, all)}" ${why1 ? 'disabled' : ''}>건네기 ${Math.max(0, all)}개</button></span>${why1 ? `<small class="ag-why">${esc(why1)}</small>` : ''}</div>`; }
@@ -1868,29 +1869,30 @@
     if (f) { if (root.Smithy && root.Smithy.isOpen && root.Smithy.isOpen()) root.Smithy.close(); if (root.PotShop && root.PotShop.isOpen && root.PotShop.isOpen()) root.PotShop.close(); UI.open('fac'); return true; }
     if (!b) return false; if (b.disabled) return true;
     const [who, m, n] = b.dataset.ag.split(':'), M = MATS[m] || { name: m }, r = Gm.agGive(st, who, m, +n);
-    toast(r.ok ? `${AG_NAME[who] || ''}에게 ${josa(M.name, '을', '를')} ${r.n}개 건넸습니다.${r.up ? ' 길드에 시설을 놓을 수 있게 되었습니다!' : ''}` : r.why, r.ok ? (r.up ? 'unlock' : 'grow') : 'warn');   // [임시 글]
+    const I2 = r.ok ? Gm.agInfo(st, who) : null; toast(r.ok ? `${AG_NAME[who] || ''}에게 ${M.name} ${r.n}개를 건넸습니다. (${I2.n} / ${I2.need})` : r.why, r.ok ? (r.up ? 'unlock' : 'grow') : 'warn');   // 5-5의 글
     hooks.changed(); if (done) done(); return true;
   };
   // ---------- 화-17: 시설의 창 (로비의 시설을 누르면) ----------
-  let facWin = null;
-  const FACI_FX = { sharpen: '공격력 +20%', pad: '받는 피해 −20%', seer1: '일과 함정을 푸는 빠르기 +20%', seer2: '일과 함정을 푸는 빠르기 +20%', kit: '이번 원정에서 쓰러져도 부상 없이 돌아옴' };
+  let facWin = null, fwSure = false;
+  const FACI_FX = { sharpen: '공격력 +20%', pad: '받는 피해 −20%', seer1: '일과 함정을 푸는 빠르기 +20%', seer2: '일과 함정을 푸는 빠르기 +20%', kit: '이번 원정에서 쓰러져도 부상 없이 돌아옵니다.', potion: '싸우다 체력이 낮아지면 마십니다.', mpotion: '싸우다 마력이 모자라면 마십니다.' };   // 5-5의 글
   const FAC_WHO_IMG = { smith: 'assets/npc/npc_smith_stand.webp', greta: 'assets/npc/npc_granny_stand.webp', mira: null };
   function facWinHtml() {
     const F = (Gm.FAC || []).find(f => f.id === facWin); if (!F) return '';
     const S0 = (s.fac || {})[F.id] || { items: {} }, P = (Gm.PREP || []).filter(p => p.fac === F.id), mon = (s.month.fac || {})[F.id] || 0;
     let L = `<div class="fw-who">${FAC_WHO_IMG[F.who] ? `<img src="${FAC_WHO_IMG[F.who]}" alt="">` : '<div class="fw-tmp">미라<br><small>초상 [임시]</small></div>'}<div><b>${esc(F.name)}</b><small>맡은 사람 · ${esc(AG_NAME[F.who] || '')}</small><div class="fw-mon">이번 달 손님 <b>${S0.monthN || 0}명</b> · 번 돈 <b>${fmt(mon)}G</b></div></div></div>`;
-    let R = `<div class="ux-h">파는 것 <small>모험가가 떠날 때 삽니다</small></div>`;
+    const pit = s.place.items.find(o => o.id === F.id);
+    let R = `<div class="fw-top"><div class="ux-h">${esc(F.name)} <small>모험가가 떠날 때 들러서 삽니다.</small></div>${pit ? `<span class="fw-bt"><button class="ux-btn sm" data-fwmv="${pit.uid}">옮기기</button><button class="ux-btn sm ${fwSure ? 'warn' : ''}" data-fwst="${pit.uid}" title="다시 놓는 데는 돈이 들지 않습니다.">${fwSure ? '한 번 더 누르면 창고에' : '창고에 두기'}</button></span>` : ''}</div>`;   // 5-5: 옮기기 · 창고에 두기는 머리 오른쪽
     for (const p of P) { const it = S0.items[p.id] || { price: 2, on: true }, have = (s.mats || {})[p.mat] || 0, M = MATS[p.mat] || { name: p.mat }, f = Gm.priceFeel ? Gm.priceFeel(s, it.price) : 'fair';
       R += `<div class="fw-row${it.on ? '' : ' off'}"><div class="fw-n"><b>${esc(p.name)} <em class="tmp">그림 [임시]</em></b><small>${FACI_FX[p.id] || ''}</small></div>
         <div class="fw-p"><button data-fwp="${p.id}:-1" ${it.price <= 1 ? 'disabled' : ''}>◀</button><b>${it.price}G</b><button data-fwp="${p.id}:1" ${it.price >= 9 ? 'disabled' : ''}>▶</button><span class="kfeel ${f}">${{ cheap: '싸다', fair: '적당', pricey: '비싸다' }[f] || ''} · ${p.town === 'smith' ? '대장간' : p.town === 'potion' ? '물약 상점' : p.town === 'tent' ? '천막' : '마을'}에서는 ${Gm.innPrice(s)}G</span></div>
         <div class="fw-m"><span class="ic sm">${matImg(M)}</span>${esc(M.name)} ${have ? `<b>${have}개</b>` : '<b class="no">재료 없음</b>'}</div>
-        <button class="ux-btn sm ${it.on ? '' : 'primary'}" data-fwo="${p.id}">${it.on ? '팔기 멈춤' : '다시 팔기'}</button></div>`; }   // 효과 글 · 버튼 글 [임시 글]
+        <button class="ux-btn sm ${it.on ? '' : 'primary'}" data-fwo="${p.id}">${it.on ? '팔기 멈춤' : '다시 팔기'}</button></div>`; }   // 5-5의 글
     return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
   }
-  UI.openFac = function (fid) { facWin = fid; UI.open('facw'); };
+  UI.openFac = function (fid) { facWin = fid; fwSure = false; UI.open('facw'); };
   // ---------- 화-15 · 화-18: 천막 창 (미라) ----------
   function tentHtml() {
-    const L = `<div class="fw-who"><div class="fw-tmp">미라<br><small>초상 [임시]</small></div><div><b>미라의 천막</b><small>눈을 가린 점술가</small></div></div><div class="car-say"><b>미라</b> “${esc('점은 떠날 때 보는 것. 여기서는 소재만 받지.')}” <em class="tmp">[임시 글]</em></div>`;
+    const L = `<div class="fw-who"><div class="fw-tmp">미라<br><small>초상 [임시]</small></div><div><b>미라의 천막</b><small>눈을 가린 점술가</small></div></div><div class="car-say"><b>미라</b> “점은 떠나는 이에게만 봅니다. 여기서는 받기만 합니다.”</div>`;
     return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${UI.agHtml(s, 'mira')}</section></div>`;
   }
   function contractPage(a) {
@@ -2725,6 +2727,7 @@
     const h = root.Lobby.hitAt(s, pt[0], pt[1]);
     if (h && h.kind === 'fac') { pmMenuClose(); facClick(h.id, pt); return; }
     const it = h && h.it; if (!it) { pmMenuClose(); return; }
+    if ((Gm.DECO_BY[it.id] || {}).kind === 'fac') { pmMenuClose(); UI.openFac(it.id); return; }   // 5-5: 시설은 누르면 바로 시설의 창
     const d = Gm.DECO_BY[it.id], o = root.Lobby.placedDrawables(null, it).reduce((a, b) => (b.box && (!a || b.box[1] < a.box[1]) ? b : a), null);
     const bx = o ? o.box : [pt[0], pt[1], 0, 0];
     pmMenu.dataset.uid = it.uid; pmMenu.dataset.fac = ''; pmMenu.classList.remove('fac');
@@ -2773,7 +2776,9 @@
       if ((popup === 'tent' || popup === 'facw') && UI.agAct(e, s, () => renderPopup())) return;   // 화-15
       if (popup === 'facw') { const fp = e.target.closest('[data-fwp]'), fo = e.target.closest('[data-fwo]');   // 화-17
         if (fp && !fp.disabled) { const [pid, d] = fp.dataset.fwp.split(':'), it = ((s.fac || {})[facWin] || { items: {} }).items[pid]; if (it) Gm.facSet(s, facWin, pid, { price: it.price + +d }); renderPopup(); return; }
-        if (fo) { const it = ((s.fac || {})[facWin] || { items: {} }).items[fo.dataset.fwo]; if (it) Gm.facSet(s, facWin, fo.dataset.fwo, { on: !it.on }); renderPopup(); return; } }   // 2026-11-20 떠돌이 상단
+        if (fo) { const it = ((s.fac || {})[facWin] || { items: {} }).items[fo.dataset.fwo]; if (it) Gm.facSet(s, facWin, fo.dataset.fwo, { on: !it.on }); renderPopup(); return; }
+        const mv = e.target.closest('[data-fwmv]'); if (mv) { const it = s.place.items.find(o => o.uid === +mv.dataset.fwmv); if (it) { UI.close(); setTimeout(() => UI.placeStart(it.id, it.uid), 250); } return; }
+        const sv = e.target.closest('[data-fwst]'); if (sv) { if (!fwSure) { fwSure = true; renderPopup(); return; } const nm = ((Gm.FAC || []).find(f => f.id === facWin) || {}).name || '시설'; Gm.placeDestroy(s, +sv.dataset.fwst); fwSure = false; hooks.changed(); toast(`${josa(nm, '을', '를')} 창고에 두었습니다. 다시 놓는 데는 돈이 들지 않습니다.`, 'info'); renderPopup(); return; } }   // 2026-11-20 떠돌이 상단
       if (popup === 'meals') { const kl = e.target.closest('[data-kleft]'); if (kl) { const [n, v] = kl.dataset.kleft.split(':'), r = Gm.setMenuLeft(s, n, v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); return; }   // 결정 47
       { const kd = e.target.closest('[data-kdet]'); if (kd) { kDet = kDet === kd.dataset.kdet ? null : kd.dataset.kdet; renderPopup(); return; } }
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량

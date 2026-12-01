@@ -121,7 +121,8 @@
   const leftText = e => e.done ? '귀환' : e.x.nw ? Math.max(0, Math.ceil((e.x.deadT - getS().tick) / DAYB(getS()))) + '일 남음' : e.left <= 1 ? '곧 귀환' : e.left + '주 남음';
   // 칸 진행 점: 지난 곳 ● · 지금 곳 ◐(밝게) · 남은 곳 ○
   // 2026-12-01 화-14: 떠날 때 준비한 것 (x.prep · 55 · 56절) — 줄에는 작은 그림, 오버 창에는 사람마다 한 줄
-  const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 떨어져서', saving: '모으는 중', lowpay: '벌이가 적어서', thrift: '아끼는 중', nomoney: '돈이 없어서', easy: '그냥 가도 돼서' };   // [임시 글] (앞의 넷 · 모으는 중은 넘김 글의 글)
+  const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 없어서', lowpay: '벌이가 적어서', thrift: '아끼느라', nomoney: '돈이 없어서', easy: '없어도 되는 일이라' };   // 5-5의 글 (saving은 아래 whyOf가 물건 이름을 넣음)
+  const whyOf = (w, aid) => { if (w !== 'saving') return PREP_WHY[w] || w; const s = getS(), a = s.advs.find(o => o.id === aid), q = a && Gm.wishOf ? Gm.wishOf(s, a) : null, it = q && (((root.GAME_DATA || {}).content || {}).items || []).find(i => i.id === q.id), nm = it ? it.name : '장비'; const c = nm.charCodeAt(nm.length - 1); return `${nm}${c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'} 모으는 중이라`; };
   const dishIc = x => { const d = x.dish && (Gm.DISH || []).find(o => o.name === x.dish); return d && d.icon ? `<img src="assets/${d.icon}" alt="">` : '🍽'; };
   function prepIcons(x) {
     if (!x.prep) return ''; const L = x.prep.filter(l => l.n > 0); if (!L.length) return '';
@@ -132,7 +133,7 @@
     if (!x.prep || !x.prep.length) return ''; const PN = Object.fromEntries((Gm.PREP || []).map(p => [p.id, p.name]));
     return '<br>' + party.map(a => { const mine = x.prep.filter(l => l.id === a.id); if (!mine.length) return ''; const out = [];
       for (const l of mine) {
-        if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${PREP_WHY[l.why] || l.why})` : ''}`) : `밥: 안 먹음${l.why ? ` (${PREP_WHY[l.why] || l.why})` : ''}`);
+        if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`) : `밥: 안 먹음${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`);
         else if (l.item === 'potion') { if (l.n > 0) out.push(`물약 ${l.n}병 ${l.price}G`); }
         else if (l.n > 0) out.push(`${PN[l.item] || l.item} ${l.price}G`);
       }
