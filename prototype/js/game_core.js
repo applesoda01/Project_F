@@ -3156,11 +3156,12 @@
     if (NWQ(s)) {
       for (const w of (s.warn || []).slice()) if (w.lv >= 2) withdrawQuest(s, w.qid);
       const B = s.botSeen = s.botSeen || {};
+      const facSave = FAC.some(f => { const F = facOf(s, f.id); return F.open && !F.placed && s.gold < facPrice(s, f.id); });   // 57절 0번 [임시]: 열린 시설이 있으면 금고가 그 값이 될 때까지 의뢰서를 주문하지 않음 (봇의 차례만)
       for (const f of FRD.frames) { const V = qlvOf(s, f.id), lv = V.lv || 1;
         if (s.board.some(q => q.nw && q.tid === f.id && q.lv === lv) || s.active.some(x => x.nw && x.q.tid === f.id && x.q.lv === lv)) { B[f.id] = s.week; continue; }
         if (B[f.id] == null) B[f.id] = s.week;
         const rw = (s.cfg.quest.rewardPerLv || 10) * lv;
-        if (s.week - B[f.id] >= 2 && s.gold > rw * 3 && !nqOrderWhy(s, f.id, lv)) { nqOrder(s, f.id, lv); B[f.id] = s.week; } }
+        if (s.week - B[f.id] >= 2 && s.gold > rw * 3 && !facSave && !nqOrderWhy(s, f.id, lv)) { nqOrder(s, f.id, lv); B[f.id] = s.week; } }
     }
     if (kind === 'heart') {
       if (contractOpen(s)) for (const a of s.advs) if (a.alive && !a.contract && !contractWhy(s, a)) contractPropose(s, a.id);
