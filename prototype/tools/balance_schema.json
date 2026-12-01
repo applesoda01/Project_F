@@ -201,5 +201,9 @@
 "deco.pairAttachEvery": 0,
 "deco.pairAttachN": 0,
 "quest.set2Amt": 0,
-"quest.mainByBoss": 0
+"quest.mainByBoss": 0,
+"attach.step": 5,
+"attach.newXp": 0,
+"attach.regularOff": 0,
+"attach.wishAttach": 0
 }

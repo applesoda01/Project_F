@@ -107,6 +107,7 @@
         sCandidates: 2
       },
       prep: { on: 0, rate: [0.3, 0.5, 0.7], rateFree: [0.5, 0.7, 0.9], bigRate: [0.1, 0.2, 0.4], easyK: 1, needBeats: 1, needHp: 0.05, innPrice: [2, 3, 4], innPop: [0, 1000, 2000], innVal: 1, sharpen: 0.2, pad: 0.2, seer: 0.2, kitRisk: 0.05 },
+      attach: { step: [20, 40, 60, 80, 100], newXp: 0, regularOff: 0, wishAttach: 0 },   // 2026-12-01 60절: 게임 쪽 (balance.csv가 없으면 끔)
       agroup: { need: 12, botKeep: 6 }, fac: { price: [250, 350, 450], itemPrice: 2, matUses: 1, lvNeed: [30, 60], wage: [0, 0, 0], keepN: 10, keepHp: 0, keepMp: 0 },   // 2026-12-01 56절: 게임 쪽만 씀   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       gift: { attach: [2, 4, 8], price: [8, 40, 120], stat: 4, statPrice: 80, floor: 1, likeMult: 2, carSmallKinds: 2, carSmallQty: 2, carGoodRate: 0.3, rarePop: 500, rareGap: [20, 28], rareNotice: 2, rareStat: 2, rareSwap: 0 },   // 2026-12-01 50절 선물: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2, nearFree: 0, pairFree: 0, nearSeat: 0, pairSeat: 0, pairAttachEvery: 0, pairAttachN: 0 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
@@ -929,7 +930,7 @@
     // ===== 서브 퀘스트 (리퀘스트) · 지명 (2026-11-16) — 게임 game_core.js 의 req* 규칙 + autoRequests(검증용 자동 처리)와 같은 모델 =====
     // 등장: 매주 조건을 채운 것 중 하나가 50% (동시에 4개) · 마감 없음 · 계절 퀘스트는 그 계절에만 진행 · 실패해도 다시 도전
     // 자동 처리: 돈 내기는 내고도 1,500G 남을 때 · 납품은 소재가 있을 때 · 지명은 집무실에서 조건(★) 채운 모험가부터 불러 예상 성공률 60% 이상이면 보냄
-    const NQ = (cfg.run && cfg.run.noRequests) ? [] : (((gameData() || {}).namedQuests) || []), NQ_BY = {}; for (const d of NQ) NQ_BY[d.id] = d;
+    const NQ = (cfg.run && cfg.run.noRequests) ? [] : (((gameData() || {}).namedQuests) || []).filter(d => d.type !== 'wish' && !/^w_/.test(d.owner || '')), NQ_BY = {}; for (const d of NQ) NQ_BY[d.id] = d;
     const RQC = { maxOpen: Infinity, appear: 0.5, base: [0.40, 0.65, 0.90, 1.00], riskMul: [[1.0, 0.8, 0.5], [1.0, 1.0, 0.8], [1.0, 1.1, 1.2]], rowOrder: [0, 4, 1, 3, 2], bossHp: 3, bossAtk: 1.3, reserve: 400, send: 0.6 };
     const RQT = { hunt: 0, search: 2 }, RQT_BY = { f_req_bat05: 3, f_req_srch04: 1, f_req_srch01: 3, f_req_srch05: 3, f_req_srch06: 3 };
     const R2 = rng((seed ^ 0x9E3779B9) >>> 0);   // 게임처럼 리퀘스트 난수는 따로

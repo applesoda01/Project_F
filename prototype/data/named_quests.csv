@@ -16,8 +16,8 @@ f_req_don04,13,길드가 너무 삭막해요,adventurer,{이름},donate,,decos=0
 f_req_don05,14,목수 조합 두 번째 주문,resident,한스,donate,,done=f_req_don02;tables>=3;gold>=300,,,,,,,,,60,,,,,,10,,,table,,giftSmall:1,,"목수가 ""다음 세트도 짤 수 있다""고 하던데…"
 f_req_don06,15,새 이웃 맞이,outsider,대장장이,donate,,pop>=230;done=f_req_town01,,,,,,,,,80,,,,,2,,,,,,popMonthly:1;giftSmall:1,,마을에 새 가게가 생기면 이사 오고 싶은 사람이 있다는데.
 f_req_del02,16,숨은 맛 찾기,resident,그레타,deliver,,pop>=200;dishes>=5;stat.tec>=38,,,,,,,,,,mat_x004:3;mat_x003:2,,,,,10,,,,,recipe:1;giftSmall:1,,요리를 여러 가지 해 본 길드라면 약초 할머니가 반길 것 같습니다.
-f_req_pers01,17,{이름}의 고향 편지,adventurer,{이름},search,,,calm65,,2-2,2,low,owner,42,,,,,,,,,owner:10,,,,giftStat:1,,길드를 아주 좋아하는 모험가가 고민이 있어 보입니다.
-f_req_pers02,18,옛 동료와의 결판,adventurer,{이름},hunt,,done=f_req_bat03,wild8,,2-2,1,mid,owner,,B:도적:도적 두목,,,,,2,,,,,,,ownerXp:100;giftStat:1,,거친 성격의 노련한 모험가에게 옛 사연이 있는 듯합니다.
+f_req_pers01,17,{이름}의 고향 편지,adventurer,{이름},search,,,w_r0,,2-2,2,low,owner,42,,,,,,,,,owner:10,,,,giftStat:1,,길드를 아주 좋아하는 모험가가 고민이 있어 보입니다.
+f_req_pers02,18,옛 동료와의 결판,adventurer,{이름},hunt,,,w_r2,,2-2,1,mid,owner,,B:도적:도적 두목,,,,,2,,,,,,,ownerXp:100;giftStat:1,,거친 성격의 노련한 모험가에게 옛 사연이 있는 듯합니다.
 f_req_town01,19,떠돌이 대장장이,outsider,대장장이,town,,pop>=180;fame>=30;advs>=5,,,,,,,,,,mat_mine_F:5;mat_hunt_F:5,100,,,,,,,,smith,,,크고 이름난 마을에는 대장장이가 머물고 싶어 한다는데.
 f_req_town02,20,약초 할머니의 가게,resident,그레타,town,,pop>=200;fame>=35;mat.mat_x016>=5,,,,,,,,,,mat_x016:8;mat_x020:4,60,,,,10,,,,potion,,,약초에 밝은 모험가가 있다면 할머니가 찾아올지도.
 f_req_srch04,21,봄 파종 일손,resident,굼바,search,spring,pop>=160;advs>=5,,,1-2,1,low,,18,,,,,,,2,10,,mat_x004:4;mat_x019:2,,,giftSmall:1,,봄이 오면 일손이 부족해지는 집이 있습니다.
@@ -29,3 +29,10 @@ f_req_don08,26,길드 연대기,outsider,헤르만,donate,autumn,fame>=35;social
 f_req_srch06,27,눈길에 갇힌 마차,outsider,페드로,search,winter,pop>=200;stat.wis>=38,,,2-2,1,low,wis:26,38,,,,,40,,2,,,,,,giftSmall:1,,"눈 오는 계절, 마음이 굳센 모험가가 필요할지도."
 f_req_del03,28,겨울 등불 축제,resident,세실리아,deliver,winter,done=f_req_don03;trust>=85,,,,,,,,,,mat_study_F:3;mat_guard_F:5,,,3,,10,,,,,giftGood:1,yearly,겨울밤을 밝히는 축제를 준비하는 사람이 있습니다.
 f_req_town03,30,눈을 가린 손님,outsider,미라,town,,pop>=220;fame>=40,,,,,,,,,,mat_guard_F:5;mat_hunt_F:5,80,,,,10,,,,tent,,,눈을 가리고도 길을 잃지 않는 떠돌이가 이 근처를 지난다는데.
+f_req_wish_r1,31,처음 그 자리,adventurer,{이름},wish,,,w_r1,firstLv3,,,,,,,,,,,,,,,,,,giftStat:1,,처음 해낸 의뢰를 다시 떠올리는 모험가가 있습니다.
+f_req_wish_s0,32,모아 둔 돈의 쓸 곳,adventurer,{이름},wish,,,w_s0,wishBuy,,,,,,,,,,,,,,,,,,giftStat:1,,돈을 아껴 온 모험가가 무언가를 오래 바라보고 있습니다.
+f_req_wish_s1,33,고향에 보낼 것,adventurer,{이름},wish,,,w_s1,gift,,,,,,,,,,,,,,,,,,giftStat:1,,고향 이야기를 하는 모험가가 있습니다.
+f_req_wish_s2,34,한턱 내고 싶어요,adventurer,{이름},wish,,,w_s2,treat5,,,,,,,,,,,,,,,,,,giftStat:1,,동료들에게 한턱 내고 싶어 하는 모험가가 있습니다.
+f_req_wish_c0,35,혼자 해내고 싶어요,adventurer,{이름},wish,,,w_c0,solo2,,,,,,,,,,,,,,,,,,giftStat:1,,혼자 힘을 시험해 보고 싶은 모험가가 있습니다.
+f_req_wish_c1,36,같이 가고 싶은 사람,adventurer,{이름},wish,,,w_c1,withBest,,,,,,,,,,,,,,,,,,giftStat:1,,친한 동료와 함께 떠나고 싶은 모험가가 있습니다.
+f_req_wish_c2,37,다 같이 한 번,adventurer,{이름},wish,,,w_c2,party3,,,,,,,,,,,,,,,,,,giftStat:1,,여럿이 함께 떠나 보고 싶은 모험가가 있습니다.

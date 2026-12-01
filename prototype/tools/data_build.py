@@ -564,8 +564,8 @@ _nq = os.path.join(DATA, 'named_quests.csv')
 if os.path.exists(_nq):
     import re as _re
     _ST = {'str': 0, 'dex': 1, 'int': 2, 'wis': 3, 'tec': 4}
-    _TYPES = ('hunt', 'search', 'deliver', 'donate', 'install', 'town'); _SEAS = ('spring', 'summer', 'autumn', 'winter'); _RISK = {'': 0, 'low': 0, 'mid': 1, 'high': 2}
-    _UNL = ('table', 'plant', 'boardDeco', 'locker', 'banner', 'bench', 'map', 'fireplace', 'trophy'); _OWN = ('', 'any', 'social40', 'calm65', 'wild8')
+    _TYPES = ('hunt', 'search', 'deliver', 'donate', 'install', 'town', 'wish'); _SEAS = ('spring', 'summer', 'autumn', 'winter'); _RISK = {'': 0, 'low': 0, 'mid': 1, 'high': 2}
+    _UNL = ('table', 'plant', 'boardDeco', 'locker', 'banner', 'bench', 'map', 'fireplace', 'trophy'); _OWN = ('', 'any', 'social40', 'calm65', 'wild8', 'w_r0', 'w_r1', 'w_r2', 'w_s0', 'w_s1', 'w_s2', 'w_c0', 'w_c1', 'w_c2')   # 60절 바람: 그 사람의 성향 · 씀씀이 · 사교
     _mats = {m['id'] for m in content['materials']} if content else set(); _mons = {m['name']: m for m in content['monsters']} if content else {}
     def _pairs(sv, f, ln, col):
         o = {}

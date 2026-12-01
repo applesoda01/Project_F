@@ -188,6 +188,7 @@
     }
     if (!o.home && QKr()) a.quirk = QKr().roll(s.R, a, s.cfg.quirk);   // 2026-11-20 버릇: 새로 오는 모험가의 30% [임시] (창립 · 튜토리얼 모험가는 없음). 영입할 때 공개 (사용자 결정)
     a.st0 = a.stats.map(v => Math.round(v));
+    wishOf60(s, a); a.stepMax = attachStep(a);   // 60절 바-A · 칸-B: 처음부터 넘은 칸(창립 · 튜토리얼의 20)은 알리지 않음
     likeOf(s, a);   // 2026-12-01 50절 좋-B: 좋아하는 선물 (s.R을 쓰지 않음)   // 2026-11-24 개선 26: 처음 왔을 때 능력치 (승급 팝업 · 모험가 상세에서 견줌 · 표시만, 예전 저장에는 없음)
     s.advs.push(a);
     if (!o.quiet) log(s, `${a.cls} ${J(a.name, '이', '가')} 길드를 처음 찾아왔습니다.${a.quirk ? ` (버릇: ${qkName(a.quirk)})` : ''}`, 'arrive', { who: [a.name] });
@@ -374,7 +375,8 @@
   function gainXp(s, a, xp) {
     const G = s.cfg.growth, cu = catchUp(s, a); if (cu) { xp *= 1 + cu; a.cuW = s.week; }
     { const A = s.cfg.adv, age = s.week - (a.joined || 0), T = A.newXp != null ? A.newXp : NEWXP; if (T && !a.home) { if (Array.isArray(T)) { const t = T.find(x => age < x[0]); if (t) xp *= t[1]; } else if (age < (A.newWeeks || 4)) xp *= T; } }   // 2026-11-24 신입 경험치 (사용자 약한 단계 ①): 합류 뒤 1~4주 ×3 · 5~8주 ×2 · 9~12주 ×1.5, 창립 멤버 제외. 끄려면 adv.newXp = 0
-    a.xp += xp;
+    if (AC(s).newXp && attachStep(a) >= 1) xp *= 1 + AC(s).newXp;   // 60절 칸-C: 애착 20 이상 = 새내기 (새 종이 · 옛 길 모두)
+    a.xp += xp; a.xpGot = (a.xpGot || 0) + xp;   // xpGot: 확인용(번 경험치의 합)
     for (;;) {
       const need = G.lvA * Math.pow(a.lv, G.lvB);
       if (a.xp < need) break;
@@ -413,6 +415,79 @@
   ].map(([from, name, req, town]) => ({ from, name, req, town, line: Object.keys(req).map(Number) }));
   const ATTACH_TITLE = ['방랑자', '신입', '동반자', '마을의 수호자'];
   const attachTier = a => a.attach >= 90 ? 3 : a.attach >= 60 ? 2 : a.attach >= 30 ? 1 : 0;
+  // ---------- 2026-12-01 넘김 글 60절 · 명세 「애착」 1 ~ 4장: 다섯 칸(attach,step) · 넘는 순간 · 20 새내기 · 40 단골 · 60 바람 · 80 정착 (100은 짓지 않음) ----------
+  //   옛 attachTier(30 · 60 · 90)는 그것을 쓰는 옛 규칙(전직 수락 등)을 위해 그대로 둠 (칸-A)
+  const ASTEP = () => { const v = ((GD.balance || {}).attach || {}).step; return Array.isArray(v) && v.length ? v : [20, 40, 60, 80, 100]; };
+  const STEP_NAME = ['', '새내기', '단골', '바람', '정착', ''];   // 7장
+  const STEP_GOT = ['', '경험치 +10%', '길드의 값을 1G 싸게 느낌', '부탁 하나', '매주 소재 1개 · 후배를 따라감', ''];   // 칸-H [임시 글]
+  const AC = s => s.cfg.attach || {};   // 끄는 스위치(도구 안에서만): wish 0 · escort 0 · habit 0 · settle 0
+  const attachStep = a => { const T = ASTEP(); let k = 0; while (k < T.length && (a.attach || 0) >= T[k]) k++; return k; };   // 칸-A: 0 ~ 5
+  function attachInfo(a) {   // 칸-H → { step, name, next, nextAt, got: [받은 것의 글] }
+    const T = ASTEP(), k = attachStep(a);
+    return { step: k, name: STEP_NAME[k] || '', next: k < T.length ? (STEP_NAME[k + 1] || '') : null, nextAt: k < T.length ? T[k] : null, got: STEP_GOT.slice(1, k + 1).filter(Boolean) };
+  }
+  function attachScan(s) {   // 칸-B: 문턱을 처음 넘는 순간 한 번 (애착이 내려가도 넘은 칸은 다시 알리지 않음 — a.stepMax) · 바-B: 60을 넘었으면 부탁
+    for (const a of s.advs) {
+      if (!a.alive) continue; const k = attachStep(a); if (a.stepMax == null) a.stepMax = k;
+      while (a.stepMax < k) {
+        const t = ++a.stepMax; if (t > 4) continue; const nm = STEP_NAME[t];
+        log(s, `${J(a.name, '이', '가')} 길드의 ${J(nm, '이', '가')} 되었습니다.`, 'grow', { who: [a.name] });   // [임시 글]
+        (a.career = a.career || []).push({ week: s.week, text: `애착 ${ASTEP()[t - 1]}: ${nm}` });
+        const U = s.attachUp = s.attachUp || []; U.push({ id: a.id, step: t, w: s.week }); if (U.length > 20) U.shift();
+      }
+      if (k >= 3) wishOpen(s, a);
+    }
+  }
+  //   바람 (3장): 올 때 a.wish60 = 성향 · 씀씀이 · 사교의 것 셋 가운데 하나 — 판의 난수(s.R)를 쓰지 않고 씨앗과 id로 (바-A)
+  function wishOf60(s, a) {
+    if (a.wish60) return a.wish60;
+    let h = Math.imul(((s.seed || 0) ^ Math.imul((a.id || 0) + 1, 0x9e3779b1)) >>> 0, 0x85ebca6b) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
+    return (a.wish60 = ['w_r' + a.risk, 'w_s' + a.spend, 'w_c' + a.social][h % 3]);
+  }
+  const wishSt = s => { const W = s.stats.wish60 = s.stats.wish60 || { open: 0, done: 0, by: {} }; return W; };   // 바-F
+  function firstTidOf(a) {   // 바-C 「처음 그 자리」: 처음 해낸 틀 (a.firstTid — 없으면 a.first의 가장 이른 것)
+    if (a.firstTid) return a.firstTid;
+    const E = Object.entries(a.first || {}).sort((x, y) => x[1] - y[1]); return E.length ? E[0][0].slice(0, E[0][0].lastIndexOf(':')) : null;
+  }
+  function bestMate(s, a) { let b = null, v = -1; for (const m of aliveAdvs(s)) { if (m.id === a.id) continue; const r = relOf(s, a.id, m.id); if (r > v) { v = r; b = m; } } return b ? b.id : null; }   // 「같이 가고 싶은 사람」: 가장 친한 동료
+  function wishOpen(s, a) {   // 바-B: 한 사람에 한 번 · 기한 없음 · 거절하면 adv와 같은 쉬는 기간(refuseCool) 뒤 다시
+    if (AC(s).wish === 0 || a.wishDone != null || !a.alive || (s.tut && !s.tut.base)) return;
+    const R = reqOf(s); if (R.open.some(r => r.wish && r.who === a.id) || (a.wishCool || 0) > s.week) return;
+    const d = NQ.find(x => x.owner === wishOf60(s, a)); if (!d) return;
+    const r = { id: 'r' + (R.next++), key: d.id, state: 'open', stage: 1, who: a.id, party: d.party ? [a.id] : [], refused: {}, at: s.week, isNew: true, fails: 0, wish: true };
+    if (d.goal === 'firstLv3') r.tid = firstTidOf(a); if (d.goal === 'withBest') r.mate = bestMate(s, a);
+    R.open.push(r); reqLog(s, r, 'req', `${J(reqGiver(s, r), '이', '가')} 리퀘스트를 맡겼습니다: 「${reqName(s, r)}」`);
+    const Q = s.funSay = s.funSay || []; Q.push({ id: a.id, text: '마스터, 부탁이 하나 있어요.' }); if (Q.length > 20) Q.shift();   // [임시 글]
+    const W = wishSt(s), B = W.by[d.owner] = W.by[d.owner] || { open: 0, done: 0 }; W.open++; B.open++;
+  }
+  function wishFin(s, r) {   // 바-D: 이루면 — 능력치 선물은 리퀘스트 보상(giftStat:1)의 길 · 애착 +attach,wishAttach · 경력 · a.wishDone
+    const a = s.advs.find(x => x.id === r.who); if (!a) return; const d = NQ_BY[r.key];
+    a.wishDone = s.week; const n = AC(s).wishAttach || 0; if (n) a.attach = Math.min(100, a.attach + n);
+    (a.career = a.career || []).push({ week: s.week, text: `바람을 이룸: ${reqName(s, r)}` });
+    const W = wishSt(s), B = W.by[d.owner] = W.by[d.owner] || { open: 0, done: 0 }; W.done++; B.done++;
+  }
+  function wishPaper(s, q, party) {   // 바-E: 받아 둔 「의뢰서」 부탁 넷 — 조건에 맞는 종이를 해내면 그 자리에서 (받기 전에 해낸 것은 세지 않음)
+    const R = reqOf(s);
+    for (const r of R.open.slice()) {
+      if (!r.wish || r.state !== 'open') continue; const d = NQ_BY[r.key]; if (!d || d.type !== 'wish') continue;
+      const a = party.find(m => m.id === r.who); if (!a) continue; let ok = false;
+      if (d.goal === 'firstLv3') ok = q.boss == null && q.lv === 3 && (r.tid == null || q.tid === r.tid);
+      else if (d.goal === 'solo2') ok = party.length === 1 && q.boss == null && q.lv >= 2;
+      else if (d.goal === 'withBest') { if (r.mate == null || !s.advs.some(b => b.id === r.mate && b.alive)) r.mate = bestMate(s, a); ok = r.mate != null && party.some(m => m.id === r.mate); }
+      else if (d.goal === 'party3') ok = party.length >= 3;
+      if (ok) reqComplete(s, r, party);
+    }
+  }
+  function wishGive(s, a, how) {   // 바-C 「모아 둔 돈의 쓸 곳」(위시리스트를 사서 건넴 — 비어 있으면 선물로) · 「고향에 보낼 것」(선물 하나)
+    const r = reqOf(s).open.find(x => x.wish && x.who === a.id && x.state === 'open'); if (!r) return; const d = NQ_BY[r.key];
+    if ((d.goal === 'wishBuy' && (how === 'buy' || !wishOf(s, a))) || (d.goal === 'gift' && how === 'gift')) reqComplete(s, r, null);
+  }
+  const bowlsAll = s => Object.values(s.bowls || {}).reduce((t, L) => t + L.reduce((u, b) => u + (b.n || 0), 0), 0);   // 「한턱 내고 싶어요」: 창고의 그릇
+  function takeBowls(s, n) { while (n > 0) { let o = null; for (const k in s.bowls || {}) for (const b of s.bowls[k]) if (b.n > 0 && (!o || b.w < o.w)) o = b; if (!o) break; o.n--; n--; } }
+  function settleWeekly(s) {   // 칸-F: 정착한 사람(town,residentAttach 이상)은 주가 바뀔 때 소재 1개 — 그 사람이 가장 최근에 해낸 틀의 소재 · 기록 없이
+    if (AC(s).settle === 0 || !AC(s).step) return; const T = s.cfg.town.residentAttach;
+    for (const a of s.advs) { if (!a.alive || a.attach < T || !a.lastTid) continue; const m = baseMatOf(QBYID[a.lastTid]); if (!m) continue; s.mats[m] = (s.mats[m] || 0) + 1; s.knownMats[m] = true; s.stats.settleMat = (s.stats.settleMat || 0) + 1; }
+  }
   function lvCapOf(s, a) { const C = s.cfg.growth.lvCap; return a.fin || a.stage >= 3 ? C[C.length - 1] : C[a.stage - 1]; }   // 2026-11-27 바닥 ② · ②-L: 끝값을 설정표의 마지막(70)으로 — 예전 50 고정
   // 레벨업 1회 성장치: 1차 주력 2.0·나머지 0.4 / 2차 특화 2.4·0.525 / 2차 조합 1.8·1.8·0.3 / 3차 심화 2.2·2.0(특화 2.8)·나머지 합 1.3
   const CORE1 = () => { const v = GD.balance && GD.balance.growth && GD.balance.growth.core1; return v != null ? v : 2.0; };   // 2026-11-27 바닥 ② · ②-B (2-3): 1차 직업의 주력 2.0 → growth.core1 (1.0). 2 · 3차는 이번에 바꾸지 않음
@@ -481,6 +556,7 @@
     s.proposals = s.proposals || []; s.discovered = s.discovered || {}; s.knownMats = s.knownMats || {}; s.seenMons = s.seenMons || {}; if (s.fame == null) s.fame = 0;
     s.mats = s.mats || {}; s.up = s.up || {};
     for (const a of s.advs || []) likeOf(s, a);   // 50절 좋-C: 옛 저장은 같은 식으로 채움
+    for (const a of s.advs || []) { wishOf60(s, a); if (a.stepMax == null) a.stepMax = attachStep(a); }   // 60절 바-A: 옛 저장도 같은 식 · 넘은 칸은 알리지 않음 (60 이상이면 부탁은 올라옴)
     if (!s.shopOpen && (s.townUnlock || {}).smith) shopSync(s, true);
     for (const w in AG) agOf(s, w);
     if (!s.set2) { s.set2 = {}; for (let g = 0; g < 5; g++) { const B = (s.boss || {})[g]; if (B && B.state === 'done') s.set2[g] = B.doneW != null ? B.doneW : s.week; } }   // 59절 열-A: 옛 저장   // 56절 건-A: 옛 저장은 0으로   // 54절: 옛 저장은 지금 인구로 품목을 적어 둠 (기록 없이)
@@ -1015,6 +1091,7 @@
     (s.smithLog = s.smithLog || []).unshift({ w: s.week, id: a.id, k, g, price, t: 'buyGive', item: it.name }); if (s.smithLog.length > 30) s.smithLog.length = 30;
     (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${it.name}(${GR[g]}급 ${EQ_NAME[k]})를 선물받음` }); remember(s, a, 'gift', { part: EQ_NAME[k], g: GR[g] });
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(it.name, '을', '를')} 선물받았습니다. (${price}G · 애착 +${att})`, 'grow', { who: [a.name] });
+    wishGive(s, a, 'buy');   // 60절 바-C
     return { ok: true, item: it.name, g, k, att, back };
   }
   function botAg(s) {   // 56절 봇-A: 세 사람의 소재가 창고에 있으면 2단계가 될 때까지 바로 건넴 (되팔기보다 먼저)
@@ -1171,6 +1248,7 @@
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(g.name, '을', '를')} 선물받았습니다. (${g.kind === 'attach' ? '애착' : STATS[g.stat]} +${got})${liked ? ' — 아주 좋아합니다!' : ''}`, 'grow', { who: [a.name] });   // [임시 글]
     if (first && (g.kind === 'stat' || g.tier >= 1 || (liked && !knew))) (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${J(g.name, '을', '를')} 선물받음${liked ? ' (좋아하는 선물)' : ''}` });   // 빈 곳 9
     remember(s, a, 'gift', { gift: id });
+    wishGive(s, a, 'gift');   // 60절 바-C
     return { ok: true, amt: got, kind: g.kind, liked };
   }
   function giftAdd(s, id, n, src) {   // 창고에 넣음 · 들어온 곳을 셈
@@ -1454,8 +1532,8 @@
     let th = s.cfg.adv.departTh[a.risk], sneak = false;
     if (a.quirk === 'bluff' && QC && s.R() < qkRisk(s, a, QC.bluffSneak)) { sneak = true; hi = Math.min(s.grade, hi + 1); th -= QC.bluffTh; }   // 허세꾼: 가끔 높은 등급 · 낮은 기준으로 몰래 고름
     if (NWQ(s) && lo <= 0) { const b = nqPick(s, a, idle.filter(m => m !== a && m.state === 'town')); if (b) {   // 2026-11-27 바닥 5 (③-F): 새 종이 — 갈 수 있는 가장 가벼운 길 · 값이 가장 큰 종이
-      for (const m of b.party) if (m !== a && m.sub === 'rest' && !inviteOk(s, a, m)) { b.party = b.party.filter(z => z !== m); }
-      holdParty(s, b.q, b.party, 1 - b.e.risk, b.prep); if (sneak) qkLog(s, a, 'sneak', `${J(a.name, '이', '가')} 몰래 ${qn(b.q)} 의뢰를 골라 떠났습니다. (허세꾼)`); return true; } }
+      for (const m of b.party) if (m !== a && m.id !== b.escort && m.sub === 'rest' && !inviteOk(s, a, m)) { b.party = b.party.filter(z => z !== m); }   // 동-C: 선배는 주사위 없이 늘 따라감
+      holdParty(s, b.q, b.party, 1 - b.e.risk, b.prep, b.escort); if (sneak) qkLog(s, a, 'sneak', `${J(a.name, '이', '가')} 몰래 ${qn(b.q)} 의뢰를 골라 떠났습니다. (허세꾼)`); return true; } }
     const cands = s.board.filter(q => !q.nw && (q.only == null || q.only === a.id) && q.g >= lo && q.g <= hi && !cPastEnd(s, a, q.weeks || s.cfg.quest.weeks[q.g])).sort(pickOrder(s, a));   // 결정 9: 계약 끝을 넘는 의뢰는 고르지 않음
     const needy = needsMoney(s, a), base0 = feeBase0(s), K = s.cfg.econ.restK || 0;   // 2026-11-19: 기본 = feeBase (선택지 첫 칸이 5%가 됨)
     a.idle = cands.length ? 'mates' : 'noq';
@@ -1515,9 +1593,9 @@
     if (s.R() >= p) return false;
     m.sub = 'idle'; return true;
   }
-  function holdParty(s, q, party, pp, prep) {   // 종이와 사람을 잡아 둠 (5-4) — adv.prepBeats 박자 뒤 launchPend에서 떠남 · 55절 준-C: prep = 준비해서 가는 종이
+  function holdParty(s, q, party, pp, prep, escort) {   // 종이와 사람을 잡아 둠 (5-4) — adv.prepBeats 박자 뒤 launchPend에서 떠남 · 55절 준-C: prep = 준비해서 가는 종이
     s.board.splice(s.board.indexOf(q), 1);
-    (s.pend = s.pend || []).push(Object.assign({ q, ids: party.map(m => m.id), pp, t: s.tick + (s.cfg.adv.prepBeats || 0) }, prep ? { prep: true } : {}));
+    (s.pend = s.pend || []).push(Object.assign({ q, ids: party.map(m => m.id), pp, t: s.tick + (s.cfg.adv.prepBeats || 0) }, prep ? { prep: true } : {}, escort != null ? { escort } : {}));
     if (prep) prepStats(s).pick.prep++;
     for (const m of party) m.sub = 'prep';
   }
@@ -1531,7 +1609,7 @@
       for (const m of party) m.sub = 'idle';
       if (p.boss != null) { const B = (s.boss || {})[p.boss]; if (B) { B.state = 'away'; B.plan = null; } }
       if (p.prep && p.boss == null && p.q.nw && prepOn(s) && !prepOk(s, p.q, party, party[0]).ok) { s.board.push(p.q); (p.q.noPrep = p.q.noPrep || {})[party[0].id] = s.week; prepStats(s).pick.back++; continue; }   // 55절 준-D: 떠나기 직전에 다시 봄 → 못 가면 사지 않고 종이를 돌려보냄
-      if (p.q.nw) nqLaunch(s, p.q, party, { big: p.boss != null || !!p.prep, prepGo: !!p.prep }); else launchParty(s, p.q, party, p.pp, { beat: true });
+      if (p.q.nw) nqLaunch(s, p.q, party, { big: p.boss != null || !!p.prep, prepGo: !!p.prep, escort: p.escort }); else launchParty(s, p.q, party, p.pp, { beat: true });
     }
   }
   // ---------- 2026-11-27 바닥 공사 5 · 새 의뢰 (명세 3장 · 바닥 ③): 틀 · 칸 · 어림셈 · 고르기 · 떠남 · 박자마다 칸을 지남 · 정산 · 실패한 종이 ----------
@@ -1602,6 +1680,10 @@
     x._stT = s.tick; x._st = { st, lo, est, left };
     return x._st;
   }
+  function seniorsFor(s, a, pool, party) {   // 동-A: 애착 80 이상 · 길드에 있음(쉬는 중 포함) · 체력이 adv,restHurt 이상 · 잡아 둔 종이가 없음 · 그 사람보다 레벨이 높음 (높은 레벨부터)
+    const A = s.cfg.adv, T = ASTEP()[3];
+    return pool.filter(b => b !== a && !party.includes(b) && b.alive && b.state === 'town' && b.sub !== 'prep' && b.attach >= T && b.lv > a.lv && !cPastEnd(s, b, 1) && (maxOf(s, b), b.hp >= b.hpMax * A.restHurt)).sort((x, y) => y.lv - x.lv || x.id - y.id);
+  }
   function nqPick(s, a, pool) {   // ③-F 고르기: 종이마다 「갈 수 있는 가장 가벼운 길」 → 값이 가장 큰 종이
     const th = (s.cfg.adv.riskTh || [0.05, 0.15, 0.35])[a.risk], dead = nqDead(s), over = s.cfg.quest.partyMaxOver != null ? s.cfg.quest.partyMaxOver : 1;
     const papers = s.board.filter(q => q.nw && (q.only == null || q.only === a.id) && !cPastEnd(s, a, 1));
@@ -1613,6 +1695,8 @@
       const cap = q.lv + over, party = [a]; let e = nqEst(s, q, party), why = null;
       const good = e => e.risk < th && e.beats <= dead;
       for (const m of mates) { if (good(e) || party.length >= cap) break; party.push(m); e = nqEst(s, q, party); }
+      let esc = null;
+      if (!good(e) && AC(s).escort !== 0) for (const sr of seniorsFor(s, a, pool, party)) { const e2 = nqEst(s, q, party.concat([sr])); if (good(e2)) { party.push(sr); e = e2; esc = sr.id; break; } }   // 60절 동-B: 상한 밖 한 자리 (준비보다 먼저)
       let pr = null;
       if (!good(e) && prepOn(s) && !(q.noPrep && q.noPrep[a.id] === s.week)) {   // 55절 준-A: 「꼭」인 것을 산다고 치면 갈 만한가 (먼저 모두가 다 산다고 친 어림셈으로 거름)
         const all = {}, dA = dishAnyFor(s, q); for (const m of party) all[m.id] = Object.assign({ pots: 1, inn: true, sharpen: true, pad: true, seer: true }, dA ? { dish: { st: dA.stats, val: dA.val } } : {});
@@ -1620,7 +1704,7 @@
       if (!good(e) && !pr) { why = e.beats > dead ? 'time' : 'risk'; (q.why = q.why || {})[why] = (q.why[why] || 0) + 1; continue; }
       if (pr) e = pr.e;
       const val = q.reward * (q.x2 ? 2 : 1) * (1 - questFee(s, q)) / party.length - (pr ? pr.cost : 0);   // 준-B
-      if (!best || val > best.val + 1e-9 || (Math.abs(val - best.val) < 1e-9 && (q.lv > best.q.lv || (q.lv === best.q.lv && e.beats < best.e.beats)))) best = { q, party: party.slice(), e, val, prep: !!pr };
+      if (!best || val > best.val + 1e-9 || (Math.abs(val - best.val) < 1e-9 && (q.lv > best.q.lv || (q.lv === best.q.lv && e.beats < best.e.beats)))) best = Object.assign({ q, party: party.slice(), e, val, prep: !!pr }, esc != null ? { escort: esc } : {});
     }
     return best;
   }
@@ -1753,7 +1837,7 @@
   const facUsed = (s, fid) => fid === 'kitchen' ? (s.kitUsed || 0) : ((s.fac && s.fac[fid]) ? (s.fac[fid].used || 0) : 0);   // 레-A: 쌓인 손님 (식당 = s.kitUsed)
   function facLv(s, fid) { const L = (s.cfg.fac || {}).lvNeed || [30, 60], u = facUsed(s, fid); let lv = 1; for (const n of L) if (u >= n) lv++; return lv; }   // 레-B: 손님 수에서 바로 셈
   const facName = fid => fid === 'kitchen' ? '식당' : (FAC_BY[fid] || {}).name || fid;
-  const feltPrice = (s, fid, p) => Math.max(1, p - (facLv(s, fid) - 1));   // 레-D: 모험가가 느끼는 값
+  const feltPrice = (s, fid, p, a) => { let v = Math.max(1, p - (facLv(s, fid) - 1)); if (a && AC(s).regularOff && attachStep(a) >= 2) v = Math.max(1, v - AC(s).regularOff); return v; };   // 레-D: 모험가가 느끼는 값 · 60절 칸-D: 단골(애착 40)은 attach,regularOff만큼 더 (1G 아래로는 안 내려감 · 지갑에서 나가는 값은 그대로)
   function facUseAdd(s, fid) {   // 레-A · 레-C: 손님 한 명 → 문턱을 넘으면 기록과 s.facUp
     const lv0 = facLv(s, fid); if (fid === 'kitchen') s.kitUsed = (s.kitUsed || 0) + 1; else { const F = facOf(s, fid); F.used = (F.used || 0) + 1; F.monthN = (F.monthN || 0) + 1; }
     const lv = facLv(s, fid); if (lv > lv0) { log(s, `${J(facName(fid), '이', '가')} Lv ${lv}${ENH_J[lv] || '이'} 되었습니다. 이제 1G 더 받아도 됩니다.`, 'unlock'); s.facUp = { fac: fid, lv, week: s.week }; }   // [임시 글]
@@ -1900,7 +1984,7 @@
         const D = PREP_BY[id], l = line(id); let gwhy = null, gpz = null, gfz = null;
         if (id === 'meal') { if (!dish) gwhy = dishAny ? 'soldout' : 'nodish'; else if (seats <= 0) gwhy = 'full'; else if (stock <= 0) gwhy = 'soldout'; else gpz = gp; }
         else { const F = s.fac && s.fac[D.fac]; if (!F || !F.placed) gwhy = 'nofac'; else if (!(F.items[id] || {}).on) gwhy = 'off'; else if (matHave(D.mat) < 1) gwhy = 'nomat'; else gpz = F.items[id].price; }
-        if (gpz != null) { gfz = feltPrice(s, id === 'meal' ? 'kitchen' : D.fac, gpz); if (gfz <= left * K && (m.wallet || 0) - wal >= gpz) {   // 57절 레-D: 쓸 돈에서는 느끼는 값 · 지갑에서는 실제 값
+        if (gpz != null) { gfz = feltPrice(s, id === 'meal' ? 'kitchen' : D.fac, gpz, m); if (gfz <= left * K && (m.wallet || 0) - wal >= gpz) {   // 57절 레-D: 쓸 돈에서는 느끼는 값 · 지갑에서는 실제 값
             left -= gfz; spent[m.id] += gfz; wal += gpz; l.n++; l.price += gpz; l.gn = (l.gn || 0) + 1; if (!l.where) l.where = 'guild'; if (likeUp(m, id)) l.liked = true;
             if (id === 'meal') { seats--; stock--; l.sale = gpz < gfull; ate.add(m.id); } else planUse(D, id);
             add[m.id] = Object.assign({}, add[m.id] || {}, effOf(m, id, 'guild')); return true; }
@@ -1921,6 +2005,7 @@
         let lv = prepLv(s, m, e0, e1);
         if (id === 'meal' && m.quirk === 'glutton') lv = Math.min(2, lv + 1);   // 필-F
         if (id === 'seer' && m.quirk === 'omen') lv = Math.min(2, lv + 1);   // 4-2: 미신가는 한 단계 무겁게
+        if ((id === 'sharpen' || id === 'pad') && m.quirk === 'coward' && AC(s).habit !== 0) lv = Math.min(2, lv + 1);   // 60절 2장: 겁쟁이는 날 세우기 · 덧대기를 한 단계 무겁게
         if (likeUp(m, id === 'seer' ? 'seer1' : id)) lv = Math.min(2, lv + 1);   // 57절 짝-D: 그 짝을 좋아하는 성향은 한 단계 무겁게
         if (id === 'seer' && omen) lv = 2;   // 미신-A: 빗속에 떠나는 원정의 점은 꼭
         return { lv, e1 };
@@ -1941,7 +2026,7 @@
       powerPhase(2);
       if (!dry) {   // 차례 2: 있으면 좋다 — 회복 물약 → 구급 주머니 → 마력 물약 → 힘을 올리는 것
         if (potLv === 1) buyPot();
-        if (avail('kit') && fight) { const l = line('kit'), mate = party.some(o => o !== m && o.risk === 0), own = m.risk === 0 || (m.risk === 1 && rows[m.id] === 0);   // 57절 0-3 구2-B · 구2-C: 성향으로 · 신중한 동료가 있으면 챙김
+        if (avail('kit') && fight) { const l = line('kit'), mate = party.some(o => o !== m && o.risk === 0), own = m.risk === 0 || (m.risk === 1 && rows[m.id] === 0) || (m.quirk === 'devoted' && AC(s).habit !== 0);   // 60절 2장: 헌신은 성향과 상관없이 「있으면 좋다」 · 57절 0-3 구2-B · 구2-C: 성향으로 · 신중한 동료가 있으면 챙김
           if (own || mate) { l.need = 'nice'; if (!own) l.mate = true; tryBuy('kit'); } else if (m.risk === 2 && party.length === 1) l.why = 'kitno'; }   // 구2-E: 무모한 사람이 혼자 갈 때 (말만)
         if (avail('mpotion') && fight && (m.core === 2 || m.core === 3) && (m.mpots || 0) < 1) { line('mpotion').need = 'nice'; tryBuy('mpotion'); }
         powerPhase(1);
@@ -1959,7 +2044,7 @@
       if (l.item !== 'kit' || !l.mate || l.n || ['nomat', 'nofac', 'off'].includes(l.why)) continue;
       const m = party.find(o => o.id === l.id), g = party.find(o => o !== m && o.risk === 0); if (!m || !g || relTier(relOf(s, g.id, m.id)) === 'bad') continue;
       const D = PREP_BY.kit, F = s.fac && s.fac[D.fac]; if (!F || !F.placed || !(F.items.kit || {}).on || matHave(D.mat) < 1) continue;
-      const gpz = F.items.kit.price, gfz = feltPrice(s, D.fac, gpz); if (gfz > LEFT[g.id] * K || (g.wallet || 0) - WAL[g.id] < gpz) continue;
+      const gpz = F.items.kit.price, gfz = feltPrice(s, D.fac, gpz, g); if (gfz > LEFT[g.id] * K || (g.wallet || 0) - WAL[g.id] < gpz) continue;
       LEFT[g.id] -= gfz; WAL[g.id] += gpz; spent[g.id] += gfz; planUse(D, 'kit'); Object.assign(l, { n: 1, gn: 1, price: gpz, where: 'guild', why: null, by: g.id });
     }
     return { add, lines, spent, inn, ate, dish, e: e0 };
@@ -2053,7 +2138,8 @@
     const e = nqEst(s, q, party), dead = s.tick + nqDead(s), QC = s.cfg.quest;
     const chest = q.boss == null && QC.chestRate && s.R() < QC.chestRate ? { amt: Math.round((QC.chestAmt || 80) * (0.85 + 0.3 * s.R())) } : null;   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
     s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, i: 0, cs: null, mats: 0, ev: [], down: {},
-      start: s.week, weeks: 1, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, o && o.prepGo ? { prepGo: true } : {}));
+      start: s.week, weeks: 1, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
+    if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
     log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
   }
   // 박자마다 칸을 지남 (명세 ②-I · 3-2 ~ 3-3): 몬스터 칸 = 전투 한 라운드 · 일 칸 = 그 능력치의 합만큼 깎음 · 함정 = 기교의 합만큼 깎고 5박자를 넘으면 모두 최대 체력의 30%
@@ -2215,11 +2301,14 @@
         a.done++; gainXp(s, a, xpOf(a));
         const key = q.tid + ':' + q.lv; a.first = a.first || {};
         if (!a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
+        if (q.boss == null) { if (!a.firstTid) a.firstTid = q.tid; a.lastTid = q.tid; }   // 60절: 처음 해낸 틀(바람) · 가장 최근에 해낸 틀(정착의 소재)
         doneAttach(s, a, a.done);   // 2026-12-01 46절 · 17-4: 두 장마다 +1 (화분은 네 장마다 +1 더)
         if (a.grade === s.grade || a.grade < 1) a.ach++;
         tryGradeUp(s, a);
       }
       s.fame = ((s.fame || 0) + (q.fameS != null ? q.fameS : s.cfg.fame.succ[0]) + (hasDeco(s, 'banner') ? DV.fame : 0));
+      if (x.escort != null) { const sr = party.find(m => m.id === x.escort); if (sr) { for (const m of party) if (m !== sr) relAdd(s, sr.id, m.id, s.cfg.adv.relQuest || 2); s.stats.escort.ok++; } }   // 동-E: 얻어먹은 밥(6-7)만큼
+      wishPaper(s, q, party);   // 60절 바-E
       log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰에 성공했습니다.${q.x2 ? ' (×2 보상)' : ''} 길드 수입 ${Math.round(fee + resale)}G.`, 'success', { who: party.map(z => z.name) });
     } else {
       s.stats.fail++;
@@ -2254,21 +2343,21 @@
     const F = s.fac.fac_herb, it = F.items.kit, D = PREP_BY.kit; if (!it || !it.on) return [];
     const K = PC(s).easyK != null ? PC(s).easyK : 1, rows = {}, L = [], LEFT = {}; for (const u of nqUnits(s, party)) rows[u.aid] = u.row;
     const st = prepStats(s), K2 = st.kit = st.kit || { n: 0, by: 0, saved: 0 }; K2.old = K2.old || 0; K2.oldBy = K2.oldBy || 0;
-    const price = () => it.price, felt = () => feltPrice(s, 'fac_herb', it.price), matOk = () => ((s.mats || {})[D.mat] || 0) >= 1;
+    const price = () => it.price, felt = m => feltPrice(s, 'fac_herb', it.price, m), matOk = () => ((s.mats || {})[D.mat] || 0) >= 1;
     for (const m of party) { const b = prepBudget(s, m, q, party.length, false); LEFT[m.id] = isFinite(b) ? b : 0; }
     for (const m of party) {
-      const own = m.risk === 0 || (m.risk === 1 && rows[m.id] === 0), mate = party.some(o => o !== m && o.risk === 0); if (!own && !mate) continue;
+      const own = m.risk === 0 || (m.risk === 1 && rows[m.id] === 0) || (m.quirk === 'devoted' && AC(s).habit !== 0), mate = party.some(o => o !== m && o.risk === 0); if (!own && !mate) continue;   // 60절 2장: 헌신 (옛 길도 같은 규칙)
       const l = { id: m.id, item: 'kit', where: null, n: 0, price: 0, need: 'nice', why: null, mate: !own };
       if (!matOk()) l.why = 'nomat';
-      else if (felt() <= LEFT[m.id] * K && (m.wallet || 0) >= price()) { LEFT[m.id] -= felt(); prepPayFac(s, m, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild' }); K2.n++; K2.old++; }
+      else if (felt(m) <= LEFT[m.id] * K && (m.wallet || 0) >= price()) { LEFT[m.id] -= felt(m); prepPayFac(s, m, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild' }); K2.n++; K2.old++; }
       else l.why = (m.wallet || 0) < price() ? 'nomoney' : 'lowpay';
       L.push(l);
     }
     for (const l of L) {   // 구2-D: 신중한 동료가 사 줌
       if (!l.mate || l.n || l.why === 'nomat' || !matOk()) continue;
       const m = party.find(o => o.id === l.id), g = party.find(o => o !== m && o.risk === 0); if (!g || relTier(relOf(s, g.id, m.id)) === 'bad') continue;
-      if (felt() > LEFT[g.id] * K || (g.wallet || 0) < price()) continue;
-      LEFT[g.id] -= felt(); prepPayFac(s, g, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild', why: null, by: g.id }); K2.by++; K2.oldBy++; relAdd(s, g.id, m.id, s.cfg.adv.relQuest || 2);
+      if (felt(g) > LEFT[g.id] * K || (g.wallet || 0) < price()) continue;
+      LEFT[g.id] -= felt(g); prepPayFac(s, g, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild', why: null, by: g.id }); K2.by++; K2.oldBy++; relAdd(s, g.id, m.id, s.cfg.adv.relQuest || 2);
     }
     for (const l of L) if (l.n) { const m = party.find(o => o.id === l.id); keepAdd(s, m, 'kit', 1); }   // 구2-G: 길드의 주머니를 들고 떠난 원정
     return L;
@@ -2686,6 +2775,7 @@
     }
     if (s.smithLog.length > 30) s.smithLog.length = 30;
     proposeClasses(s);
+    { const N = {}; for (const id in s.fac || {}) if (id !== 'kitchen' && s.fac[id] && s.fac[id].placed) N[id] = s.fac[id].monthN || 0; s.month.facN = N; }   // 60절의 덤: 그 달의 시설 손님 수 (놓인 시설만 · 0명도 · 적기만 함)
     const net = (s.month.wage || 0) + Object.values(s.month.fac || {}).reduce((a, v) => a + v, 0) + s.month.fee + s.month.resale + s.month.meal + s.month.tavern + s.month.subsidy + s.month.upkeep + s.month.other + (s.month.reqIn || 0) + (s.month.scout || 0) + (s.month.prep || 0) + (s.month.cpay || 0) + (s.month.csup || 0) + (s.month.matBuy || 0) + (s.month.consign || 0) + (s.month.order || 0) + (s.month.gq || 0) + (s.month.car || 0) + (s.month.carBuy || 0) + (s.month.gift || 0) + (s.month.shop || 0) + (s.month.royal || 0);   // 2026-11-20 왕국 포상금 (던전 정복, main)   // 4단계: 소재 매입(음수) · 위탁 수수료   // 2026-11-17 V2: 계약 보수 · 지원(음수)   // 2026-11-16: 리퀘스트 보상(납품 금화) · 지명 섭외비 포함
     s.month.net = net; s.month.grade = s.grade; s.month.feeRate = feeRate(s);
     s.month.advs = s.advs.filter(a => a.alive).map(a => {   // 2026-11-24 개선 1 (사용자 18:09): 달마다 모험가의 성장 — 달 초 값(a.m0)과 견줌. 화면에만 씀 (규칙 · 난수와 무관)
@@ -2819,6 +2909,7 @@
   // 2026-11-16: 이번 주에 돌아오는 모험가(until <= 지금 주)는 지명할 수 있음 — 주 진행에서 귀환 → 지명 출발 → 게시판 출발 순서라, 막아 두면 의뢰를 이어 받는 모험가는 영영 지명할 수 없었음
   const reqBusy = (s, a) => a.state === 'quest' && a.until > s.week ? '원정 중' : (a.state === 'injured' && s.week < a.until) ? '부상' : null;
   const OWNER = {
+    w_r0: a => a.wish60 === 'w_r0', w_r1: a => a.wish60 === 'w_r1', w_r2: a => a.wish60 === 'w_r2', w_s0: a => a.wish60 === 'w_s0', w_s1: a => a.wish60 === 'w_s1', w_s2: a => a.wish60 === 'w_s2', w_c0: a => a.wish60 === 'w_c0', w_c1: a => a.wish60 === 'w_c1', w_c2: a => a.wish60 === 'w_c2',   // 60절 바람
     any: a => true, social40: a => a.social === 2 && a.attach >= 40, calm65: a => a.attach >= 65 && a.risk !== 2 && a.social !== 0, wild8: a => (a.risk === 2 || a.social === 0) && a.lv >= 8 };
   function reqOwnerFor(s, d) { if (!d.owner) return null; const used = new Set(reqOf(s).open.map(r => r.who).filter(Boolean)); return aliveAdvs(s).filter(a => OWNER[d.owner](a) && !used.has(a.id)).sort((x, y) => y.attach - x.attach || x.id - y.id)[0] || null; }
   function condOk(s, c) {
@@ -2845,7 +2936,8 @@
     if (d.owner) { tot++; if (reqOwnerFor(s, d)) met++; }
     return [met, tot];
   }
-  function reqHints(s, n) { return NQ.filter(d => reqEligible(s, d) && !((reqOf(s).cool[d.id] || 0) > s.week)).map(d => { const [m, t] = reqProgress(s, d); return { key: d.id, hint: d.hint, ratio: t ? m / t : 1, ready: m === t }; }).sort((x, y) => y.ratio - x.ratio).slice(0, n || 2); }
+  const isWishQ = d => /^w_/.test(d.owner || '');   // 60절 바-C: 부탁 아홉은 애착 60을 넘을 때만 (바-B)
+  function reqHints(s, n) { return NQ.filter(d => !isWishQ(d) && reqEligible(s, d) && !((reqOf(s).cool[d.id] || 0) > s.week)).map(d => { const [m, t] = reqProgress(s, d); return { key: d.id, hint: d.hint, ratio: t ? m / t : 1, ready: m === t }; }).sort((x, y) => y.ratio - x.ratio).slice(0, n || 2); }
   const reqName = (s, r) => { const d = NQ_BY[r.key], a = r.who != null && s.advs.find(x => x.id === r.who); return d.name.replace('{이름}', a ? a.name : '모험가'); };
   const reqGiver = (s, r) => { const d = NQ_BY[r.key], a = r.who != null && s.advs.find(x => x.id === r.who); return d.npc === '{이름}' ? (a ? a.name : '모험가') : d.npc; };
   const reqLog = (s, r, ev, text, extra) => log(s, text, 'req', Object.assign({ rq: { key: r.key, ev, who: r.who != null ? r.who : null, name: reqName(s, r) } }, extra || {}));
@@ -2853,7 +2945,7 @@
     if (s.tut && !s.tut.base) return null;
     if (s.reqNext2) { delete s.reqNext2; const d2 = NQ_BY['f_req_bat07'], R2 = reqOf(s); if (d2 && !R2.open.some(x => x.key === d2.id) && !R2.done[d2.id]) { const ow = reqOwnerFor(s, d2), r2 = { id: 'r' + (R2.next++), key: d2.id, state: 'open', stage: 1, who: ow ? ow.id : null, party: [], refused: {}, at: s.week, isNew: true, fails: 0, sure: true }; R2.open.push(r2); reqLog(s, r2, 'req', `${J(reqGiver(s, r2), '이', '가')} 리퀘스트를 맡겼습니다: 「${reqName(s, r2)}」`); return r2; } }   // 2026-11-18 튜토리얼: 기본 튜토리얼이 끝날 때까지 리퀘스트는 튜토리얼이 직접 엶 (FT0006)
     const R = reqOf(s); if (!NQ.length || R.open.length >= REQ_CFG.maxOpen) return null;
-    const cands = NQ.filter(d => reqEligible(s, d) && !((R.cool[d.id] || 0) > s.week) && (() => { const [m, t] = reqProgress(s, d); return m === t; })());
+    const cands = NQ.filter(d => !isWishQ(d) && reqEligible(s, d) && !((R.cool[d.id] || 0) > s.week) && (() => { const [m, t] = reqProgress(s, d); return m === t; })());
     if (!cands.length || reqR(s) >= REQ_CFG.appear) return null;
     const d = cands[Math.floor(reqR(s) * cands.length)], ow = reqOwnerFor(s, d);
     const r = { id: 'r' + (R.next++), key: d.id, state: 'open', stage: 1, who: ow ? ow.id : null, party: ow && d.party ? [ow.id] : [], refused: {}, at: s.week, isNew: true, fails: 0 };
@@ -2874,14 +2966,15 @@
     if (d.type === 'donate') return { gold: d.cost.gold, mats: {} };
     if (d.type === 'deliver') return { gold: 0, mats: d.cost.mats };
     if (d.type === 'town') return r.stage === 1 ? { gold: 0, mats: d.cost.mats } : { gold: d.cost.gold2, mats: {} };
+    if (d.type === 'wish' && d.goal === 'treat5') return { gold: 0, mats: {}, dish: 5 };   // 60절 「한턱 내고 싶어요」: 창고의 그릇 다섯
     return { gold: 0, mats: {} };
   }
   function reqReserve(s) { const out = {}; for (const r of (reqOf(s).open || [])) for (const [m, k] of Object.entries(reqNeed(s, r).mats || {})) out[m] = (out[m] || 0) + k; return out; }   // 받아 둔 납품 · 건물 리퀘스트에 필요한 소재 (식당이 남겨 둠)
-  function reqCanPay(s, r) { const n = reqNeed(s, r); return s.gold >= n.gold && Object.entries(n.mats).every(([m, k]) => (s.mats[m] || 0) >= k); }
+  function reqCanPay(s, r) { const n = reqNeed(s, r); return s.gold >= n.gold && Object.entries(n.mats).every(([m, k]) => (s.mats[m] || 0) >= k) && bowlsAll(s) >= (n.dish || 0); }
   function reqGive(s, rid) {   // 돈 내기 · 납품 (건물 해금은 1단계 납품 → 2단계 돈 내기)
     const R = reqOf(s), r = R.open.find(x => x.id === rid); if (!r || r.state !== 'open') return false;
-    const d = NQ_BY[r.key]; if (!['donate', 'deliver', 'town'].includes(d.type) || reqLock(s, r) || !reqCanPay(s, r)) return false;
-    const n = reqNeed(s, r);
+    const d = NQ_BY[r.key]; if (!(['donate', 'deliver', 'town'].includes(d.type) || (d.type === 'wish' && d.goal === 'treat5')) || reqLock(s, r) || !reqCanPay(s, r)) return false;
+    const n = reqNeed(s, r); if (n.dish) takeBowls(s, n.dish);
     if (n.gold) { s.gold -= n.gold; s.month.build = (s.month.build || 0) - n.gold; (s.month.builds = s.month.builds || []).push({ f: '리퀘스트 「' + reqName(s, r) + '」', c: n.gold }); }   // 장부: 건설 · 설비 줄 (운영 순이익에는 넣지 않음)
     for (const [m, k] of Object.entries(n.mats)) s.mats[m] -= k;
     if (d.type === 'town' && r.stage === 1) { r.stage = 2; reqLog(s, r, 'ok', `「${reqName(s, r)}」 첫 단계를 들어주었습니다. 다음 단계: ${d.cost.gold2}G`); return true; }
@@ -2889,7 +2982,7 @@
   }
   function reqRefuse(s, rid) {   // 마스터가 거절: 목록에서 빠지고 12주 뒤에 다시 올 수 있음
     const R = reqOf(s), k = R.open.findIndex(x => x.id === rid); if (k < 0 || R.open[k].state !== 'open') return false;
-    const r = R.open.splice(k, 1)[0]; R.cool[r.key] = s.week + REQ_CFG.refuseCool; reqLog(s, r, 'refuse', `「${reqName(s, r)}」 리퀘스트를 거절했습니다.`); return true;
+    const r = R.open.splice(k, 1)[0]; if (r.wish) { const a = s.advs.find(x => x.id === r.who); if (a) a.wishCool = s.week + REQ_CFG.refuseCool; } else R.cool[r.key] = s.week + REQ_CFG.refuseCool;   // 60절 바-B: 부탁은 그 사람에게 쉬는 기간 reqLog(s, r, 'refuse', `「${reqName(s, r)}」 리퀘스트를 거절했습니다.`); return true;
   }
   function reqComplete(s, r, party) {
     if (r.tut && r.key === 'f_req_bat01') s.reqNext2 = true;   // 2026-11-19: 튜토리얼 리퀘스트를 마치면 바로 다음 주에 「들개 떼 우두머리」(f_req_bat07 · 2명 필수)를 엶
@@ -2917,6 +3010,7 @@
     if (ex.recipe) { const dd = DISH.find(x => !x.dungeon && !s.dishes[x.name] && x.g <= s.grade); if (dd) { s.dishes[dd.name] = s.week; syncMeals(s); for (const m of dd.mats) s.knownMats[m] = true; log(s, `새 요리를 배웠습니다: ${dd.name}`, 'unlock'); } }
     if (ex.ownerStat && ow && ow.alive) { statGain(s, ow, ow.core, ex.ownerStat);   /* 2026-11-27 ②-B: 리퀘스트 보상은 a.kept에도 */ log(s, `${ow.name}의 ${STATS[ow.core]}이(가) ${ex.ownerStat} 올랐습니다.`, 'grow', { who: [ow.name] }); }
     if (ex.ownerXp && ow && ow.alive) gainXp(s, ow, ex.ownerXp);
+    if (r.wish) wishFin(s, r);   // 60절 바-D
   }
   // ----- 지명 -----
   const scoutFee = (s, r, a) => a.id === r.who || cActive(s, a) ? 0 : ((s.cfg.econ.scoutFee || [])[a.grade] || 0);   // 계약 모험가는 섭외비 0 (결정 1)   // 지명 섭외비: 모험가 등급별, 부탁할 때마다 (거절당해도 나감). 의뢰한 본인은 없음
@@ -3046,7 +3140,7 @@
       if (reqNominated(d) && !s.built['집무실'] && s.gold - facCost(s, '집무실') >= keep) build(s, '집무실');
       if (reqLock(s, r)) continue;
       if (reqNominated(d) && mainBlocked(s)) continue;   // 침공 대비 주에는 지명하지 않음
-      if (!reqNominated(d)) { const n = reqNeed(s, r); if ((n.gold || Object.keys(n.mats).length) && reqCanPay(s, r) && s.gold - n.gold >= keep) reqGive(s, r.id); continue; }
+      if (!reqNominated(d)) { const n = reqNeed(s, r); if ((n.gold || Object.keys(n.mats).length || n.dish) && reqCanPay(s, r) && s.gold - n.gold >= keep) reqGive(s, r.id); continue; }
       r.party = r.party.filter(id => id === r.who || !reqBusy(s, s.advs.find(x => x.id === id) || {}));   // 그사이 다른 의뢰를 떠난 사람은 파티에서 뺌
       const rows = reqNomList(s, r.id).filter(x => (!x.busy || autoWaitOk(s, x.id)) && !x.inParty && !x.refused).sort((x, y) => (y.meets - x.meets) || ((y.stat || 0) - (x.stat || 0)));
       for (const x of rows) {
@@ -3226,6 +3320,7 @@
     launchPend(s);        // 준비를 마친 파티가 떠남
     for (const a of s.advs) if (a.alive && a.state === 'injured') { if (a.untilT == null) a.untilT = (a.until || 0) * W; if (s.tick >= a.untilT) { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.untilT = null; a.readyT = s.tick; a.lookT = s.tick; } }   // 5. 부상이 끝남
     regen(s);             // 6. 길드 안의 회복
+    attachScan(s);        // 2026-12-01 60절 칸-B: 애착의 칸을 넘는 순간
     funBeat(s);           // 2026-11-30 넘김 글 32절: 재미 — 줄어듦 · 장식이 스밈 · 놀기 · 마을 나들이
     beatLook(s);          // 7. 길드 안 사람들의 다음 걸음
     if ((s.tick + 1) % W === 0) weekDrinks(s);   // 주의 끝: 술 (그 주에 길드에 남은 사람)
@@ -3381,6 +3476,7 @@
     kitchenWeekly(s); // 2026-11-19 V4 1단계: 식당이 이번 주 팔 그릇을 만듦 (재료 소모 · 양념 구매)
     dgWeekly(s);      // 2026-11-20 던전: 12주에 열림 · 레어 장신구 주인 확인
     dgTail(s);        // 2026-11-20 던전: 예약 파티 출발 (리퀘스트 · 게시판보다 먼저)
+    settleWeekly(s);  // 2026-12-01 60절 칸-F: 정착한 사람의 소재
     reqWeekly(s);     // 리퀘스트: 등장 판정 · 설치 요청 확인 · 지명 파티 출발(게시판보다 먼저)
     departures(s);   // 2026-11-27: 표시만. 출발은 박자마다(beatLook) — 튜토리얼의 출발 막기(s.tut.noGo)도 거기서 봄
   }
@@ -3388,6 +3484,7 @@
 
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
+  Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);

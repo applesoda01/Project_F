@@ -210,3 +210,17 @@ f_req_del03,ok_y2,2,리나,smile,길드 창문에도 아이들이 만든 등불�
 f_req_del01,first,1,리나,smile,어서 오세요! 짐이 엄청 많으시네요… 상인이세요?
 f_req_srch03,first,1,리나,smile,"책을 그렇게 많이 들고… 길을 잃으셨어요? 아, 의뢰요?"
 f_req_town01,first,1,리나,smile,"모, 모루를 메고 오셨어요?! 일단 내려놓으세요, 바닥 꺼져요!"
+f_req_wish_r1,req,1,{이름},default,"마스터, 제가 처음 해낸 그 의뢰… 이제 제대로 한 번 더 해 보고 싶어요."
+f_req_wish_r1,ok,1,{이름},default,"처음 그 자리에서, 이번엔 제대로 해냈어요."
+f_req_wish_s0,req,1,{이름},default,"마스터, 오래 모아 둔 돈이 있는데… 갖고 싶던 걸 마스터가 골라 주면 좋겠어요."
+f_req_wish_s0,ok,1,{이름},default,이거… 정말 갖고 싶던 거예요. 고마워요.
+f_req_wish_s1,req,1,{이름},default,"고향에 뭔가 보내고 싶은데, 마스터가 좋은 걸 하나 골라 줄래요?"
+f_req_wish_s1,ok,1,{이름},default,이거면 고향에서도 좋아할 거예요.
+f_req_wish_s2,req,1,{이름},default,"마스터, 오늘은 제가 다 같이 한턱 내고 싶어요. 요리 좀 내줄 수 있어요?"
+f_req_wish_s2,ok,1,{이름},default,다들 잘 먹었다니 기분 좋네요!
+f_req_wish_c0,req,1,{이름},default,이번엔 혼자 해내 보고 싶어요. 제 힘으로요.
+f_req_wish_c0,ok,1,{이름},default,혼자서도 해냈어요. 이제 좀 자신이 생겨요.
+f_req_wish_c1,req,1,{이름},default,그 친구랑 같이 한 번 다녀오고 싶어요.
+f_req_wish_c1,ok,1,{이름},default,역시 같이 가니까 든든했어요.
+f_req_wish_c2,req,1,{이름},default,다 같이 한 번 떠나 보고 싶어요. 여럿이서요.
+f_req_wish_c2,ok,1,{이름},default,다 같이 가니까 정말 즐거웠어요!
