@@ -183,14 +183,17 @@
     if (A.starOn !== 0) {   // 2026-11-23 모험가 개선작업 ③ 별 (21:14 사용자 「진행하자」 → 기본 켬, 끄려면 adv.starOn = 0) (사용자 20:40 「진행해줘」, 수치 [임시] · 한석님 검토): ★1~3 = 레벨업 성장 배율, 창립 · 튜토리얼은 ★1
       const P = A.starP || [0.65, 0.28, 0.07], h = ((a.id * 2654435761) ^ (s.week * 40503) ^ 0x9e37) >>> 0, u = (h % 10007) / 10007;   // 게임 난수(s.R)를 쓰지 않음 → 다른 결과가 흔들리지 않게
       a.star = o.home ? 1 : u < P[0] ? 1 : u < P[0] + P[1] ? 2 : 3;
-      const L0 = 1;   // 2026-11-27 바닥 ② · ②-L: 길드 등급의 승급 레벨로 맞춰 주던 것을 끔 (신입 단위에서 「Lv 1 ~ 길드 평균 − 2」로 대신) — 예전: o.home ? 1 : gradeLv[길드 등급]
+      const L0 = o.lv || 1;   // 2026-12-01 63절 사-D · 사-E: 신입의 레벨(newcomerRoll) — 그 레벨까지 자란 채로 옴 · 2026-11-27 바닥 ② · ②-L: 길드 등급의 승급 레벨로 맞춰 주던 것을 끔 (신입 단위에서 「Lv 1 ~ 길드 평균 − 2」로 대신) — 예전: o.home ? 1 : gradeLv[길드 등급]
       while (a.lv < Math.max(1, L0)) { a.lv++; const gr = growthOf(a, s), m = starMul(s, a); for (let i = 0; i < 5; i++) a.stats[i] = Math.min(s.cfg.growth.statCap, a.stats[i] + gr[i] * m); }
-      if (s.cfg.growth.mileAuto === 0 && a.lv > 1) { const G = s.cfg.growth; (G.mileLv || []).forEach((L, k) => { if (L <= a.lv && (G.milePts || [])[k]) { const p = G.milePts[k]; a.bonus = (a.bonus || 0) + p; (a.bonusAt = a.bonusAt || []).push({ lv: L, pts: p, to: a.core, week: s.week }); a.stats[a.core] = Math.min(G.statCap, a.stats[a.core] + p); } }); }   // 61절 고-G: 경험자로 온 신입은 지난 고비의 몫을 주력에 붙여서 옴 (mileAuto 1 — 옛 규칙 — 에서는 지금처럼 없음)
+      if (a.lv > 1) {   // 63절 사-E: 경험자로 온 신입의 지난 고비는 주력에 붙어서 옴 (mileAuto와 상관없이 · a.pts 0)
+        const G = s.cfg.growth; (G.mileLv || []).forEach((L, k) => { if (L <= a.lv && (G.milePts || [])[k]) { const p = G.milePts[k]; a.bonus = (a.bonus || 0) + p; (a.bonusAt = a.bonusAt || []).push({ lv: L, pts: p, to: a.core, week: s.week }); a.stats[a.core] = Math.min(G.statCap, a.stats[a.core] + p); } }); }   // 61절 고-G: 경험자로 온 신입은 지난 고비의 몫을 주력에 붙여서 옴 (mileAuto 1 — 옛 규칙 — 에서는 지금처럼 없음)
     }
     if (!o.home && QKr()) a.quirk = QKr().roll(s.R, a, s.cfg.quirk);   // 2026-11-20 버릇: 새로 오는 모험가의 30% [임시] (창립 · 튜토리얼 모험가는 없음). 영입할 때 공개 (사용자 결정)
     a.st0 = a.stats.map(v => Math.round(v));
     wishOf60(s, a); a.stepMax = attachStep(a);   // 60절 바-A · 칸-B: 처음부터 넘은 칸(창립 · 튜토리얼의 20)은 알리지 않음
     likeOf(s, a);   // 2026-12-01 50절 좋-B: 좋아하는 선물 (s.R을 쓰지 않음)   // 2026-11-24 개선 26: 처음 왔을 때 능력치 (승급 팝업 · 모험가 상세에서 견줌 · 표시만, 예전 저장에는 없음)
+    if (o.lv > 1 && o.exp) a.career.push({ week: s.week, text: '경험자로 옴' });   // 63절 사-E
+    if (o.guest) return a;   // 63절 손-B: 손님 — 길드의 사람 수에 세지 않음 (s.guest에 둠)
     s.advs.push(a);
     if (!o.quiet) log(s, `${a.cls} ${J(a.name, '이', '가')} 길드를 처음 찾아왔습니다.${a.quirk ? ` (버릇: ${qkName(a.quirk)})` : ''}`, 'arrive', { who: [a.name] });
     return a;
@@ -3570,6 +3573,7 @@
   //   heart 마음: 경영 + 계약할 수 있으면 기본 조건으로 계약 + 계약한 사람을 열린 가장 높은 레벨의 종이에 지명(q.only — 봇만 씀, 게임 화면에는 아직 없는 길)
   function botStep(s, kind) {
     if (kind === 'idle') { autoMain(s); autoBoss(s); return; }
+    botGuest(s);   // 63절 5장
     autoRequests(s);
     botEnhance(s);   // 48절 강-L
     if (kind === 'heart') botGift(s);   // 50절 봇-A: 마음 봇만 선물을 사고 줌
@@ -3642,9 +3646,80 @@
   function fameArrivals(s) {
     const st = (s.cfg.adv || {}).fameStep; if (!st) return;
     { const z = (s.cfg.adv || {}).zeroFameVisit || 0; if (z && (s.fame || 0) === 0 && s.week > 0 && s.week % z === 0 && s.advs.filter(x => x.alive).length < advCap(s)) spawnAdv(s, {}); }   // 2026-11-17 대책 ②: 명성 0인 동안 8주마다 1명 방문
+    if ((s.cfg.adv || {}).byPop) { popArrivals(s); return; }   // 2026-12-01 63절 때-E: 인구로 옴 — 명성의 칸으로는 오지 않음 (명성 0의 방문 · 튜토리얼의 신입은 그대로)
     // 2026-11-18 결정 32: 등급별 명성 간격(F 6 · E 10 [임시]) · 상한이 차 있을 때 닿은 칸은 넘김(대기 없음 → 승급 때 몰려오지 않음)
     const nx = fameNextOf(s);
     while ((s.fame || 0) >= s.fameNext) { if (s.advs.filter(x => x.alive).length < advCap(s)) spawnAdv(s, {}); else if ((s.cfg.adv || {}).fameSkip === 0) break; else s.fameSkip = (s.fameSkip || 0) + 1; s.fameNext += fameStepOf(s); }   // adv.fameSkip 0 = 예전처럼 자리가 날 때까지 기다림
+  }
+  // ---------- 2026-12-01 63절 신입 2: 인구로 옴 · 길드 평균 − 2까지의 레벨 · 찾아온 손님 · 방출 (명세 `개발명세_V6_신입_2026-12-01.md`) ----------
+  const NC = s => s.cfg.adv || {};
+  const popStepOf = s => (NC(s).popStep || 25) * (hasDeco(s, 'banner') ? (NC(s).bannerStep != null ? NC(s).bannerStep : 1) : 1);   // 때-B · 때-D
+  function popNextOf(s) { if (s.popNext == null) s.popNext = (s.pop || 0) + popStepOf(s); return s.popNext; }   // 때-B: 시작 값 = 지금(판을 시작할 때)의 인구 + popStep
+  const fameRefOf = s => { const F = NC(s).fameRef; return Array.isArray(F) ? (F[Math.min(s.grade, F.length - 1)] || F[F.length - 1]) : (F || 664); };   // 사-B · 사-C (E급 이상은 F급 값 [임시])
+  const expRateOf = (s, fame) => Math.min(0.8, Math.max(0.1, (fame != null ? fame : (s.fame || 0)) / fameRefOf(s)));   // 사-B
+  function newcomerTop(s) { const A = aliveAdvs(s); if (!A.length) return 1; const avg = A.reduce((t, a) => t + a.lv, 0) / A.length; return Math.max(1, Math.floor(avg) - (NC(s).lvGap != null ? NC(s).lvGap : 2)); }   // 사-A
+  function newcomerRoll(s) {   // 사-B · 사-D: 경험자 = 범위의 위 절반 · 풋내기 = 아래 절반 (위 끝이 1이면 모두 Lv 1)
+    const hi = newcomerTop(s), exp = s.R() < expRateOf(s), u = s.R();
+    if (hi <= 1) return { lv: 1, exp };
+    const mid = Math.floor((hi + 1) / 2), lo = exp ? mid + 1 : 1, top = exp ? hi : mid;
+    return { lv: lo + Math.min(top - lo, Math.floor(u * (top - lo + 1))), exp };
+  }
+  function newcomerInfo(s) { return { need: Math.max(0, Math.ceil(popNextOf(s) - (s.pop || 0))), expRate: expRateOf(s), top: newcomerTop(s), step: popStepOf(s), guest: s.guest ? s.guest.adv : null }; }   // 화면: 「다음 신입까지 n명」 · 「경험자가 올 확률 n%」
+  function popArrivals(s) {   // 때-B · 손-A ~ 손-C · 손-E
+    guestArrive(s);
+    if (s.guest && s.week >= s.guest.until) { const g = s.guest.adv; s.guest = null; log(s, `찾아왔던 ${J(g.name, '이', '가')} 길드를 떠났습니다.`, 'grow'); /* [임시 글] */ (s.stats.guest = s.stats.guest || { n: 0, take: 0, pass: 0, left: 0 }).left++; }   // 손-E: 한 주 머물다 감 (그 주에 찬 칸은 손-C로 지나간 뒤)
+  }
+  function guestArrive(s) {
+    const nx = popNextOf(s); if ((s.pop || 0) < nx) return;
+    s.popNext = nx + popStepOf(s);   // 한 주에 한 칸 — 여러 칸을 넘었으면 다음 주에 또
+    if (s.guest) return;   // 손-C: 손님이 있는 동안 찬 칸은 지나감 [임시]
+    const R = newcomerRoll(s), o = { lv: R.lv, exp: R.exp };
+    if (aliveAdvs(s).length < advCap(s)) { spawnAdv(s, o); return; }   // 손-A
+    const g = spawnAdv(s, Object.assign(o, { guest: true }));   // 손-B
+    s.guest = { adv: g, until: s.week + 1, at: s.week };
+    (s.stats.guest = s.stats.guest || { n: 0, take: 0, pass: 0, left: 0 }).n++;
+    log(s, `길드에 자리가 없어, 찾아온 ${g.cls} ${J(g.name, '이', '가')} 한 주 동안 머뭅니다. (Lv ${g.lv})`, 'arrive');   // [임시 글]
+  }
+  function dismissWhy(s, aid) {   // 방-A → null이면 내보낼 수 있음 · away(길드에 없음 · 수행 중 · 준비 중) · last(마지막 한 사람) · owner(그 사람의 리퀘스트 · 승급 시험이 열려 있음)
+    const a = s.advs.find(x => x.id === aid); if (!a || !a.alive) return 'away';
+    if (a.state === 'quest' || a.train || a.sub === 'prep' || reqReserved(s, a) || reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id)) || Object.values(s.boss || {}).some(B => ['wait', 'prep', 'away'].includes(B.state) && (B.plan || []).includes(a.id))) return 'away';
+    if (aliveAdvs(s).length <= 1) return 'last';
+    if (reqOf(s).open.some(r => r.who === a.id && (r.wish || r.trial))) return 'owner';
+    return null;
+  }
+  function dismissCost(s) { const f0 = s.fame || 0, f1 = Math.max(0, f0 * (1 - (NC(s).dismissFame != null ? NC(s).dismissFame : 0.1))); return { fame: [f0, f1], expRate: [expRateOf(s, f0), expRateOf(s, f1)] }; }   // 방-B: 화면이 미리 보임
+  function dismiss(s, aid, how) {   // 방-A ~ 방-E
+    const why = dismissWhy(s, aid); if (why) return { ok: false, why };
+    const a = s.advs.find(x => x.id === aid), C = dismissCost(s);
+    s.fame = C.fame[1];   // 방-B: 지금 명성의 10%를 잃음 [조정] · 0 아래로 내리지 않음
+    const back = []; if (a.rareW) back.push(a.rareW.id || 'rare_w_' + GEAR_T[0][a.core]); if (a.rareA) back.push(a.rareA.id || 'rare_a_' + a.rareA.stat);   // 방-C: 레어 장비만 창고로 [임시]
+    if (back.length) { s.gearInv = s.gearInv || {}; for (const id of back) s.gearInv[id] = (s.gearInv[id] || 0) + 1; delete a.rareW; delete a.rareA; }
+    a.alive = false; a.gone = 'dismiss'; a.goneW = s.week; a.state = 'town'; a.sub = 'idle';
+    if (a.career) a.career.push({ week: s.week, text: '길드를 떠남 (방출)' });
+    if (s.rel) for (const k of Object.keys(s.rel)) { const [i, j] = k.split('-').map(Number); if (i === a.id || j === a.id) delete s.rel[k]; }   // 방-E: 사이와 짝을 지움
+    (s.left = s.left || []).push({ name: a.name, lv: a.lv, week: s.week, cls: a.cls, how: how || 'dismiss' });
+    const D = s.stats.dismiss = s.stats.dismiss || { n: 0, fame: 0, at: [] }; D.n++; D.fame += C.fame[0] - C.fame[1]; D.at.push({ w: s.week, f0: C.fame[0], f1: C.fame[1], e0: C.expRate[0], e1: C.expRate[1], lv: a.lv, how: how || 'dismiss' });
+    log(s, `${J(a.name, '이', '가')} 길드를 떠났습니다.`, 'grow', { who: [a.name] });   // [임시 글]
+    return { ok: true, fame: C.fame, back };
+  }
+  function guestTake(s, aid) {   // 손-D: 내보낼 사람을 방출하고 손님이 합류
+    if (!s.guest) return { ok: false, why: 'none' };
+    const r = dismiss(s, aid, 'guest'); if (!r.ok) return r;
+    const g = s.guest.adv; s.guest = null;
+    Object.assign(g, { joined: s.week, readyT: s.tick || 0, lookT: s.tick || 0, state: 'town', sub: 'idle' });
+    s.advs.push(g); s.stats.guest.take++;
+    log(s, `${g.cls} ${J(g.name, '이', '가')} 길드에 들어왔습니다.${g.quirk ? ` (버릇: ${qkName(g.quirk)})` : ''}`, 'arrive', { who: [g.name] });
+    return { ok: true, adv: g, fame: r.fame };
+  }
+  function guestPass(s) {   // 손-E: 바로 보냄 · 그 칸은 다시 오지 않음
+    if (!s.guest) return { ok: false, why: 'none' };
+    const g = s.guest.adv; s.guest = null; s.stats.guest.pass++;
+    log(s, `찾아왔던 ${J(g.name, '을', '를')} 돌려보냈습니다.`, 'grow');   // [임시 글]
+    return { ok: true };
+  }
+  function botGuest(s) {   // 5장: 손님의 레벨이 가장 낮은 사람보다 2 이상 높고 그 사람의 애착이 40 아래면 바꿈 · 아니면 보냄
+    if (!s.guest) return; const g = s.guest.adv, L = aliveAdvs(s).filter(a => !dismissWhy(s, a.id)).sort((x, y) => x.lv - y.lv || x.attach - y.attach), m = L[0];
+    if (m && g.lv >= m.lv + 2 && m.attach < 40) guestTake(s, m.id); else guestPass(s);
   }
   function stepWeekTail(s) {   // 주가 바뀌는 박자의 나머지 (침공이 끝난 뒤 화면이 이어 부르기도 함)
     if (s.tick == null) s.tick = s.week * BPW(s);
@@ -3670,6 +3745,7 @@
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장
   Object.assign(api, { TRAIN, trainSeats, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
+  Object.assign(api, { newcomerInfo, newcomerRoll, popNextOf, dismiss, dismissWhy, dismissCost, guestTake, guestPass });   // 63절 신입 2
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);
