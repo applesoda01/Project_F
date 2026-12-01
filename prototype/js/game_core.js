@@ -201,7 +201,12 @@
   const eqOf = a => Array.isArray(a.eq) ? a.eq : (g => [g, g, g])(a.gear == null ? -1 : a.gear);
   const eqOrder = a => a.core === 0 || a.core === 3 ? [1, 0, 2] : [0, 1, 2];   // 사는 순서: 앞에 서는 전사 · 성직자는 방어구부터, 나머지는 무기부터, 장신구는 마지막
   const accOf = a => a.accStat != null ? a.accStat : a.core;   // 54절 장-A · 장-G: 찬 장신구의 능력치 (옛 저장 · 아직 안 고른 사람은 주력)
-  function setEq(a, k, g) { const e = eqOf(a).slice(); e[k] = g; a.eq = e; a.gear = Math.min(...e); if (k === 0) delete a.rareW; if (k === 2) delete a.rareA; }   // 62절 레-C: 칸을 바꾸면 레어의 덤도 빠짐   // a.gear = 가장 낮은 칸 (예전 코드 · 도구 호환)
+  function setEq(a, k, g, s) {   // 62절 레-C · 작은 고침: 레어를 낀 칸을 바꾸면 그 레어는 덤을 지닌 채 창고(s.gearInv)에 레어의 id로 돌아옴
+    const e = eqOf(a).slice(); e[k] = g; a.eq = e; a.gear = Math.min(...e);
+    const back = k === 0 && a.rareW ? (a.rareW.id || 'rare_w_' + GEAR_T[0][a.core]) : k === 2 && a.rareA ? (a.rareA.id || 'rare_a_' + a.rareA.stat) : null;
+    if (k === 0) delete a.rareW; if (k === 2) delete a.rareA;
+    if (back && s) { s.gearInv = s.gearInv || {}; s.gearInv[back] = (s.gearInv[back] || 0) + 1; }
+  }   // a.gear = 가장 낮은 칸 (예전 코드 · 도구 호환)
   function eqNext(s, a) {   // 다음에 살 칸: 가장 낮은 칸부터, 같으면 eqOrder 순 → { k, g, price } 또는 null(길드 등급까지 다 참)
     const e = eqOf(a), GE = s.cfg.gear; let best = null;
     if (GE.pieceBuy === 0) { const lo = Math.min(...e), g = Math.min(s.grade, lo + 1); return g <= lo ? null : { k: -1, g, price: GE.weaponPrice[g] * GE.setMult }; }   // gear.pieceBuy 0 = 예전처럼 한 벌(세 칸)을 한꺼번에
@@ -1144,9 +1149,9 @@
   }
   function accSwapOk(a, it) { const e = eqOf(a), g = GR.indexOf(it.grade), st = GEAR_T[2].indexOf(it.gtype); return g > e[2] || (g === e[2] && st !== accOf(a)); }   // 장-E: 높은 등급, 또는 같은 등급의 다른 능력치
   function accPut(s, a, it) {   // 장-D · 장-E · 장-F: 장신구를 채움 → 앞의 것은 창고로 (돌려받은 물건 이름 또는 null)
-    const e = eqOf(a), old = e[2] >= 0 ? itemAt(a, 2, e[2]) : null;
+    const e = eqOf(a), old = e[2] >= 0 && !a.rareA ? itemAt(a, 2, e[2]) : null;   // 레어를 끼고 있었으면 그 레어가 setEq에서 창고로 돌아감
     if (old) { s.gearInv = s.gearInv || {}; s.gearInv[old.id] = (s.gearInv[old.id] || 0) + 1; }
-    a.accStat = GEAR_T[2].indexOf(it.gtype); setEq(a, 2, GR.indexOf(it.grade));
+    a.accStat = GEAR_T[2].indexOf(it.gtype); setEq(a, 2, GR.indexOf(it.grade), s);
     if (a.state === 'quest') enhSync(s, a); else maxOf(s, a); return old ? old.name : null;
   }
   function buyGiveWhy(s, a, id) {   // 사-B [임시 글]
@@ -1165,7 +1170,7 @@
     const a = s.advs.find(x => x.id === aid), why = buyGiveWhy(s, a, id); if (why) return { ok: false, why };
     const it = GEAR_ITEMS().find(i => i.id === id), GE = s.cfg.gear, k = gearSlot(it), g = GR.indexOf(it.grade), price = GE.weaponPrice[g], att = ((GE.giftAttach || [1, 2])[g]) || 1;
     s.gold -= price; s.month.gift = (s.month.gift || 0) - price;
-    let back = null; if (k === 2) back = accPut(s, a, it); else setEq(a, k, g);
+    let back = null; if (k === 2) back = accPut(s, a, it); else setEq(a, k, g, s);
     a.attach = Math.min(100, a.attach + att); a.bgN = (a.bgN || 0) + 1; wishAfter(s, a);
     const st = s.stats.bg = s.stats.bg || { n: 0, gold: 0, att: 0, self: 0 }; st.n++; st.gold += price; st.att += att;
     (s.smithLog = s.smithLog || []).unshift({ w: s.week, id: a.id, k, g, price, t: 'buyGive', item: it.name }); if (s.smithLog.length > 30) s.smithLog.length = 30;
@@ -1403,7 +1408,7 @@
     const a = s.advs.find(x => x.id === aid), why = smithWhy(s, a, k); if (why) return { ok: false, why };
     const L = giftItems(s, a, k), x = id ? L.find(y => y.item.id === id) : L[0]; if (!x) return { ok: false, why: '창고에 맞는 장비가 없습니다' };
     const g = x.g, att = ((s.cfg.gear.giftAttach || [1, 2])[g]) || 1;
-    s.gearInv[x.item.id]--; let back = null; if (k === 2) back = accPut(s, a, x.item); else setEq(a, k, g); a.attach = Math.min(100, a.attach + att); wishAfter(s, a);   // 사-E: 위시리스트였으면 비우고 다음 것
+    s.gearInv[x.item.id]--; let back = null; if (k === 2) back = accPut(s, a, x.item); else setEq(a, k, g, s); a.attach = Math.min(100, a.attach + att); wishAfter(s, a);   // 사-E: 위시리스트였으면 비우고 다음 것
     (s.smithLog = s.smithLog || []).unshift({ w: s.week, id: a.id, k, g, price: 0, t: 'gift', item: x.item.name }); if (s.smithLog.length > 30) s.smithLog.length = 30;
     (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${x.item.name}(${GR[g]}급 ${EQ_NAME[k]})를 선물받음` }); remember(s, a, 'gift', { part: EQ_NAME[k], g: GR[g] });
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(x.item.name, '을', '를')} 선물받았습니다. (애착 +${att})`, 'grow', { who: [a.name] });
@@ -1422,8 +1427,8 @@
     const a = s.advs.find(x => x.id === aid), why = rareWhy(s, a, id); if (why) return { ok: false, why };
     const R = rareInfo(id), base = GEAR_ITEMS().find(i => i.gtype === R.gtype && i.grade === GR[0]);
     s.gearInv[id]--; let back = null;
-    if (R.k === 0) { setEq(a, 0, 0); a.rareW = { atk: RARE.wAtk }; maxOf(s, a); }
-    else { if (base) back = accPut(s, a, base); else { a.accStat = R.stat; setEq(a, 2, 0); } a.rareA = { stat: R.stat, v: RARE.aV }; maxOf(s, a); }
+    if (R.k === 0) { setEq(a, 0, 0, s); a.rareW = { atk: RARE.wAtk, id }; maxOf(s, a); }
+    else { if (base) back = accPut(s, a, base); else { a.accStat = R.stat; setEq(a, 2, 0, s); } a.rareA = { stat: R.stat, v: RARE.aV, id }; maxOf(s, a); }
     const nm = R.k === 0 ? `레어 ${base ? base.name : '무기'}` : `레어 ${base ? base.name : '장신구'}`;
     (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${nm}를 선물받음` }); remember(s, a, 'gift', { part: EQ_NAME[R.k], g: GR[0] });
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(nm, '을', '를')} 선물받았습니다. (${R.k === 0 ? `공격력 +${RARE.wAtk}` : `${STATS[R.stat]} +${GE_ACC0(s) + RARE.aV}`})`, 'grow', { who: [a.name] });   // [임시 글]
@@ -2705,7 +2710,7 @@
     s.gearInv[key]--; a.sp = Array.isArray(a.sp) ? a.sp.slice() : [null, null, null];
     const old = a.sp[it.slot]; if (old && DGr().items[old] && !DGr().items[old].rare) s.gearInv[old] = (s.gearInv[old] || 0) + 1;   // 바꾸면 앞 세트 장비는 창고로 (레어는 주인만 바뀜)
     if (old && DGr().items[old] && DGr().items[old].rare && s.dg && s.dg.rare) s.gearInv[old] = 1;
-    a.sp[it.slot] = key; if (eqOf(a)[it.slot] < it.g) setEq(a, it.slot, it.g);
+    a.sp[it.slot] = key; if (eqOf(a)[it.slot] < it.g) setEq(a, it.slot, it.g, s);
     if (it.rare && s.dg && s.dg.rare) { const prev = s.advs.find(b => b.id === s.dg.rare.holder); if (prev && prev !== a && Array.isArray(prev.sp)) prev.sp[2] = null; s.dg.rare.holder = a.id; }
     (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${it.name}을 받음` }); log(s, `${J(a.name, '이', '가')} ${it.name}을 받았습니다.`, 'grow', { who: [a.name] });
     return { ok: true };
@@ -2916,7 +2921,7 @@
       if (!a.alive || (GE.needSmith && !(s.townUnlock || {}).smith)) continue;   // 2026-11-19: 대장간(리퀘스트 「떠돌이 대장장이」)이 생기기 전에는 장비를 사지 않음
       const n = GE.pieceBuy === 0 ? eqNext(s, a) : wishOf(s, a); if (!n) continue;   // 54절 위-C · 위-D: 위시리스트의 물건을 삼
       const need = n.price * (1 + GE.reserveMult[a.spend] * 0.5);
-      if (a.wallet >= need) { a.wallet -= n.price; if (n.k < 0) { for (let k = 0; k < 3; k++) setEq(a, k, n.g); } else if (n.k === 2) { a.accStat = GEAR_T[2].indexOf(GEAR_ITEMS().find(i => i.id === n.id).gtype); setEq(a, 2, n.g); } else setEq(a, n.k, n.g);
+      if (a.wallet >= need) { a.wallet -= n.price; if (n.k < 0) { for (let k = 0; k < 3; k++) setEq(a, k, n.g, s); } else if (n.k === 2) { a.accStat = GEAR_T[2].indexOf(GEAR_ITEMS().find(i => i.id === n.id).gtype); setEq(a, 2, n.g, s); } else setEq(a, n.k, n.g, s);
         if (n.id) wishAfter(s, a); if (a.bgN && s.stats.bg) s.stats.bg.self++; s.smithLog.unshift({ w: s.week, id: a.id, k: n.k, g: n.g, price: n.price, t: 'buy' }); log(s, `${J(a.name, '이', '가')} ${GR[n.g]}급 ${n.k < 0 ? '장비' : EQ_NAME[n.k]}를 샀습니다. (${Math.round(n.price)}G)`, 'grow', { who: [a.name] }); }
       else if (a.wallet >= need * 0.6) s.smithLog.unshift({ w: s.week, id: a.id, k: n.k, g: n.g, price: n.price, t: 'look', have: Math.floor(a.wallet), need: Math.ceil(need) });
     }
