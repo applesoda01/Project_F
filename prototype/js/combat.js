@@ -284,6 +284,7 @@
     function estimate(P, cells, o) {
       o = o || {}; const MON = o.MON, X = o.worse ? 1.15 : 1, cm = C.critMult, sr = skillRate();
       const hp = P.map(u => u.hp), lost = P.map(() => 0); let beats = 0;
+      const mpL = P.map(u => u.mp || 0), hasPierce = P.some(u => u.pierce);   // 65절 라: 꿰뚫기의 마력
       const up = k => lost[k] < hp[k];
       for (const c of cells) {
         if (c.done) continue;
@@ -293,11 +294,18 @@
           for (const wv of wavesOf(cc, MON)) {
             const vs = wv.map(k => monUnit(MON[k], k)), n = vs.length, alive = (n + 1) / 2, live = P.filter((u, k) => up(k));
             if (!live.length) break;
-            let t = vs.reduce((sum, v) => sum + 1 / Math.max(1e-9, live.reduce((r, u) => {
-              const hit0 = Math.max(1e-9, u.atk * (1 + (u.crit || 0) * (cm - 1)) - (u.core === 2 ? 0 : v.def));
-              const pp = u.pierce && u.mp >= PIERCE.mp ? extraRate() * (1 - (u.core !== 3 && u.mp >= skillMp(u.core) ? sr : 0)) : 0, hit = pp ? (1 - pp) * hit0 + pp * u.atk * PIERCE.mult * (1 + (u.crit || 0) * (cm - 1)) : hit0;   // 62절 꿰-D: 어림셈에도 같은 기대값
+            const tOf = pf => vs.reduce((sum, v) => sum + 1 / Math.max(1e-9, live.reduce((r, u) => {
+              const k = P.indexOf(u), hit0 = Math.max(1e-9, u.atk * (1 + (u.crit || 0) * (cm - 1)) - (u.core === 2 ? 0 : v.def));
+              const pp = u.pierce && mpL[k] >= PIERCE.mp ? extraRate() * (1 - (u.core !== 3 && mpL[k] >= skillMp(u.core) ? sr : 0)) * pf[k] : 0, hit = pp ? (1 - pp) * hit0 + pp * u.atk * PIERCE.mult * (1 + (u.crit || 0) * (cm - 1)) : hit0;   // 62절 꿰-D: 어림셈에도 같은 기대값 · 65절 라: 마력이 닿는 만큼만(pf)
               const fire = u.core === 2 && u.mp >= skillMp(2) ? (1 - sr) + sr * 1.5 * alive : 1;
               return r + (u.speed || 1) * fire / Math.ceil(v.hp * X / hit - 1e-9); }, 0)), 0);
+            const pf = P.map(() => 1); let t = tOf(pf);
+            if (hasPierce) {   // 65절 라: 꿰뚫기를 가진 사람만 — 이 무리에서 치는 수만큼 직업 스킬 · 꿰뚫기가 마력을 씀 → 마력이 모자라면 꿰뚫기의 몫을 줄여 다시 셈 (가진 사람이 없으면 예전 셈 그대로)
+              let lim = false; const use = live.map(u => { const k = P.indexOf(u), hits = t * (u.speed || 1), cost = skillMp(u.core), cu = u.core !== 3 && cost > 0 && mpL[k] >= cost ? Math.min(hits * sr, Math.floor(mpL[k] / cost)) : 0, m1 = mpL[k] - cu * cost;
+                if (!u.pierce || m1 < PIERCE.mp) { if (u.pierce) { pf[k] = 0; lim = lim || mpL[k] >= PIERCE.mp; } return [k, cu * cost]; }
+                const want = hits * extraRate() * (1 - (cost > 0 && u.core !== 3 ? sr : 0)), can = Math.floor(m1 / PIERCE.mp), pu = Math.min(want, can); if (pu < want - 1e-9) { pf[k] = want > 0 ? pu / want : 0; lim = true; } return [k, cu * cost + pu * PIERCE.mp]; });
+              if (lim) t = tOf(pf);
+              for (const [k, m] of use) mpL[k] = Math.max(0, mpL[k] - m); }
             const win = fleeWin(live, vs[0], o.fleeBase); if (win && t > win) t = win;
             beats += t;
             let take = vs.reduce((sum, v, i) => sum + Math.max(0, v.atk * X * (1 + v.crit * (cm - 1)) - P[0].def) * (P[0].dmgTaken || 1) * Math.max(0, t * (i + 1) / n * v.speed - 0.5), 0);
