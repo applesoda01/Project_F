@@ -573,6 +573,9 @@
       g.font = `700 14px ${FF}`; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = NP.outline;
       const sy = y0 - 9; g.strokeText(lab, ac.x + NP.dx, sy); g.fillStyle = '#f1dfb8'; g.fillText(lab, ac.x + NP.dx, sy); extra = 18;
     }
+    { const P = Math.floor(a.pts || 0); if (P > 0) {   // 2026-12-01 화-28: 나눌 점수가 있으면 명찰 오른쪽 위에 금빛 「+4」 [임시]
+      const tx = `★+${P}`; g.save(); g.font = `800 14px ${FF}`; const w = g.measureText(tx).width + 12, bx = ac.x + NP.dx + 34, by = y0 - 28 - (lab ? 0 : -14);
+      g.fillStyle = '#f2c94c'; g.strokeStyle = '#6b4a10'; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, w, 20, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2616'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, bx + 6, by + 10.5); g.restore(); } }
     g.restore(); return (headY(ac) - y0) + 8 + NP.bubbleGap + extra;   // 말풍선 꼬리 끝이 명찰 위 8px 에 오도록
   }
   // 감정 아이콘 (2026-11-18 확정, js/emote.js): 모험가 중심(발과 머리의 가운데) 기준 Emote.POS 자리에 얼굴 말풍선. 명찰과 따로 그림

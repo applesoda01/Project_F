@@ -49,7 +49,7 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { s = st; openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
+  UI.setState = st => { s = st; UI.trSeenAll && UI.trSeenAll(st); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
   UI.setSpeed = v => {
@@ -346,6 +346,8 @@
     for (const L of logs) { if (L.dgOpen) dgOpenScene(); if (L.dgRoyal) dgRoyalScene(); }   // 2026-11-21 던전 열림 대화 · 정복 왕국 포상 (시안 확정)
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
+    trNotes();   // 화-27
+    for (const L of logs) if (/승급 시험에 떨어졌습니다/.test(L.text || '')) toast(L.text, 'warn');   // 화-29 ③: 떨어지면 「한 주 뒤에 다시」 (붙으면 지금의 축하 창 — L.gup)
     for (const L of logs) if (L.kind === 'unlock' && (/ Lv \d.*받아도 됩니다/.test(L.text) || /되었습니다!$/.test(L.text) || /^한스가/.test(L.text))) toast(L.text, 'unlock');   // 화-20 시설이 오름(s.facUp) · 화-23 짝 · 한스
     for (const L of logs) {
       if (L.car && L.car.ev === 'notice') { const c = Gm.CARS.find(x => x.id === L.car.id); if (c) UI.say([{ name: '리나', face: 'smile', text: `마스터, ${c.name}이 ${L.car.n || 2}주 뒤에 들른대요! 좋아하는 물건(${CAR_LIKE[c.id] || '여러 가지'})을 창고에 모아 두면 비싸게 팔 수 있어요.` }]); }
@@ -522,7 +524,7 @@
     mk.innerHTML = BOOK.map(c => `<button data-ch="${c.id}" style="--bm:${c.col}"><i>${c.name}</i></button>`).join('');
     mk.onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = BOOK.find(x => x.id === b.dataset.ch); if (c && !c.pops.includes(popup)) UI.open(c.pops.find(p => p !== 'sell' || s.built['판매창구']) || c.pops[0]); };
     const subGo = sub => {
-      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : 'detail'; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
+      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : 'detail'; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
     q('#bookSub').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) subGo(b.dataset.sub); };
     q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .mg-more [data-sub], .bk-back [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
@@ -648,6 +650,8 @@
     else body = `<p>영주의 성이 무너졌습니다. <b>${m.cool}주 뒤</b> 다시 도전할 수 있습니다.</p>`;
     return `<div class="rq-main"><i class="gv">메인</i><b>다리를 지켜라</b>${body}</div>`;
   }
+  const isTrial = v => !!(v && v.d && /^f_req_trial_/.test(v.d.id));   // 화-29: 승급 시험 리퀘스트 (열쇠는 명세 8장)
+  const trialWho = v => isTrial(v) ? s.advs.find(a => a.id === v.r.who) : null;
   function reqHtml() {
     const V = Gm.reqView(s), R = Gm.reqOf(s), hints = Gm.reqHints(s, 2);
     if (rqSel === 'dg' && !dgShown()) rqSel = null;
@@ -656,7 +660,7 @@
     for (const v of V) if (v.r.id === rqSel) v.r.isNew = false;
     const stTxt = v => v.lock ? `<i class="st lock">${v.d.season.length && !v.d.season.includes(Gm.seasonOf(s.week)) ? v.d.season.map(x => Gm.SEASON_NAME[x]).join(' · ') + '에 진행' : '집무실 필요'}</i>` : RQ_STATE[v.r.state] ? `<i class="st go">${v.r.state === 'queued' && Gm.reqWaitOf(s, v.r).length ? '모이면 출발' : RQ_STATE[v.r.state]}</i>` : v.r.isNew ? '<i class="st new">새 부탁</i>' : (v.nominated ? `<i class="st">${v.r.party.length ? '지명 중' : '지명 기다림'}</i>` : v.d.type === 'install' ? '<i class="st">설치 기다림</i>' : `<i class="st ${v.canPay ? 'ok' : ''}">${v.canPay ? '낼 수 있음' : '준비 부족'}</i>`);
     let L = mainCardHtml() + dgCardHtml() + bossListHtml() + `<div class="ux-h">받은 리퀘스트 <small>${V.length}건 · 들어준 리퀘스트 ${Object.values(R.done).reduce((t, x) => t + x.n, 0)}건</small></div><div class="rq-list">`;
-    for (const v of V) L += `<button class="rq-card ${v.r.id === rqSel ? 'on' : ''} ${v.lock ? 'lock' : ''} gv-${v.d.giver}" data-rq="${v.r.id}"><i class="gv">${RQ_GIVER[v.d.giver]}</i><span class="tx"><b>${esc(v.name)}</b><em>${esc(v.giver)} · ${RQ_TYPE[v.d.type]}${v.d.type === 'town' ? ` ${v.r.stage}/2` : ''}</em></span>${stTxt(v)}</button>`;
+    for (const v of V) L += `<button class="rq-card ${v.r.id === rqSel ? 'on' : ''} ${v.lock ? 'lock' : ''} gv-${v.d.giver}" data-rq="${v.r.id}"><i class="gv">${RQ_GIVER[v.d.giver]}</i><span class="tx"><b>${trialWho(v) ? `<span class="ux-face rq-tf" style="${faceStyle(trialWho(v), 26, 140, 13)}"></span>` : ''}${isTrial(v) ? '<i class="rq-trial">승급 시험</i>' : ''}${esc(v.name)}</b><em>${esc(v.giver)} · ${RQ_TYPE[v.d.type]}${v.d.type === 'town' ? ` ${v.r.stage}/2` : ''}</em></span>${stTxt(v)}</button>`;
     if (!V.length) L += '<div class="rq-none">지금은 받은 리퀘스트가 없습니다.<br>마을과 길드가 자라면 사람들이 찾아옵니다.</div>';
     L += `</div><div class="ux-h rq-hh">소문 <small>아직 오지 않은 리퀘스트</small></div><div class="rq-hints">${hints.length ? hints.map(h => `<div class="rq-hint"><b>???</b>${esc(h.hint)}</div>`).join('') : '<div class="rq-hint">들려오는 소문이 없습니다.</div>'}</div>`;
     if (rqSel === 'dg') return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${dgPageHtml()}</section></div>`;
@@ -666,6 +670,7 @@
     const d = v.d, r = v.r, ev = d.type === 'town' && r.stage === 2 ? 'req2' : 'req', lines = rqLinesOf(d.id, ev, r.who);
     let Rr = `<div class="rq-head gv-${d.giver}"><i class="gv">${RQ_GIVER[d.giver]}</i><div><b>${esc(v.name)}</b><span>${esc(v.giver)} · ${RQ_TYPE[d.type]}${d.type === 'town' ? ` (${r.stage} / 2단계)` : ''}${d.season.length ? ' · ' + d.season.map(x => Gm.SEASON_NAME[x]).join(' · ') + '에만' : ''}${d.repeat === 'yearly' ? ' · 매년' : ''}</span></div></div>`;
     Rr += `<div class="rq-say">${lines.map(l => `<p><b>${esc(l.name)}</b>${esc(l.text)}</p>`).join('')}</div>`;
+    if (isTrial(v)) { const a = trialWho(v), g = a && a.trial ? a.trial.g : a ? a.grade + 1 : 1; Rr += `<div class="rq-trialbox"><i class="rq-trial">승급 시험</i> ${a ? `<b>${esc(josa(a.name, '이', '가'))}</b> 혼자 갑니다. ` : ''}붙으면 <b>${GR[g] || ''}급</b>이 됩니다. 떨어져도 벌은 없고, 한 주 뒤에 다시 볼 수 있습니다. <em class="tmp">[임시 글]</em></div>`; }   // 화-29 ②: 예상은 아래의 보통 리퀘스트 것
     if (v.lock) Rr += `<div class="rq-lock">${esc(v.lock)}${/집무실/.test(v.lock) ? ` <button class="ux-btn sm" data-rqact="office" ${s.gold < Gm.facCost(s, '집무실') ? 'disabled' : ''}>집무실 짓기 <b>${fmt(Gm.facCost(s, '집무실'))}G</b></button>` : ''}</div>`;
     // 요구
     let need = '';
@@ -893,7 +898,7 @@
   // 화면에서 바로 일어난 리퀘스트 기록(완료 · 거절 등)을 로그 · 대사로 흘려보냄 (주 진행 때는 main.js 가 UI.onLogs 로 보냄)
   function rqFlush(top) { const f = []; for (const L of s.log) { if (L === top) break; f.push(L); } if (f.length && f.length < 20) UI.onLogs(f.reverse()); }
   UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
-  const TITLES = { facw: '시설', tent: '천막', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
+  const TITLES = { facw: '시설', tent: '천막', train: '수행', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
@@ -928,7 +933,8 @@
     else if (popup === 'advs') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = keep('.av-list'), t2 = keep('.av-main'); b.innerHTML = document.getElementById('pop').classList.contains('book') ? advsBookHtml() : advsHtml(); const d1 = b.querySelector('.av-list'), d2 = b.querySelector('.av-main'); if (d1) d1.scrollTop = t1; if (d2) d2.scrollTop = t2; advTipBind(b); }
     else if (popup === 'promo') { const l0 = b.querySelector('.pm-list'), m0 = b.querySelector('.pm-main'), y = l0 ? l0.scrollTop : 0, sel0 = b.dataset.psel, my = m0 ? m0.scrollTop : 0; b.innerHTML = document.getElementById('pop').classList.contains('book') ? promoBookHtml() : promoHtml(); const l1 = b.querySelector('.pm-list'), m1 = b.querySelector('.pm-main'); if (l1) l1.scrollTop = y; if (m1 && sel0 === String(promoSel)) m1.scrollTop = my; b.dataset.psel = promoSel; const on = l1 && l1.querySelector('.ux-row.on'); if (on && (on.offsetTop < l1.scrollTop || on.offsetTop + on.offsetHeight > l1.scrollTop + l1.clientHeight)) on.scrollIntoView({ block: 'nearest' }); }   // 목록이 길어도 스크롤 위치 유지, 고른 모험가는 보이게
     else if (popup === 'facw') b.innerHTML = facWinHtml();   // 화-17
-    else if (popup === 'tent') b.innerHTML = tentHtml();   // 화-15 · 화-18
+    else if (popup === 'tent') b.innerHTML = tentHtml();
+    else if (popup === 'train') b.innerHTML = trainHtml();   // 화-27   // 화-15 · 화-18
     else if (popup === 'fac') b.innerHTML = document.getElementById('pop').classList.contains('book') ? facBookHtml() : facHtml();
     else if (popup === 'meals') { const m0 = b.querySelector('.kmenuwrap'), y = m0 ? m0.scrollTop : 0; b.innerHTML = mealsHtml(); mgBook(b, 'meals'); const m1 = b.querySelector('.kmenuwrap'); if (m1) m1.scrollTop = y; }   // 메뉴판만 스크롤 (위쪽 보관함·조리대는 고정)
     else if (popup === 'log') { const l0 = b.querySelector('.gl-list'), y = l0 ? l0.scrollTop : 0; b.innerHTML = logHtml(); mgBook(b, 'log'); const l1 = b.querySelector('.gl-list'); if (l1) l1.scrollTop = y; }   // 필터 줄은 고정, 목록만 스크롤 (다시 그려도 위치 유지)
@@ -1546,7 +1552,7 @@
   // ---------- 장부: 수입 · 지출 (지난달 | 이번 달) + 12개월 순이익 그래프 (docs/design/popup_ledger.md) ----------
   // 순이익 = 수입 − 지출(시설 건설비·기타). 관문 1의 "운영 순이익(m.net)"은 건설비를 빼고 계산하므로 따로 둠
   const LG_IN = [['fee', '의뢰 수수료'], ['resale', '소재 판매'], ['consign', '위탁 수수료'], ['car', '상단 판매'], ['meal', '식사 판매'], ['tavern', '놀 거리'], ['reqIn', '리퀘스트 보상'], ['subsidy', '왕국 보조금'], ['royal', '왕국 포상금']];
-  const LG_OUT = [['build', '시설 건설비'], ['wage', '품삯'], ['enh', '강화'], ['giftBuy', '선물'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
+  const LG_OUT = [['build', '시설 건설비'], ['wage', '품삯'], ['train', '수행'], ['enh', '강화'], ['giftBuy', '선물'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
   const LG_OPT = { enh: 1, giftBuy: 1, royal: 1, carBuy: 1, car: 1, consign: 1, cpay: 1, csup: 1, order: 1, gq: 1, gift: 1, prep: 1 };   // shop: 식당이 잡화 상인에게서 산 양념 (2026-11-19 결정 38)   // order: 길드 발주 선지급 − 거둔 돈 (2026-11-18 E8-4)
   const LG_EOM = { subsidy: 1 };   // 월말 결산 때 한꺼번에 들어오는 항목 (주점 매출은 2026-11-12부터 매주 술 1잔 단위라 제외)
   const lgIn = m => LG_IN.reduce((t, [k]) => t + (m[k] || 0), 0) + Object.values(m.fac || {}).reduce((t, v) => t + v, 0), lgOut = m => LG_OUT.reduce((t, [k]) => t + (m[k] || 0), 0), lgNet = m => lgIn(m) + lgOut(m);   // 화-19: 시설의 수입도 합계에 (game_core의 net과 같게)
@@ -1831,6 +1837,88 @@
   // ---------- 2026-12-01 화-4: 선물을 건네는 창 (넘김 글 「유키 · 화면」 5장 · 「선물」 명세 6장) ----------
   //   미리 보이는 값은 giftShown(좋아하는 선물이 알려지기 전에는 두 배를 감춤) — giftAmount는 부르지 않음
   let gfSel = null, gfLast = null;
+  // ---------- 2026-12-01 화-27 ~ 화-29: 수행 · 고비의 점수 · 승급 시험 — 규칙(61절)이 오기 전에는 가짜 값 [임시] (명세 2-1 · 2-2 · 8장의 이름) ----------
+  const ptsOf = a => Math.max(0, Math.floor((a && a.pts) || 0));
+  const mPend = () => Gm.milePending ? Gm.milePending(s) : s.advs.filter(a => a.alive && ptsOf(a) > 0).map(a => ({ id: a.id, pts: ptsOf(a) }));
+  UI.mPend = mPend;
+  const STAT_USE = ['체력 · 치우기', '치명타 · 채집', '마력 · 조사', '회복 · 구호', '공격 속도 · 함정과 상자'];   // 5-9의 [임시 글]
+  let ptDraft = null;   // { aid, v: [5], sure }
+  function ptsPage(a) {   // 화-28: 고비의 점수 나누기
+    if (!ptDraft || ptDraft.aid !== a.id) ptDraft = { aid: a.id, v: [0, 0, 0, 0, 0], sure: false };
+    const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town';
+    let h = `<div class="gf-pg pt-pg"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>고비에서 받은 점수를 능력치에 나눕니다. <em class="tmp">[임시 글]</em></span></div>`;
+    h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span></div>`;
+    if (!P) return h + '<p class="muted gf-none">지금 나눌 점수가 없습니다. 레벨이 고비(3 · 6 · 9 …)에 닿으면 점수를 받습니다. <em class="tmp">[임시 글]</em></p></div>';
+    h += '<div class="pt-rows">';
+    for (let i = 0; i < 5; i++) { const cur = Math.round(a.stats[i] || 0), n = ptDraft.v[i], mx = Math.floor(capS - (a.stats[i] || 0));
+      h += `<div class="pt-row ${i === a.core ? 'core' : ''}"><span class="nm"><b>${STAT_NM[i]}</b>${i === a.core ? '<em class="pt-core">주력</em>' : ''}<small>${STAT_USE[i]} <em class="tmp">[임시 글]</em></small></span>
+        <span class="v">${cur}${n ? ` → <b>${cur + n}</b>` : ''}</span><span class="bt"><button data-ptv="${i}:-1" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n ? '+' + n : '0'}</b><button data-ptv="${i}:1" ${left <= 0 || n >= mx ? 'disabled' : ''}>+</button></span></div>`; }
+    h += '</div>';
+    h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><button class="ux-btn primary ${ptDraft.sure ? 'warn' : ''}" data-ptok="1" ${used && !away ? '' : 'disabled'}>${ptDraft.sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 정합니다' : `정하기 (${used}점)`}</button></div>`;
+    if (away) h += '<div class="gf-why">길드에 있을 때만 나눌 수 있습니다. <em class="tmp">[임시 글]</em></div>';
+    return h + '</div>';
+  }
+  function ptsClick(e) {   // 참이면 처리함
+    const a = s.advs.find(x => x.id === (ptDraft && ptDraft.aid)); if (!a) return false;
+    const v = e.target.closest('[data-ptv]'); if (v) { if (v.disabled) return true; const [i, d] = v.dataset.ptv.split(':').map(Number); ptDraft.v[i] = Math.max(0, ptDraft.v[i] + d); ptDraft.sure = false; renderPopup(); return true; }
+    if (e.target.closest('[data-ptx]')) { ptDraft = null; advView = 'detail'; renderPopup(); return true; }
+    const ok = e.target.closest('[data-ptok]'); if (!ok) return false; if (ok.disabled) return true;
+    if (!ptDraft.sure) { ptDraft.sure = true; renderPopup(); return true; }
+    const arr = ptDraft.v.slice(), txt = arr.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ');
+    if (Gm.mileGive) { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(r.why || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); hooks.changed(); }
+    else toast(`[임시] 규칙(61절)이 아직 없어 나누지 않았습니다. (${txt})`, 'warn');   // 가짜 값
+    ptDraft = null; advView = ptsOf(a) ? 'pts' : 'detail'; renderPopup(); return true;
+  }
+  // 화-27: 수행 — TRAIN · trainSeats · trainWhy · trainSend · s.trainLv · s.trainN · a.train (없으면 명세 2-1 · 2-2의 가짜 값)
+  const TRAIN_F = [{ k: 'str', stat: 0, names: ['통나무 지기', '바위 지기'], giver: '굼바' }, { k: 'dex', stat: 1, names: ['숲길 달리기', '벼랑길 달리기'], giver: '사냥꾼' }, { k: 'int', stat: 2, names: ['옛 글 읽기', '마석 문양 풀기'], giver: '헤르만' }, { k: 'wis', stat: 3, names: ['새벽 기도', '밤샘 기도'], giver: '세실리아' }, { k: 'tec', stat: 4, names: ['자물쇠 따기', '눈 가리고 자물쇠 따기'], giver: '탐험가' }];
+  const TR_F = { gain: [2, 3, 4], price: [10, 15, 20], cap: [30, 55, 75], upN: 10, beats: 70, maxLv: 2 };
+  const trList = () => Gm.TRAIN || TRAIN_F, trC = () => Object.assign({}, TR_F, s.cfg.train || {});
+  const trLv = k => ((s.trainLv || {})[k]) || 1, trN = k => ((s.trainN || {})[k]) || 0;
+  const trSeats = () => Gm.trainSeats ? Gm.trainSeats(s) : 1;   // 가짜: 허수아비 하나가 놓여 있다고 침
+  const trBusy = () => s.advs.filter(a => a.alive && a.train).length;
+  const TR_WHY = { nodummy: '허수아비가 없습니다', full: '빈 자리가 없습니다', away: '길드에 없습니다', hurt: '부상 중입니다', busy: '이미 수행 중입니다', cap: '높이에 닿았습니다', gold: '금고가 모자랍니다', off: '수행이 꺼져 있습니다' };   // [임시 글]
+  function trWhy(a, k) {
+    if (Gm.trainWhy) return Gm.trainWhy(s, a.id, k);
+    const T = trList().find(x => x.k === k), C = trC(), lv = trLv(k);
+    if (a.train) return 'busy'; if (a.state === 'injured') return 'hurt'; if (a.state !== 'town') return 'away';
+    if ((a.stats[T.stat] || 0) >= C.cap[lv - 1]) return 'cap'; if (trBusy() >= trSeats()) return 'full'; if (s.gold < C.price[lv - 1]) return 'gold'; return null;
+  }
+  const DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레'];
+  function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? T.names[(a.train.lv || 1) - 1] : '수행'} · ${DAYS[d] || d + '일'} 남음`; }
+  UI.trLeft = a => a && a.train ? trLeft(a) : '';
+  let trAid = null;
+  function trainHtml() {   // 수행 창 [임시] — 왼쪽: 자리 · 수행 중 · 마친 횟수 / 오른쪽: 보낼 사람 · 수행 다섯
+    const C = trC(), town = s.advs.filter(a => a.alive && (a.state === 'town' || a.train));
+    if (!town.some(a => a.id === trAid)) trAid = (town.find(a => !a.train) || town[0] || {}).id;
+    let L = `<div class="fw-who"><div class="fw-tmp">허수아비<br><small>그림 [임시]</small></div><div><b>훈련 허수아비</b><small>모험가를 이레 동안 보내 능력치 하나를 올립니다. <em class="tmp">[임시 글]</em></small><div class="fw-mon">자리 <b>${trBusy()} / ${trSeats()}</b></div></div></div>`;
+    const on = s.advs.filter(a => a.alive && a.train);
+    L += `<div class="tr-h">수행 중</div>` + (on.length ? on.map(a => `<div class="tr-on"><span class="face" style="${faceStyle(a, 36, 200, 18)}"></span><b>${esc(a.name)}</b><span>${esc(trLeft(a))}</span></div>`).join('') : '<p class="muted small">아무도 없습니다.</p>');
+    L += `<div class="tr-h">마친 횟수</div>` + trList().map(T => { const n = trN(T.k), lv = trLv(T.k), full = n >= C.upN && lv < C.maxLv;
+      return `<div class="tr-cnt"><span>${esc(T.names[lv - 1])}</span><span class="fl-bar"><i style="width:${Math.min(100, n / C.upN * 100)}%"></i><em>${n} / ${C.upN}</em></span>${full ? '<small>리퀘스트를 기다립니다</small>' : ''}</div>`; }).join('');
+    const a = s.advs.find(x => x.id === trAid);
+    let R = `<div class="ux-h">보낼 사람 <small>길드에 있는 사람</small></div><div class="tr-who">${town.map(x => `<button class="tr-p ${x.id === trAid ? 'on' : ''} ${x.train ? 'busy' : ''}" data-trp="${x.id}"><span class="face" style="${faceStyle(x, 36, 200, 18)}"></span>${esc(x.name)}</button>`).join('') || '<p class="muted small">길드에 있는 사람이 없습니다.</p>'}</div>`;
+    if (a) { R += `<div class="ux-h">수행 <small>${esc(a.name)}</small></div>`;
+      for (const T of trList()) { const lv = trLv(T.k), cap = C.cap[lv - 1], v = Math.floor(a.stats[T.stat] || 0), why = trWhy(a, T.k);
+        R += `<div class="tr-row ${T.stat === a.core ? 'core' : ''}"><div class="tr-n"><b>${esc(T.names[lv - 1])} <em class="tmp">[임시]</em></b><small>${lv}단계 · ${STAT_NM[T.stat]} +${C.gain[lv - 1]} · ${C.price[lv - 1]}G · 이레</small></div>
+          <span class="fl-bar"><i style="width:${Math.min(100, v / cap * 100)}%"></i><em>${STAT_NM[T.stat]} ${v} / ${cap}</em></span>
+          ${why ? `<span class="tr-why">${esc(TR_WHY[why] || why)}</span>` : `<button class="ux-btn sm primary" data-trs="${a.id}:${T.k}">보내기</button>`}</div>`; } }
+    return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
+  }
+  UI.openTrain = function () { UI.open('train'); };
+  function trainClick(e) {
+    const pb = e.target.closest('[data-trp]'); if (pb) { trAid = +pb.dataset.trp; renderPopup(); return true; }
+    const sb = e.target.closest('[data-trs]'); if (!sb) return false;
+    const [aid, k] = sb.dataset.trs.split(':'), a = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k);
+    if (Gm.trainSend) { const r = Gm.trainSend(s, +aid, k); if (r && r.ok === false) toast(TR_WHY[r.why] || r.why || '보내지 못했습니다.', 'warn'); else { toast(`${a.name}을(를) ${T.names[trLv(k) - 1]}에 보냈습니다.`, 'info'); hooks.changed(); } }
+    else toast(`[임시] 규칙(61절)이 아직 없어 보내지 않았습니다. (${a.name} → ${T.names[trLv(k) - 1]})`, 'warn');   // 가짜 값
+    renderPopup(); return true;
+  }
+  const trSeen = new WeakSet();
+  function trNotes() {   // 화-27 ④ ⑤: s.trainEnd · s.trainUp → 알림
+    for (const e of (s.trainEnd || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const a = s.advs.find(x => x.id === e.id), T = trList().find(x => x.k === e.k); if (a && T) toast(`${a.name} — ${STAT_NM[T.stat]} +${e.gain} (수행을 마침)`, 'grow'); }
+    for (const e of (s.trainUp || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const T = trList().find(x => x.k === e.k); if (T) toast(`${STAT_NM[T.stat]}의 수행이 「${T.names[(e.lv || 2) - 1]}」로 자랐습니다.`, 'unlock'); }
+  }
+  UI.trSeenAll = st => { for (const e of [...((st || {}).trainEnd || []), ...((st || {}).trainUp || [])]) trSeen.add(e); };
   function giftPage(a) {
     const G = Gm.GIFTS || [], have = s.gifts || {}, own = G.filter(g => (have[g.id] || 0) > 0), att = Gm.attachTier(a);
     if (!own.some(g => g.id === gfSel)) gfSel = own.length ? own[0].id : null;
@@ -1991,8 +2079,8 @@
     let h = `<div class="bk2 bk-av ros-b ${root.BOOK_ATT || 'att-b'}"><section class="bk-l"><div class="ux-h">모험가 명부 <small>${list.length} / ${Gm.advCap(s)}명</small></div>${rosBar()}<div class="av-list ${root.BOOK_ADV_LIST || 'st-d'} rv-${rosView}">${rosCols()}`;
     for (const a of list) { const pc = pty.get(a.id) && pty.get(a.id).col, on = sampleOn(a), t = ttlName(on);
       if (rosView !== 'base') { h += rosRow(a, pc, t); continue; }
-      h += `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${stOf(a) === 'injured' || stOf(a) === 'quest' ? stOf(a) : ''} ${pc ? 'pty' : ''} ${promo.has(a.id) ? 'promo' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}><span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${stOf(a)}"></i>${promo.has(a.id) ? '<i class="star" title="전직 제안">★</i>' : ''}${buffIco(a, 1)}</span>
-      <span><span class="nm">${t ? `<em class="ttl">${t}</em>` : ''}${a.name}${starTag(a)}${qkOf(a) ? `<i class="qk1">${esc(qkOf(a).name[0])}</i>` : ''}${a.contract ? `<em class="ct-tag" title="계약 모험가 · ${a.contract.end + 1}주까지 (체결 주 ~ 체결 주 + 기간 − 1)">계약</em>` : ''}</span><span class="sub">${a.contract ? `계약 ${Math.max(0, Math.min(a.contract.weeks, s.week - a.contract.start + 1))}/${a.contract.weeks}주<i class="ct-bar ${a.contract.end - s.week <= 1 ? 'end' : ''}" title="${a.contract.end - s.week <= 1 ? '곧 끝남 — 계약 제안에서 갱신할 수 있어요' : '계약 진행'}"><i style="width:${Math.round(Math.max(0, Math.min(1, (s.week - a.contract.start + 1) / a.contract.weeks)) * 100)}%"></i></i>` : `${a.cls} · ${ST_SHORT[stOf(a)]}${stOf(a) === 'injured' ? (a.until > s.week ? ' ' + (a.until - s.week) + '주' : ' · 이번 주 회복') : ''}`}${relIcons(a)}</span></span><i class="ux-grade av-gr" style="background-image:url(assets/ui/hud/badge_${GR[a.grade]}.png)" title="${GR[a.grade]}급"></i>${condIcons(a)}${attMini(a)}<span class="rt"><b>Lv ${a.lv}</b></span></button>`; }
+      h += `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${stOf(a) === 'injured' || stOf(a) === 'quest' ? stOf(a) : ''} ${pc ? 'pty' : ''} ${promo.has(a.id) ? 'promo' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}><span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${stOf(a)}"></i>${promo.has(a.id) ? '<i class="star" title="전직 제안">★</i>' : ''}${ptsOf(a) ? `<i class="ptb" title="나눌 점수 [임시]">+${ptsOf(a)}</i>` : ''}${buffIco(a, 1)}</span>
+      <span><span class="nm">${t ? `<em class="ttl">${t}</em>` : ''}${a.name}${starTag(a)}${qkOf(a) ? `<i class="qk1">${esc(qkOf(a).name[0])}</i>` : ''}${a.contract ? `<em class="ct-tag" title="계약 모험가 · ${a.contract.end + 1}주까지 (체결 주 ~ 체결 주 + 기간 − 1)">계약</em>` : ''}</span><span class="sub">${a.contract ? `계약 ${Math.max(0, Math.min(a.contract.weeks, s.week - a.contract.start + 1))}/${a.contract.weeks}주<i class="ct-bar ${a.contract.end - s.week <= 1 ? 'end' : ''}" title="${a.contract.end - s.week <= 1 ? '곧 끝남 — 계약 제안에서 갱신할 수 있어요' : '계약 진행'}"><i style="width:${Math.round(Math.max(0, Math.min(1, (s.week - a.contract.start + 1) / a.contract.weeks)) * 100)}%"></i></i>` : a.train ? `<b class="tr-sub">${esc(trLeft(a))}</b>` : `${a.cls} · ${ST_SHORT[stOf(a)]}${stOf(a) === 'injured' ? (a.until > s.week ? ' ' + (a.until - s.week) + '주' : ' · 이번 주 회복') : ''}`}${relIcons(a)}</span></span><i class="ux-grade av-gr" style="background-image:url(assets/ui/hud/badge_${GR[a.grade]}.png)" title="${GR[a.grade]}급"></i>${condIcons(a)}${attMini(a)}<span class="rt"><b>Lv ${a.lv}</b></span></button>`; }
     const a = s.advs.find(x => x.id === openAdv);
     return h + `</div></section><section class="bk-r av-main">${a ? advDetail(a) : '<div class="ux-empty">모험가가 없습니다.</div>'}</section><div class="qtip avtip" id="avTip"></div></div>`;
   }
@@ -2080,6 +2168,7 @@
     if (document.getElementById('pop').classList.contains('book') && advView === 'career') return bkBack('advs', '명부로') + advCareerPage(a);
     if (document.getElementById('pop').classList.contains('book') && advView === 'contract') return bkBack('advs', '명부로') + contractPage(a);
     if (document.getElementById('pop').classList.contains('book') && advView === 'gift') return bkBack('advs', '명부로') + giftPage(a);   // 2026-12-01 화-4
+    if (document.getElementById('pop').classList.contains('book') && advView === 'pts') return bkBack('advs', '명부로') + ptsPage(a);   // 화-28
     const G = s.cfg.growth, cap = Gm.lvCapOf(s, a), need = G.lvA * Math.pow(a.lv, G.lvB), xp = a.lv >= cap ? 100 : Math.min(100, a.xp / need * 100);
     const path = a.cls1 === a.cls ? a.cls : `${a.cls1} → ${a.cls}`;
     const BK = document.getElementById('pop').classList.contains('book');   // 책 펼침판: 애착·다음 장비 빼고 막대 안에 수치
@@ -2090,7 +2179,7 @@
       if (BK) return `<div class="hm"><div class="vb hp${iw ? ' inj' : ''}"><span class="k">체력</span><i class="trk"><i${iw ? ` style="width:${ipc}%"` : ''}></i><em class="bv">${iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`}</em></i></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i><em class="bv">${fmt(mp)}/${fmt(mp)}</em></i></div><div class="vb ex"><span class="k">경험치</span><i class="trk"><i style="width:${xp}%"></i><em class="bv">${a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need))}</em></i></div></div>`; return `<div class="hm"><div class="vb hp"><span class="k">체력</span><i class="trk"><i></i></i><b>${hp}</b></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i></i><b>${mp}</b></div></div>`; })()}
       ${BK ? '' : `<div class="lv"><b>Lv ${a.lv}</b><div class="ux-bar blue"><i style="width:${xp}%"></i></div><span>${a.lv >= cap ? '레벨 상한' : '다음 레벨까지 ' + fmt(need - a.xp)}</span></div>`}</div></div>`;
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
-    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
+    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     if (BK && a.useN && Gm.PREP) { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}`);
       if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }   // 화-22: 쓴 적이 있는 갈래만 · 다음에 몸에 남을 때까지
@@ -2773,7 +2862,8 @@
     const h = root.Lobby.hitAt(s, pt[0], pt[1]);
     if (h && h.kind === 'fac') { pmMenuClose(); facClick(h.id, pt); return; }
     const it = h && h.it; if (!it) { pmMenuClose(); return; }
-    if ((Gm.DECO_BY[it.id] || {}).kind === 'fac') { pmMenuClose(); UI.openFac(it.id); return; }   // 5-5: 시설은 누르면 바로 시설의 창
+    if ((Gm.DECO_BY[it.id] || {}).kind === 'fac') { pmMenuClose(); UI.openFac(it.id); return; }
+    if (it.id === 'dummy') { pmMenuClose(); UI.openTrain(); return; }   // 화-27: 허수아비를 누르면 수행 창 (DECO의 dummy는 61절)   // 5-5: 시설은 누르면 바로 시설의 창
     const d = Gm.DECO_BY[it.id], o = root.Lobby.placedDrawables(null, it).reduce((a, b) => (b.box && (!a || b.box[1] < a.box[1]) ? b : a), null);
     const bx = o ? o.box : [pt[0], pt[1], 0, 0];
     pmMenu.dataset.uid = it.uid; pmMenu.dataset.fac = ''; pmMenu.classList.remove('fac');
@@ -2819,6 +2909,7 @@
       { const cb = e.target.closest('[data-cbuy]'); if (cb && popup === 'trade') { if (cb.disabled) return; const r = Gm.consignBuy(s, +cb.dataset.cbuy); toast(r.ok ? `위탁 소재 ${r.n}개를 ${fmt(r.cost)}G에 사들였습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return; } }
       if (popup === 'order' && (Gm.gqOn(s) ? gqClick(e) : orderClick(e))) return;
       if (popup === 'car' && carClick(e)) return;
+      if (popup === 'train' && trainClick(e)) return;   // 화-27
       if ((popup === 'tent' || popup === 'facw' || popup === 'fac') && UI.agAct(e, s, () => renderPopup())) return;   // 화-15
       if (popup === 'facw') { const fp = e.target.closest('[data-fwp]'), fo = e.target.closest('[data-fwo]');   // 화-17
         if (fp && !fp.disabled) { const [pid, d] = fp.dataset.fwp.split(':'), it = ((s.fac || {})[facWin] || { items: {} }).items[pid]; if (it) Gm.facSet(s, facWin, pid, { price: it.price + +d }); renderPopup(); return; }
@@ -2829,6 +2920,7 @@
       { const kd = e.target.closest('[data-kdet]'); if (kd) { kDet = kDet === kd.dataset.kdet ? null : kd.dataset.kdet; renderPopup(); return; } }
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량
       { const c = e.target.closest('[data-ct]'); if (c && popup === 'advs') { if (!c.disabled) contractClick(c.dataset.ct); return; } }
+      if (popup === 'advs' && advView === 'pts' && ptsClick(e)) return;   // 화-28
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }
