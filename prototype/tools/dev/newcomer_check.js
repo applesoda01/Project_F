@@ -13,7 +13,7 @@ const E = process.env;
 
 function run(seed, kind) {
   const D = Sim.defaults(); D.growth.mileAuto = 1;   // 봇은 고비를 주력에 저절로 (61절 봇-D)
-  if (E.BYPOP != null) D.adv.byPop = +E.BYPOP; if (E.POPSTEP) D.adv.popStep = +E.POPSTEP; if (E.FAMEREF) D.adv.fameRef = +E.FAMEREF;
+  if (E.BYPOP != null) D.adv.byPop = +E.BYPOP; if (E.POPSTEP) D.adv.popStep = +E.POPSTEP; if (E.POPRATE) D.adv.popRate = +E.POPRATE; if (E.FAMEREF) D.adv.fameRef = +E.FAMEREF;
   const g = Gm.newGame(D, seed); Gm.autoPlace(g, true);
   const seen = new Set(g.advs.map(a => a.id)), arr = [];
   let w8 = null, gradeW = null, fameE = null, lv72 = null, fame72 = null;
@@ -39,13 +39,13 @@ for (const kind of KINDS) {
   const R = []; for (let i = 0; i < N; i++) R.push(run(SEED0 + i, kind));
   const A = R.flatMap(r => r.arr), lvN = {}; for (const a of A) lvN[a.lv] = (lvN[a.lv] || 0) + 1;
   const G = R.reduce((t, r) => { for (const k in r.guest) t[k] = (t[k] || 0) + r.guest[k]; return t; }, {}), DS = R.flatMap(r => r.dis.at);
-  const row = { kind, N, byPop: E.BYPOP != null ? +E.BYPOP : 'csv', popStep: E.POPSTEP || 'csv', fameRef: E.FAMEREF || 'csv',
+  const row = { kind, N, byPop: E.BYPOP != null ? +E.BYPOP : 'csv', popStep: E.POPSTEP || "csv", popRate: E.POPRATE || "csv", fameRef: E.FAMEREF || 'csv',
     w8: avg(R.map(r => r.w8)), w8none: R.filter(r => r.w8 == null).length, gradeW: avg(R.map(r => r.gradeW)), gradeNone: R.filter(r => r.gradeW == null).length, fameE: avg(R.map(r => r.fameE)), lv72: avg(R.map(r => r.lv72)), fame72: avg(R.map(r => r.fame72)),
     came: A.length / N, expShare: A.length ? A.filter(a => a.exp).length / A.length : 0, lvN, avgAt: avg(A.map(a => a.avg)),
     byWeek: [0, 24, 48, 72].map((w0, i, W) => { const L = A.filter(a => a.w > w0 && a.w <= (W[i + 1] || WEEKS)); return { from: w0 + 1, to: W[i + 1] || WEEKS, n: L.length / N, lv: avg(L.map(a => a.lv)), avg: avg(L.map(a => a.avg)) }; }),
     guest: Object.fromEntries(Object.entries(G).map(([k, v]) => [k, v / N])), dis: { n: DS.length / N, fameLost: DS.reduce((t, d) => t + d.f0 - d.f1, 0) / N, f0: avg(DS.map(d => d.f0)), e0: avg(DS.map(d => d.e0)), e1: avg(DS.map(d => d.e1)) } };
   out.push(row);
-  console.log(`[${kind}] byPop ${row.byPop} · popStep ${row.popStep} · fameRef ${row.fameRef} · ${N}판 ${WEEKS}주`);
+  console.log(`[${kind}] byPop ${row.byPop} · popStep ${row.popStep} · popRate ${row.popRate} · fameRef ${row.fameRef} · ${N}판 ${WEEKS}주`);
   console.log(`  8명이 되는 주 ${f1(row.w8)} (못 닿은 판 ${row.w8none}) · E급이 된 주 ${f1(row.gradeW)} (못 된 판 ${row.gradeNone}) · 그때 명성 ${f1(row.fameE)} · 72주 끝 평균 Lv ${f1(row.lv72)} · 72주 명성 ${f1(row.fame72)}`);
   console.log(`  온 사람 ${f1(row.came)}명/판 · 경험자 ${Math.round(row.expShare * 100)}% · 레벨 ${JSON.stringify(lvN)} · 온 때의 길드 평균 Lv ${f1(row.avgAt)}`);
   console.log('  주마다: ' + row.byWeek.map(b => `${b.from}~${b.to}주 ${f1(b.n)}명 Lv ${f1(b.lv)} (평균 ${f1(b.avg)})`).join(' · '));

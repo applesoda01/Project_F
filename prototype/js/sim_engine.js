@@ -47,7 +47,7 @@
       },
       time: { beatsPerDay: 10, daysPerWeek: 7 },   // 2026-11-27 바닥 ①: 박자 (게임 쪽만 씀 · 설정을 읽으려고 기본값만 둠)
       adv: {
-        newXp: [[4, 3], [8, 2], [12, 1.5]], catchUp: 0.5, byPop: 0, popStep: 25, bannerStep: 0.8, lvGap: 2, fameRef: 664, dismissFame: 0.1,   /* 2026-12-01 63절: 설정표(adv,…)가 덮어씀 */   // 2026-11-27 바닥 ②: 설정표에서 읽게 (게임 · 시뮬레이터 모두 cfg.adv.newXp를 읽음)
+        newXp: [[4, 3], [8, 2], [12, 1.5]], catchUp: 0.5, byPop: 0, popStep: 25, popFirstN: 6, popRate: 0.2, bannerStep: 0.8, lvGap: 2, fameRef: 664, dismissFame: 0.1,   /* 2026-12-01 63절: 설정표(adv,…)가 덮어씀 */   // 2026-11-27 바닥 ②: 설정표에서 읽게 (게임 · 시뮬레이터 모두 cfg.adv.newXp를 읽음)
         restBase: 0.5, restRisk: [0.2, 0, -0.2], restSpend: [-0.1, 0, 0.1], restSocial: [-0.1, 0, 0.1], restMin: 0.1, restMax: 0.9, restHurt: 0.5,   // 2026-11-27 바닥 ① (게임 쪽만 씀)
         inviteBase: 0.5, inviteSocial: [-0.2, 0, 0.2], inviteRel: [-0.2, 0, 0.2], inviteRisk: [-0.1, 0, 0.1], waitBeats: 10, prepBeats: 1, regenPerBeat: 0.1, relookBeats: 10,
         riskTh: [0.05, 0.15, 0.35], riskMap: [0.02, 0.05, 0.15, 0.15, 0.35, 0.6],   // 2026-11-27 바닥 5: 게임 쪽만 씀

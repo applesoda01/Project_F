@@ -3653,8 +3653,14 @@
   }
   // ---------- 2026-12-01 63절 신입 2: 인구로 옴 · 길드 평균 − 2까지의 레벨 · 찾아온 손님 · 방출 (명세 `개발명세_V6_신입_2026-12-01.md`) ----------
   const NC = s => s.cfg.adv || {};
-  const popStepOf = s => (NC(s).popStep || 25) * (hasDeco(s, 'banner') ? (NC(s).bannerStep != null ? NC(s).bannerStep : 1) : 1);   // 때-B · 때-D
-  function popNextOf(s) { if (s.popNext == null) s.popNext = (s.pop || 0) + popStepOf(s); return s.popNext; }   // 때-B: 시작 값 = 지금(판을 시작할 때)의 인구 + popStep
+  // 1-고침 (34-5 · 계-A ~ 계-F): 인구의 계단 둘 — 처음 popFirstN 사람은 인구가 popStep명 늘 때마다 · 그 뒤는 popRate만큼 늘 때마다
+  const bannerK = s => hasDeco(s, 'banner') ? (NC(s).bannerStep != null ? NC(s).bannerStep : 1) : 1;
+  function popCameOf(s) { if (s.popCame == null) s.popCame = Math.max(0, aliveAdvs(s).length - (NC(s).startCount || 2)); return s.popCame; }   // 계-A (예전 저장: 지금 사람 수 − 처음 사람 수)
+  const popFirst = s => popCameOf(s) < (NC(s).popFirstN != null ? NC(s).popFirstN : 6);
+  const popStepOf = s => Math.max(1, Math.ceil((NC(s).popStep || 25) * bannerK(s)));   // 계-B · 계-E: 첫 계단의 칸 (현수막 × 0.8 · 올림 · 1 아래 없음)
+  const popRateOf = s => (NC(s).popRate != null ? NC(s).popRate : 0.2) * bannerK(s);   // 계-C · 계-E
+  function popAdvance(s, from) { s.popBase = s.pop || 0; s.popNext = popFirst(s) ? from + popStepOf(s) : (s.pop || 0) * (1 + popRateOf(s)); }   // 첫 계단은 앞 칸에서 · 둘째 계단은 그때의 인구에서
+  function popNextOf(s) { if (s.popNext == null) popAdvance(s, s.pop || 0); return s.popNext; }   // 시작 값 = 지금(판을 시작할 때)의 인구 + popStep
   const fameRefOf = s => { const F = NC(s).fameRef; return Array.isArray(F) ? (F[Math.min(s.grade, F.length - 1)] || F[F.length - 1]) : (F || 664); };   // 사-B · 사-C (E급 이상은 F급 값 [임시])
   const expRateOf = (s, fame) => Math.min(0.8, Math.max(0.1, (fame != null ? fame : (s.fame || 0)) / fameRefOf(s)));   // 사-B
   function newcomerTop(s) { const A = aliveAdvs(s); if (!A.length) return 1; const avg = A.reduce((t, a) => t + a.lv, 0) / A.length; return Math.max(1, Math.floor(avg) - (NC(s).lvGap != null ? NC(s).lvGap : 2)); }   // 사-A
@@ -3664,15 +3670,15 @@
     const mid = Math.floor((hi + 1) / 2), lo = exp ? mid + 1 : 1, top = exp ? hi : mid;
     return { lv: lo + Math.min(top - lo, Math.floor(u * (top - lo + 1))), exp };
   }
-  function newcomerInfo(s) { return { need: Math.max(0, Math.ceil(popNextOf(s) - (s.pop || 0))), expRate: expRateOf(s), top: newcomerTop(s), step: popStepOf(s), guest: s.guest ? s.guest.adv : null }; }   // 화면: 「다음 신입까지 n명」 · 「경험자가 올 확률 n%」
+  function newcomerInfo(s) { return { need: Math.max(0, Math.ceil(popNextOf(s) - (s.pop || 0))), expRate: expRateOf(s), top: newcomerTop(s), step: Math.max(1, popNextOf(s) - (s.popBase != null ? s.popBase : (s.pop || 0))), stair: popFirst(s) ? 1 : 2, came: popCameOf(s), guest: s.guest ? s.guest.adv : null }; }   // 화면: 「다음 신입까지 n명」 · 「경험자가 올 확률 n%」
   function popArrivals(s) {   // 때-B · 손-A ~ 손-C · 손-E
     guestArrive(s);
     if (s.guest && s.week >= s.guest.until) { const g = s.guest.adv; s.guest = null; log(s, `찾아왔던 ${J(g.name, '이', '가')} 길드를 떠났습니다.`, 'grow'); /* [임시 글] */ (s.stats.guest = s.stats.guest || { n: 0, take: 0, pass: 0, left: 0 }).left++; }   // 손-E: 한 주 머물다 감 (그 주에 찬 칸은 손-C로 지나간 뒤)
   }
   function guestArrive(s) {
     const nx = popNextOf(s); if ((s.pop || 0) < nx) return;
-    s.popNext = nx + popStepOf(s);   // 한 주에 한 칸 — 여러 칸을 넘었으면 다음 주에 또
-    if (s.guest) return;   // 손-C: 손님이 있는 동안 찬 칸은 지나감 [임시]
+    if (s.guest) { popAdvance(s, nx); return; }   // 손-C: 손님이 있는 동안 찬 칸은 지나감 [임시] (사람 수에는 세지 않음)
+    s.popCame = popCameOf(s) + 1; popAdvance(s, nx);   // 계-A: 인구 칸으로 온 사람 (손님도 셈) · 한 주에 한 칸 — 첫 계단에서 여러 칸을 넘었으면 다음 주에 또
     const R = newcomerRoll(s), o = { lv: R.lv, exp: R.exp };
     if (aliveAdvs(s).length < advCap(s)) { spawnAdv(s, o); return; }   // 손-A
     const g = spawnAdv(s, Object.assign(o, { guest: true }));   // 손-B
