@@ -119,7 +119,7 @@ function paper(party, cells, opt) {
     for (const c of cells) {
       if (c.k === 'M') { const r = fightCell(party, hp, mp, c, R); b += r.beats; fled += r.fled; if (!r.ok) { ok = false; break; } }
       else if (c.k === 'W') { if (opt.fightOnly) continue; b += c.amt / party.reduce((t, u, k) => t + (hp[k] > 0 ? u.stats[c.w] : 0), 0); }
-      else if (c.k === 'T') { if (opt.fightOnly) continue; const t = trapAmt(c.lv) / party.reduce((t, u) => t + u.stats[4], 0); if (t > 5) { b += 5; party.forEach((u, k) => { hp[k] = Math.max(0, hp[k] - u.maxHp * 0.3); }); } else b += t; }
+      else if (c.k === 'T') { if (opt.fightOnly) continue; const t = (c.amt != null ? c.amt : trapAmt(c.lv)) / party.reduce((t, u) => t + u.stats[4], 0); if (t > 5) { b += 5; party.forEach((u, k) => { hp[k] = Math.max(0, hp[k] - u.maxHp * 0.3); }); } else b += t; }
     }
     beats += b; front += 1 - hp[0] / party[0].maxHp; if (!ok) fail++;
   }
@@ -130,12 +130,13 @@ const tag = e => `${r0(e.beats)} · ${pct(e.front)}${e.fail ? ` ✕${pct(e.fail)
 // ---------- 몬스터를 풂: 전사 혼자 Lv 1 · 장비 없음 · Lv 1 싸움 종이(무리 둘)가 T박자 · 체력 loss ----------
 const bisect = (f, lo, hi, n) => { for (let i = 0; i < (n || 30); i++) { const mid = (lo + hi) / 2; if (f(mid)) hi = mid; else lo = mid; } return (lo + hi) / 2; };
 const W0 = person(0, 0);
-function solve(m, T, loss) {
+function solve(m, T, loss, W) {   // W = 맞추는 사람 (59절: 둘째 묶음은 기준 레벨 5의 전사)
+  W = W || W0;
   const two = [{ k: 'M', mon: m.key, waves: 1 }, { k: 'M', mon: m.key, waves: 1 }], hpS = m.st[0] * C.hpPerStr, atkS = m.st[m.core] * C.atkPerCore[m.core];
   m.atkBase = 1 - atkS;
   for (let it = 0; it < 3; it++) {
-    m.hpBase = bisect(h => { m.hpBase = h; return paper([W0], two).beats >= T; }, -hpS + 1, 3000);
-    m.atkBase = bisect(a => { m.atkBase = a; return paper([W0], two).front >= loss; }, -atkS + 0.1, 300);
+    m.hpBase = bisect(h => { m.hpBase = h; return paper([W], two).beats >= T; }, -hpS + 1, 3000);
+    m.atkBase = bisect(a => { m.atkBase = a; return paper([W], two).front >= loss; }, -atkS + 0.1, 300);
   }
   m.hpBase = r0(m.hpBase); m.atkBase = r1(m.atkBase);
   atkFloor(m);
@@ -327,19 +328,76 @@ for (let gv = 0; gv < 5; gv++) {
 out.push('## 10. 의뢰인의 보스 (6-8 · ③-J) [임시] — 앞 3칸 + 보스 한 마리 · 기준 레벨 셋 50박자쯤 · 맨 앞 55%쯤', '', '| 의뢰인 | 칸 | 셋 | 보스 체력 · 한 대 · 빠르기 | 박자 · 맨 앞 |', '| --- | --- | --- | --- | --- |');
 for (const gv in GBOSS) { const b = GBOSS[gv], v = combatVals(MON[b.mon]); out.push(`| ${GIVER[gv]} | ${b.nodes.map(c => c.k === 'W' ? '일 ' + c.amt : c.boss ? '보스' : MON[c.mon].name + ' 무리 ' + c.waves).join(' → ')} | ${b.party.join(' + ')} | ${r0(v.hp)} · ${r1(v.atk)} · ${r2(v.speed)} | ${tag(b.e)} |`); }
 out.push('', '- 보스의 이름과 그림은 아직 없습니다(글 · 그림이 필요한 자리). 보상 300G · 한 번 해내면 끝 · 실패하면 지난 칸이 치워진 채 남음.', '');
+// ---------- 59절 둘째 묶음 (명세 「둘째 묶음」 1 · 4장 · 30-2) — 기준 레벨 5 · 버릇 둘을 섞음(수는 첫 묶음의 것) · 체력과 공격만 다시 뽑음 ----------
+//   양의 배수 quest,set2Amt는 게임이 곱함(자료는 배수 1의 값) — 확인에서 0.8 · 1 · 1.25를 바꿔 재려고
+const B2 = 1, ST5 = refStats(0, BUNDLES[B2][1], BUNDLES[B2][2], B2).st[0];   // 기준 레벨 5의 주력 (일 칸 · 함정의 양을 맞춤)
+const workAmt2 = lv => r0(ST5 * WORK_PER_CELL * LVX[lv]), trapAmt2 = lv => r0(TRAP * ST5 / 17 * LVX[lv]);
+const W5 = person(0, B2);
+const SHAPE2 = {   // from = 모양(능력치 · 주력 · 빠르기)을 가져오는 첫 묶음의 몬스터 · pack · def · flee = 섞는 버릇에서
+  boar2: { name: '성난 멧돼지', habit: '떼 + 단단한 놈', from: 'boar', pack: 3, defFrom: 'rock', img: 'mon_07' },
+  wolf: { name: '늑대', habit: '큰 놈 + 떼', from: 'boar', pack: 3, img: 'mon_04' },
+  turtle: { name: '수정 거북', habit: '단단한 놈 + 큰 놈', from: 'rock', pack: 1, defFrom: 'rock', img: 'mon_12', lowOk: true },
+  bandit: { name: '산적', habit: '아픈 놈 + 떼', from: 'thief', pack: 3, img: 'mon_16' },
+  goblin: { name: '고블린', habit: '달아나는 놈 + 떼', from: 'magpie', pack: 3, flee: true, img: 'mon_06', lowOk: true },
+};
+const IMG2 = {};
+{ const fb = FLEE_BASE; FLEE_BASE = 0;   // 풀 때는 달아나지 않게 (첫 묶음의 까치와 같은 차례)
+  for (const k in SHAPE2) { const S = SHAPE2[k], F = MON[S.from];
+    MON[k] = { key: k, name: S.name, habit: S.habit, core: F.core, st: F.st.slice(), def: S.defFrom ? MON[S.defFrom].def : F.def, spdBase: F.spdBase, pack: S.pack, flee: !!S.flee, lowOk: !!S.lowOk, set: 2, T: 20, loss: 0.40, hpBase: 0, atkBase: 0 };
+    solve(MON[k], 20, 0.40, W5); IMG2[k] = S.img; }
+  FLEE_BASE = fb; }
+const FR2 = [   // 명세 1장의 표 [이름은 임시]
+  { id: 'q2_slay_F', name: '엄니 조심', workName: '뒤집힌 수레 세우기', workImg: 'n_cart', giver: '굼바', side: 'fight', mon: 'boar2', work: 0 },
+  { id: 'q2_hunt_F_2', name: '등심은 양보 못 해', workName: '끌어오기', workImg: 'n_sled', giver: '굼바', side: 'work', mon: 'boar2', work: 0 },
+  { id: 'q2_slay_F_2', name: '늑대는 무리로 온다', workName: '덫 걷기', workImg: 'n_snare', giver: '사냥꾼', side: 'fight', mon: 'wolf', work: 1 },
+  { id: 'q2_hunt_F', name: '통나무 굴리기', workName: '채집', workImg: 'n_biglog', giver: '사냥꾼', side: 'work', mon: 'wolf', work: 1 },
+  { id: 'q2_study_F', name: '거북 등은 마석', workName: '수정 조각 살피기', workImg: 'n_crystal', giver: '헤르만', side: 'fight', mon: 'turtle', work: 2 },
+  { id: 'q2_study_F_2', name: '향이 나는 쪽으로', workName: '조사', workImg: 'n_truffle', giver: '헤르만', side: 'work', mon: 'turtle', work: 2 },
+  { id: 'q2_guard_F', name: '산적도 옷은 입는다', workName: '묶인 나그네 풀어 주기', workImg: 'n_captive', giver: '세실리아', side: 'fight', mon: 'bandit', work: 3 },
+  { id: 'q2_guard_F_2', name: '산 너머 약초밭', workName: '구호', workImg: 'n_herbalist', giver: '세실리아', side: 'work', mon: 'bandit', work: 3 },
+  { id: 'q2_mine_F', name: '고블린은 주워 간다', workName: '자루 털기', workImg: 'n_sack', giver: '탐험가', side: 'fight', mon: 'goblin', work: 4, trap: true },
+  { id: 'q2_mine_F_2', name: '잉어는 미끄럽다', workName: '소매치기', workImg: 'n_carpslime', giver: '탐험가', side: 'work', mon: 'goblin', work: 4, trap: true },
+];
+function cellsOf2(fr, lv) {   // 틀-A: 첫 묶음과 같은 모양 · Lv 3의 끝에 작은 우두머리는 없음
+  const cells = LAYOUT[fr.side][lv - 1].split('').map(ch => ch === 'W' ? { k: 'W', w: fr.work, amt: workAmt2(lv) } : { k: 'M', mon: fr.mon, waves: lv === 1 ? 1 : 2, boss: null });
+  if (fr.trap) cells.push({ k: 'T', lv, amt: trapAmt2(lv) });
+  return cells;
+}
+const BOSS2 = { 0: ['엄니 대장', 'mon_13'], 1: ['우두머리 늑대', 'mon_05'], 2: ['천 년 거북', 'mon_14'], 3: ['산적 두목', 'mon_15'], 4: ['고블린 대장', 'mon_17'] }, GBOSS2 = {};
+for (let gv = 0; gv < 5; gv++) {   // 4장 · 보-A · 보-B: 앞 3칸 + 보스 칸(졸개 한 무리가 먼저 · 이어서 보스) · 기준 레벨 5의 셋이 50박자쯤 · 맨 앞 55%쯤
+  const ff = FR2.find(f => f.side === 'fight' && GIVER.indexOf(f.giver) === gv), wf = FR2.find(f => f.side === 'work' && GIVER.indexOf(f.giver) === gv);
+  const key = 'boss2_' + gv, m = MON[key] = { key, name: BOSS2[gv][0], core: 0, st: [4, 8, 4, 6, 8], def: 10, spdBase: 0.5, pack: 1, boss: true, set: 2, hpBase: 0, atkBase: 0 }; IMG2[key] = BOSS2[gv][1];
+  const ww = cellsOf2(wf, 3).find(c => c.k === 'W'), nodes = [{ k: 'M', mon: ff.mon, waves: 2 }, ww, { k: 'M', mon: ff.mon, waves: 2 }, { k: 'M', mon: ff.mon, waves: 2, boss: key }];
+  const d = duoOf(ff), P3 = d.concat(thirdOf(d)).map(c => person(c, B2));
+  m.atkBase = 1;
+  for (let it = 0; it < 3; it++) { m.hpBase = bisect(h => { m.hpBase = h; return paper(P3, nodes).beats >= 50; }, 1, 20000, 24); m.atkBase = bisect(a => { m.atkBase = a; return paper(P3, nodes).front >= 0.55; }, 0, 300, 24); }
+  m.hpBase = r0(m.hpBase); m.atkBase = r1(m.atkBase); GBOSS2[gv] = { mon: key, nodes, frames: [ff.id, wf.id], party: P3.map(u => u.name), e: paper(P3, nodes) };
+}
+out.push('## 11. 둘째 묶음 (59절 · 기준 레벨 5 · 양의 배수 1의 값 — 게임이 quest,set2Amt를 곱함)', '', `일 칸 ${[1, 2, 3].map(workAmt2).join(' · ')} · 함정 ${[1, 2, 3].map(trapAmt2).join(' · ')} (기준 레벨 5의 주력 ${r1(ST5)})`, '',
+  '| 몬스터 (버릇) | 모양을 가져온 것 | 힘 · 민첩 · 지력 · 정신 · 기교 | hpBase | atkBase | def | spdBase | pack | → 체력 · 공격력 | 전사(Lv 5) 혼자 Lv 1 |', '| --- | --- | --- | :---: | :---: | :---: | :---: | :---: | --- | :---: |');
+for (const k in SHAPE2) { const m = MON[k], v = combatVals(m), fr = FR2.find(f => f.mon === k && f.side === 'fight');
+  out.push(`| ${m.name} (${m.habit}) | ${MON[SHAPE2[k].from].name} | ${m.st.join(' · ')} | ${m.hpBase} | ${m.atkBase} | ${m.def} | ${m.spdBase} | ${m.pack} | ${r0(v.hp)} · ${r1(v.atk)} | ${tag(paper([W5], cellsOf2(fr, 1), { fightOnly: true }))} |`); }
+out.push('', '| 틀 (Lv 5의 사람) | 혼자 Lv 1 (그 일의 직업) | 둘 Lv 2 | 셋 Lv 3 |', '| --- | :---: | :---: | :---: |');
+for (const fr of FR2) { const d = duoOf(fr), t = d.concat(thirdOf(d)), solo = fr.side === 'fight' ? 0 : fr.work;
+  out.push(`| ${fr.name} (${fr.giver} · ${fr.side === 'fight' ? '싸움' : '일 · ' + ST[fr.work]}) | ${tag(paper([person(solo, B2)], cellsOf2(fr, 1)))} | ${tag(paper(d.map(c => person(c, B2)), cellsOf2(fr, 2)))} | ${tag(paper(t.map(c => person(c, B2)), cellsOf2(fr, 3)))} |`); }
+out.push('', '| 둘째 보스 | 칸 | 셋 | 체력 · 한 대 | 박자 · 맨 앞 |', '| --- | --- | --- | --- | --- |');
+for (const gv in GBOSS2) { const b = GBOSS2[gv], v = combatVals(MON[b.mon]); out.push(`| ${MON[b.mon].name} (${GIVER[gv]}) | ${b.nodes.map(c => c.k === 'W' ? '일 ' + c.amt : c.boss ? MON[c.mon].name + ' 한 무리 → 보스' : MON[c.mon].name + ' 무리 ' + c.waves).join(' → ')} | ${b.party.join(' + ')} | ${r0(v.hp)} · ${r1(v.atk)} | ${tag(b.e)} |`); }
+out.push('');
 // ---------- 틀 자료로 씀 (--write · 판정이 ○일 때만) — prototype/data/quest_frames_F.json ----------
 const FRAME_ID = { '광견병 물리치료': 'q_slay_F', '오늘 저녁 삼겹살': 'q_hunt_F_2', '그 멧돼지는 이름이 있다': 'q_slay_F_2', '장작이 부족해요': 'q_hunt_F', '이거 마석 맞냐': 'q_study_F', '먹어도 되나요': 'q_study_F_2', '무명천 사수작전': 'q_guard_F', '잡초 말고 약초': 'q_guard_F_2', '반짝이면 다 내 거': 'q_mine_F', '펄떡이는 생선': 'q_mine_F_2' };
 if (process.argv.includes('--write')) {
   if (!VERDICT) { console.error('판정이 기준 밖이라 틀 자료를 쓰지 않았습니다.'); process.exit(1); }
-  const monOut = {}; for (const k in MON) { const m = MON[k]; monOut[k] = { name: m.name, img: MON_IMG[k] || 'mon_unknown', core: m.core, st: m.st, hpBase: m.hpBase, atkBase: m.atkBase, def: m.def, spdBase: m.spdBase, pack: m.pack, flee: !!m.flee, boss: !!m.boss, skill: null }; }
-  const cellOut = c => c.k === 'M' ? Object.assign({ k: 'M', mon: c.mon, waves: c.waves }, c.boss ? { boss: c.boss } : {}) : c.k === 'W' ? { k: 'W', stat: c.w, amt: c.amt } : { k: 'T', amt: trapAmt(c.lv) };
+  const monOut = {}; for (const k in MON) { const m = MON[k]; monOut[k] = Object.assign({ name: m.name, img: MON_IMG[k] || IMG2[k] || 'mon_unknown', core: m.core, st: m.st, hpBase: m.hpBase, atkBase: m.atkBase, def: m.def, spdBase: m.spdBase, pack: m.pack, flee: !!m.flee, boss: !!m.boss, skill: null }, m.set ? { set: m.set } : {}); }
+  const cellOut = c => c.k === 'M' ? Object.assign({ k: 'M', mon: c.mon, waves: c.waves }, c.boss ? { boss: c.boss } : {}) : c.k === 'W' ? { k: 'W', stat: c.w, amt: c.amt } : { k: 'T', amt: c.amt != null ? c.amt : trapAmt(c.lv) };
   const data = {
     note: '새 의뢰의 틀 · 몬스터 표 (바닥 공사 4 · 명세 ③-A · 덧붙임 16-1 ~ 16-18). prototype/tools/node_amounts.js --write 로 만듦 — 직접 고치지 말고 도구를 고쳐 다시 만드세요. 옛 몬스터 표(collegium_data.json의 monsters)는 리퀘스트 · 던전이 그대로 씀',
     made: '2026-11-27', fleeBase: FLEE_BASE, lvMul: LVX.slice(1),
     monsters: monOut,
-    frames: FR.map(fr => ({ id: FRAME_ID[fr.name], name: fr.name, workName: fr.workName, workImg: fr.workImg, giver: GIVER.indexOf(fr.giver), side: fr.side, mon: fr.mon, work: fr.work, trap: !!fr.trap, lv: [1, 2, 3].map(lv => cellsOf(fr, lv).map(cellOut)) })),
+    frames: FR.map(fr => ({ id: FRAME_ID[fr.name], name: fr.name, workName: fr.workName, workImg: fr.workImg, giver: GIVER.indexOf(fr.giver), side: fr.side, mon: fr.mon, work: fr.work, trap: !!fr.trap, set: 1, lv: [1, 2, 3].map(lv => cellsOf(fr, lv).map(cellOut)) }))
+      .concat(FR2.map(fr => ({ id: fr.id, name: fr.name, workName: fr.workName, workImg: fr.workImg, giver: GIVER.indexOf(fr.giver), side: fr.side, mon: fr.mon, work: fr.work, trap: !!fr.trap, set: 2, lv: [1, 2, 3].map(lv => cellsOf2(fr, lv).map(cellOut)) }))),   // 59절: set 1 · 2
     base: [1, 2, 3].map(lv => ({ lv, mon: 'plain', waves: lv === 1 ? 1 : 2, work: workAmt(lv), trap: trapAmt(lv) })),
-    bosses: [0, 1, 2, 3, 4].map(gv => ({ giver: gv, mon: GBOSS[gv].mon, frames: FR.filter(f => GIVER.indexOf(f.giver) === gv).map(f => FRAME_ID[f.name]), nodes: GBOSS[gv].nodes.map(cellOut) })),
+    bosses: [0, 1, 2, 3, 4].map(gv => ({ giver: gv, set: 1, mon: GBOSS[gv].mon, frames: FR.filter(f => GIVER.indexOf(f.giver) === gv).map(f => FRAME_ID[f.name]), nodes: GBOSS[gv].nodes.map(cellOut) }))
+      .concat([0, 1, 2, 3, 4].map(gv => ({ giver: gv, set: 2, mon: GBOSS2[gv].mon, frames: GBOSS2[gv].frames, nodes: GBOSS2[gv].nodes.map(cellOut) }))),   // 59절: 둘째 보스 다섯
     gear: { F: { weapon: WEAP, heavy: { def: DEF[0], hp: ARM_HP.heavy }, light: { def: DEF[1], hp: ARM_HP.light, mp: 10 }, robe: { def: DEF[2], hp: ARM_HP.robe, mp: 20 } } },
   };
   fs.writeFileSync(path.join(__dirname, '..', 'data', 'quest_frames_F.json'), JSON.stringify(data, null, 2) + '\n');

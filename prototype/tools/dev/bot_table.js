@@ -7,9 +7,9 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const JS = path.join(__dirname, '..', '..', 'js');
 const ctx = { console, Math, JSON, Date }; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ['data_gen.js', 'combat.js', 'sim_engine.js', 'game_core.js']) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f });
-const Sim = ctx.GuildSim, Gm = ctx.GuildGame;
+const Sim = ctx.GuildSim, Gm = ctx.GuildGame, GD = ctx.GAME_DATA;
 const N = +(process.argv[2] || 100), WEEKS = +(process.argv[3] || 72), SEED0 = +(process.argv[4] || 7000), BW = 70, YW = 48;
-const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
+const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']].filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').includes(k));   // 59절: ONLY=manage (도구 안에서만)
 // ---------- 43절 재기 묶음 (재기만 — 게임의 규칙 · 값 · 봇이 하는 일은 그대로) ----------
 //   금고 · 소재 · 애착에 「쓰는 순간」을 엿보는 고리를 이 도구 안에서만 붙임. 게임 파일은 고치지 않음 · 난수를 쓰지 않음.
 const WHET = 'mat_x001';   // 수선 숫돌
@@ -53,6 +53,7 @@ function hookAdv(a, M) {
 function run(seed, kind) {
   const D = Sim.defaults(); if (process.env.BASEF) { const F = +process.env.BASEF; D.town.baseAdd = process.env.BASEFLAT ? D.town.perSuccess.map(() => F) : D.town.perSuccess.map(x => x * F); }   // 51절 시험: F급의 값 · BASEFLAT = E급 이상도 F급의 값 그대로 (도구 안에서만)
   if (process.env.PREP0) D.prep.on = 0;
+  if (process.env.SET2) D.quest.set2Amt = +process.env.SET2;   // 59절 확인: 둘째 묶음의 양 0.8 · 1 · 1.25 (도구 안에서만)
   const LVUP = !!process.env.LVUP;   // 57절 확-2 견줌: 레벨이 오를 때마다 그 시설의 값을 1G 올림 (도구 안에서만)   // 55절 견줌: 옛 규칙(주사위의 밥 · 물약 1 ~ 3병)
   if (process.env.ENH0) D.gear.enhMax = 0; if (process.env.CHEST0) D.quest.chestRate = 0;   // 48절 견줌: 강화를 끈 판 · 상자를 끈 판 (도구 안에서만)
   if (process.env.RES) D.town.residentAttach = +process.env.RES;   // 47절 시험: RES=40 · RES=50 (도구 안에서만)
@@ -61,7 +62,11 @@ function run(seed, kind) {
   const M = { b: 0, w: 0, earn: Array(Math.ceil(WEEKS / 12)).fill(0), spend: Array(Math.ceil(WEEKS / 12)).fill(0), goldAt: [], whet: {}, whetW: [], att: {}, adv: {}, att36: null, att72: null, g: null, gIn: {}, gOut: {}, popSrc: {}, resW: null, resNow: 0, popWk: Array(Math.ceil(WEEKS / 12)).fill(0), succN: 0, succWant: 0, succAdd: D.adv.attachSuccess, attAt: {}, plantW: null, papers: Array(Math.ceil(WEEKS / 12)).fill(0), advPapers: Array(Math.ceil(WEEKS / 12)).fill(0), aliveW: Array(Math.ceil(WEEKS / 12)).fill(0), buyByG: {}, gradeW: null, reqW5: null, reqN: 0, mainN: 0 };
   M.g = g; hookPop(g, M); hookGame(g, M); g.advs.forEach(a => hookAdv(a, M));
   { M.L = { trips: 0, guild: 0, inn: 0, carry: 0, boss: 0, innG: Array(Math.ceil(WEEKS / 12)).fill(0), potBuy: 0 };   // 55절: 새 의뢰서가 떠나는 순간을 읽기만 (s.active.push)
-    const onL = x => { const L = M.L, P = x.party.map(id => g.advs.find(a => a.id === id)).filter(Boolean); L.trips += P.length; L.guild += (x.ateIds || []).length; L.inn += (x.inn || []).length; L.carry += P.reduce((t, a) => t + (a.pots || 0), 0); if (x.q && x.q.boss != null) L.boss += P.length;
+    const S2 = new Set(((GD.frames || {}).frames || []).filter(f => f.set === 2).map(f => f.id));   // 59절
+    const onL2 = x => { const s2 = x.q && (S2.has(x.q.tid) && x.q.boss == null); const Z = M.z = M.z || { go: 0, prep: 0, b2go: 0, items: [{}, {}] };
+      if (s2) { Z.go++; if (x.prepGo) Z.prep++; (Z.xs = Z.xs || []).push(x); } if (x.q && x.q.boss != null && x.q.boss >= 5) Z.b2go++;
+      const ph = g.set2 && Object.keys(g.set2).length ? 1 : 0; for (const l of x.prep || []) if (l.gn) Z.items[ph][l.item] = (Z.items[ph][l.item] || 0) + l.gn; };
+    const onL = x => { onL2(x); const L = M.L, P = x.party.map(id => g.advs.find(a => a.id === id)).filter(Boolean); L.trips += P.length; L.guild += (x.ateIds || []).length; L.inn += (x.inn || []).length; L.carry += P.reduce((t, a) => t + (a.pots || 0), 0); if (x.q && x.q.boss != null) L.boss += P.length;
       for (const l of x.prep || []) if (l.item === 'meal' && l.where === 'town') L.innG[M.b] += l.price; };
     const hk = arr => { if (arr && !arr.__lh) { const push = arr.push; Object.defineProperty(arr, 'push', { value: function (...xs) { for (const x of xs) if (x && x.nw) onL(x); return push.apply(this, xs); }, enumerable: false, configurable: true }); Object.defineProperty(arr, '__lh', { value: 1, enumerable: false }); } return arr; };
     let act = hk(g.active); Object.defineProperty(g, 'active', { configurable: true, enumerable: true, get: () => act, set: v => { act = hk(v); } }); }
@@ -106,6 +111,13 @@ function run(seed, kind) {
     if ([12, 24, 36, 72].includes(w + 1)) { const L = g.advs.filter(a => a.alive).map(a => a.attach); M.attAt[w + 1] = L.length ? L.reduce((x, y) => x + y, 0) / L.length : NaN; }
     if (M.plantW == null && (g.place.items || []).some(it => it.id === 'plant')) M.plantW = g.week;
     if (M.gradeW == null && g.grade >= 1) M.gradeW = g.week;
+    { const B = g.boss || {}, d1 = [0, 1, 2, 3, 4].filter(k => B[k] && B[k].state === 'done').length, d2 = [5, 6, 7, 8, 9].filter(k => B[k] && B[k].state === 'done').length;   // 59절 확-1 ~ 확-4
+      if (M.b1W == null && d1 >= 5) { M.b1W = g.week; const A = g.advs.filter(a => a.alive); M.b1Lv = A.reduce((t, a) => t + a.lv, 0) / Math.max(1, A.length); }
+      if (M.b2First == null && d2 >= 1) M.b2First = g.week; if (M.b2W == null && d2 >= 5) M.b2W = g.week; M.b2N = d2;
+      M.f2 = M.f2 || {}; for (const f of ((GD.frames || {}).frames || []).filter(f => f.set === 2)) { const V = (g.qlv || {})[f.id], r = M.f2[f.id] = M.f2[f.id] || {}; if (V && V.lv >= 2 && r.l2 == null) r.l2 = g.week; if (V && V.lv >= 3 && r.l3 == null) r.l3 = g.week; }
+      if (M.mainW == null && g.main && g.main.offered != null) M.mainW = g.main.offered;
+      if (w + 1 === 72) { const A = g.advs.filter(a => a.alive); M.lv72 = A.reduce((t, a) => t + a.lv, 0) / Math.max(1, A.length); }
+      for (const x of g.warn || []) if (x.tid && /^q2_/.test(x.tid)) { M.w2 = M.w2 || new Set(); M.w2.add(x.qid); } }
     if (w + 1 === 36) M.att36 = g.advs.filter(a => a.alive).map(a => a.attach);
     for (const id in g.gearInv || {}) { const n = g.gearInv[id], d = n - (inv0[id] || 0); if (d > 0) { craftN += d; craftG += d * ((Gm.craftInfo(g, id) || {}).fee || 0); } inv0[id] = n; }   // 창고가 는 만큼 = 만든 수 (건네면 줄어듦 — 같은 주에 만들고 건넨 것은 smithLog의 gift로 셈)
     if (firstBoss == null && dn.length) firstBoss = g.week;
@@ -115,6 +127,7 @@ function run(seed, kind) {
   { const Dn = (g.req && g.req.done) || {}; M.tblReq = ['f_req_don02', 'f_req_don05'].map(id => Dn[id] ? Dn[id].week : null); M.tables = (g.place.items || []).filter(it => it.id === 'table').length; }
   { const Dn = (g.req && g.req.done) || {}; M.newPopReq = ['f_req_don02', 'f_req_don05', 'f_req_bat01', 'f_req_bat07', 'f_req_bat04', 'f_req_srch02', 'f_req_del02', 'f_req_town02', 'f_req_srch04', 'f_req_bat06'].filter(id => Dn[id]).length; }   // 51절: 인구 +10을 새로 붙인 열 개 가운데 끝낸 수   // 47절 4번: 테이블을 여는 리퀘스트를 끝낸 주 · 놓은 테이블
   M.gift = g.stats.gift || null; M.rareV = g.stats.rareVisit || []; M.giftRecv = g.advs.filter(a => a.alive).map(a => Object.values(a.gifted || {}).reduce((x, y) => x + y, 0)); M.likeKnown = g.advs.filter(a => a.alive && a.likeKnown).length; M.giftLeft = Object.values(g.gifts || {}).reduce((x, y) => x + y, 0);   // 50절
+  M.w2n = M.w2 ? M.w2.size : 0; M.w2 = null; M.qlv2 = Object.fromEntries(Object.entries(g.qlv || {}).filter(([k]) => /^q2_/.test(k)).map(([k, v]) => [k, v]));
   M.prep = g.stats.prep || null; M.kitSaved = g.stats.kitSaved || 0;   // 55절 · 56절
   { M.used = { kitchen: g.kitUsed || 0 }; for (const f of ['fac_forge', 'fac_herb', 'fac_seer']) M.used[f] = ((g.fac || {})[f] || {}).used || 0;   // 57절
     M.wage = {}; M.loss = {}; for (const h of g.history || []) for (const w of h.wages || []) { M.wage[w.fac] = (M.wage[w.fac] || 0) + w.g; if (((h.fac || {})[w.fac] || 0) - w.g < 0) M.loss[w.fac] = (M.loss[w.fac] || 0) + 1; }
@@ -122,6 +135,7 @@ function run(seed, kind) {
     M.lockerSaved = g.stats.lockerSaved || 0; M.injWeeks = g.stats.injWeeks || 0; M.injN = g.stats.injuries || 0; M.reqDone = Object.values((g.req && g.req.done) || {}).reduce((t, d) => t + (d.n || 1), 0); M.benchMeals = g.stats.benchMeals || 0; M.pairs = Object.keys(g.pairs || {}).length;
     M.deco2 = ['plant', 'boardDeco', 'locker', 'banner', 'bench', 'map', 'trophy'].filter(id => (g.place.items || []).filter(it => it.id === id).length >= 2).length; }
   M.wish = g.stats.wish || null; M.bg = g.stats.bg || null;   // 54절
+  if (M.z && M.z.xs) { const X = M.z.xs.filter(x => x.end); M.z.okP = [X.filter(x => x.prepGo && x.ok).length, X.filter(x => x.prepGo).length]; M.z.okN = [X.filter(x => !x.prepGo && x.ok).length, X.filter(x => !x.prepGo).length]; delete M.z.xs; }   // 59절 확-5: 둘째 틀의 해낸 비율
   M.chest = g.stats.chest || null; M.enh = g.stats.enh || null; M.enhAt = Object.assign({}, g.enh || {}); M.stoneEnd = (g.mats || {}).mat_x001 || 0;   // 48절
   M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
   M.bossN = Object.values(g.boss || {}).filter(b => b.state === 'done').length; M.mainN = g.main && g.main.state === 'done' ? 1 : 0; M.advN = Object.keys(M.adv).length; M.aliveN = g.advs.filter(a => a.alive).length;
@@ -140,7 +154,7 @@ for (const [k, nm] of BOTS) for (const yi of [0, 1]) { const R = ALL[k], Yk = R.
   const fee = avg(Yk, y => y.fee), fac = avg(Yk, y => y.meal + y.play), fr = R[0].fr, earn = fee * (1 - fr) / fr;
   out.push(`| ${nm} · ${yi + 1}년차${yi ? ` (${WEEKS - YW}주)` : ''} | ${Math.round(fac / earn * 100)}% (시설 ${Math.round(fac)}G ÷ 번 돈 ${Math.round(earn)}G) | ${Math.round(fee)}G · ${Math.round(fac)}G (${Math.round(fac / (fee + fac) * 100)}%) | ${Math.round(avg(Yk, y => y.goldSum / y.weeks))}G | 아직 없음 | ${r1(avg(Yk, y => y.trips / y.advW))}번 | ${r1(avg(Yk, y => y.play / y.advW))}G | ${(avg(Yk, y => y.outs / y.advW) * 4).toFixed(2)}번 | ${Math.round(avg(Yk, y => y.sell))}G (${Math.round(avg(Yk, y => y.sell) / (fee + fac + avg(Yk, y => y.sell)) * 100)}%) |`); }
 out.push('', `- ${sec}초. ① 번 돈은 수수료에서 거꾸로 셈(수수료 ÷ ${R0()} × (1 − ${R0()})) — 지명 · 계약 보수 · 리퀘스트 보상은 빠짐. ④는 품삯이 있는 시설이 아직 없어 「아직 없음」.`);
-function R0() { return ALL.idle[0].fr; }
+function R0() { return (ALL.idle || ALL[BOTS[0][0]])[0].fr; }
 { // 43절 표
   const A = (R, f) => avg(R, f), r0 = x => Math.round(x), fx = (x, d = 1) => x == null || isNaN(x) ? '—' : (Math.round(x * 10 ** d) / 10 ** d);
   out.push('', '#### 43절 ① 장비를 갖추는 때 (모험가마다 · 산 칸의 차례 · 평균은 그 칸을 산 사람만)', '', '| 봇 | 첫 칸 (게임의 주 · 온 뒤 몇 주) | 둘째 칸 | 셋째 칸 | 넷째 칸 이상을 산 사람 | 72주 끝 0 · 1 · 2 · 3칸 (남은 사람) | 한 판에 온 사람 · 남은 사람 | 산 칸: F급 · E급 (길드가 E급이 된 주) |', '| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |');
@@ -164,6 +178,14 @@ function R0() { return ALL.idle[0].fr; }
     out.push('', '| 봇 | 품삯 72주 · 번 돈 − 품삯이 음수였던 달 (한 판) — 정비대 / 약초 시설 / 점술가의 자리 | 한 사람이 몸에 남긴 것 (72주 끝까지 남은 사람): 능력치 힘 · 민첩 · 지력 · 정신 · 기교 (합) · 최대 체력 · 마력 · 애착 | 능력치 합의 가장 많은 사람 (판마다의 평균 · 모든 판) | 사물함이 아낀 소재 · 벤치의 자리에서 판 밥 · 찾은 짝 | 한스가 2단계가 된 주 (판) · 둘째를 놓은 장식의 가짓수 |', '| --- | --- | --- | --- | --- | --- |');
     for (const [k, nm] of BOTS) { const R = ALL[k], K = R.flatMap(r => r.M.keep || []), sm = x => x.stat.reduce((t, v) => t + v, 0), av = f => K.length ? K.reduce((t, x) => t + f(x), 0) / K.length : 0, mx = R.map(r => Math.max(0, ...(r.M.keep || []).map(sm)));
       out.push(`| ${nm} | ${['fac_forge', 'fac_herb', 'fac_seer'].map(f => `${r0(A(R, r => (r.M.wage || {})[f] || 0))}G · ${fx(A(R, r => (r.M.loss || {})[f] || 0))}달`).join(' / ')} | ${[0, 1, 2, 3, 4].map(i => fx(av(x => x.stat[i]), 2)).join(' · ')} (${fx(av(sm), 2)}) · ${fx(av(x => x.hp), 1)} · ${fx(av(x => x.mp), 1)} · ${fx(av(x => x.attach), 2)} | ${fx(mx.reduce((t, v) => t + v, 0) / R.length)} · ${Math.max(...mx)} | ${fx(A(R, r => r.M.lockerSaved || 0))} · ${fx(A(R, r => r.M.benchMeals || 0))} · ${fx(A(R, r => r.M.pairs || 0))} | ${wk(R, r => r.M.hansW)} · ${fx(A(R, r => r.M.deco2 || 0))} |`); } }
+  { const wk = (R, f) => { const L = R.map(f).filter(v => v != null); return L.length ? `${fx(L.reduce((t, v) => t + v, 0) / L.length)}주 (${L.length})` : '— (0)'; };
+    out.push('', `#### 59절 둘째 묶음과 끝 보스 — quest,set2Amt ${process.env.SET2 || '(설정값)'}${process.env.ENH0 ? ' · 강화를 끈 판' : ''} (한 판 ${WEEKS}주)`, '', '| 봇 | 첫 보스 다섯을 마친 주 · 그때 평균 레벨 | 둘째 틀 Lv 2 · Lv 3이 열린 주 (평균 · 가장 늦은 틀) | 둘째 보스: 첫째 · 다섯째를 해낸 주 (판) · 해낸 수 · 보낸 수 | 「다리를 지켜라」가 온 주 · 길드가 E급이 된 주 (판) | 72주 끝 평균 레벨 |', '| --- | --- | --- | --- | --- | ---: |');
+    for (const [k, nm] of BOTS) { const R = ALL[k], ids = Object.keys((R[0] || { M: {} }).M.f2 || {}), av = (f, id) => { const L = R.map(r => ((r.M.f2 || {})[id] || {})[f]).filter(v => v != null); return L.length ? L.reduce((t, v) => t + v, 0) / L.length : null; };
+      const l2 = ids.map(id => av('l2', id)).filter(v => v != null), l3 = ids.map(id => av('l3', id)).filter(v => v != null);
+      out.push(`| ${nm} | ${wk(R, r => r.M.b1W)} · ${fx(A(R, r => r.M.b1Lv || 0))} | ${l2.length ? fx(l2.reduce((t, v) => t + v, 0) / l2.length) + ' · ' + fx(Math.max(...l2)) : '—'} / ${l3.length ? fx(l3.reduce((t, v) => t + v, 0) / l3.length) + ' · ' + fx(Math.max(...l3)) : '—'}주 | ${wk(R, r => r.M.b2First)} · ${wk(R, r => r.M.b2W)} · ${fx(A(R, r => r.M.b2N || 0))} · ${fx(A(R, r => ((r.M.z || {}).b2go) || 0))} | ${wk(R, r => r.M.mainW)} · **${wk(R, r => r.M.gradeW)}** | ${fx(A(R, r => r.M.lv72 || 0))} |`); }
+    out.push('', '| 봇 | 둘째 틀: 떠난 수 · 준비해서 간 수 · 「아무도 못 감」 경고 · 해낸 비율 (준비 없이 · 준비해서) | 강화: 시도 · 쓴 돈 | 품목마다 길드에서 판 수 (둘째 묶음이 열리기 전 / 뒤) |', '| --- | --- | --- | --- |');
+    for (const [k, nm] of BOTS) { const pc = (R, f) => { const a = R.reduce((t, r) => t + (((r.M.z || {})[f]) || [0, 0])[0], 0), b = R.reduce((t, r) => t + (((r.M.z || {})[f]) || [0, 0])[1], 0); return b ? Math.round(a / b * 100) + '%' : '—'; }; const R = ALL[k], it = ph => { const T = {}; R.forEach(r => { const z = ((r.M.z || {}).items || [{}, {}])[ph]; for (const x in z) T[x] = (T[x] || 0) + z[x] / R.length; }); return Object.entries(T).map(([x, v]) => `${x} ${fx(v)}`).join(' · ') || '—'; };
+      out.push(`| ${nm} | ${fx(A(R, r => ((r.M.z || {}).go) || 0))} · ${fx(A(R, r => ((r.M.z || {}).prep) || 0))} · ${fx(A(R, r => r.M.w2n || 0))} · ${pc(R, 'okN')} · ${pc(R, 'okP')} | ${fx(A(R, r => (r.M.enh || {}).try || 0))} · ${r0(A(R, r => (r.M.enh || {}).gold || 0))}G | ${it(0)} / ${it(1)} |`); } }
   { out.push('', '#### 58절 구급 주머니 · 부상 (한 판 72주)', '', '| 봇 | 구급 주머니를 산 수: 새 길 · 옛 길 (그 가운데 사 준 수: 새 · 옛) | 막은 부상: 새 길 · 옛 길 | 부상 · 부상으로 쉰 주의 합 | 끝낸 리퀘스트 |', '| --- | --- | --- | --- | ---: |');
     for (const [k, nm] of BOTS) { const R = ALL[k], kk = (r, f) => ((((r.M.prep || {}).kit) || {})[f]) || 0;
       out.push(`| ${nm} | ${fx(A(R, r => kk(r, 'n') - kk(r, 'old')))} · ${fx(A(R, r => kk(r, 'old')))} (${fx(A(R, r => kk(r, 'by') - kk(r, 'oldBy')))} · ${fx(A(R, r => kk(r, 'oldBy')))}) | ${fx(A(R, r => kk(r, 'saved') - kk(r, 'oldSaved')))} · ${fx(A(R, r => kk(r, 'oldSaved')))} | ${fx(A(R, r => r.M.injN || 0))} · ${fx(A(R, r => r.M.injWeeks || 0))}주 | ${fx(A(R, r => r.M.reqDone || 0))} |`); } }

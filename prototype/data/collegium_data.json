@@ -365,6 +365,106 @@
       "icon": "icons/mat_x001.png"
     },
     {
+      "id": "mat_x023",
+      "name": "멧돼지 엄니",
+      "grade": "F",
+      "line": "slay",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_slay_F.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x024",
+      "name": "멧돼지 등심",
+      "grade": "F",
+      "line": "food",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x003.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x025",
+      "name": "질긴 가죽",
+      "grade": "F",
+      "line": "hunt",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x015.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x026",
+      "name": "참나무 원목",
+      "grade": "F",
+      "line": "hunt",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_hunt_F.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x027",
+      "name": "맑은 마석",
+      "grade": "F",
+      "line": "study",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_study_F.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x028",
+      "name": "향버섯",
+      "grade": "F",
+      "line": "food",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x004.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x029",
+      "name": "고운 무명",
+      "grade": "F",
+      "line": "guard",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_guard_F.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x030",
+      "name": "귀한 약초",
+      "grade": "F",
+      "line": "hunt",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x016.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x031",
+      "name": "옛 쇠붙이",
+      "grade": "F",
+      "line": "mine",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_mine_F.png",
+      "set": 2
+    },
+    {
+      "id": "mat_x032",
+      "name": "큰 잉어",
+      "grade": "F",
+      "line": "food",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x017.png",
+      "set": 2
+    },
+    {
       "id": "mat_x002",
       "name": "고대 복원석",
       "grade": "B",
@@ -6185,6 +6285,989 @@
         },
         {
           "m": "mat_x021",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_slay_F",
+      "name": "엄니 조심",
+      "cat": "req",
+      "grade": "F",
+      "line": "slay",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 3,
+            "boss": false,
+            "mon": "mon_01"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x023",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_hunt_F_2",
+      "name": "등심은 양보 못 해",
+      "cat": "res",
+      "grade": "F",
+      "line": "hunt",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 2,
+            "boss": false,
+            "mon": "mon_07"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x024",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_slay_F_2",
+      "name": "늑대는 무리로 온다",
+      "cat": "res",
+      "grade": "F",
+      "line": "slay",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 1,
+            "boss": false,
+            "mon": "mon_01"
+          },
+          {
+            "count": 1,
+            "boss": false,
+            "mon": "mon_07"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x025",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_hunt_F",
+      "name": "통나무 굴리기",
+      "cat": "req",
+      "grade": "F",
+      "line": "hunt",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": []
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x026",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_study_F",
+      "name": "거북 등은 마석",
+      "cat": "req",
+      "grade": "F",
+      "line": "study",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": []
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x027",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_study_F_2",
+      "name": "향이 나는 쪽으로",
+      "cat": "res",
+      "grade": "F",
+      "line": "study",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": []
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [
+          2
+        ],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x028",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_guard_F",
+      "name": "산적도 옷은 입는다",
+      "cat": "req",
+      "grade": "F",
+      "line": "guard",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 2,
+            "boss": false,
+            "mon": "mon_02"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x029",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_guard_F_2",
+      "name": "산 너머 약초밭",
+      "cat": "res",
+      "grade": "F",
+      "line": "guard",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 2,
+            "boss": false,
+            "mon": "mon_01"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x030",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_mine_F",
+      "name": "고블린은 주워 간다",
+      "cat": "req",
+      "grade": "F",
+      "line": "mine",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": [
+          {
+            "count": 2,
+            "boss": false,
+            "mon": "mon_03"
+          }
+        ]
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x031",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
+          "role": "기타",
+          "p": 15
+        }
+      ]
+    },
+    {
+      "id": "q2_mine_F_2",
+      "name": "잉어는 미끄럽다",
+      "cat": "res",
+      "grade": "F",
+      "line": "mine",
+      "core": false,
+      "client": "",
+      "notice": "",
+      "desc": "",
+      "tip": "",
+      "view": {
+        "region": "",
+        "delta": 0,
+        "enemies": []
+      },
+      "judge": {
+        "smode": "auto",
+        "stats": [],
+        "boss": false,
+        "ref": null,
+        "death": null,
+        "reward": null,
+        "fameS": null,
+        "fameF": null,
+        "trustS": null,
+        "trustF": null
+      },
+      "cond": {
+        "route": "office",
+        "minGrade": "",
+        "prereq": [],
+        "fame": null,
+        "trust": null,
+        "hidden": false,
+        "rumor": "",
+        "near": "",
+        "reappear": 8
+      },
+      "talk": {
+        "appear": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "accept": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "hold": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "success": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        },
+        "fail": {
+          "mode": "none",
+          "face": "smile",
+          "text": "",
+          "scene": ""
+        }
+      },
+      "rewards": [
+        {
+          "m": "mat_x032",
+          "role": "주",
+          "p": 100
+        },
+        {
+          "m": "mat_x018",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x019",
+          "role": "기타",
+          "p": 15
+        },
+        {
+          "m": "mat_x020",
           "role": "기타",
           "p": 15
         }

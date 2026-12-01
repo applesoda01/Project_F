@@ -287,6 +287,216 @@
       "flee": false,
       "boss": true,
       "skill": null
+    },
+    "boar2": {
+      "name": "성난 멧돼지",
+      "img": "mon_07",
+      "core": 0,
+      "st": [
+        4,
+        5,
+        1,
+        6,
+        4
+      ],
+      "hpBase": 114,
+      "atkBase": 0,
+      "def": 30,
+      "spdBase": 0.6,
+      "pack": 3,
+      "flee": false,
+      "boss": false,
+      "skill": null,
+      "set": 2
+    },
+    "wolf": {
+      "name": "늑대",
+      "img": "mon_04",
+      "core": 0,
+      "st": [
+        4,
+        5,
+        1,
+        6,
+        4
+      ],
+      "hpBase": 180,
+      "atkBase": 0,
+      "def": 8,
+      "spdBase": 0.6,
+      "pack": 3,
+      "flee": false,
+      "boss": false,
+      "skill": null,
+      "set": 2
+    },
+    "turtle": {
+      "name": "수정 거북",
+      "img": "mon_12",
+      "core": 0,
+      "st": [
+        2,
+        2,
+        3,
+        10,
+        2
+      ],
+      "hpBase": 478,
+      "atkBase": 8.7,
+      "def": 30,
+      "spdBase": 0.55,
+      "pack": 1,
+      "flee": false,
+      "boss": false,
+      "skill": null,
+      "set": 2
+    },
+    "bandit": {
+      "name": "산적",
+      "img": "mon_16",
+      "core": 1,
+      "st": [
+        6,
+        2,
+        8,
+        6,
+        16
+      ],
+      "hpBase": 171,
+      "atkBase": 1.2,
+      "def": 5,
+      "spdBase": 0.8,
+      "pack": 3,
+      "flee": false,
+      "boss": false,
+      "skill": null,
+      "set": 2
+    },
+    "goblin": {
+      "name": "고블린",
+      "img": "mon_06",
+      "core": 0,
+      "st": [
+        2,
+        28,
+        6,
+        4,
+        30
+      ],
+      "hpBase": 218,
+      "atkBase": 3.7,
+      "def": 0,
+      "spdBase": 0.35,
+      "pack": 3,
+      "flee": true,
+      "boss": false,
+      "skill": null,
+      "set": 2
+    },
+    "boss2_0": {
+      "name": "엄니 대장",
+      "img": "mon_13",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 3990,
+      "atkBase": 4.4,
+      "def": 10,
+      "spdBase": 0.5,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "set": 2
+    },
+    "boss2_1": {
+      "name": "우두머리 늑대",
+      "img": "mon_05",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 3996,
+      "atkBase": 4.5,
+      "def": 10,
+      "spdBase": 0.5,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "set": 2
+    },
+    "boss2_2": {
+      "name": "천 년 거북",
+      "img": "mon_14",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 4181,
+      "atkBase": 3,
+      "def": 10,
+      "spdBase": 0.5,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "set": 2
+    },
+    "boss2_3": {
+      "name": "산적 두목",
+      "img": "mon_15",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 3054,
+      "atkBase": 74.9,
+      "def": 10,
+      "spdBase": 0.5,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "set": 2
+    },
+    "boss2_4": {
+      "name": "고블린 대장",
+      "img": "mon_17",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 3996,
+      "atkBase": 3.6,
+      "def": 10,
+      "spdBase": 0.5,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "set": 2
     }
   },
   "frames": [
@@ -300,6 +510,7 @@
       "mon": "dog",
       "work": 0,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -365,6 +576,7 @@
       "mon": "boar",
       "work": 0,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -429,6 +641,7 @@
       "mon": "boar",
       "work": 1,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -494,6 +707,7 @@
       "mon": "dog",
       "work": 1,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -558,6 +772,7 @@
       "mon": "rock",
       "work": 2,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -622,6 +837,7 @@
       "mon": "boar",
       "work": 2,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -686,6 +902,7 @@
       "mon": "thief",
       "work": 3,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -750,6 +967,7 @@
       "mon": "dog",
       "work": 3,
       "trap": false,
+      "set": 1,
       "lv": [
         [
           {
@@ -814,6 +1032,7 @@
       "mon": "magpie",
       "work": 4,
       "trap": true,
+      "set": 1,
       "lv": [
         [
           {
@@ -890,6 +1109,7 @@
       "mon": "slime",
       "work": 4,
       "trap": true,
+      "set": 1,
       "lv": [
         [
           {
@@ -955,6 +1175,680 @@
           }
         ]
       ]
+    },
+    {
+      "id": "q2_slay_F",
+      "name": "엄니 조심",
+      "workName": "뒤집힌 수레 세우기",
+      "workImg": "n_cart",
+      "giver": 0,
+      "side": "fight",
+      "mon": "boar2",
+      "work": 0,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 1
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 1
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 465
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_hunt_F_2",
+      "name": "등심은 양보 못 해",
+      "workName": "끌어오기",
+      "workImg": "n_sled",
+      "giver": 0,
+      "side": "work",
+      "mon": "boar2",
+      "work": 0,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 310
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 310
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 465
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 465
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 620
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "boar2",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 0,
+            "amt": 620
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_slay_F_2",
+      "name": "늑대는 무리로 온다",
+      "workName": "덫 걷기",
+      "workImg": "n_snare",
+      "giver": 1,
+      "side": "fight",
+      "mon": "wolf",
+      "work": 1,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 1
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 1
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 465
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_hunt_F",
+      "name": "통나무 굴리기",
+      "workName": "채집",
+      "workImg": "n_biglog",
+      "giver": 1,
+      "side": "work",
+      "mon": "wolf",
+      "work": 1,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 310
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 310
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 465
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 465
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 620
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "wolf",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 1,
+            "amt": 620
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_study_F",
+      "name": "거북 등은 마석",
+      "workName": "수정 조각 살피기",
+      "workImg": "n_crystal",
+      "giver": 2,
+      "side": "fight",
+      "mon": "turtle",
+      "work": 2,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 1
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 1
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 465
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_study_F_2",
+      "name": "향이 나는 쪽으로",
+      "workName": "조사",
+      "workImg": "n_truffle",
+      "giver": 2,
+      "side": "work",
+      "mon": "turtle",
+      "work": 2,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 310
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 310
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 465
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 465
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 620
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "turtle",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 2,
+            "amt": 620
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_guard_F",
+      "name": "산적도 옷은 입는다",
+      "workName": "묶인 나그네 풀어 주기",
+      "workImg": "n_captive",
+      "giver": 3,
+      "side": "fight",
+      "mon": "bandit",
+      "work": 3,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 1
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 1
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 465
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_guard_F_2",
+      "name": "산 너머 약초밭",
+      "workName": "구호",
+      "workImg": "n_herbalist",
+      "giver": 3,
+      "side": "work",
+      "mon": "bandit",
+      "work": 3,
+      "trap": false,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 310
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 310
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 465
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 465
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 620
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "bandit",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 3,
+            "amt": 620
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_mine_F",
+      "name": "고블린은 주워 간다",
+      "workName": "자루 털기",
+      "workImg": "n_sack",
+      "giver": 4,
+      "side": "fight",
+      "mon": "goblin",
+      "work": 4,
+      "trap": true,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 1
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 1
+          },
+          {
+            "k": "T",
+            "amt": 109
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 465
+          },
+          {
+            "k": "T",
+            "amt": 164
+          }
+        ],
+        [
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "T",
+            "amt": 219
+          }
+        ]
+      ]
+    },
+    {
+      "id": "q2_mine_F_2",
+      "name": "잉어는 미끄럽다",
+      "workName": "소매치기",
+      "workImg": "n_carpslime",
+      "giver": 4,
+      "side": "work",
+      "mon": "goblin",
+      "work": 4,
+      "trap": true,
+      "set": 2,
+      "lv": [
+        [
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 310
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 310
+          },
+          {
+            "k": "T",
+            "amt": 109
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 465
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 465
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "T",
+            "amt": 164
+          }
+        ],
+        [
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 620
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 620
+          },
+          {
+            "k": "M",
+            "mon": "goblin",
+            "waves": 2
+          },
+          {
+            "k": "W",
+            "stat": 4,
+            "amt": 620
+          },
+          {
+            "k": "T",
+            "amt": 219
+          }
+        ]
+      ]
     }
   ],
   "base": [
@@ -983,6 +1877,7 @@
   "bosses": [
     {
       "giver": 0,
+      "set": 1,
       "mon": "gboss0",
       "frames": [
         "q_slay_F",
@@ -1014,6 +1909,7 @@
     },
     {
       "giver": 1,
+      "set": 1,
       "mon": "gboss1",
       "frames": [
         "q_slay_F_2",
@@ -1045,6 +1941,7 @@
     },
     {
       "giver": 2,
+      "set": 1,
       "mon": "gboss2",
       "frames": [
         "q_study_F",
@@ -1076,6 +1973,7 @@
     },
     {
       "giver": 3,
+      "set": 1,
       "mon": "gboss3",
       "frames": [
         "q_guard_F",
@@ -1107,6 +2005,7 @@
     },
     {
       "giver": 4,
+      "set": 1,
       "mon": "gboss4",
       "frames": [
         "q_mine_F",
@@ -1133,6 +2032,166 @@
           "mon": "gboss4",
           "waves": 1,
           "boss": "gboss4"
+        }
+      ]
+    },
+    {
+      "giver": 0,
+      "set": 2,
+      "mon": "boss2_0",
+      "frames": [
+        "q2_slay_F",
+        "q2_hunt_F_2"
+      ],
+      "nodes": [
+        {
+          "k": "M",
+          "mon": "boar2",
+          "waves": 2
+        },
+        {
+          "k": "W",
+          "stat": 0,
+          "amt": 620
+        },
+        {
+          "k": "M",
+          "mon": "boar2",
+          "waves": 2
+        },
+        {
+          "k": "M",
+          "mon": "boar2",
+          "waves": 2,
+          "boss": "boss2_0"
+        }
+      ]
+    },
+    {
+      "giver": 1,
+      "set": 2,
+      "mon": "boss2_1",
+      "frames": [
+        "q2_slay_F_2",
+        "q2_hunt_F"
+      ],
+      "nodes": [
+        {
+          "k": "M",
+          "mon": "wolf",
+          "waves": 2
+        },
+        {
+          "k": "W",
+          "stat": 1,
+          "amt": 620
+        },
+        {
+          "k": "M",
+          "mon": "wolf",
+          "waves": 2
+        },
+        {
+          "k": "M",
+          "mon": "wolf",
+          "waves": 2,
+          "boss": "boss2_1"
+        }
+      ]
+    },
+    {
+      "giver": 2,
+      "set": 2,
+      "mon": "boss2_2",
+      "frames": [
+        "q2_study_F",
+        "q2_study_F_2"
+      ],
+      "nodes": [
+        {
+          "k": "M",
+          "mon": "turtle",
+          "waves": 2
+        },
+        {
+          "k": "W",
+          "stat": 2,
+          "amt": 620
+        },
+        {
+          "k": "M",
+          "mon": "turtle",
+          "waves": 2
+        },
+        {
+          "k": "M",
+          "mon": "turtle",
+          "waves": 2,
+          "boss": "boss2_2"
+        }
+      ]
+    },
+    {
+      "giver": 3,
+      "set": 2,
+      "mon": "boss2_3",
+      "frames": [
+        "q2_guard_F",
+        "q2_guard_F_2"
+      ],
+      "nodes": [
+        {
+          "k": "M",
+          "mon": "bandit",
+          "waves": 2
+        },
+        {
+          "k": "W",
+          "stat": 3,
+          "amt": 620
+        },
+        {
+          "k": "M",
+          "mon": "bandit",
+          "waves": 2
+        },
+        {
+          "k": "M",
+          "mon": "bandit",
+          "waves": 2,
+          "boss": "boss2_3"
+        }
+      ]
+    },
+    {
+      "giver": 4,
+      "set": 2,
+      "mon": "boss2_4",
+      "frames": [
+        "q2_mine_F",
+        "q2_mine_F_2"
+      ],
+      "nodes": [
+        {
+          "k": "M",
+          "mon": "goblin",
+          "waves": 2
+        },
+        {
+          "k": "W",
+          "stat": 4,
+          "amt": 620
+        },
+        {
+          "k": "M",
+          "mon": "goblin",
+          "waves": 2
+        },
+        {
+          "k": "M",
+          "mon": "goblin",
+          "waves": 2,
+          "boss": "boss2_4"
         }
       ]
     }

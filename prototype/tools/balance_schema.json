@@ -199,5 +199,7 @@
 "deco.nearSeat": 0,
 "deco.pairSeat": 0,
 "deco.pairAttachEvery": 0,
-"deco.pairAttachN": 0
+"deco.pairAttachN": 0,
+"quest.set2Amt": 0,
+"quest.mainByBoss": 0
 }

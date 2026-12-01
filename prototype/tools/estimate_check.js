@@ -18,9 +18,11 @@ const r0 = Math.round, r1 = x => Math.round(x * 10) / 10, pct = x => r0(x * 100)
 const RISK = 1, SEEDS = 40, GUARD_MAX = 1;   // 지킴이 (A세션 2026-11-27 17:55): 고친 어림셈이 15% 넘게 어긋나는 줄이 이보다 늘면 알림 (지금 1줄 · 올림 셈을 넣기 전 3줄)
 function mulberry(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// 기준 사람 (node_amounts.js와 같음 · F 첫 묶음 · Lv 1 · 장비 없음)
-function person(core) {
-  const st = [0, 1, 2, 3, 4].map(i => i === core ? 17 : 7.5);
+// 기준 사람 (node_amounts.js와 같음 · F 첫 묶음 = Lv 1 · 59절: 둘째 묶음(set 2)의 틀은 node_amounts.js의 refStats 그대로 Lv 5 · 장비 없음)
+function person(core, set) {
+  const b = set === 2 ? 1 : 0, lv = b ? 5 : 1, st = [0, 1, 2, 3, 4].map(i => i === core ? 17 : 7.5);
+  for (let l = 2; l <= lv; l++) for (let i = 0; i < 5; i++) st[i] += i === core ? G.core1 : 0.4;
+  G.mileLv.forEach((L, k) => { if (L <= lv) st[core] += G.milePts[k]; }); st[core] += 6 * b;
   const a = { core, lv: 1, risk: RISK, spend: 1, social: 1, stage: 1, line: [core], stats: st, sp: null, quirk: null, pots: 0 };
   const u = CB.unit(a, i => st[i], -1, 0); delete u.a; return Object.assign(u, { stats: st, core, name: CL[core] });
 }
@@ -78,7 +80,7 @@ const estimate2 = (P, cells) => CB.estimate(P.map(u => Object.assign({}, u, { hp
 
 // ---------- 견줄 사람들 (node_amounts.js와 같은 「알맞은 인원」) ----------
 const duoOf = fr => [0, fr.work === 0 ? 4 : fr.work], thirdOf = d => [4, 1, 2].find(c => !d.includes(c));
-const partyOf = (fr, lv) => { const d = duoOf(fr); return (lv === 1 ? [fr.side === 'fight' ? 0 : fr.work] : lv === 2 ? d : d.concat(thirdOf(d))).map(person); };
+const partyOf = (fr, lv) => { const d = duoOf(fr); return (lv === 1 ? [fr.side === 'fight' ? 0 : fr.work] : lv === 2 ? d : d.concat(thirdOf(d))).map(c => person(c, fr.set)); };
 
 const out = [], rows = [];
 out.push('# 어림셈(estimate)과 도구의 표 — 틀마다 견줌 (바닥 공사 5의 ① · 2026-11-27)', '');
@@ -95,7 +97,7 @@ out.push('', `- 30줄 가운데 15% 넘게 어긋난 줄: 명세의 어림셈 **
 
 // Lv 1 다섯 직업 혼자 (싸움 쪽) — 「누가 갈 수 있나」를 가르는 자리
 out.push('## Lv 1 싸움 종이를 다섯 직업이 혼자 (맨 앞이 잃는 체력 · 도구 → 명세의 어림셈 / 고친 어림셈)', '', `| 틀 | ${CL.join(' | ')} |`, `| --- |${CL.map(() => ' :---: |').join('')}`);
-for (const fr of FD.frames.filter(f => f.side === 'fight')) out.push(`| ${fr.name} | ${CL.map((_, c) => { const P = [person(c)], s = sim(P, fr.lv[0], SEEDS), e = estimate(P, fr.lv[0]); const e2 = estimate2(P, fr.lv[0]); return `${pct(s.front)}${s.fail ? '✕' : ''} → ${pct(e.front)}${e.down ? '✕' : ''} / ${pct(e2.front)}${e2.down ? '✕' : ''}`; }).join(' | ')} |`);
+for (const fr of FD.frames.filter(f => f.side === 'fight')) out.push(`| ${fr.name} | ${CL.map((_, c) => { const P = [person(c, fr.set)], s = sim(P, fr.lv[0], SEEDS), e = estimate(P, fr.lv[0]); const e2 = estimate2(P, fr.lv[0]); return `${pct(s.front)}${s.fail ? '✕' : ''} → ${pct(e.front)}${e.down ? '✕' : ''} / ${pct(e2.front)}${e2.down ? '✕' : ''}`; }).join(' | ')} |`);
 out.push('', '- ✕ = 도구에서 물러남/전멸이 나온 판이 있음 · 어림셈에서 쓰러짐.', '');
 
 // 「고정 씨앗 한두 번 돌리기」 안: 한 번 · 두 번의 값이 40번 평균에서 얼마나 벗어나는지와 한 번의 시간
@@ -114,8 +116,9 @@ out.push('', '- ✕ = 도구에서 물러남/전멸이 나온 판이 있음 · �
 }
 const md = out.join('\n');
 if (process.argv.includes('--guard')) {
-  const n2 = rows.filter(r => r.bad2).length;
-  console.log(`어림셈 지킴이: 고친 어림셈이 15% 넘게 어긋난 줄 ${n2} / ${rows.length} (한도 ${GUARD_MAX})${n2 > GUARD_MAX ? ' — 늘었습니다: ' + rows.filter(r => r.bad2).map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}`);
+  // 59절: 한도는 첫 묶음(set 1)의 줄에만 — 둘째 묶음(set 2 · Lv 5의 사람)의 줄은 세어 알리기만 함 (아키가 한도를 정할 때까지)
+  const R1 = rows.filter(r => r.fr.set !== 2), R2 = rows.filter(r => r.fr.set === 2), n2 = R1.filter(r => r.bad2).length, m2 = R2.filter(r => r.bad2);
+  console.log(`어림셈 지킴이: 고친 어림셈이 15% 넘게 어긋난 줄 ${n2} / ${R1.length} (한도 ${GUARD_MAX})${n2 > GUARD_MAX ? ' — 늘었습니다: ' + R1.filter(r => r.bad2).map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}${R2.length ? ` · 둘째 묶음 ${m2.length} / ${R2.length} (알림만)${m2.length ? ': ' + m2.map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}` : ''}`);
   process.exit(n2 > GUARD_MAX ? 1 : 0);
 }
 console.log(md);
