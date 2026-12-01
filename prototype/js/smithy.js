@@ -20,6 +20,8 @@
     made: ['다 됐네. 창고에 넣어 두지.', '좋은 쇠맛이 나는군. 하나 더?'],
     gift: ['마스터가 직접 준다면<br>녀석들도 기운이 나겠지.'],
     gave: ['좋은 물건이야. 잘 쓰라고 전해 주게.', '이건 내가 직접 두드린 거라네.', '손에 맞을 거야. 장담하지.'],
+    enh: ['한 자루만 손보는 게 아니야.<br>그 물건을 만드는 내 솜씨가 느는 거지.'],   // 넘김 글 「유키 · 화면」 4-1 (14:08)
+    enhDone: ['이미 들고 나간 녀석들 것도<br>불러다 손봐 주지.'],   // 4-1
     react: [['…고마워요. 아껴 쓸게요.', '이걸 저한테요? 감사합니다.'], ['우와, 마스터! 고마워요!', '이거 진짜 제 거예요?'], ['와아! 다들 이것 좀 봐요! 마스터가 줬어요!', '최고예요, 마스터!']]
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -87,6 +89,10 @@
 .cxM{display:flex;align-items:center;gap:8px;font-size:17px}.cxM img{width:32px;height:32px}.cxM span{flex:1}.cxM b{font-size:18px;color:#4a2d18}.cxM b i{font-style:normal;color:#9a8670;font-weight:400}
 .cxM.no b{color:#c0392b}.cxM.fee{border-top:1px dashed #dcc59c;padding-top:6px;color:#7a5f45}
 .cxGo{margin-top:auto;font:700 22px MaruBuri,serif;padding:10px;border-radius:12px;border:2px solid #7a4a12;background:linear-gradient(#f3c66b,#d99a32);color:#4a2a08;cursor:pointer}.cxGo:disabled{background:#e2d6bf;border-color:#c9b896;color:#a8977e;cursor:default}
+.exSt{display:flex;align-items:center;gap:4px;font-size:17px;color:#5a3a22}.exSt img{width:30px;height:30px}.exSt b{font-size:19px;color:#7a4a12}
+.exDots{display:flex;justify-content:center;gap:4px;margin-top:4px}.exDots u{width:10px;height:10px;border-radius:50%;border:2px solid #c8862f;background:#fffaf0}.exDots u.on{background:#c8862f}
+.exV b em{font-style:normal;color:#2f7a3a}.exWho{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:40px}.exWho small{font-size:14px;color:#8a7258;line-height:1.4}.exWho b{font-size:15px;color:#7a5f45}
+.exMax{margin-top:auto;text-align:center;font:700 20px MaruBuri,serif;color:#7a5f45;padding:12px;border-radius:12px;background:#f1e2c6}
 .cxWhy{font-size:14px;color:#9a8670;text-align:center;min-height:20px}
 .gxT{font-size:18px;color:#5a3a22}.gxT b{font-size:22px;color:#7a4a12}.gxT.sub{font-size:15px;color:#9a8670;margin-left:auto}
 .gxList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:6px}
@@ -214,14 +220,56 @@
     }
     return h + '</div>';
   }
+  // 2026-12-01 화-1 강화 탭 (명세 「강화와 보물상자」 4장 · 넘김 글 「유키 · 화면」 4장): 틀은 「만들기」 그대로.
+  //   규칙(개발 넘김 글 15-1): enhLv · enhWhy · smithEnhance · gearName · s.cfg.gear(enhStep · enhCost · enhStone · enhWeaponAtk · enhArmorHp)
+  const GE_ = s => s.cfg.gear || {};
+  const enhLv = (s, id) => G().enhLv(s, id);
+  const stone = s => (s.mats || {}).mat_x001 || 0;
+  let eKind = 0, eSel = null;
+  function enhList(s, k) {   // F급 무기 다섯 · 방어구 셋 (강-B)
+    if (k === 1) return [['heavy', '전사', [0]], ['light', '궁수 · 도적', [1, 4]], ['robe', '마법사 · 성직자', [2, 3]]].map(([ty, w, cs]) => ({ it: itemOf(ty, 0), ty, who: w, cs, k: 1 })).filter(x => x.it);
+    return [0, 1, 2, 3, 4].map(c => ({ it: itemOf(slotType(c, 0), 0), ty: slotType(c, 0), who: CLS[c], cs: [c], k: 0 })).filter(x => x.it);
+  }
+  const holders = (s, x) => s.advs.filter(a => a.alive && x.cs.includes(a.core) && G().eqOf(a)[x.k] === 0 && !(a.sp && a.sp[x.k]));
+  const enhVal = (s, x, lv) => {   // 그 물건의 값 + 강화 몫 (game_core enhBonusOf와 같은 셈)
+    const C = GE_(s), m = lv > 0 ? ((C.enhStep || [])[lv - 1] || 0) : 0;
+    return x.k === 0 ? (x.it.atk || 0) + m * (C.enhWeaponAtk || 0) : (x.it.hp || 0) + m * ((C.enhArmorHp || [])[['heavy', 'light', 'robe'].indexOf(x.ty)] || 0);
+  };
+  const enhWhy = (s, x) => G().enhWhy(s, x.it.id);
+  function enhHtml(s) {
+    const C = GE_(s), L = enhList(s, eKind), st = mat('mat_x001'), need = C.enhStone || 1, mx = C.enhMax != null ? C.enhMax : 3;
+    if (!eSel || !L.some(x => x.it.id === eSel)) eSel = (L.find(x => !enhWhy(s, x)) || L[0] || {}).it?.id;
+    let h = `<div class="cxBar"><div class="seg">${['무기', '방어구'].map((n, i) => `<span class="${i === eKind ? 'on' : ''}" data-ek="${i}">${n}</span>`).join('')}</div><span class="smGold">금고 ${Math.floor(s.gold).toLocaleString()}G</span><span class="exSt">${st.icon ? `<img src="assets/${st.icon}" alt="">` : ''}${esc(st.name)} <b>${stone(s)}</b>개</span></div>`;
+    h += '<div class="cxWrap"><div class="cxGrid">';
+    for (const x of L) { const lv = enhLv(s, x.it.id), ok = lv >= mx || !enhWhy(s, x), n = holders(s, x).length;   // 끝까지 강화한 물건은 어둡게 하지 않음
+      h += `<div class="cxIt ${x.it.id === eSel ? 'sel' : ''} ${ok ? 'ok' : 'no'}" data-esel="${x.it.id}"><img src="assets/${x.it.icon}" alt=""><b>${esc(G().gearName(s, x.it.id))}</b><i>${x.who}</i><span class="exDots">${[1, 2, 3].map(k => `<u class="${k <= lv ? 'on' : ''}"></u>`).join('')}</span>${n ? `<em>${n}명</em>` : ''}</div>`; }
+    h += '</div>';
+    const x = L.find(o => o.it.id === eSel);
+    if (x) {
+      const lv = enhLv(s, x.it.id), why = enhWhy(s, x), hs = holders(s, x), max = lv >= mx, cost = (C.enhCost || [])[Math.min(lv, mx - 1)] || 0;
+      h += `<div class="cxDet"><div class="cxHd"><span class="cxIc"><img src="assets/${x.it.icon}" alt=""><span class="gbx F">F</span></span><div><b>${esc(G().gearName(s, x.it.id))}</b><small>${x.k ? '방어구' : '무기'} · 든 사람 ${hs.length}명</small></div></div><div class="cxRc">`;
+      const nm = x.k === 0 ? '공격력' : '최대 체력', pre = x.k === 0 ? '' : '+', v0 = enhVal(s, x, lv);
+      h += `<div class="cxM exV"><span>${nm}</span><b>${pre}${v0}${max ? '' : ` → <em>${pre}${enhVal(s, x, lv + 1)}</em>`}</b></div>`;
+      if (x.k === 1) h += `<div class="cxM exV"><span>방어</span><b>${x.it.def || 0} <i>(그대로)</i></b></div>`;
+      h += '</div><div class="exWho">' + (hs.length ? hs.slice(0, 6).map(a => `<span class="smF" title="${esc(a.name)}" style="${root.UI && root.UI.faceStyle ? root.UI.faceStyle(a, 36, 162, 24) : ''}"></span>`).join('') + (hs.length > 6 ? `<b>+${hs.length - 6}명</b>` : '')
+        : '<small>아직 든 사람이 없습니다. 앞으로 사는 사람은 강화된 물건을 받습니다.</small>') + '</div>';   // 4-1
+      if (max) h += '<div class="exMax">끝까지 강화했습니다</div>';   // 4-1
+      else {
+        h += `<div class="cxRc"><div class="cxM ${s.gold < cost ? 'no' : ''}"><span>금화</span><b>${cost}G</b></div><div class="cxM ${stone(s) < need ? 'no' : ''}">${st.icon ? `<img src="assets/${st.icon}" alt="">` : ''}<span>${esc(st.name)}</span><b>${need}개 <i>(창고 ${stone(s)}개)</i></b></div></div>`;
+        h += `<button class="cxGo" data-eh="${x.it.id}" ${why ? 'disabled' : ''}>강화</button><div class="cxWhy">${why ? esc(why) : '이 물건을 든 모두와, 앞으로 파는 물건이 함께 좋아집니다.'}</div>`;   // 4-1
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
   function render() {
     const s = S(); if (!s || !box) return;
-    const body = tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
+    const body = tab === 'enh' ? enhHtml(s) : tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
     const sayHtml = say || (LINES[tab] || LINES.shop)[0];
     const ls = box.querySelector('.gfList'), y = ls ? ls.scrollTop : 0;
     box.innerHTML = `<div id="smPop"><div id="smHead">대장간</div><div id="smX" data-sx="1">✕</div>
 <div id="smL"><img src="assets/npc/npc_smith_stand.webp" alt=""><div id="smSay"><b>대장장이</b>${sayHtml}</div></div>
-<div id="smR"><div id="smTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">만들기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">선물</span><span class="smT lock" title="강화는 2단계에서 만듭니다">🔒 강화 (준비 중)</span></div><div id="smBody">${body}</div></div></div>`;
+<div id="smR"><div id="smTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">만들기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">선물</span><span class="smT ${tab === 'enh' ? 'on' : ''}" data-st="enh">강화</span></div><div id="smBody">${body}</div></div></div>`;
     const ls2 = box.querySelector('.gfList'); if (ls2) ls2.scrollTop = y;
   }
   function onClick(e) {
@@ -230,6 +278,15 @@
     const t = e.target.closest('[data-st]'); if (t) { tab = t.dataset.st; say = null; render(); return; }
     const ck = e.target.closest('[data-ck]'); if (ck) { cKind = +ck.dataset.ck; cSel = null; render(); return; }
     const cg = e.target.closest('[data-cgr]'); if (cg) { cGrade = +cg.dataset.cgr; cSel = null; render(); return; }
+    const ek = e.target.closest('[data-ek]'); if (ek) { eKind = +ek.dataset.ek; eSel = null; render(); return; }
+    const es = e.target.closest('[data-esel]'); if (es) { eSel = es.dataset.esel; render(); return; }
+    const eh = e.target.closest('[data-eh]'); if (eh && !eh.disabled) {
+      const Gm = G(), L = enhList(s, 0).concat(enhList(s, 1)), x = L.find(o => o.it.id === eh.dataset.eh);
+      const r = Gm.smithEnhance(s, eh.dataset.eh);
+      if (r.ok) { const d = enhVal(s, x, r.lv) - enhVal(s, x, r.lv - 1), n = holders(s, x).length; say = pick(LINES.enhDone);
+        if (root.UI) { root.UI.toast(`${G().gearName(s, x.it.id)} — 든 사람 ${n}명의 ${x.k ? '최대 체력' : '공격력'}이 ${d} 올랐습니다`, 'unlock'); root.UI.hud(); } }
+      else if (root.UI) root.UI.toast(r.why, 'warn');
+      render(); return; }
     const cs = e.target.closest('[data-csel]'); if (cs) { cSel = cs.dataset.csel; render(); return; }
     const dc = e.target.closest('[data-dgcf]'); if (dc && !dc.disabled) { const r = G().dgCraft(s, dc.dataset.dgcf); if (r.ok) { say = pick(LINES.made); if (root.UI) root.UI.hud(); } else if (root.UI) root.UI.toast(r.why, 'warn'); render(); return; }
     const dg = e.target.closest('[data-dgg]'); if (dg) { const sel_ = box.querySelector(`[data-dgsel="${dg.dataset.dgg}"]`), aid = sel_ ? +sel_.value : null, a = s.advs.find(x => x.id === aid), r = G().dgGive(s, aid, dg.dataset.dgg);

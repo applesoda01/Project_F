@@ -322,7 +322,7 @@
       if (P === 'move') m.x = 540 + i * 56; else if (XS[i] != null) m.x += (XS[i] - m.x) * Math.min(1, dt * 2.5);
       m.flash = Math.max(0, m.flash - dt); m.crit = Math.max(0, m.crit - dt); m.shown += (m.hp / m.maxHp - m.shown) * Math.min(1, dt * 8);
       m.mt += dt; if (m.hp <= 0 && m.sd && m.act !== 'fall') { m.act = 'fall'; m.mt = 0; } if (m.act === 'attack' && m.mt > 1) { m.act = 'idle'; m.mt = 0; }
-      if (m.hp <= 0 && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
+      if (m.hp <= 0 && !m.keep && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
       const pic = ready(m.im), w = ws[i], h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - (i % 2 ? 4 : 0);
       g.globalAlpha = m.alpha;
       let ms = m.sd ? monSheet(m.sd[0], m.act) : null; if (ms && !ready(ms.im) && m.act !== 'idle') { const alt = monSheet(m.sd[0], 'idle'); if (ready(alt.im)) ms = alt; }   // 읽는 중이면 서 있기 시트로
@@ -415,6 +415,8 @@
       v.nwKey = key; v.nwRound = st ? st.round : null;
       if (st) v.enemies = (st.waves[st.wi] || []).map(i => { const E = st.E[i], m = nwMon(E.mon); if (m.sd) { ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); }
         return { idx: i, n: E.name || m.name, boss: E.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: Math.max(0, E.hp), maxHp: E.maxHp, shown: Math.max(0, E.hp) / E.maxHp }; });
+      else if (cs.k === 'C') { const amt = (x.chest && x.chest.amt) || 1;   // 2026-12-01 화-3 · 상-K: 마지막 칸 뒤의 보물상자 — 여는 중 n_chest · 열리면 n_chest_open
+        v.enemies = [{ work: true, chest: true, keep: true, n: '보물상자', im: img('n_chest'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: Math.max(0, cs.left), maxHp: amt, shown: Math.max(0, cs.left) / amt }]; }   // [임시 글] 「보물상자」
       else { const W = cs.k === 'W', amt = c ? c.amt : 1;
         v.enemies = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: Math.max(0, cs.left), maxHp: amt, shown: Math.max(0, cs.left) / amt }]; }   // [임시 글] 「함정」
     }
@@ -423,6 +425,7 @@
       const h = m.work ? (cs && !st && key === v.nwKey ? Math.max(0, cs.left) : 0) : st && key === v.nwKey ? Math.max(0, st.E[m.idx].hp) : 0;
       if (h < m.hp - 1e-6) { m.flash = 0.25; v.nums.push({ who: m, e: 1, txt: String(Math.round(m.hp - h)), t: 0, k: numK(v, m), ox: Math.random() * 10 - 5 }); }
       m.hp = h;
+      if (m.chest && x.chest && x.chest.open && !m.opened) { m.opened = true; m.im = img('n_chest_open'); m.flash = 0; }   // 열린 상자는 사라지지 않고 열린 그림으로
     }
     // 모험가: 싸움 중이면 그 싸움의 몸, 아니면 모험가의 몸
     for (const a of v.actors) {
@@ -439,7 +442,7 @@
     const dots = '.'.repeat(1 + Math.floor(v.t * 2) % 3), dn = v.actors.filter(a => a.down).map(a => a.name);
     v.nwMsg = e.done ? (x.ok ? (dn.length ? `의뢰 성공! (${josa(dn.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다') : x.why === 'time' ? '기한이 지나 돌아갑니다…' : x.why === 'wipe' ? '전원 쓰러졌다…' : '더 버티기 어렵다… 후퇴!')
       : !cs ? `다음 곳으로 가는 중${dots}` : st ? (dn.length ? `${josa(dn.join(', '), '이', '가')} 쓰러졌다!` : `${josa(groupName(v.enemies.filter(m => m.hp > 0).map(m => ({ name: m.n }))) || v.enemies[0].n, '과', '와')} 교전 중`)
-      : cs.k === 'W' ? `${F.workName || '일'} 중${dots}` : `함정을 푸는 중${dots}`;
+      : cs.k === 'W' ? `${F.workName || '일'} 중${dots}` : cs.k === 'C' ? `보물상자를 여는 중${dots}` : `함정을 푸는 중${dots}`;   // 상자의 글은 4-1에서 정해짐
     nwStrip(v, e, F);
   }
   function nwStrip(v, e, F) {
@@ -450,9 +453,12 @@
       if (c.k === 'T' && !done && !here) return '';   // 모르는 함정은 띠에 없음 (만나야 보임)
       const nm = c.k === 'W' ? (F.workName || '일') : c.k === 'T' ? '함정' : (done || here || (sn.mon || {})[c.mon]) ? ((M[c.mon] || {}).name || '?') + (c.waves > 1 ? ' 무리' : '') : '?';   // [임시 글] 「무리」
       return `<span class="ch ${done ? 'd' : here ? 'c' : ''}"><i></i>${esc(nm)}</span>`;
-    }).filter(Boolean).join('<u></u>');
+    }).filter(Boolean);
+    const ch = x.chest;   // 상자 칸은 나타난 뒤부터 띠의 맨 끝에 (안 열고 돌아가면 없음 — 상-K)
+    if (ch && ch.state && ch.state !== 'skip') chips.push(`<span class="ch ${ch.open ? 'd' : !e.done ? 'c' : ''}"><i></i>보물상자</span>`);   // 4-1
+    const chipH = chips.join('<u></u>');
     let sq = ''; for (let k = 0; k < 7; k++) sq += `<b class="${k >= 7 - days ? 'on' : ''}"></b>`;
-    const h = `<div class="r1"><span class="t">${esc(x.q.name || '의뢰')}</span><span class="lv">Lv ${x.q.lv || 1}</span><span class="dl">기한 <em>${days}일</em> 남음 ${sq}</span></div><div class="r2"><div class="chs">${chips}</div><span class="nmat">소재 <em>${x.mats || 0}</em> / ${all}</span></div>`;
+    const h = `<div class="r1"><span class="t">${esc(x.q.name || '의뢰')}</span><span class="lv">Lv ${x.q.lv || 1}</span><span class="dl">기한 <em>${days}일</em> 남음 ${sq}</span></div><div class="r2"><div class="chs">${chipH}</div><span class="nmat">소재 <em>${x.mats || 0}</em> / ${all}</span></div>`;
     if (h !== v.strip) { v.strip = h; box.innerHTML = h; }
   }
 
