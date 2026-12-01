@@ -55,9 +55,10 @@
       const set2 = Object.values(setN).some(n => n >= 2), set3 = Object.keys(setN).find(k => setN[k] >= 3);
       // 2026-11-27 바닥 ② · ②-A (2-2): 레벨이 전투값에 바로 닿지 않음 — 체력 = hpBase + 힘 × hpPerStr · 마력 = mpBase + 지력 × mpPerMind · 공격력 = atkBase + 주력 × atkPerCore. 설정이 없으면 옛 식(class*)
       const NEWF = !!(C.hpBase && C.atkBase);
-      const maxHp = (NEWF ? C.hpBase[c] : C.classHp[c] + a.lv * C.classHpLv[c]) + st(0) * C.hpPerStr + sum('hp') + (qk === 'drunk' ? QB.drunkHp : 0) + spS('hp') + (set2 ? DB.setHp : 0);
+      const EB = a.enhB || null;   // 2026-12-01 넘김 글 48절 강-F: 물건의 강화 몫 { atk, hp } — game_core의 enhSync가 s.enh와 장비 칸에서 셈해 둠
+      const maxHp = (NEWF ? C.hpBase[c] : C.classHp[c] + a.lv * C.classHpLv[c]) + st(0) * C.hpPerStr + sum('hp') + (qk === 'drunk' ? QB.drunkHp : 0) + spS('hp') + (set2 ? DB.setHp : 0) + (EB ? EB.hp : 0);
       const maxMp = (NEWF ? C.mpBase[c] : C.classMp[c] + a.lv * C.classMpLv[c]) + st(2) * C.mpPerMind + sum('mp');
-      const atk = ((NEWF ? C.atkBase[c] + st(c) * C.atkPerCore[c] : C.classAtk[c] + a.lv * C.classAtkLv[c] + st(c)) + sum('atk') + (qk === 'hot' ? QB.hotAtk : 0) + spS('atk') + (set2 ? DB.setAtk : 0)) * (1 + (mealB || 0)) * (set3 ? 1 + DB.set3Atk : 1);
+      const atk = ((NEWF ? C.atkBase[c] + st(c) * C.atkPerCore[c] : C.classAtk[c] + a.lv * C.classAtkLv[c] + st(c)) + sum('atk') + (qk === 'hot' ? QB.hotAtk : 0) + spS('atk') + (set2 ? DB.setAtk : 0) + (EB ? EB.atk : 0)) * (1 + (mealB || 0)) * (set3 ? 1 + DB.set3Atk : 1);
       let vs = null; if (set3) { vs = {}; for (const m in DGMON) if (DGMON[m] === DGI[SP.find(it => it.set === set3).key].dg) vs[m] = 1 + DB.set3Vs; }
       return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
         evade: 0, crit: st(1) * C.critPerDex, speed: 1 + st(4) * C.speedPerSkill, agi: st(1), skill: st(4), stat: [st(0), st(1), st(2), st(3), st(4)],   // stat: 일 칸 · 함정의 셈 (2026-11-27 바닥 5)

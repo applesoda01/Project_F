@@ -32,7 +32,7 @@
         subGrowth: 0.2,                            // 성공 시 유형 능력치 성장
         diff: [1, 1, 1, 1, 1, 1, 1],                // 의뢰 난이도 배수 (등급별): 판정 기준치와 적 체력 · 공격력에 곱함 (2026-11-16)
         bossMult: 1.15,                            // 보스급 기준치 배수
-        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       },
       growth: {
         xpBase: 80, xpGradeMult: 2.0,              // 성공 경험치 = xpBase × mult^등급
@@ -91,7 +91,8 @@
         needSmith: 1,   // 2026-11-19: 대장간이 생긴 뒤부터 장비를 삼 (0 = 예전처럼 처음부터)
         pieceBuy: 1, giftAttach: [1, 2, 3, 4, 5, 6, 7],   // 2026-11-18 대장간: 장비 1칸씩 사기 · 선물 애착 [임시]
         craftFee: [30, 60, 120, 240, 480, 960, 1920],   // 2026-11-19 대장간 만들기 공임 (F 30 · E 60 [임시], D 이상 가안)
-        potionFee: [5, 10, 20, 40, 50, 65, 125],   // 2026-11-19 물약 상점 달이기 공임 1병 (F 5 · E 10 [임시], D 이상 가안)
+        potionFee: [5, 10, 20, 40, 50, 65, 125],
+        enhMax: 0, enhStep: [1, 2, 3], enhCost: [0, 0, 0], enhStone: 1, enhPop: [0, 0, 0], enhWeaponAtk: 0, enhArmorHp: [0, 0, 0],   // 2026-12-01 48절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)   // 2026-11-19 물약 상점 달이기 공임 1병 (F 5 · E 10 [임시], D 이상 가안)
         weaponPrice: [150, 400, 1000, 2500, 6000, 14000, 30000], setMult: 3.0,
         weaponStat: [3, 5, 8, 12, 16, 21, 27], armorStat: [1, 2, 4, 6, 8, 10, 13],
         accStat: [2, 3, 5, 7, 10, 13, 17], weaponAtk: [10, 18, 28, 40, 55, 72, 92],
@@ -105,6 +106,7 @@
         raidMonths: [8, 6, 5, 4, 3],
         sCandidates: 2
       },
+      gift: { attach: [2, 4, 8], price: [8, 40, 120], stat: 4, statPrice: 80, floor: 1, likeMult: 2, carSmallKinds: 2, carSmallQty: 2, carGoodRate: 0.3, rarePop: 500, rareGap: [20, 28], rareNotice: 2, rareStat: 2, rareSwap: 0 },   // 2026-12-01 50절 선물: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
       fame: {                                    // 명성 [가안]: 높을수록 모험가가 많이 찾아옴 (방문 수 = 기본 × 신뢰도 보정 × 명성 보정)
         succ: [1, 2, 3, 4, 5, 6, 8],              // 의뢰 성공 시 등급별 상승 (2026-11-12 정수화, D 이상 가안)
