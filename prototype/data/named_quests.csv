@@ -1,7 +1,7 @@
 ﻿id,no,name,giver,npc,type,season,cond,owner,goal,party,weeks,risk,req,r,foes,cost_gold,cost_mat,cost2_gold,rw_gold,rw_fame,rw_trust,rw_pop,rw_attach,rw_mat,rw_unlock,rw_town,rw_extra,repeat,hint
 f_req_inst01,1,쉴 곳이 필요해요,adventurer,{이름},install,,advs>=2;tables=0,any,tables>=1,,,,,,,,,,,2,,,owner:5,,,,,,모험가들이 앉을 곳을 찾는 눈치입니다.
 f_req_don01,2,무너진 광장 우물,resident,바르톨,donate,,pop>=160,,,,,,,,,40,,,,,,20,,,,,,,마을이 조금 더 커지면 촌장이 찾아올지도…
-f_req_don02,3,목수 조합 후원,resident,한스,donate,,tables>=2;gold>=1000,,,,,,,,,50,,,,,,,,,table,,,,테이블이 손님으로 붐비면 목수가 관심을 가질 것 같습니다.
+f_req_don02,3,목수 조합 후원,resident,한스,donate,,tables>=2;gold>=100,,,,,,,,,50,,,,,,,,,table,,,,테이블이 손님으로 붐비면 목수가 관심을 가질 것 같습니다.
 f_req_bat01,4,밤마다 짖는 들개 떼,resident,굼바,hunt,,wins>=1,,,1-2,1,low,core:15,,들개x2,,,,15,,,,,,bench,,,,들개를 잘 잡는 힘센 모험가가 있다는 소문이 나면…
 f_req_bat07,29,들개 떼 우두머리,resident,굼바,hunt,,done=f_req_bat01,,,2-2,1,low,,,들개x2,,,,15,2,,,,,,,,,굼바네 양 우리 근처에서 더 큰 들개 떼가 보였다는…
 f_req_bat02,5,우물 속 끈적한 손님,resident,그레타,hunt,,done=f_req_don01;trust>=60,,,1-2,1,mid,core:15,,슬라임x2|B:슬라임:큰 슬라임,,,,,,2,10,,,,,,,고친 우물에 무슨 일이 생긴 것 같다는 소문이…
@@ -13,7 +13,7 @@ f_req_srch02,10,잃어버린 결혼반지,resident,바르톨,search,,stat.dex>=2
 f_req_srch03,11,낡은 지도의 X 표시,outsider,헤르만,search,,fame>=40;stat.int>=42,,,2-2,2,low,int:30,42,,,,,,,,,,mat_study_F:3,map,,,,머리 좋은 모험가를 찾는 학자가 있다는 소문입니다.
 f_req_don03,12,고아원 겨울 장작,resident,세실리아,donate,winter,trust>=70,,,,,,,,,30,,,,,3,10,,,fireplace,,,,"추운 계절, 마을의 믿음을 얻으면 누군가 도움을 청할지도."
 f_req_don04,13,길드가 너무 삭막해요,adventurer,{이름},donate,,decos=0,social40,,,,,,,,15,,,,,,,owner:5,,plant,,,,사교적인 모험가가 길드를 둘러보며 아쉬워합니다.
-f_req_don05,14,목수 조합 두 번째 주문,resident,한스,donate,,done=f_req_don02;tables>=3;gold>=3000,,,,,,,,,60,,,,,,,,,table,,,,"목수가 ""다음 세트도 짤 수 있다""고 하던데…"
+f_req_don05,14,목수 조합 두 번째 주문,resident,한스,donate,,done=f_req_don02;tables>=3;gold>=300,,,,,,,,,60,,,,,,,,,table,,,,"목수가 ""다음 세트도 짤 수 있다""고 하던데…"
 f_req_don06,15,새 이웃 맞이,outsider,대장장이,donate,,pop>=230;done=f_req_town01,,,,,,,,,80,,,,,2,,,,,,popMonthly:1,,마을에 새 가게가 생기면 이사 오고 싶은 사람이 있다는데.
 f_req_del02,16,숨은 맛 찾기,resident,그레타,deliver,,pop>=200;dishes>=5;stat.tec>=38,,,,,,,,,,mat_x004:3;mat_x003:2,,,,,,,,,,recipe:1,,요리를 여러 가지 해 본 길드라면 약초 할머니가 반길 것 같습니다.
 f_req_pers01,17,{이름}의 고향 편지,adventurer,{이름},search,,,calm65,,2-2,2,low,owner,42,,,,,,,,,owner:10,,,,ownerStat:2,,길드를 아주 좋아하는 모험가가 고민이 있어 보입니다.

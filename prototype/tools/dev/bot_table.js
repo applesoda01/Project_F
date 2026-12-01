@@ -15,6 +15,22 @@ const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
 const WHET = 'mat_x001';   // 수선 숫돌
 const SRC = fs.readFileSync(path.join(JS, 'game_core.js'), 'utf8').split('\n'), FN_AT = []; { let cur = '?'; SRC.forEach((l, i) => { const m = l.match(/^\s*function (\w+)/); if (m) cur = m[1]; FN_AT[i + 1] = cur; }); }   // 이름 없는 함수(화살표)는 감싼 함수의 이름으로
 const whereOf = () => { const st = new Error().stack.split('\n'); for (const l of st) { const m = l.match(/at (?:Object\.)?([\w$.]+)? ?\(?game_core\.js:(\d+)/); if (m) { const ln = +m[2], nm = m[1] && !/\./.test(m[1]) ? m[1] : FN_AT[ln] || '?'; return nm + '@' + ln; } } return '?'; };
+function hookPop(g, M) {   // 47절: 인구가 오른 곳의 갈래 — 달 끝(townMonthly)에 오른 만큼을 저절로 · 의뢰 · 정착 · 리퀘스트 · 그 밖으로 가름 (집이 모자라 잘린 몫은 따로)
+  const wrap = m => new Proxy(m, { set(o, k, v) { if (k === 'popAdd') { const d = v - (o.popAdd || 0), f = whereOf().split('@')[0]; M.pmon[f] = (M.pmon[f] || 0) + d; } o[k] = v; return true; } });
+  let mon = wrap(g.month); M.pmon = {};
+  Object.defineProperty(g, 'month', { configurable: true, enumerable: true, get: () => mon, set: m => { mon = wrap(m); M.pmon = {}; } });
+  let pop = g.pop;
+  Object.defineProperty(g, 'pop', { configurable: true, enumerable: true, get: () => pop, set: v => {
+    const d = v - pop, f = whereOf().split('@')[0];
+    if (f === 'townMonthly') { const T = g.cfg.town, res = g.advs.filter(a => a.alive && a.attach >= T.residentAttach).length, P = M.pmon;
+      const parts = { '달마다 저절로': T.baseAdd, '의뢰를 해냄': (P.nqEnd || 0) + (P.returns || 0), '정착 모험가': res * T.perResident, '리퀘스트의 보상': (P.reqComplete || 0) + (P.monthly || 0) };
+      parts['그 밖'] = Object.entries(P).filter(([k]) => !['nqEnd', 'returns', 'reqComplete', 'monthly'].includes(k)).reduce((s, [, x]) => s + x, 0);
+      const want = Object.values(parts).reduce((a, b) => a + b, 0); for (const k in parts) M.popSrc[k] = (M.popSrc[k] || 0) + parts[k];
+      if (want > d) M.popSrc['집이 모자라 잘림'] = (M.popSrc['집이 모자라 잘림'] || 0) - (want - d);
+      M.resNow = res; if (res > 0 && M.resW == null) M.resW = g.week; }
+    else if (d) M.popSrc['그 밖 (' + f + ')'] = (M.popSrc['그 밖 (' + f + ')'] || 0) + d;
+    pop = v; } });
+}
 function hookGame(g, M) {
   let gold = g.gold; Object.defineProperty(g, 'gold', { configurable: true, enumerable: true, get: () => gold, set: v => { const d = v - gold; if (d) { const f = whereOf(), B = d > 0 ? M.gIn : M.gOut; (B[f] = B[f] || Array(M.earn.length).fill(0))[M.b] += Math.abs(d); } if (d > 0) M.earn[M.b] += d; else if (d < 0) M.spend[M.b] -= d; gold = v; } });   // 45절: 갈래 = 바꾼 함수
   const mats = g.mats; g.mats = new Proxy(mats, { set(o, k, v) { const d = v - (o[k] || 0); if (k === WHET && d > 0) { const w = whereOf().split('@')[0]; M.whet[w] = (M.whet[w] || 0) + d; M.whetW.push([M.w, d]); } o[k] = v; return true; } });
@@ -34,10 +50,11 @@ function hookAdv(a, M) {
     const d = x - v; if (d > 0) { const w = where.split('@')[0]; M.att[w] = (M.att[w] || 0) + d; } v = x; if (v > r.maxAtt) r.maxAtt = v; mark(); } });
 }
 function run(seed, kind) {
-  const D = Sim.defaults(); if (ATT === 'ga') D.adv.attachSuccess = 1; else if (ATT === 'na') D.adv.attachSuccess = 0;
+  const D = Sim.defaults(); if (process.env.RES) D.town.residentAttach = +process.env.RES;   // 47절 시험: RES=40 · RES=50 (도구 안에서만)
+  if (ATT === 'ga') D.adv.attachSuccess = 1; else if (ATT === 'na') D.adv.attachSuccess = 0;
   const g = Gm.newGame(D, seed);
-  const M = { b: 0, w: 0, earn: Array(Math.ceil(WEEKS / 12)).fill(0), spend: Array(Math.ceil(WEEKS / 12)).fill(0), goldAt: [], whet: {}, whetW: [], att: {}, adv: {}, att36: null, att72: null, g: null, gIn: {}, gOut: {}, succN: 0, succWant: 0, succAdd: D.adv.attachSuccess, attAt: {}, plantW: null, papers: Array(Math.ceil(WEEKS / 12)).fill(0), advPapers: Array(Math.ceil(WEEKS / 12)).fill(0), aliveW: Array(Math.ceil(WEEKS / 12)).fill(0), buyByG: {}, gradeW: null, reqW5: null, reqN: 0, mainN: 0 };
-  M.g = g; hookGame(g, M); g.advs.forEach(a => hookAdv(a, M));
+  const M = { b: 0, w: 0, earn: Array(Math.ceil(WEEKS / 12)).fill(0), spend: Array(Math.ceil(WEEKS / 12)).fill(0), goldAt: [], whet: {}, whetW: [], att: {}, adv: {}, att36: null, att72: null, g: null, gIn: {}, gOut: {}, popSrc: {}, resW: null, resNow: 0, popWk: Array(Math.ceil(WEEKS / 12)).fill(0), succN: 0, succWant: 0, succAdd: D.adv.attachSuccess, attAt: {}, plantW: null, papers: Array(Math.ceil(WEEKS / 12)).fill(0), advPapers: Array(Math.ceil(WEEKS / 12)).fill(0), aliveW: Array(Math.ceil(WEEKS / 12)).fill(0), buyByG: {}, gradeW: null, reqW5: null, reqN: 0, mainN: 0 };
+  M.g = g; hookPop(g, M); hookGame(g, M); g.advs.forEach(a => hookAdv(a, M));
   Gm.autoPlace(g, true);
   const Y = [0, 1].map(() => ({ fee: 0, meal: 0, play: 0, sell: 0, goldSum: 0, weeks: 0, advW: 0, trips: 0, outs: 0 }));
   const POPT = [180, 300, 500, 750, 1000], popW = POPT.map(() => null); let smithW = null; const seenL = new Set(), inv0 = {}; let buyN = 0, buyG = 0, giftN = 0, craftN = 0, craftG = 0;   // 41절: 만들어 건넨 장비 · 공임   // 넘김 글 40절: 인구가 문턱을 처음 넘는 주 · 대장간이 선 주
@@ -62,6 +79,7 @@ function run(seed, kind) {
     g.advs.forEach(a => hookAdv(a, M));
     { const D = (g.req && g.req.done) || {}; const n = Object.values(D).reduce((t, d) => t + (d.n || 1), 0); M.reqN = n; if (M.reqW5 == null && n >= 5) M.reqW5 = g.week; }
     if ((w + 1) % 12 === 0) M.goldAt.push(g.gold);
+    M.popWk[M.b] += g.pop / 12;
     M.papers[M.b] += g.stats.done - dn0; M.advPapers[M.b] += g.advs.reduce((t, a) => t + (a.done || 0), 0) - ad0; M.aliveW[M.b] += g.advs.filter(a => a.alive).length;
     if ([12, 24, 36, 72].includes(w + 1)) { const L = g.advs.filter(a => a.alive).map(a => a.attach); M.attAt[w + 1] = L.length ? L.reduce((x, y) => x + y, 0) / L.length : NaN; }
     if (M.plantW == null && (g.place.items || []).some(it => it.id === 'plant')) M.plantW = g.week;
@@ -72,6 +90,7 @@ function run(seed, kind) {
     if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
   }
   const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
+  { const Dn = (g.req && g.req.done) || {}; M.tblReq = ['f_req_don02', 'f_req_don05'].map(id => Dn[id] ? Dn[id].week : null); M.tables = (g.place.items || []).filter(it => it.id === 'table').length; }   // 47절 4번: 테이블을 여는 리퀘스트를 끝낸 주 · 놓은 테이블
   M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
   M.bossN = Object.values(g.boss || {}).filter(b => b.state === 'done').length; M.mainN = g.main && g.main.state === 'done' ? 1 : 0; M.advN = Object.keys(M.adv).length; M.aliveN = g.advs.filter(a => a.alive).length;
   return { M, buyN, buyG, giftN, craftN, craftG, popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
@@ -139,6 +158,14 @@ function R0() { return ALL.idle[0].fr; }
       const I = live.map(a => split(mix(a, ki), W_IN)), O = live.map(a => split(mix(a, ko), W_OUT)), av = (L, n) => L.length ? L.reduce((t, p) => t + p.o[n], 0) / L.length : 0, tot = L => L.length ? L.reduce((t, p) => t + Object.values(p.o).reduce((a, b) => a + b, 0), 0) / L.length : 0;
       out.push(`| ${nm} · ${lab} | ${r0(tot(I))} | ${W_IN.map(([n]) => r0(av(I, n))).concat(r0(av(I, '그 밖'))).join(' · ')} | ${r0(tot(O))} | ${W_OUT.map(([n]) => r0(av(O, n))).join(' | ')} | ${r0(av(O, '그 밖'))} | ${lab === '모두' ? r0(live.reduce((t, a) => t + a.walletEnd, 0) / Math.max(1, live.length)) : ''} |`); }
     out.push(`| ${nm} · 세 칸을 다 산 사람 | ${fx(live.filter(a => a.buys.length >= 3).length / R.length)}명 / 남은 ${fx(live.length / R.length)}명 |  |  |` + ' |'.repeat(W_OUT.length + 2)); }
+  { const SRCS = ['달마다 저절로', '의뢰를 해냄', '정착 모험가', '리퀘스트의 보상', '그 밖', '집이 모자라 잘림'];
+    out.push('', `#### 47절 인구의 걸음${process.env.RES ? ` — 시험: town.residentAttach ${process.env.RES}` : ' (정착 애착 65 · 게임 그대로)'}`, '', '| 봇 | 12주마다의 평균 인구 (1~12 · … · 61~72주) | 72주 끝 | 길드가 E급이 된 주 (된 판) | 정착 모험가가 처음 생긴 주 (생긴 판) · 72주 끝의 정착 수 |', '| --- | --- | ---: | ---: | --- |');
+    for (const [k, nm] of BOTS) { const R = ALL[k], rw = R.filter(r => r.M.resW != null); out.push(`| ${nm} | ${[0, 1, 2, 3, 4, 5].map(i => r0(A(R, r => r.M.popWk[i]))).join(' · ')} | ${r0(A(R, r => r.popEnd))} | ${R.some(r => r.M.gradeW != null) ? fx(A(R, r => r.M.gradeW)) + '주' : '—'} (${R.filter(r => r.M.gradeW != null).length}) | ${rw.length ? fx(rw.reduce((t, r) => t + r.M.resW, 0) / rw.length) + '주' : '—'} (${rw.length}) · ${fx(A(R, r => r.M.resNow))}명 |`); }
+    out.push('', '| 봇 | 인구가 오른 갈래 (72주 합 · 한 판): ' + SRCS.join(' · ') + ' | 그 밖의 속 |', '| --- | --- | --- |');
+    for (const [k, nm] of BOTS) { const R = ALL[k], oth = {}; R.forEach(r => { for (const s in r.M.popSrc) if (!SRCS.includes(s)) oth[s] = (oth[s] || 0) + r.M.popSrc[s] / R.length; });
+      out.push(`| ${nm} | ${SRCS.map(s => r0(A(R, r => r.M.popSrc[s] || 0))).join(' · ')} | ${Object.entries(oth).map(([s, v]) => `${s} ${r0(v)}`).join(' · ') || '—'} |`); } }
+  out.push('', '#### 47절 테이블을 여는 리퀘스트 (「목수 조합 후원」 · 「목수 조합 두 번째 주문」)', '', '| 봇 | 후원을 끝낸 주 (끝낸 판) | 두 번째 주문을 끝낸 주 (끝낸 판) | 72주 끝에 놓은 테이블 |', '| --- | ---: | ---: | ---: |');
+  for (const [k, nm] of BOTS) { const R = ALL[k], c = i => { const L = R.filter(r => r.M.tblReq[i] != null); return L.length ? `${fx(L.reduce((t, r) => t + r.M.tblReq[i], 0) / L.length)}주 (${L.length})` : `— (0)`; }; out.push(`| ${nm} | ${c(0)} | ${c(1)} | ${fx(A(R, r => r.M.tables))} |`); }
   out.push('', '#### 44절 ① 해낸 의뢰서 (12주마다 · 한 판 평균 · 「한 사람」= 남은 사람 한 명이 한 주에 해낸 장 · 함께 간 사람마다 셈)', '', '| 봇 | ' + [1, 2, 3, 4, 5, 6].map(i => `${(i - 1) * 12 + 1}~${i * 12}주 길드 · 한 사람`).join(' | ') + ' | 72주 합 |', '| --- |' + ' ---: |'.repeat(7));
   for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${[0, 1, 2, 3, 4, 5].map(i => `${fx(A(R, r => r.M.papers[i]))} · ${fx(A(R, r => r.M.advPapers[i] / Math.max(1, r.M.aliveW[i])), 2)}`).join(' | ')} | ${fx(A(R, r => r.M.papers.reduce((t, x) => t + x, 0)))} |`); }
 }
