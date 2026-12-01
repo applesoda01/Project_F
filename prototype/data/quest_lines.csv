@@ -93,6 +93,8 @@ f_req_town02,ok,1,그레타,default,잘 달여졌어. 이제 팔 가게만 있�
 f_req_town02,req2,1,그레타,default,광장 빈터에 작은 가게를 내고 싶구먼. 60G만 보태 주게.
 f_req_town02,ok2,1,그레타,default,물약 상점 문 열었어! 다친 모험가들 오면 할인해 줄게.
 f_req_town02,ok2,2,리나,smile,마을에 물약 상점이 생겼어요.
+f_req_town03,req,1,미라,default,자리를 찾고 있습니다. 천과 기둥이 있으면 됩니다.
+f_req_town03,ok2,1,미라,default,보입니다. 이 마을은 커집니다.
 f_req_srch04,req,1,굼바,default,봄이라 씨 뿌릴 땅이 산더미예요. 일손이 둘만 있으면 좋겠는데…
 f_req_srch04,req,2,굼바,default,칼 대신 괭이 쥐는 것도 모험이라고 생각해 주세요!
 f_req_srch04,ok,1,굼바,default,덕분에 파종 끝! 가을에 버섯이랑 향신료 넉넉히 드릴게요. 우선 이건 맛보기.

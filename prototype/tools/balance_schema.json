@@ -178,5 +178,14 @@
 "prep.needHp": 0,
 "prep.innPrice": 3,
 "prep.innPop": 3,
-"prep.innVal": 0
+"prep.innVal": 0,
+"agroup.need": 0,
+"agroup.botKeep": 0,
+"fac.price": 3,
+"fac.itemPrice": 0,
+"prep.sharpen": 0,
+"prep.pad": 0,
+"prep.seer": 0,
+"prep.kitRisk": 0,
+"quest.chestCoin": 0
 }

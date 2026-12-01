@@ -32,7 +32,7 @@
         subGrowth: 0.2,                            // 성공 시 유형 능력치 성장
         diff: [1, 1, 1, 1, 1, 1, 1],                // 의뢰 난이도 배수 (등급별): 판정 기준치와 적 체력 · 공격력에 곱함 (2026-11-16)
         bossMult: 1.15,                            // 보스급 기준치 배수
-        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       },
       growth: {
         xpBase: 80, xpGradeMult: 2.0,              // 성공 경험치 = xpBase × mult^등급
@@ -106,7 +106,8 @@
         raidMonths: [8, 6, 5, 4, 3],
         sCandidates: 2
       },
-      prep: { on: 0, rate: [0.3, 0.5, 0.7], rateFree: [0.5, 0.7, 0.9], bigRate: [0.1, 0.2, 0.4], easyK: 1, needBeats: 1, needHp: 0.05, innPrice: [2, 3, 4], innPop: [0, 1000, 2000], innVal: 1 },   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+      prep: { on: 0, rate: [0.3, 0.5, 0.7], rateFree: [0.5, 0.7, 0.9], bigRate: [0.1, 0.2, 0.4], easyK: 1, needBeats: 1, needHp: 0.05, innPrice: [2, 3, 4], innPop: [0, 1000, 2000], innVal: 1, sharpen: 0.2, pad: 0.2, seer: 0.2, kitRisk: 0.05 },
+      agroup: { need: 12, botKeep: 6 }, fac: { price: [250, 350, 450], itemPrice: 2 },   // 2026-12-01 56절: 게임 쪽만 씀   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       gift: { attach: [2, 4, 8], price: [8, 40, 120], stat: 4, statPrice: 80, floor: 1, likeMult: 2, carSmallKinds: 2, carSmallQty: 2, carGoodRate: 0.3, rarePop: 500, rareGap: [20, 28], rareNotice: 2, rareStat: 2, rareSwap: 0 },   // 2026-12-01 50절 선물: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
       fame: {                                    // 명성 [가안]: 높을수록 모험가가 많이 찾아옴 (방문 수 = 기본 × 신뢰도 보정 × 명성 보정)

@@ -28,3 +28,4 @@ f_req_bat06,25,수확제 사냥 대회,resident,바르톨,hunt,autumn,stat.str>=
 f_req_don08,26,길드 연대기,outsider,헤르만,donate,autumn,fame>=35;social>=2,,,,,,,,,30,,,,2,,,all:3,,,,giftSmall:1,,가을이면 글 쓰는 나그네가 사교적인 길드를 찾아온다는데.
 f_req_srch06,27,눈길에 갇힌 마차,outsider,페드로,search,winter,pop>=200;stat.wis>=38,,,2-2,1,low,wis:26,38,,,,,40,,2,,,,,,giftSmall:1,,"눈 오는 계절, 마음이 굳센 모험가가 필요할지도."
 f_req_del03,28,겨울 등불 축제,resident,세실리아,deliver,winter,done=f_req_don03;trust>=85,,,,,,,,,,mat_study_F:3;mat_guard_F:5,,,3,,10,,,,,giftGood:1,yearly,겨울밤을 밝히는 축제를 준비하는 사람이 있습니다.
+f_req_town03,30,눈을 가린 손님,outsider,미라,town,,pop>=220;fame>=40,,,,,,,,,,mat_guard_F:5;mat_hunt_F:5,80,,,,10,,,,tent,,,눈을 가리고도 길을 잃지 않는 떠돌이가 이 근처를 지난다는데.

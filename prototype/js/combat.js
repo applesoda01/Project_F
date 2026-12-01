@@ -62,7 +62,7 @@
       let vs = null; if (set3) { vs = {}; for (const m in DGMON) if (DGMON[m] === DGI[SP.find(it => it.set === set3).key].dg) vs[m] = 1 + DB.set3Vs; }
       return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
         evade: 0, crit: st(1) * C.critPerDex, speed: 1 + st(4) * C.speedPerSkill, agi: st(1), skill: st(4), stat: [st(0), st(1), st(2), st(3), st(4)],   // stat: 일 칸 · 함정의 셈 (2026-11-27 바닥 5)
-        heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
+        heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
     }
 
     // 전투. units: unit() 배열, enemies: [{hp, atk, def, boss, name}], g: 의뢰 등급, R: 0~1 난수 함수(없으면 고정 씨앗), wantLog: 미니 뷰 기록
@@ -113,6 +113,7 @@
             if (!W.some(e => e.hp > 0)) break;
             if (x.ally) {                                        // 아군 행동
               if (x.down) continue;
+              { const need = x.core === 3 ? C_.healMp : skillMp(x.core); if (x.mpots > 0 && x.maxMp > 0 && x.mp < need) { x.mpots--; x.mp = Math.min(x.maxMp, x.mp + x.maxMp * st.potHeal); push({ t: 'mpotion', to: x.id, mp: Math.round(x.mp) }); } }   // 2026-12-01 56절 마-B: 마력 물약 (스킬 한 번의 값이 모자라면 · 행동은 그대로)
               const hurt = P.filter(p => !p.down && p.hp < p.maxHp * 0.5).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0];
               if (x.heal && hurt && x.mp >= C_.healMp) { x.mp -= C_.healMp; const before = hurt.hp; hurt.hp = Math.min(hurt.maxHp, hurt.hp + x.heal); push({ t: 'heal', by: x.id, to: hurt.id, hp: hurt.hp, d: Math.round(hurt.hp - before), mp: Math.round(x.mp) }); continue; }
               const t0 = front(W); if (!t0) break;

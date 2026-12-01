@@ -356,6 +356,15 @@
       "icon": "icons/mat_x001.png"
     },
     {
+      "id": "mat_x022",
+      "name": "옛 동전",
+      "grade": "F",
+      "line": "restore",
+      "core": false,
+      "desc": "",
+      "icon": "icons/mat_x001.png"
+    },
+    {
       "id": "mat_x002",
       "name": "고대 복원석",
       "grade": "B",
