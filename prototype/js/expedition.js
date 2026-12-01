@@ -99,7 +99,7 @@
       let ticks = ''; for (let w = 1; w < e.weeks; w++) ticks += `<b style="left:${w / e.weeks * 100}%"></b>`;
       if (x.nw) {   // 2026-11-27 6-나 ④-B: 새 의뢰 — 레벨 · 칸 진행 점 · 「N일 남음」 · 상태(7-2)
         const [sc, stx] = nwSt(s, e);
-        r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || '의뢰'}</span><span class="qlv">Lv${q.lv || 1}</span></div>
+        r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || '의뢰'}</span><span class="qlv">Lv${q.lv || 1}</span>${prepIcons(x)}</div>
           <div class="l2"><div class="nwd">${nwDots(x, e.done)}</div><span class="left">${leftText(e)}</span><span class="risk ${sc}">${stx}</span></div>`;
       } else
       r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || GR[q.g] + '급 ' + QTYPE[q.type] + ' 의뢰'}</span></div>
@@ -109,7 +109,7 @@
         tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
         const en = x.fight ? groupName(x.fight.enemies) : null;
         if (x.nw) { const z = e.done ? null : Gm.nqStatus(getS(), x), dd = b => Math.ceil(b / DAYB(getS()));
-          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;   // [임시 글]
+          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
           return; }
         tip.innerHTML = `<b>${q.name || QTYPE[q.type] + ' 의뢰'}</b> (${GR[q.g]}급 ${QTYPE[q.type]})<br>${q.tutorial ? '첫 의뢰 연습 · 무사히 돌아와요' : `예상 성공률 ${Math.min(100, rate)}%`}<br>${en ? '적: ' + en : '비전투 의뢰'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;
       };
@@ -120,6 +120,24 @@
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
   const leftText = e => e.done ? '귀환' : e.x.nw ? Math.max(0, Math.ceil((e.x.deadT - getS().tick) / DAYB(getS()))) + '일 남음' : e.left <= 1 ? '곧 귀환' : e.left + '주 남음';
   // 칸 진행 점: 지난 곳 ● · 지금 곳 ◐(밝게) · 남은 곳 ○
+  // 2026-12-01 화-14: 떠날 때 준비한 것 (x.prep · 55 · 56절) — 줄에는 작은 그림, 오버 창에는 사람마다 한 줄
+  const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 떨어져서', saving: '모으는 중', lowpay: '벌이가 적어서', thrift: '아끼는 중', nomoney: '돈이 없어서', easy: '그냥 가도 돼서' };   // [임시 글] (앞의 넷 · 모으는 중은 넘김 글의 글)
+  const dishIc = x => { const d = x.dish && (Gm.DISH || []).find(o => o.name === x.dish); return d && d.icon ? `<img src="assets/${d.icon}" alt="">` : '🍽'; };
+  function prepIcons(x) {
+    if (!x.prep) return ''; const L = x.prep.filter(l => l.n > 0); if (!L.length) return '';
+    const g = L.some(l => l.item === 'meal' && l.where === 'guild'), inn = L.some(l => l.item === 'meal' && l.where === 'town'), pot = L.filter(l => l.item === 'potion').reduce((t, l) => t + l.n, 0), oth = L.filter(l => !['meal', 'potion'].includes(l.item)).length;
+    return `<span class="pp">${g ? `<i class="d" title="길드의 밥">${dishIc(x)}</i>` : ''}${inn ? '<i title="여관의 밥">🍲</i>' : ''}${pot ? `<i title="물약">🧪${pot}</i>` : ''}${oth ? `<i title="그 밖의 준비물">＋${oth}</i>` : ''}</span>`;   // 여관의 밥 · 물약 그림 [임시]
+  }
+  function prepTip(x, party) {
+    if (!x.prep || !x.prep.length) return ''; const PN = Object.fromEntries((Gm.PREP || []).map(p => [p.id, p.name]));
+    return '<br>' + party.map(a => { const mine = x.prep.filter(l => l.id === a.id); if (!mine.length) return ''; const out = [];
+      for (const l of mine) {
+        if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${PREP_WHY[l.why] || l.why})` : ''}`) : `밥: 안 먹음${l.why ? ` (${PREP_WHY[l.why] || l.why})` : ''}`);
+        else if (l.item === 'potion') { if (l.n > 0) out.push(`물약 ${l.n}병 ${l.price}G`); }
+        else if (l.n > 0) out.push(`${PN[l.item] || l.item} ${l.price}G`);
+      }
+      return `<span class="ppL"><b>${a.name}</b> ${out.join(' · ')}</span>`; }).filter(Boolean).join('<br>');
+  }
   const nwDots = (x, done) => (x.q.nodes || []).map((c, i) => `<i class="${c.done || done ? 'd' : i === x.i ? 'c' : ''}"></i>`).join('');
   const NW_ST = { ok: ['r-safe', '● 순조'], hard: ['r-warn', '◆ 고전'], tight: ['r-warn', '◆ 빠듯'], crit: ['r-risk', '▲ 위급'], late: ['r-risk', '▲ 늦음'] };
   const nwSt = (s, e) => e.done ? ['r-safe', ''] : e.x.q.tutorial ? ['r-safe', '✎ 연습'] : NW_ST[Gm.nqStatus(s, e.x).st] || NW_ST.ok;

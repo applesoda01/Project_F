@@ -151,18 +151,19 @@
   }
   function render() {
     const s = S(); if (!s || !box) return;
-    const body = tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
+    const body = tab === 'ag' && root.UI && root.UI.agHtml ? root.UI.agHtml(s, 'greta') : tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
     const sayHtml = say || (LINES[tab] || LINES.shop)[0];
     const ls = box.querySelector('.gfList'), y = ls ? ls.scrollTop : 0;
     box.innerHTML = `<div id="psPop"><div id="psHead">물약 상점</div><div id="psX" data-sx="1">✕</div>
 <div id="psL"><img src="assets/npc/npc_granny_stand.webp" alt=""><div id="psSay"><b>그레타</b>${sayHtml}</div></div>
-<div id="psR"><div id="psTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">달이기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">나눠 주기</span></div><div id="psBody">${body}</div></div></div>`;
+<div id="psR"><div id="psTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">달이기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">나눠 주기</span>${G().agInfo && G().agInfo(s, 'greta') && G().agInfo(s, 'greta').stage > 0 ? `<span class="smT ${tab === 'ag' ? 'on' : ''}" data-st="ag">소재 건네기</span>` : ''}</div><div id="psBody">${body}</div></div></div>`;
     const ls2 = box.querySelector('.gfList'); if (ls2) ls2.scrollTop = y;
   }
   function onClick(e) {
     const s = S(); if (!s) return;
     if (e.target === box || e.target.closest('[data-sx]')) { PotShop.close(); return; }
     const t = e.target.closest('[data-st]'); if (t) { tab = t.dataset.st; say = null; render(); return; }
+    if (tab === 'ag' && root.UI && root.UI.agAct && root.UI.agAct(e, s, render)) return;   // 2026-12-01 화-15: 소재 건네기
     // 2026-11-22 야간 작업 10: 대장간에서 옮겨 온 「종류 칸」 클릭 줄 삭제 — 물약 상점엔 그 칸이 없고 cKind가 선언되지 않아 눌리면 오류가 날 줄이었음
     const cg = e.target.closest('[data-cgr]'); if (cg) { cGrade = +cg.dataset.cgr; cSel = null; render(); return; }
     const cs = e.target.closest('[data-csel]'); if (cs) { cSel = cs.dataset.csel; render(); return; }

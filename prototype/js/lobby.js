@@ -180,7 +180,21 @@
     const d = (root.GuildGame.DECO_BY || {})[it.id]; if (!d) return [];
     if (d.kind === 'table') { const tb = floorImg(g, 'iso_table', it.gx, it.gy); tb.z += 0.5; return [floorImg(g, 'iso_chair_l', it.gx - 1, it.gy), floorImg(g, 'iso_chair_r', it.gx, it.gy - 1), tb]; }
     if (d.kind === 'wall' || d.kind === 'fire') return [wallImg(g, d.img, it.wall, it.i, d.kind === 'fire')];
+    if (d.kind === 'fac') return [facBlock(g, d, it.gx, it.gy)];   // 2026-12-01 화-16: 시설 셋 — 그림이 없어 색이 다른 받침과 이름표 [임시]
     return [floorImg(g, d.img, it.gx, it.gy)];
+  }
+  const FAC_COL = { fac_forge: ['#8a5a36', '#c98a52'], fac_herb: ['#3f6a3a', '#7fb06e'], fac_seer: ['#4b3a78', '#9a86d0'] };
+  function facBlock(g, d, gx, gy) {   // 2 × 2 칸의 마름모 받침 + 이름표 [임시]
+    const P = [I.P(gx, gy), I.P(gx + 2, gy), I.P(gx + 2, gy + 2), I.P(gx, gy + 2)], H = 34, c = FAC_COL[d.id] || ['#6b5a44', '#b09a7a'];
+    const xs = P.map(p => p[0]), ys = P.map(p => p[1]), box = [Math.min(...xs), Math.min(...ys) - H, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + H];
+    return { z: P[2][1], box, f: () => { if (!g) return; g.save();
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] + 4) : g.moveTo(p[0], p[1] + 4)); g.closePath(); g.fill();
+      g.fillStyle = c[0]; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0], P[1][1] - H); g.lineTo(P[2][0], P[2][1] - H); g.lineTo(P[3][0], P[3][1] - H); g.closePath(); g.fill();
+      g.fillStyle = c[1]; g.strokeStyle = 'rgba(40,24,10,.6)'; g.lineWidth = 2; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] - H) : g.moveTo(p[0], p[1] - H)); g.closePath(); g.fill(); g.stroke();
+      const cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2 - H - 4, txt = d.name + ' [임시]';
+      g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
+      g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, cx, cy);
+      g.restore(); } };
   }
   function emptyTable(g, c) {
     g.save(); g.setLineDash([10, 8]); g.strokeStyle = 'rgba(255,243,214,.55)'; g.lineWidth = 3;

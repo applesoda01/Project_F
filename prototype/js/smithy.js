@@ -287,18 +287,19 @@
   }
   function render() {
     const s = S(); if (!s || !box) return;
-    const body = tab === 'enh' ? enhHtml(s) : tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
+    const body = tab === 'ag' && root.UI && root.UI.agHtml ? root.UI.agHtml(s, 'smith') : tab === 'enh' ? enhHtml(s) : tab === 'gift' ? giftHtml(s) : tab === 'craft' ? craftHtml(s) : shopHtml(s);
     const sayHtml = say || (LINES[tab] || LINES.shop)[0];
     const ls = box.querySelector('.gfList'), y = ls ? ls.scrollTop : 0;
     box.innerHTML = `<div id="smPop"><div id="smHead">대장간</div><div id="smX" data-sx="1">✕</div>
 <div id="smL"><img src="assets/npc/npc_smith_stand.webp" alt=""><div id="smSay"><b>대장장이</b>${sayHtml}</div></div>
-<div id="smR"><div id="smTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">만들기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">선물</span><span class="smT ${tab === 'enh' ? 'on' : ''}" data-st="enh">강화</span></div><div id="smBody">${body}</div></div></div>`;
+<div id="smR"><div id="smTabs"><span class="smT ${tab === 'shop' ? 'on' : ''}" data-st="shop">진열대</span><span class="smT ${tab === 'craft' ? 'on' : ''}" data-st="craft">만들기</span><span class="smT ${tab === 'gift' ? 'on' : ''}" data-st="gift">선물</span><span class="smT ${tab === 'enh' ? 'on' : ''}" data-st="enh">강화</span>${G().agInfo && G().agInfo(s, 'smith') && G().agInfo(s, 'smith').stage > 0 ? `<span class="smT ${tab === 'ag' ? 'on' : ''}" data-st="ag">소재 건네기</span>` : ''}</div><div id="smBody">${body}</div></div></div>`;
     const ls2 = box.querySelector('.gfList'); if (ls2) ls2.scrollTop = y;
   }
   function onClick(e) {
     const s = S(); if (!s) return;
     if (e.target === box || e.target.closest('[data-sx]')) { Smithy.close(); return; }
     const t = e.target.closest('[data-st]'); if (t) { tab = t.dataset.st; say = null; render(); return; }
+    if (tab === 'ag' && root.UI && root.UI.agAct && root.UI.agAct(e, s, render)) return;   // 2026-12-01 화-15: 소재 건네기
     const ck = e.target.closest('[data-ck]'); if (ck) { cKind = +ck.dataset.ck; cSel = null; render(); return; }
     const cg = e.target.closest('[data-cgr]'); if (cg) { cGrade = +cg.dataset.cgr; cSel = null; render(); return; }
     const ek = e.target.closest('[data-ek]'); if (ek) { eKind = +ek.dataset.ek; eSel = null; render(); return; }
