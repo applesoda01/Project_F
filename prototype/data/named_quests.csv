@@ -36,3 +36,9 @@ f_req_wish_s2,34,한턱 내고 싶어요,adventurer,{이름},wish,,,w_s2,treat5,
 f_req_wish_c0,35,혼자 해내고 싶어요,adventurer,{이름},wish,,,w_c0,solo2,,,,,,,,,,,,,,,,,,giftStat:1,,혼자 힘을 시험해 보고 싶은 모험가가 있습니다.
 f_req_wish_c1,36,같이 가고 싶은 사람,adventurer,{이름},wish,,,w_c1,withBest,,,,,,,,,,,,,,,,,,giftStat:1,,친한 동료와 함께 떠나고 싶은 모험가가 있습니다.
 f_req_wish_c2,37,다 같이 한 번,adventurer,{이름},wish,,,w_c2,party3,,,,,,,,,,,,,,,,,,giftStat:1,,여럿이 함께 떠나 보고 싶은 모험가가 있습니다.
+f_req_train_str,38,더 센 훈련,resident,굼바,search,,train.str>=10,,,1-1,1,low,str:50,30,,,,,0,2,,,,,,,trainUp:1,,이 수행을 열 번 마쳤습니다. 더 센 훈련을 받을 만한 사람을 보내 달라고 합니다.
+f_req_train_dex,39,더 험한 길,resident,사냥꾼,search,,train.dex>=10,,,1-1,1,low,dex:50,30,,,,,0,2,,,,,,,trainUp:1,,이 수행을 열 번 마쳤습니다. 더 센 훈련을 받을 만한 사람을 보내 달라고 합니다.
+f_req_train_int,40,더 어려운 글,resident,헤르만,search,,train.int>=10,,,1-1,1,low,int:50,30,,,,,0,2,,,,,,,trainUp:1,,이 수행을 열 번 마쳤습니다. 더 센 훈련을 받을 만한 사람을 보내 달라고 합니다.
+f_req_train_wis,41,더 긴 기도,resident,세실리아,search,,train.wis>=10,,,1-1,1,low,wis:50,30,,,,,0,2,,,,,,,trainUp:1,,이 수행을 열 번 마쳤습니다. 더 센 훈련을 받을 만한 사람을 보내 달라고 합니다.
+f_req_train_tec,42,더 까다로운 자물쇠,resident,탐험가,search,,train.tec>=10,,,1-1,1,low,tec:50,30,,,,,0,2,,,,,,,trainUp:1,,이 수행을 열 번 마쳤습니다. 더 센 훈련을 받을 만한 사람을 보내 달라고 합니다.
+f_req_trial_E,43,{이름}의 E급 승급 시험,adventurer,{이름},search,,,,,1-1,1,low,owner,49,,,,,0,,,,,,,,,,그 사람의 승급 시험입니다.

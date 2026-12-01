@@ -205,5 +205,18 @@
 "attach.step": 5,
 "attach.newXp": 0,
 "attach.regularOff": 0,
-"attach.wishAttach": 0
+"attach.wishAttach": 0,
+"growth.mileAuto": 0,
+"train.on": 0,
+"train.beats": 0,
+"train.gain": 3,
+"train.price": 3,
+"train.cap": 3,
+"train.upN": 0,
+"train.upStat": 0,
+"train.maxLv": 0,
+"train.attach": 0,
+"trial.on": 0,
+"trial.r": 0,
+"trial.retryWeeks": 0
 }

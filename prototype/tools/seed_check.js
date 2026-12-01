@@ -17,7 +17,8 @@ const Sim = ctx.GuildSim, Gm = ctx.GuildGame;   // Sim은 설정표(balance.csv)
 const r3 = x => Math.round((x || 0) * 1000) / 1000;
 
 function run(seed) {
-  const g = Gm.newGame(Sim.defaults(), seed); Gm.autoPlace(g, true);
+  const D = Sim.defaults(); D.train = Object.assign({}, D.train, { on: 0 }); D.trial = Object.assign({}, D.trial, { on: 0 }); D.growth.mileAuto = 1;   // 2026-12-01 61절 확-1: 수행 · 승급 시험을 끄고 고비는 주력에 저절로 (기준이 달라지지 않게)
+  const g = Gm.newGame(D, seed); Gm.autoPlace(g, true);
   for (let w = 0; w < WEEKS; w++) { Gm.autoRequests(g); Gm.stepWeek(g); Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); }
   return { seed, gold: r3(g.gold), done: g.stats.done, fail: g.stats.fail, alive: g.advs.filter(a => a.alive).length, fame: r3(g.fame), pop: r3(g.pop) };
 }

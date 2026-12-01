@@ -224,3 +224,16 @@ f_req_wish_c1,req,1,{이름},default,그 친구랑 같이 한 번 다녀오고 �
 f_req_wish_c1,ok,1,{이름},default,역시 같이 가니까 든든했어요.
 f_req_wish_c2,req,1,{이름},default,다 같이 한 번 떠나 보고 싶어요. 여럿이서요.
 f_req_wish_c2,ok,1,{이름},default,다 같이 가니까 정말 즐거웠어요!
+f_req_train_str,req,1,굼바,default,"통나무는 이제 시시하지? 힘 좀 쓰는 놈을 하나 보내 봐."
+f_req_train_str,ok,1,굼바,default,"좋아, 이놈이면 바위도 지겠어. 다음부터는 바위다."
+f_req_train_dex,req,1,사냥꾼,default,"숲길은 이제 눈 감고도 달리겠지. 발이 빠른 사람을 하나 보내 줘."
+f_req_train_dex,ok,1,사냥꾼,default,"이 정도면 벼랑길도 되겠어. 다음부터는 그쪽으로 달리자."
+f_req_train_int,req,1,헤르만,default,"옛 글은 다 읽었더군요. 머리가 좋은 사람을 하나 보내 주시겠습니까."
+f_req_train_int,ok,1,헤르만,default,"훌륭합니다. 다음부터는 마석의 문양을 풀어 봅시다."
+f_req_train_wis,req,1,세실리아,default,"새벽 기도로는 모자란 사람이 있지요. 마음이 굳센 분을 보내 주세요."
+f_req_train_wis,ok,1,세실리아,default,"이분이라면 밤을 새워도 되겠어요. 다음부터는 밤샘 기도예요."
+f_req_train_tec,req,1,탐험가,default,"그 자물쇠는 이제 장난감이지. 손이 정말 좋은 사람을 하나 보내 봐."
+f_req_train_tec,ok,1,탐험가,default,"좋아, 다음부터는 눈을 가리고 따 보자고."
+f_req_trial_E,req,1,{이름},default,"마스터, 승급 시험을 볼 수 있대요. 준비되면 보내 주세요."
+f_req_trial_E,ok,1,{이름},default,"붙었어요! 이제 한 등급 위예요."
+f_req_trial_E,fail,1,{이름},default,"떨어졌어요… 한 주 뒤에 다시 볼게요."
