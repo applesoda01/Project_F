@@ -1401,3 +1401,5 @@ body.bookOn #foodChip,.dlgOn #foodChip{opacity:0;pointer-events:none}
 .gf-two .gf-list:only-child{grid-column:1/-1}.gf-pg{word-break:keep-all}
 .bk-car .gf-poor{color:#b0451f}.bk-car em.tmp{font-style:normal;font-size:12px;color:#b0451f;font-weight:700;margin-left:4px}
 .av-acts .av-like{font-size:13px;color:#7a5a3a;align-self:center;margin-left:6px}.av-acts .av-like b{color:#b0451f}.rq-chip img{width:22px;height:22px;vertical-align:middle;margin-right:3px}
+.av-wish{margin-top:6px}.av-wish .av-next{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.av-wish .av-next em{font-style:normal;color:#2f6f62;font-weight:700}.av-wish .ux-bar{flex:1;min-width:40px}
+.bk-av .av-wish .av-next{position:static}.bk-av .av-wish{margin:4px 0 -6px}

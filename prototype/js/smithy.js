@@ -9,6 +9,7 @@
   const GR = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], CLS = ['전사', '궁수', '마법사', '성직자', '도적'];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const G = () => root.GuildGame, S = () => (Smithy.getS ? Smithy.getS() : null);
+  const josa = (w, x, y) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? x : y); };
   const ITEMS = () => ((root.GAME_DATA || {}).content || {}).items || [];
   const CB = () => (root.GuildCombat && root.GAME_DATA ? root.GuildCombat.make(root.GAME_DATA) : null);
   const itemOf = (type, g) => ITEMS().find(i => i.kind === 'gear' && i.gtype === type && i.grade === GR[g]);
@@ -98,11 +99,15 @@
 .cxWhy{font-size:14px;color:#9a8670;text-align:center;min-height:20px}
 .gxT{font-size:18px;color:#5a3a22}.gxT b{font-size:22px;color:#7a4a12}.gxT.sub{font-size:15px;color:#9a8670;margin-left:auto}
 .gxList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:6px}
-.gxRow{display:flex;align-items:center;gap:12px;background:#fffaf0;border:2px solid #e8d7b4;border-radius:14px;padding:8px 12px}
+.gxRow{display:flex;align-items:flex-start;gap:12px;background:#fffaf0;border:2px solid #e8d7b4;border-radius:14px;padding:8px 12px}
 .gxN{flex:0 0 110px}.gxN b{display:block;font-size:20px}.gxN i{font-style:normal;font-size:14px;color:#9a8670}
-.gxS{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border-radius:12px;padding:6px 8px;background:#f8f0de}
+.gxC{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.gxS{min-width:0;display:flex;align-items:center;gap:8px;border-radius:12px;padding:6px 8px;background:#f8f0de}
 .gxS .ic{position:relative;flex:none;width:44px;height:44px}.gxS .ic img{width:44px;height:44px}.gxS .ic .gbx{position:absolute;right:-5px;bottom:-4px;width:20px;height:20px;font-size:13px;border-radius:6px}
 .gxS .ic.none{display:flex;align-items:center;justify-content:center;border-radius:10px;background:#efe4cf;color:#c4b08e;font-weight:700}
+.gxW{display:block;font-style:normal;font-size:13px;color:#2f6f62;font-weight:700}
+.gxAct{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:0 4px}.gxB{font:700 14px inherit;font-family:inherit;padding:4px 10px;border-radius:9px;border:1.5px solid #c8862f;background:#ffe9b8;color:#5a3a12;cursor:pointer}.gxB:disabled{opacity:.5;cursor:default}
+.gxWhy,.gxBack{font-size:12px;color:#8a7258;line-height:1.35}.gxAcc{display:flex;flex-wrap:wrap;gap:4px}.gxAcc span{font-size:12.5px;padding:2px 7px;border-radius:9px;border:1px solid #dcc59c;background:#fffaf0;cursor:pointer;color:#5a3a22}.gxAcc span.on{background:#e7f1df;border-color:#7cae6c;font-weight:700}.gxAcc span.pk{background:#ffe9b8;border-color:#c8862f;font-weight:700}.gxAcc span.off{opacity:.4;cursor:default}
+.shIt.off{opacity:.45}.shIt.off b{color:#8a7258;font-size:13px}.shNx{font-size:15px;color:#2f6f62;font-weight:700;margin:-4px 0 6px}
 .gxS .tx{min-width:0;flex:1}.gxS small{display:block;font-size:13px;color:#a8977e}.gxS b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a2d18}.gxS b.cur{color:#9a8670;font-weight:400}
 .gxS.up{background:#fff5d8;box-shadow:inset 0 0 0 2px #e6b34a,0 0 10px rgba(230,179,74,.45);cursor:pointer}.gxS.up small{color:#c8862f}.gxS.up b{color:#8a5a12}
 .gxGo{flex:none;font-weight:700;font-size:15px;color:#fff;background:#c8862f;border-radius:10px;padding:3px 10px}
@@ -128,18 +133,22 @@
     return true;
   }
   const face = a => `<span class="smF" style="${root.UI && root.UI.faceStyle ? root.UI.faceStyle(a, 42, 190, 28) : ''}"></span>`;
+  const ACC_T = ['ring', 'anklet', 'necklace', 'rosary', 'gloves'], ST_NM = ['힘', '민첩', '지력', '정신', '기교'];   // 장-C: 장신구 = 능력치의 짝
   function shopHtml(s) {
     const Gm = G(), cols = [0, 1, 2, 3, 4];
-    const cell = (type, g, who) => { const it = itemOf(type, g), price = s.cfg.gear.weaponPrice[g]; return it ? `<div class="shIt"><img src="assets/${it.icon}" alt="">${esc(gnm(s, it))}<b>${price}G</b><i>${who}</i></div>` : '<div class="shIt dup"></div>'; };
-    let h = `<div class="smH">진열대 <small>길드 등급까지 · 하나씩 따로 팝니다 · 모험가가 매달 소지금으로 한 칸씩 사 갑니다</small></div>
+    const GE = s.cfg.gear, popOf = (g, acc) => ((acc ? GE.shopPopAcc : GE.shopPopMain) || [])[g] || 0;   // 2026-12-01 화-8: 가게에 아직 안 들어온 품목은 흐리게 · 값 자리에 「인구 N명」
+    const cell = (type, g, who, acc) => { const it = itemOf(type, g), price = GE.weaponPrice[g]; if (!it) return '<div class="shIt dup"></div>'; const has = Gm.shopHas(s, it);
+      return `<div class="shIt${has ? '' : ' off'}"><img src="assets/${it.icon}" alt="">${esc(gnm(s, it))}<b>${has ? price + 'G' : `인구 ${popOf(g, acc).toLocaleString()}명`}</b><i>${who}</i></div>`; };
+    const nx = (Gm.shopNext ? Gm.shopNext(s) : [])[0];
+    let h = `<div class="smH">진열대 <small>길드 등급까지 · 하나씩 따로 팝니다 · 모험가가 매달 소지금으로 한 칸씩 사 갑니다</small></div>${nx ? `<div class="shNx">다음 품목: 인구 ${nx.pop.toLocaleString()}명에 ${nx.g > 0 ? GR[nx.g] + '급 ' : ''}${nx.k === 'acc' ? '장신구' : '무기와 갑옷'}</div>` : ''}
 <div class="shHead"><span></span>${cols.map(c => `<span>${CLS[c]}</span>`).join('')}</div>`;
     const g = Math.min(s.grade, 1);   // F · E만 (D 이상은 프로토타입 뒤)
     for (let gg = 0; gg <= g; gg++) {
       if (g > 0) h += `<div class="smH" style="font-size:18px;margin:4px 0 4px"><span class="gbx ${GR[gg]}">${GR[gg]}</span><small>${GR[gg]}급</small></div>`;
-      h += `<div class="shGrid"><div class="shCat">무기<small>공격력</small></div>${cols.map(c => cell(slotType(c, 0), gg, CLS[c])).join('')}</div>`;
+      h += `<div class="shGrid"><div class="shCat">무기<small>공격력</small></div>${cols.map(c => cell(slotType(c, 0), gg, CLS[c], false)).join('')}</div>`;
       const ar = [['heavy', '전사'], ['light', '궁수 · 도적'], ['robe', '마법사 · 성직자']];
-      h += `<div class="shGrid"><div class="shCat">방어구<small>방어 · 체력</small></div>${ar.map(([t, w]) => cell(t, gg, w)).join('')}<div class="shIt dup"></div><div class="shIt dup"></div></div>`;
-      h += `<div class="shGrid"><div class="shCat">장신구<small>주력 능력치 +${s.cfg.gear.accStat[gg]}</small></div>${cols.map(c => cell(slotType(c, 2), gg, CLS[c])).join('')}</div>`;
+      h += `<div class="shGrid"><div class="shCat">방어구<small>방어 · 체력</small></div>${ar.map(([t, w]) => cell(t, gg, w, false)).join('')}<div class="shIt dup"></div><div class="shIt dup"></div></div>`;
+      h += `<div class="shGrid"><div class="shCat">장신구<small>능력치 하나 +${GE.accStat[gg]}</small></div>${ACC_T.map((ty, i) => cell(ty, gg, ST_NM[i], true)).join('')}</div>`;   // 화-8: 직업 다섯이 아니라 능력치 다섯 (반지 = 힘 … 장갑 = 기교) · 「능력치 하나 +3」 [임시 글]
     }
     if (s.grade < 1) h += `<div class="smLock"><span class="gbx no">E</span><span><b>E급 장비 (무기 · 방어구 · 장신구 각 ${s.cfg.gear.weaponPrice[1]}G)</b><br><small>길드가 E급이 되면 진열</small></span></div>`;
     const L = (s.smithLog || []).slice(0, 12), who = id => s.advs.find(a => a.id === id);
@@ -155,7 +164,7 @@
   // 2026-11-19 만들기 · 선물 (깔끔한 판): 왼쪽 목록 · 오른쪽 자세히
   const MATS = () => ((root.GAME_DATA || {}).content || {}).materials || [], mat = id => MATS().find(m => m.id === id) || { name: id };
   const KN = ['무기', '방어구', '장신구'], KT = [[0, 1, 2, 3, 4].map(c => [c]), [['heavy', [0]], ['light', [1, 4]], ['robe', [2, 3]]], [0, 1, 2, 3, 4].map(c => [c])];
-  let cKind = 0, cGrade = 0, cSel = null, gSel = null;
+  let cKind = 0, cGrade = 0, cSel = null, gSel = null; const accPick = {};   // 화-9: 장신구를 고른 사람별
   function craftList(s, k, g) {   // [{it, who}]
     if (k === 1) return [['heavy', '전사'], ['light', '궁수 · 도적'], ['robe', '마법사 · 성직자']].map(([t, w]) => ({ it: itemOf(t, g), who: w })).filter(x => x.it);
     return [0, 1, 2, 3, 4].map(c => ({ it: itemOf(slotType(c, k), g), who: CLS[c] })).filter(x => x.it);
@@ -207,16 +216,29 @@
       h += `<div class="gxRare ${it.rare ? '' : 'set'}"><img src="assets/${it.icon}" alt=""><div class="tx"><b>${esc(it.name)} <small>${it.rare ? '길드에 하나뿐' : '고블린 사냥꾼 세트'}</small></b><em>${KN[it.slot]} · ${stTxt(it)}${it.rare ? ` · 함께 간 파티 공격 +${Math.round(s.cfg.dungeon.rareParty * 100)}%<br><u>주인이 죽거나 길드를 떠나면 사라집니다</u>` : ''}${holder ? `<br>지금 주인: <b>${esc(holder.name)}</b>` : ''}</em></div>`
         + (n ? `<select data-dgsel="${it.key}">${opts}</select><span class="go" data-dgg="${it.key}">주기</span>` : '') + '</div>'; }
     h += '<div class="gxList">';
+    const GE = s.cfg.gear, gTop = (acc, ty) => { for (let g = Math.min(s.grade, GR.length - 1); g >= 0; g--) { const it = itemOf(ty, g); if (it && Gm.shopHas(s, it)) return it; } return null; };
+    const bgBtn = (a, it) => { const why = Gm.buyGiveWhy(s, a, it.id), p = GE.weaponPrice[GR.indexOf(it.grade)]; return `<button class="gxB" data-bg="${a.id}:${it.id}" ${why ? 'disabled' : ''}>사서 건네기 ${p}G</button>${why ? `<small class="gxWhy">${esc(why)}</small>` : ''}`; };
     for (const a of al) {
-      const e = Gm.eqOf(a);
+      const eq = Gm.eqItems(s, a), w = Gm.wishOf(s, a);
       h += `<div class="gxRow">${face(a)}<span class="gxN"><b>${esc(a.name)}</b><i>${CLS[a.core]} · Lv ${a.lv}</i></span>`;
       for (let k = 0; k < 3; k++) {
         const spk = a.sp && a.sp[k] ? DI.find(i => i.key === a.sp[k]) : null;   // 던전 장비를 낀 칸은 그 이름 · 그림으로
-        const g = e[k], cur = spk ? { name: spk.name, icon: spk.icon } : g >= 0 ? itemOf(slotType(a.core, k), g) : null, x = spk ? null : Gm.giftItems(s, a, k)[0];
-        const show = x ? x.item : cur, gg = x ? x.g : g;
-        h += `<div class="gxS ${x ? 'up' : ''}" ${x ? `data-sg="${a.id}:${k}"` : ''} title="${KN[k]}${cur ? ' · 지금 ' + esc(cur.name) : ' · 없음'}">`
-          + (show ? `<span class="ic"><img src="assets/${show.icon}" alt="">${gg >= 0 ? `<span class="gbx ${GR[gg]}">${GR[gg]}</span>` : ''}</span>` : `<span class="ic none">${KN[k][0]}</span>`)
-          + `<span class="tx"><small>${x ? KN[k] + ' · 눌러서 선물' : KN[k]}</small>${x ? `<b>▲ ${esc(gnm(s, x.item))}</b>` : `<b class="cur">${cur ? esc(spk ? cur.name : gnm(s, cur)) : '없음'}</b>`}</span></div>`;
+        const cur = spk ? { name: spk.name, icon: spk.icon } : eq[k], cg = cur && !spk ? GR.indexOf(cur.grade) : -1, x = spk ? null : Gm.giftItems(s, a, k)[0];
+        const wish = w && w.k === k ? ITEMS().find(i => i.id === w.id) : null;
+        h += `<div class="gxC"><div class="gxS ${x ? 'up' : ''}" ${x ? `data-sg="${a.id}:${k}"` : ''} title="${KN[k]}${cur ? ' · 지금 ' + esc(cur.name) : ' · 없음'}">`
+          + (cur ? `<span class="ic"><img src="assets/${cur.icon}" alt="">${cg >= 0 ? `<span class="gbx ${GR[cg]}">${GR[cg]}</span>` : ''}</span>` : `<span class="ic none">${KN[k][0]}</span>`)
+          + `<span class="tx"><small>${KN[k]}${x ? ` · 창고에 ▲ ${esc(gnm(s, x.item))} — 눌러서 건네기` : ''}</small><b class="${cur ? '' : 'cur'}">${cur ? esc(spk ? cur.name : gnm(s, cur)) : '없음'}</b>${wish ? `<em class="gxW">모으는 중: ${esc(wish.name)}</em>` : ''}</span></div>`;
+        if (!spk && k < 2) { const it = gTop(false, Gm.gearType(a.core, k)); if (it && GR.indexOf(it.grade) > cg) h += `<div class="gxAct">${bgBtn(a, it)}</div>`; }   // 화-9: 그 칸보다 높은 가게의 물건
+        if (!spk && k === 2) {   // 화-9: 장신구 — 다섯 가운데 고름
+          const L = ACC_T.map((ty, i) => ({ i, it: gTop(true, ty) })), pk = accPick[a.id];
+          if (L.some(o => o.it)) {
+            h += '<div class="gxAct"><div class="gxAcc">' + L.map(o => { const on = cur && o.it && cur.gtype === o.it.gtype; return `<span class="${on ? 'on' : ''} ${pk === o.i ? 'pk' : ''} ${o.it ? '' : 'off'}" ${o.it ? `data-ap="${a.id}:${o.i}"` : ''}>${ST_NM[o.i]} +${o.it ? GE.accStat[GR.indexOf(o.it.grade)] : GE.accStat[0]}</span>`; }).join('') + '</div>';
+            const sel = pk != null ? L[pk].it : null;
+            if (sel) h += bgBtn(a, sel) + (cur && cur.gtype !== sel.gtype ? `<small class="gxBack">지금 차고 있는 ${esc(josa(cur.name, '은', '는'))} 창고로 돌아옵니다.</small>` : '');   // [임시 글]
+            h += '</div>';
+          }
+        }
+        h += '</div>';
       }
       h += '</div>';
     }
@@ -295,6 +317,11 @@
       if (r.ok) { say = `${pick(LINES.gave)}<span class="re"><b>${esc(a.name)}</b>${pick(LINES.react[a.social] || LINES.react[1])}</span>`; if (root.UI) root.UI.hud(); } else if (root.UI) root.UI.toast(r.why, 'warn'); render(); return; }
     if (e.target.closest('select')) return;
     const c = e.target.closest('[data-cf]'); if (c && !c.disabled) { const r = G().smithCraft(s, c.dataset.cf); if (r.ok) { say = pick(LINES.made); if (root.UI) { root.UI.toast(`${r.item}을 만들었습니다. (공임 ${r.fee}G)`, 'unlock'); root.UI.hud(); } } else if (root.UI) root.UI.toast(r.why, 'warn'); render(); return; }
+    { const ap = e.target.closest('[data-ap]'); if (ap) { const [aid, i] = ap.dataset.ap.split(':').map(Number); accPick[aid] = accPick[aid] === i ? null : i; render(); return; } }
+    { const bg = e.target.closest('[data-bg]'); if (bg) { if (bg.disabled) return; const [aid, id] = [+bg.dataset.bg.split(':')[0], bg.dataset.bg.split(':')[1]], a = s.advs.find(x => x.id === aid), r = G().smithBuyGive(s, aid, id);   // 화-9: 사서 건네기
+      if (r.ok) { delete accPick[aid]; say = `${pick(LINES.gave)}<span class="re"><b>${esc(a.name)}</b>${pick(LINES.react[a.social] || LINES.react[1])} <small>(애착 +${r.att})</small></span>`; if (root.UI) { root.UI.toast(`${a.name}에게 ${josa(r.item, '을', '를')} 선물했습니다.${r.back ? ` (${josa(r.back, '은', '는')} 창고로)` : ''}`, 'grow'); root.UI.hud(); } }
+      else if (root.UI) root.UI.toast(r.why, 'warn');
+      render(); return; } }
     const b = e.target.closest('[data-sg]'); if (b && !b.disabled) {
       const [aid, k] = b.dataset.sg.split(':').map(Number), a = s.advs.find(x => x.id === aid), r = G().smithGift(s, aid, k);
       if (r.ok) { say = `${pick(LINES.gave)}<span class="re"><b>${esc(a.name)}</b>${pick(LINES.react[a.social] || LINES.react[1])} <small>(애착 +${r.att})</small></span>`; if (root.UI) { root.UI.toast(`${a.name}에게 ${r.item}을 선물했습니다.`, 'grow'); root.UI.hud(); } }

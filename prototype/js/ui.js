@@ -2020,22 +2020,22 @@
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     // 장비
     const CB_ = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, GE = s.cfg.gear;
-    const slots = CB_ ? [['무기', CB_.WEAPON[a.core]], ['방어구', CB_.ARMOR[a.core]], ['장신구', CB_.ACC[(a.core + 2) % 5]]] : [];
+    const slots = CB_ ? [['무기', CB_.WEAPON[a.core]], ['방어구', CB_.ARMOR[a.core]], ['장신구', Gm.gearType ? Gm.gearType(a.core, 2, a.accStat) : CB_.ACC[(a.core + 2) % 5]]] : [];   // 화-10: 장신구의 종류는 규칙(gearType)이 정함
     // 다음 장비까지: 구매 조건 = 세트 가격 × (1 + 소비 성향 여유분 × 0.5) 이상 모이면 삼 (game_core 장비 구매와 같은 식)
-    const nxq = Gm.eqNext(s, a), ng = nxq ? nxq.g : -1, EQ = Gm.eqOf(a);   // 2026-11-18 대장간: 장비 3칸, 다음 1칸
+    const EQ = Gm.eqOf(a), EI = Gm.eqItems ? Gm.eqItems(s, a) : [], wq = Gm.wishOf ? Gm.wishOf(s, a) : null;   // 2026-12-01 화-10: 세 칸은 eqItems · 머리의 막대는 위시리스트(wishOf)
     let nx;
-    if (!nxq) nx = `<span class="av-next max">길드 등급 상한</span>`;
-    else { const price = nxq.price, need = Math.round(price * (1 + GE.reserveMult[a.spend] * 0.5)), have = Math.round(a.wallet || 0), nm0 = nxq.k < 0 ? '장비 세트' : Gm.EQ_NAME[nxq.k];
-      nx = `<span class="av-next" title="${GR[ng]}급 ${nm0} ${fmt(price)}G · ${Gm.SPEND[a.spend]} 성향이라 ${fmt(need)}G가 모이면 삼"><em>다음 ${nm0}(${GR[ng]}급)</em><span class="ux-bar"><i style="width:${Math.min(100, have / need * 100)}%"></i></span><b>${fmt(Math.min(have, need))}/${fmt(need)}G</b></span>`; }
+    if (!wq) nx = `<span class="av-next max">모으는 것 없음</span>`;   // [임시 글]
+    else { const wit = (((root.GAME_DATA || {}).content || {}).items || []).find(i => i.id === wq.id), wnm = wit ? wit.name : '장비';
+      nx = `<span class="av-next" title="${GR[wq.g]}급 ${esc(wnm)} ${fmt(wq.price)}G · ${Gm.SPEND[a.spend]} 성향이라 ${fmt(wq.need)}G가 모이면 삼"><em>모으는 중: ${esc(wnm)}</em><span class="ux-bar"><i style="width:${Math.min(100, wq.have / Math.max(1, wq.need) * 100)}%"></i></span><b>${fmt(Math.min(wq.have, wq.need))}/${fmt(wq.need)}G</b></span>`; }
     let eq = '<div class="av-eq"><div class="ux-h">장비' + (BK ? '' : nx) + '</div><div class="eqgrid">';
     for (const [si, [nm, type]] of slots.entries()) {
-      const gg = EQ[si], it = gg >= 0 ? gearItem(type, gg) : null;
+      const gg = EQ[si], it = EI.length ? EI[si] : gg >= 0 ? gearItem(type, gg) : null;   // 화-10: 장신구는 accStat의 것 (전사에게 목걸이 → 반지)
       const tip = it ? `${nm} · ${Gm.gearName ? Gm.gearName(s, it.id) || it.name : it.name}\n${[it.atk && '공격 ' + it.atk, it.def && '방어 ' + it.def, it.mdef && '마방 ' + it.mdef, it.hp && '체력 ' + it.hp, it.mp && '마력 ' + it.mp].filter(Boolean).join(' · ')}` : nm + ': 없음';
       eq += it ? `<span class="ux-slot" data-g="${gg}" data-gt="${it.id}"><img src="assets/${it.icon}" alt="">${enhBadge(Gm.enhLv ? Gm.enhLv(s, it.id) : ((a.enh || {})[type]) || 0)}</span>` : `<span class="ux-slot empty" data-ph="${nm}" title="${tip}"></span>`;
     }
     // 물약 3칸: 가진 수만큼 채움, 소비 성향으로 못 드는 칸은 잠금 (절약 1 · 보통 2 · 낭비 3)
     const carry = (CB_ && CB_.C.potionCarry[a.spend]) || 3, pg = Math.min(1, s.grade), pot = ITEMS_.find(i => i.id === (pg ? 'pot_03' : 'pot_01'));
-    eq += '</div><div class="ux-h" style="margin-top:12px">물약' + (BK ? '' : ' <small>최대 ' + carry + '개 (' + Gm.SPEND[a.spend] + ')</small>') + '</div><div class="potgrid">';
+    eq += '</div>' + (BK ? `<div class="av-wish">${nx}</div>` : '') + '<div class="ux-h" style="margin-top:12px">물약' + (BK ? '' : ' <small>최대 ' + carry + '개 (' + Gm.SPEND[a.spend] + ')</small>') + '</div><div class="potgrid">';
     for (let k = 0; k < 3; k++) eq += k < (a.pots || 0) ? `<span class="ux-slot pot" data-g="${pg}"${pot ? ` data-pt="${pot.id}"` : ''}><img src="assets/${pot ? pot.icon : ''}" alt=""></span>` : k < carry ? '<span class="ux-slot pot empty" data-ph=""></span>' : '<span class="ux-slot pot locked" title="소비 성향 때문에 들고 다니지 않음"></span>';
     eq += '</div></div>';
     // 능력치: 10칸 × 10점 (상한 100). 칸 안은 아래에서부터 차오름. 주 능력치 = 주황, 장비 보너스 = 초록
