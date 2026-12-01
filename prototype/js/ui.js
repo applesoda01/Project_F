@@ -194,7 +194,7 @@
       }
       const ac = q('#hAdvCap'), ax = q('#hAdvBox');
       if (ac) { ac.textContent = ' / ' + cap; ac.classList.toggle('full', full); }
-      if (ax) { const I = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null; hudTip(ax, `모험가는 ${cap}명까지 받을 수 있어요.` + (I ? `\n다음 신입까지 마을 인구 ${I.need}명 (인구 ${Math.round(I.step)}명마다 한 사람)` + (full ? '\n자리가 차 있으면 찾아온 사람은 손님으로 한 주 머물러요.' : '') : '')); } }
+      if (ax) { const I = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null; hudTip(ax, `모험가는 ${cap}명까지 받을 수 있어요.` + (I ? `\n다음 신입까지 마을 인구 ${I.need}명 (${I.stair === 1 ? `처음 여섯 사람은 인구 ${Math.round(I.step)}명마다` : `인구가 ${Math.round(((s.cfg.adv || {}).popRate || 0.2) * 100)}% 늘 때마다`} 한 사람)` + (full ? '\n자리가 차 있으면 찾아온 사람은 손님으로 한 주 머물러요.' : '') : '')); } }
     q('#bBoard').textContent = s.board.length; q('#bBoard').hidden = !s.board.length;
     const np = (s.proposals || []).length; q('#bParty').textContent = np ? '★' + np : ''; q('#bParty').hidden = !np; q('#bPromo').hidden = !np; q('#bPromo').textContent = `전직 제안 ${np}건`;
     if (popup) renderPopup();
