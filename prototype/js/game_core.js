@@ -373,7 +373,7 @@
   const NEWXP = [[4, 3], [8, 2], [12, 1.5]];   // 2026-11-24 낮은 레벨 몰림 대책 A안 (30판: 나중 합류 1년 평균 Lv 4.87 → 5.73, 순이익 · 성공률 변화 없음) [임시]
   const catchUp = (s, a) => { const A = s.cfg.adv; if (A.starOn === 0) return 0; const top = Math.max(...s.advs.filter(x => x.alive).map(x => x.lv)); return top - a.lv >= (A.catchGap || 3) ? (A.catchUp != null ? A.catchUp : 0.5) : 0; };   // 따라잡기: 길드 최고 레벨보다 3 이상 낮으면 경험치 +50% [임시]
   // 2026-11-27 바닥 ② · ②-B (11-5): 능력치를 두 몫으로 적음 — a.stats(지금 값) 그대로 읽고, a.kept = 「한 일로 얻은 몫」(수행 · 퀘스트 · 리퀘스트 보상 · 선물). 레벨업 · 고비 보너스는 a.stats만
-  function statGain(s, a, i, v) { const cap = s.cfg.growth.statCap, b = a.stats[i]; a.stats[i] = Math.min(cap, b + v); const d = a.stats[i] - b; (a.kept = a.kept || [0, 0, 0, 0, 0])[i] += d; return d; }
+  function statGain(s, a, i, v) { if (!(i >= 0 && i < 5) || !(v === v)) return 0;   /* B-6: 능력치 번호가 없으면 아무것도 적지 않음 */ const cap = s.cfg.growth.statCap, b = a.stats[i]; a.stats[i] = Math.min(cap, b + v); const d = a.stats[i] - b; (a.kept = a.kept || [0, 0, 0, 0, 0])[i] += d; return d; }
   // 고비 (2-3): 고비 레벨(growth.mileLv)에 닿으면 보너스(growth.milePts)를 a.bonus에 쌓음. 나누는 화면이 생길 때까지는 주력에 저절로 [임시]
   function mileBonus(s, a) {
     const G = s.cfg.growth, L = G.mileLv || [], P = G.milePts || [], k = L.indexOf(a.lv); if (k < 0) return 0;
@@ -643,6 +643,7 @@
   function migrate(s) {
     s.proposals = s.proposals || []; s.discovered = s.discovered || {}; s.knownMats = s.knownMats || {}; s.seenMons = s.seenMons || {}; if (s.fame == null) s.fame = 0;
     s.mats = s.mats || {}; s.up = s.up || {};
+    for (const a of s.advs || []) if (a.stats && 'undefined' in a.stats) { delete a.stats.undefined; if (a.kept) delete a.kept.undefined; }   // B-6: 물건이 선물의 길로 나가 stats에 적힌 빈 칸을 지움
     for (const a of s.advs || []) likeOf(s, a);   // 50절 좋-C: 옛 저장은 같은 식으로 채움
     for (const a of s.advs || []) { wishOf60(s, a); if (a.stepMax == null) a.stepMax = attachStep(a); }   // 60절 바-A: 옛 저장도 같은 식 · 넘은 칸은 알리지 않음 (60 이상이면 부탁은 올라옴)
     if (!s.shopOpen && (s.townUnlock || {}).smith) shopSync(s, true);
@@ -1324,6 +1325,7 @@
   const giftShown = (s, a, id) => giftAmount(s, a, id, true);   // 화면에 미리 보일 값 — 좋아하는 선물이 알려지기 전에는 두 배를 감춤
   function giftWhy(s, a, id) {   // 선-E [임시 글]
     const g = giftOf(id); if (!g) return '없는 선물입니다';
+    if (g.kind === 'item') return '선물로 건넬 수 없는 물건입니다 — 쓰는 창에서 씁니다';   // 2026-12-01 버그 B-6: 62절의 바꾸는 물건 · 비전서는 itemUse로만 (giftGive가 stat 없이 statGain을 불러 NaN이 적히던 것 · 마음 봇의 botGift가 물건을 써 버리던 것)
     if (!a || !a.alive || a.left) return '길드에 없는 모험가입니다';
     if (a.state !== 'town') return '길드에 있을 때만 건넬 수 있습니다';
     if (!((s.gifts || {})[id] > 0)) return '창고에 없습니다';   // 56절: 길드에 있는가를 먼저 봄 (원정 중인 사람에게 「창고에 없습니다」가 나오던 것)
@@ -1425,6 +1427,15 @@
     if (!a || !a.alive) return 'away'; if (a.state !== 'town') return 'away';
     if (R.k === 0 && R.core !== a.core) return 'class';   // 직업에 맞는 무기만
     return null;
+  }
+  function rareDrop(s, a, id) {   // 2026-12-01 B-7: 이 레어를 끼우면 지금보다 내려가는가 → { what, from, to } 또는 null (화면이 한 번 더 물음 · 읽기만)
+    const R = rareInfo(id); if (!R || !a || !CB) return null;
+    const b = Object.assign({}, a, { eq: eqOf(a).slice() }); delete b.rareW; delete b.rareA; delete b.enhB;
+    if (R.k === 0) { b.eq[0] = 0; b.rareW = { atk: RARE.wAtk, id }; } else { b.eq[2] = 0; b.accStat = R.stat; b.rareA = { stat: R.stat, v: RARE.aV, id }; }
+    b.gear = Math.min(...b.eq); const e0 = a.enhB; enhSync(s, a); enhSync(s, b); const keep = a.enhB; a.enhB = keep; void e0;
+    if (R.k === 0) { const f = CB.unit(a, i => finalStat(s, a, i), eqOf(a), 0).atk, t = CB.unit(b, i => finalStat(s, b, i), b.eq, 0).atk; return t < f - 1e-9 ? { what: '공격력', from: f, to: t } : null; }
+    const sum = x => [0, 1, 2, 3, 4].reduce((u, i) => u + finalStat(s, x, i), 0) - [0, 1, 2, 3, 4].reduce((u, i) => u + Math.min(s.cfg.growth.statCap, x.stats[i]), 0);
+    const f = sum(a), t = sum(b); return t < f - 1e-9 ? { what: '장신구의 덤', from: f, to: t } : null;
   }
   function rareGive(s, aid, id) {
     const a = s.advs.find(x => x.id === aid), why = rareWhy(s, a, id); if (why) return { ok: false, why };
@@ -3751,6 +3762,7 @@
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장
   Object.assign(api, { TRAIN, trainSeats, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
+  Object.assign(api, { rareDrop });   // B-7
   Object.assign(api, { newcomerInfo, newcomerRoll, popNextOf, dismiss, dismissWhy, dismissCost, guestTake, guestPass });   // 63절 신입 2
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
