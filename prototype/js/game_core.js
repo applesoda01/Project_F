@@ -169,7 +169,7 @@
   function spawnAdv(s, o) {
     o = o || {};
     const A = s.cfg.adv;
-    const core = o.core != null ? o.core : ri(s, 5);
+    let core = o.core != null ? o.core : ri(s, 5); if (o.core == null && s.nextCore != null) { core = s.nextCore; delete s.nextCore; }   // 62절 소개장: 난수는 그대로 굴리고 직업만 바꿈
     const used = new Set(s.advs.map(a => a.name));
     let name = NAMES[ri(s, NAMES.length)]; for (let k = 0; k < 20 && used.has(name); k++) name = NAMES[ri(s, NAMES.length)];
     const a = {
@@ -201,7 +201,7 @@
   const eqOf = a => Array.isArray(a.eq) ? a.eq : (g => [g, g, g])(a.gear == null ? -1 : a.gear);
   const eqOrder = a => a.core === 0 || a.core === 3 ? [1, 0, 2] : [0, 1, 2];   // 사는 순서: 앞에 서는 전사 · 성직자는 방어구부터, 나머지는 무기부터, 장신구는 마지막
   const accOf = a => a.accStat != null ? a.accStat : a.core;   // 54절 장-A · 장-G: 찬 장신구의 능력치 (옛 저장 · 아직 안 고른 사람은 주력)
-  function setEq(a, k, g) { const e = eqOf(a).slice(); e[k] = g; a.eq = e; a.gear = Math.min(...e); }   // a.gear = 가장 낮은 칸 (예전 코드 · 도구 호환)
+  function setEq(a, k, g) { const e = eqOf(a).slice(); e[k] = g; a.eq = e; a.gear = Math.min(...e); if (k === 0) delete a.rareW; if (k === 2) delete a.rareA; }   // 62절 레-C: 칸을 바꾸면 레어의 덤도 빠짐   // a.gear = 가장 낮은 칸 (예전 코드 · 도구 호환)
   function eqNext(s, a) {   // 다음에 살 칸: 가장 낮은 칸부터, 같으면 eqOrder 순 → { k, g, price } 또는 null(길드 등급까지 다 참)
     const e = eqOf(a), GE = s.cfg.gear; let best = null;
     if (GE.pieceBuy === 0) { const lo = Math.min(...e), g = Math.min(s.grade, lo + 1); return g <= lo ? null : { k: -1, g, price: GE.weaponPrice[g] * GE.setMult }; }   // gear.pieceBuy 0 = 예전처럼 한 벌(세 칸)을 한꺼번에
@@ -210,7 +210,7 @@
   }
   function finalStat(s, a, i) {
     const GE = s.cfg.gear; let v = Math.min(s.cfg.growth.statCap, a.stats[i]);
-    { const e = eqOf(a); if (i === a.core) v += e[0] >= 0 ? GE.weaponStat[e[0]] : 0; if (i === accOf(a)) v += e[2] >= 0 ? GE.accStat[e[2]] : 0; }   // 54절 장-A: 장신구는 a.accStat(없으면 주력)의 능력치에   // 장신구 칸: 주력 능력치 +3 × 등급 순번   // 장신구: 주력 능력치 +3×등급 순번 (직업 제한 없는 장신구를 주력에 맞게 착용한다고 봄)
+    { const e = eqOf(a); if (i === a.core) v += e[0] >= 0 ? GE.weaponStat[e[0]] : 0; if (i === accOf(a)) v += e[2] >= 0 ? GE.accStat[e[2]] : 0; if (a.rareA && a.rareA.stat === i && i === accOf(a)) v += a.rareA.v || 0; }   // 62절 레-B: 레어 장신구의 덤   // 54절 장-A: 장신구는 a.accStat(없으면 주력)의 능력치에   // 장신구 칸: 주력 능력치 +3 × 등급 순번   // 장신구: 주력 능력치 +3×등급 순번 (직업 제한 없는 장신구를 주력에 맞게 착용한다고 봄)
     return v;
   }
   // ---------- 모험가 기억 · 친밀도 (2026-11-18, docs/design/proposal_adv_memory_v1.md 2장) ----------
@@ -1289,12 +1289,17 @@
     { id: 'gift_dex', name: '줄넘기', kind: 'stat', stat: 1, icon: 'icons/skill_agi_0.png' },
     { id: 'gift_int', name: '수수께끼 상자', kind: 'stat', stat: 2, icon: 'icons/skill_int_0.png' },
     { id: 'gift_wis', name: '명상 종', kind: 'stat', stat: 3, icon: 'icons/skill_spi_0.png' },
-    { id: 'gift_tec', name: '자물쇠 연습판', kind: 'stat', stat: 4, icon: 'icons/skill_dex_0.png' }
+    { id: 'gift_tec', name: '자물쇠 연습판', kind: 'stat', stat: 4, icon: 'icons/skill_dex_0.png' },
+    // 2026-12-01 62절 1장: 바꾸는 물건 · 비전서 (선물 창고에 id로 · itemUse로만 씀 · 그림은 화면 줄 [임시])
+    { id: 'x_star', name: '별의 조각', kind: 'item', to: 'one', icon: 'icons/food_15.png' }, { id: 'x_brave', name: '담력의 술', kind: 'item', to: 'dir', key: 'risk', icon: 'icons/food_15.png' },
+    { id: 'x_social', name: '어울림 술', kind: 'item', to: 'dir', key: 'social', icon: 'icons/food_15.png' }, { id: 'x_purse', name: '복주머니', kind: 'item', to: 'dir', key: 'spend', icon: 'icons/food_15.png' },
+    { id: 'x_quirk', name: '버릇 고침약', kind: 'item', to: 'one', icon: 'icons/food_15.png' }, { id: 'x_peace', name: '화해의 술', kind: 'item', to: 'two', icon: 'icons/food_15.png' },
+    { id: 'x_letter', name: '소개장', kind: 'item', to: 'core', icon: 'icons/food_15.png' }, { id: 'x_book_pierce', name: '비전서 「꿰뚫기」', kind: 'item', to: 'one', icon: 'icons/skill_int_1.png' }
   ];
   const GIFT_BY = Object.fromEntries(GIFTS.map(g => [g.id, g]));
   const GIFT_SMALL = GIFTS.filter(g => g.kind === 'attach' && g.tier === 0).map(g => g.id), GIFT_GOOD = GIFTS.filter(g => g.kind === 'attach' && g.tier === 1).map(g => g.id), GIFT_STAT = GIFTS.filter(g => g.kind === 'stat').map(g => g.id);
   const GIFT_LIKES = GIFT_SMALL.concat(GIFT_GOOD);   // 좋-A: 작은 것 셋 · 좋은 것 둘
-  const GIFT_BOSS = ['gift_str', 'gift_basket', 'gift_int', 'gift_basket', 'gift_tec', 'gift_basket', 'gift_basket', 'gift_basket', 'gift_basket', 'gift_basket'];   // 59절 보-D: 둘째 보스(열쇠 5 ~ 9)는 임시로 선물 바구니 하나
+  const GIFT_BOSS = ['gift_str', 'gift_basket', 'gift_int', 'gift_basket', 'gift_tec', null, null, null, null, null];   // 62절 4장: 둘째 보스(5 ~ 9)의 선물 바구니를 빼고 bossPrize로   // 59절 보-D: 둘째 보스(열쇠 5 ~ 9)는 임시로 선물 바구니 하나
   const BOSS_GIVER = ['굼바', '사냥꾼', '헤르만', '세실리아', '탐험가', '굼바', '사냥꾼', '헤르만', '세실리아', '탐험가'];   // 4-4의 표에 적힌 의뢰인 이름 [임시 글]   // 4-4: 첫 보스의 보상 (의뢰인 0 ~ 4) — id의 표라 balance.csv(숫자만)가 아니라 여기에 둠
   const giftOf = id => GIFT_BY[id] || null;
   const giftBase = (s, g) => { const C = s.cfg.gift || {}; return g.kind === 'stat' ? (C.stat || 0) : ((C.attach || [])[g.tier] || 0); };
@@ -1394,6 +1399,7 @@
     return null;
   }
   function smithGift(s, aid, k, id) {   // 54절 장-D: 넷째 값으로 물건 id를 주면 그것을 (장신구를 고름) · 없으면 지금처럼 맨 앞의 것
+    if (id && /^rare_/.test(id)) return rareGive(s, aid, id);   // 62절 레-D
     const a = s.advs.find(x => x.id === aid), why = smithWhy(s, a, k); if (why) return { ok: false, why };
     const L = giftItems(s, a, k), x = id ? L.find(y => y.item.id === id) : L[0]; if (!x) return { ok: false, why: '창고에 맞는 장비가 없습니다' };
     const g = x.g, att = ((s.cfg.gear.giftAttach || [1, 2])[g]) || 1;
@@ -1402,6 +1408,67 @@
     (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${x.item.name}(${GR[g]}급 ${EQ_NAME[k]})를 선물받음` }); remember(s, a, 'gift', { part: EQ_NAME[k], g: GR[g] });
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(x.item.name, '을', '를')} 선물받았습니다. (애착 +${att})`, 'grow', { who: [a.name] });
     return { ok: true, g, att, item: x.item.name, back };
+  }
+  // 62절 2장 레어 장비 — s.gearInv의 'rare_w_<무기 종류>' · 'rare_a_<능력치 0 ~ 4>' · 끼면 a.rareW = { atk } · a.rareA = { stat, v }
+  const RARE = { wAtk: 3, aV: 2 };   // 레-A · 레-B [임시 · 명세의 값]
+  const rareInfo = id => { const m = /^rare_(w|a)_(\w+)$/.exec(id || ''); if (!m) return null; if (m[1] === 'w') { const c = GEAR_T[0].indexOf(m[2]); return c < 0 ? null : { k: 0, gtype: m[2], core: c, rare: true, bonus: { atk: RARE.wAtk } }; } const i = +m[2]; return i >= 0 && i < 5 ? { k: 2, gtype: GEAR_T[2][i], stat: i, rare: true, bonus: { stat: i, v: RARE.aV } } : null; };
+  function rareWhy(s, a, id) {
+    const R = rareInfo(id); if (!R) return 'noitem'; if (!((s.gearInv || {})[id] > 0)) return 'noitem';
+    if (!a || !a.alive) return 'away'; if (a.state !== 'town') return 'away';
+    if (R.k === 0 && R.core !== a.core) return 'class';   // 직업에 맞는 무기만
+    return null;
+  }
+  function rareGive(s, aid, id) {
+    const a = s.advs.find(x => x.id === aid), why = rareWhy(s, a, id); if (why) return { ok: false, why };
+    const R = rareInfo(id), base = GEAR_ITEMS().find(i => i.gtype === R.gtype && i.grade === GR[0]);
+    s.gearInv[id]--; let back = null;
+    if (R.k === 0) { setEq(a, 0, 0); a.rareW = { atk: RARE.wAtk }; maxOf(s, a); }
+    else { if (base) back = accPut(s, a, base); else { a.accStat = R.stat; setEq(a, 2, 0); } a.rareA = { stat: R.stat, v: RARE.aV }; maxOf(s, a); }
+    const nm = R.k === 0 ? `레어 ${base ? base.name : '무기'}` : `레어 ${base ? base.name : '장신구'}`;
+    (a.career = a.career || []).push({ week: s.week, text: `마스터에게 ${nm}를 선물받음` }); remember(s, a, 'gift', { part: EQ_NAME[R.k], g: GR[0] });
+    log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(nm, '을', '를')} 선물받았습니다. (${R.k === 0 ? `공격력 +${RARE.wAtk}` : `${STATS[R.stat]} +${GE_ACC0(s) + RARE.aV}`})`, 'grow', { who: [a.name] });   // [임시 글]
+    return { ok: true, item: nm, back, rare: true };
+  }
+  const GE_ACC0 = s => ((s.cfg.gear || {}).accStat || [3])[0] || 0;
+  // 62절 1장 물건 아홉 — itemUse(s, id, 대상) → { ok, why } · 까닭 max · none · fine · has · set · noitem · away · bad
+  function itemUse(s, id, o) {
+    const g = giftOf(id); o = o || {}; if (!g || g.kind !== 'item') return { ok: false, why: 'noitem' }; if (!((s.gifts || {})[id] > 0)) return { ok: false, why: 'noitem' };
+    const who = x => s.advs.find(b => b.id === x), a = o.aid != null ? who(o.aid) : null;
+    if (g.to !== 'core') { if (!a || !a.alive) return { ok: false, why: 'bad' }; if (a.state !== 'town') return { ok: false, why: 'away' }; }
+    let txt = '';
+    if (id === 'x_star') { const N = (s.cfg.adv.starMul || [1, 1.25, 1.5]).length; if ((a.star || 1) >= N) return { ok: false, why: 'max' }; const b = a.star || 1; a.star = b + 1; txt = `성급 ${b} → ${a.star}`; }
+    else if (g.to === 'dir') { const d = o.dir === -1 ? -1 : o.dir === 1 ? 1 : 0; if (!d) return { ok: false, why: 'bad' }; const v = (a[g.key] || 0) + d; if (v < 0 || v > 2) return { ok: false, why: 'max' };
+      const NM = { risk: ['성향', RISK], social: ['사교', SOCIAL], spend: ['씀씀이', SPEND] }[g.key]; txt = `${NM[0]}: ${NM[1][a[g.key]]} → ${NM[1][v]}`; a[g.key] = v; }
+    else if (id === 'x_quirk') { if (!a.quirk) return { ok: false, why: 'none' }; txt = '버릇을 고침'; a.quirk = null; }
+    else if (id === 'x_peace') { const b = o.bid != null ? who(o.bid) : null; if (!b || !b.alive || b === a) return { ok: false, why: 'bad' }; if (b.state !== 'town') return { ok: false, why: 'away' };
+      const cur = relOf(s, a.id, b.id); if (relTier(cur) !== 'bad') return { ok: false, why: 'fine' }; const mid = (MEM.relBad + MEM.relGood) / 2; relAdd(s, a.id, b.id, mid - cur); txt = `${b.name}와(과)의 사이를 풂`; }
+    else if (id === 'x_letter') { if (s.nextCore != null) return { ok: false, why: 'set' }; const c = o.core; if (!(c >= 0 && c < 5)) return { ok: false, why: 'bad' }; s.nextCore = c; txt = `다음 신입: ${CLASS1[c]}`; }
+    else if (id === 'x_book_pierce') { if ((a.skills || []).some(k => k && k.id === 'pierce')) return { ok: false, why: 'has' }; (a.skills = a.skills || []).push({ extra: true, id: 'pierce', name: '꿰뚫기' }); txt = '꿰뚫기를 익힘'; }
+    else return { ok: false, why: 'bad' };
+    s.gifts[id]--;
+    if (a) { (a.career = a.career || []).push({ week: s.week, text: `${g.name}: ${txt}` }); maxOf(s, a); }
+    log(s, a ? `${a.name}에게 ${J(g.name, '을', '를')} 건넸습니다. (${txt})` : `${J(g.name, '을', '를')} 썼습니다. (${txt})`, 'grow', a ? { who: [a.name] } : {});   // [임시 글]
+    const st = s.stats.item = s.stats.item || {}; st[id] = (st[id] || 0) + 1;
+    return { ok: true, txt };
+  }
+  // 62절 4장 받는 곳과 「고를 것」 — s.picks = [{ from, kind, opts, w }] · pickTake(s, 번호, 고른 것)
+  function bossPrize(s, b) {
+    const G = s.prizeGot = s.prizeGot || {}; if (G[b] != null) return; G[b] = s.week;
+    const P = s.picks = s.picks || [], who = BOSS_GIVER[b] || '의뢰인';
+    if (b === 5) P.push({ from: b, kind: 'rareW', opts: GEAR_T[0].slice(), w: s.week });
+    else if (b === 6) P.push({ from: b, kind: 'item', opts: ['x_peace', 'x_letter'], w: s.week });
+    else if (b === 7) { giftAdd(s, 'x_book_pierce', 1, '보스'); log(s, `${J(who, '이', '가')} 고맙다며 ${J(giftOf('x_book_pierce').name, '을', '를')} 건넸습니다.`, 'success', { gift: { id: 'x_book_pierce', n: 1 } }); return; }
+    else if (b === 8) P.push({ from: b, kind: 'item', opts: ['x_social', 'x_brave', 'x_quirk'], w: s.week });
+    else if (b === 9) P.push({ from: b, kind: 'rareA', opts: [0, 1, 2, 3, 4], w: s.week });
+    log(s, `${J(who, '이', '가')} 고맙다며 보상을 고르라고 합니다.`, 'success', { pick: P.length - 1 });   // [임시 글]
+  }
+  function pickTake(s, i, v) {
+    const P = s.picks || [], p = P[i]; if (!p) return { ok: false, why: 'none' }; if (!p.opts.some(x => x === v)) return { ok: false, why: 'bad' };
+    let id = v; if (p.kind === 'rareW') id = 'rare_w_' + v; else if (p.kind === 'rareA') id = 'rare_a_' + v;
+    if (p.kind === 'item') giftAdd(s, v, 1, '보스'); else { s.gearInv = s.gearInv || {}; s.gearInv[id] = (s.gearInv[id] || 0) + 1; }
+    P.splice(i, 1); const st = s.stats.pick = s.stats.pick || {}; st[id] = (st[id] || 0) + 1;
+    log(s, `보상을 골랐습니다: ${p.kind === 'item' ? giftOf(v).name : p.kind === 'rareW' ? '레어 무기' : `레어 장신구(${STATS[v]})`}`, 'success');   // [임시 글]
+    return { ok: true, id };
   }
   // 물약 상점 (2026-11-19 사용자: 대장간과 똑같은 규칙) — 달이기: 창고 소재 + 공임 gear.potionFee[등급] [임시] → 물약 창고 s.potInv
   //   나눠 주기: 창고 물약 1병을 모험가 가방에(최대 3병) · 애착 +gear.giftAttach[등급] [임시] (장비 선물과 같음) · 금화로 사서 주기는 없음
@@ -2375,7 +2442,7 @@
       nqTreat(s, q, party);   // 6-7 「저녁은 내가 살게」
       const V = qlvOf(s, q.tid), L = QLV(s), mx = (L && L.max) || 3;
       if (q.lv === 3 && q.boss == null) V.won3 = true;   // ③-J: 그 틀의 Lv 3을 해냄 (보스 조건)
-      if (q.boss != null) { const B = (s.boss || {})[q.boss]; if (B) { B.state = 'done'; B.doneW = s.week; if (q.boss < 5) set2Open(s, q.boss); const gid = GIFT_BOSS[q.boss]; if (gid) { giftAdd(s, gid, 1, '보스'); log(s, `${J(BOSS_GIVER[q.boss] || '의뢰인', '이', '가')} 고맙다며 ${J(giftOf(gid).name, '을', '를')} 건넸습니다.`, 'success', { gift: { id: gid, n: 1 } }); } } }   // 50절 4-4 [임시 글]
+      if (q.boss != null) { const B = (s.boss || {})[q.boss]; if (B) { B.state = 'done'; B.doneW = s.week; if (q.boss < 5) set2Open(s, q.boss); const gid = GIFT_BOSS[q.boss]; if (gid) { giftAdd(s, gid, 1, '보스'); log(s, `${J(BOSS_GIVER[q.boss] || '의뢰인', '이', '가')} 고맙다며 ${J(giftOf(gid).name, '을', '를')} 건넸습니다.`, 'success', { gift: { id: gid, n: 1 } }); } if (q.boss >= 5) bossPrize(s, q.boss); } }   // 50절 4-4 [임시 글]
       else if (q.lv === V.lv && V.lv < mx) { V.lv++; log(s, `「${q.name}」${J(q.name, '이', '가').slice(q.name.length)} Lv${V.lv}로 올랐습니다.`, 'unlock'); }   // ③-D: 열린 레벨과 같은 종이를 해내면 +1
       for (const a of party) {
         a.done++; gainXp(s, a, xpOf(a));
@@ -3317,6 +3384,7 @@
     delete M.run;
     if (win) {
       M.state = 'done'; M.clear = s.week;
+      if (!(s.prizeGot = s.prizeGot || {}).main) { s.prizeGot.main = s.week; giftAdd(s, 'x_star', 1, '보스'); log(s, '영주가 감사의 뜻으로 별의 조각을 건넸습니다.', 'success', { gift: { id: 'x_star', n: 1 } }); }   // 62절 4장 [임시 글]
       const g0 = s.grade; s.grade = Math.max(s.grade, 1); openGrades(s, g0);
       s.gold += C.gold; s.month.reqIn = (s.month.reqIn || 0) + C.gold; (s.month.reqs = s.month.reqs || []).push({ n: '메인 퀘스트 「다리를 지켜라」', g: C.gold });
       s.fame = ((s.fame || 0) + C.fame);
@@ -3504,6 +3572,7 @@
     botAg(s); botFac(s);   // 56절 봇-A · 봇-B: 경영 · 마음 봇이 소재를 건네고 시설을 놓음 (57절: 한스에게도)
     if (kind === 'manage') botDeco(s);   // 57절 봇-B
     botTrain(s, kind);   // 61절 봇-A · 봇-B
+    botPrize(s);   // 62절 5장
     if (NWQ(s)) {
       for (const w of (s.warn || []).slice()) if (w.lv >= 2) withdrawQuest(s, w.qid);
       const B = s.botSeen = s.botSeen || {};
@@ -3521,6 +3590,14 @@
       const P = s.board.filter(q => q.nw && q.gq == null).sort((x, y) => y.lv - x.lv);
       for (const a of C) { const q = P.find(z => z.only == null); if (!q) break; q.only = a.id; q.botOnly = true; }
     }
+  }
+  function botPrize(s) {   // 62절 5장 — 고를 것은 맨 앞(굼바의 무기 = 레벨이 가장 높은 사람의 직업 것 · 탐험가의 장신구 = 그 사람의 주력) · 레어 장비 · 비전서 · 별의 조각은 레벨이 가장 높은 사람에게 (무기는 직업이 맞는 사람) · 나머지는 창고에 · 도구의 run.prize0이면 주지 않음(확-3 견줌)
+    const top = () => s.advs.filter(a => a.alive && a.state === 'town').sort((x, y) => y.lv - x.lv || x.id - y.id);
+    const P = s.picks || [];
+    while (P.length) { const p = P[0], T = top()[0] || s.advs.filter(a => a.alive).sort((x, y) => y.lv - x.lv)[0]; const v = p.kind === 'rareW' ? GEAR_T[0][T ? T.core : 0] : p.kind === 'rareA' ? (T ? T.core : 0) : p.opts[0]; if (!pickTake(s, 0, v).ok) break; }
+    if (s.cfg.run && s.cfg.run.prize0) return;
+    for (const id of Object.keys(s.gearInv || {})) { if (!/^rare_/.test(id) || !(s.gearInv[id] > 0)) continue; const R = rareInfo(id), a = top().find(b => R.k !== 0 || b.core === R.core); if (a) rareGive(s, a.id, id); }
+    for (const id of ['x_book_pierce', 'x_star']) { if (!((s.gifts || {})[id] > 0)) continue; const L = top(); for (const b of L) { if (itemUse(s, id, { aid: b.id }).ok) break; } }
   }
   function botTrain(s, kind) {   // 61절 5장 — 봇-A: 경영 봇은 시설 셋을 모두 놓은 뒤 금고가 값 + 100G 이상이면 첫 허수아비 (둘째는 안 놓음) · 봇-B: 빈 자리가 있고 금고가 값 + 50G 이상이면 주력이 높이에 못 미치는 사람 가운데 주력이 가장 낮은 사람을 그 주력의 수행에
     const C = TC(s); if (!C.on) return;
@@ -3586,6 +3663,7 @@
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
+  Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장
   Object.assign(api, { TRAIN, trainSeats, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;

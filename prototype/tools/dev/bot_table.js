@@ -53,6 +53,7 @@ function hookAdv(a, M) {
 function run(seed, kind) {
   const D = Sim.defaults(); if (process.env.BASEF) { const F = +process.env.BASEF; D.town.baseAdd = process.env.BASEFLAT ? D.town.perSuccess.map(() => F) : D.town.perSuccess.map(x => x * F); }   // 51절 시험: F급의 값 · BASEFLAT = E급 이상도 F급의 값 그대로 (도구 안에서만)
   if (process.env.PREP0) D.prep.on = 0;
+  if (process.env.PRIZE0) D.run = Object.assign({}, D.run, { prize0: 1 });   // 62절 확-3 견줌: 레어 장비 · 비전서 · 별의 조각을 쓰지 않는 판 (도구 안에서만)
   D.growth.mileAuto = 1; if (process.env.TRAIN0) D.train.on = 0; if (process.env.TRIAL0) D.trial.on = 0; if (process.env.TRIALR) D.trial.r = +process.env.TRIALR;   // 61절 봇-D: 고비는 주력에 저절로 · 견줌: 수행 · 시험을 끈 판 (도구 안에서만)
   if (process.env.SET2) D.quest.set2Amt = +process.env.SET2;   // 59절 확인: 둘째 묶음의 양 0.8 · 1 · 1.25 (도구 안에서만)
   const LVUP = !!process.env.LVUP;   // 57절 확-2 견줌: 레벨이 오를 때마다 그 시설의 값을 1G 올림 (도구 안에서만)   // 55절 견줌: 옛 규칙(주사위의 밥 · 물약 1 ~ 3병)
@@ -118,6 +119,9 @@ function run(seed, kind) {
     if ([12, 24, 36, 72].includes(w + 1)) { const L = g.advs.filter(a => a.alive).map(a => a.attach); M.attAt[w + 1] = L.length ? L.reduce((x, y) => x + y, 0) / L.length : NaN; }
     if (M.plantW == null && (g.place.items || []).some(it => it.id === 'plant')) M.plantW = g.week;
     if (M.gradeW == null && g.grade >= 1) M.gradeW = g.week;
+    { const Z = M.p62 = M.p62 || { got: {}, mainW: null, mainTry: 0 };   // 62절 확-2 · 확-3
+      for (const id of ['rare_w', 'rare_a', 'x_book_pierce', 'x_peace', 'x_letter', 'x_social', 'x_brave', 'x_quirk', 'x_star']) if (Z.got[id] == null) { const st = g.stats || {}, inB = ((st.gift || {}).inBy || {}), pk = st.pick || {}; if ((inB[id] || 0) > 0 || Object.keys(pk).some(k => k.startsWith(id))) Z.got[id] = g.week; }
+      if (Z.mainW == null && g.main && g.main.state === 'done') Z.mainW = g.week; }
     { const S = M.t61 = M.t61 || { thr: {}, up2: null, dummyW: null };   // 61절 확-2 ~ 확-5
       if (S.dummyW == null && (g.place.items || []).some(it => it.id === 'dummy')) S.dummyW = g.week;
       for (const v of [40, 45, 50]) if (S.thr[v] == null && g.advs.some(a => a.alive && a.stats.some(x => x >= v))) S.thr[v] = g.week;
@@ -212,6 +216,9 @@ function R0() { return (ALL.idle || ALL[BOTS[0][0]])[0].fr; }
       const by = KS.map(q => { const o = fx(A(R, r => (((r.M.wish72 || {}).by || {})[q] || {}).open || 0)), d = fx(A(R, r => (((r.M.wish72 || {}).by || {})[q] || {}).done || 0)); return `${q.slice(2)} ${o}·${d}`; }).join(' / ');
       out.push(`| ${nm} | ${fx(A(R, r => (r.M.wish72 || {}).open || 0))} · ${fx(A(R, r => (r.M.wish72 || {}).done || 0))} | ${by} | ${fx(A(R, r => r.M.res72 || 0))} · ${r0(A(R, r => r.M.pop72 || 0))} · ${fx(A(R, r => r.M.smat72 || 0))} | ${fx(A(R, r => (r.M.esc72 || {}).go || 0))} · ${fx(A(R, r => (r.M.esc72 || {}).ok || 0))} |`); }
     out.push('', '- 스위치(도구 안에서만): XP0 = 새내기의 경험치 끔(확-2 견줌) · REG0 = 단골의 −1G 끔 · WISH0 = 바람 끔 · ESC0 = 동행 끔 · HAB0 = 단골 버릇 둘 끔 · SETTLE0 = 정착의 소재 끔 · RES=65 = 정착의 문턱을 예전 값으로 · A60OFF = 모두 끔(문턱 65 포함).'); }
+  { const IDS = [['rare_w', '레어 무기'], ['rare_a', '레어 장신구'], ['x_book_pierce', '비전서'], ['x_peace', '화해의 술'], ['x_letter', '소개장'], ['x_social', '어울림 술'], ['x_brave', '담력의 술'], ['x_quirk', '버릇 고침약'], ['x_star', '별의 조각']], wk = (R, f) => { const L = R.map(f).filter(v => v != null); return L.length ? `${fx(L.reduce((t, v) => t + v, 0) / L.length)}주 (${L.length})` : '— (0)'; };
+    out.push('', `#### 62절 둘째 보스의 보상${process.env.PRIZE0 ? ' — PRIZE0(레어 장비 · 비전서 · 별의 조각을 쓰지 않음)' : ''} (${WEEKS}주 · 한 판)`, '', '| 봇 | 받은 주 (받은 판): ' + IDS.map(x => x[1]).join(' · ') + ' | 끝 보스를 해낸 주 (판) | 길드가 E급이 된 주 (판) |', '| --- | --- | --- | --- |');
+    for (const [k, nm] of BOTS) { const R = ALL[k], Z = r => r.M.p62 || { got: {} }; out.push(`| ${nm} | ${IDS.map(([id]) => wk(R, r => Z(r).got[id])).join(' · ')} | ${wk(R, r => Z(r).mainW)} | ${wk(R, r => r.M.gradeW)} |`); } }
   { const sw = ['TRAIN0', 'TRIAL0', 'TRIALR'].filter(k => process.env[k]).map(k => k === 'TRIALR' ? 'TRIALR=' + process.env.TRIALR : k).join(' · '), wk = (R, f) => { const L = R.map(f).filter(v => v != null); return L.length ? `${fx(L.reduce((t, v) => t + v, 0) / L.length)}주 (${L.length})` : '— (0)'; };
     out.push('', `#### 61절 수행 · 고비의 점수 · 승급 시험${sw ? ' — ' + sw : ''} (${WEEKS}주 · 한 판 · 고비는 봇-D로 주력에 저절로)`, '', '| 봇 | 길드가 E급이 된 주 (된 판) | 72주 끝 주력 평균 · 금고 | 허수아비를 놓은 주 (판) · 마친 수행 힘 · 민첩 · 지력 · 정신 · 기교 · 쓴 돈 (72주) | 어느 능력치든 40 · 45 · 50인 사람이 처음 생긴 주 (판) | 2단계가 처음 열린 주 (판) | 시험: 처음 뜬 주 (판) · 본 수 · 붙은 수 (한 판) · 붙은 비율 |', '| --- | --- | --- | --- | --- | --- | --- |');
     for (const [k, nm] of BOTS) { const R = ALL[k], T = r => r.M.t61 || { thr: {} }, TR = r => r.M.trial || {};

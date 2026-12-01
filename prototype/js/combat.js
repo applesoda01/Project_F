@@ -40,6 +40,7 @@
     }
     const skillMp = i => (C.skillMp || [20, 20, 30, 0, 15])[i];
     const skillRate = () => (C.skillRate != null ? C.skillRate : 0.2);
+    const SK = (data && data.balance && data.balance.skill) || {}, extraRate = () => (SK.extraRate != null ? SK.extraRate : 0.2), PIERCE = { mp: 20, mult: 1.5 };   // 2026-12-01 62절 꿰-B: 더한 스킬 「꿰뚫기」 (마력 20 · 방어 0 · × 1.5 [명세의 값])
     const groupMax = g => (C.groupMax || [2, 3, 4, 4, 5, 6, 6])[g] || 2;
 
     // 모험가 → 전투 수치. a: { core, lv, risk, spend }, stat(i): 장비 판정 능력치까지 더한 최종 능력치, gearG: 장비 등급(-1 없음)
@@ -58,11 +59,11 @@
       const EB = a.enhB || null;   // 2026-12-01 넘김 글 48절 강-F: 물건의 강화 몫 { atk, hp } — game_core의 enhSync가 s.enh와 장비 칸에서 셈해 둠
       const maxHp = (NEWF ? C.hpBase[c] : C.classHp[c] + a.lv * C.classHpLv[c]) + st(0) * C.hpPerStr + sum('hp') + (qk === 'drunk' ? QB.drunkHp : 0) + spS('hp') + (set2 ? DB.setHp : 0) + (EB ? EB.hp : 0) + (a.keepHp || 0);   // 57절 몸-E: 몸에 남은 최대 체력
       const maxMp = (NEWF ? C.mpBase[c] : C.classMp[c] + a.lv * C.classMpLv[c]) + st(2) * C.mpPerMind + sum('mp') + (a.keepMp || 0);
-      const atk = ((NEWF ? C.atkBase[c] + st(c) * C.atkPerCore[c] : C.classAtk[c] + a.lv * C.classAtkLv[c] + st(c)) + sum('atk') + (qk === 'hot' ? QB.hotAtk : 0) + spS('atk') + (set2 ? DB.setAtk : 0) + (EB ? EB.atk : 0)) * (1 + (mealB || 0)) * (set3 ? 1 + DB.set3Atk : 1);
+      const atk = ((NEWF ? C.atkBase[c] + st(c) * C.atkPerCore[c] : C.classAtk[c] + a.lv * C.classAtkLv[c] + st(c)) + sum('atk') + (qk === 'hot' ? QB.hotAtk : 0) + spS('atk') + (set2 ? DB.setAtk : 0) + (EB ? EB.atk : 0) + (a.rareW ? a.rareW.atk || 0 : 0)) * (1 + (mealB || 0)) * (set3 ? 1 + DB.set3Atk : 1);
       let vs = null; if (set3) { vs = {}; for (const m in DGMON) if (DGMON[m] === DGI[SP.find(it => it.set === set3).key].dg) vs[m] = 1 + DB.set3Vs; }
       return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
         evade: 0, crit: st(1) * C.critPerDex, speed: 1 + st(4) * C.speedPerSkill, agi: st(1), skill: st(4), stat: [st(0), st(1), st(2), st(3), st(4)],   // stat: 일 칸 · 함정의 셈 (2026-11-27 바닥 5)
-        heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
+        pierce: !!(a.skills && a.skills.some(k => k && k.id === 'pierce')), heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
     }
 
     // 전투. units: unit() 배열, enemies: [{hp, atk, def, boss, name}], g: 의뢰 등급, R: 0~1 난수 함수(없으면 고정 씨앗), wantLog: 미니 뷰 기록
@@ -94,7 +95,7 @@
       const strike = (u, mult, tgt, k) => {                      // 한 번의 타격: (공격 × 배율 × 흔들림 [× 치명타]) − 방어, 0 미만이면 0
         let d = u.atk * mult * vary() * ((u.vs && tgt.mon && u.vs[tgt.mon]) || 1), crit = 0;   // 2026-11-20 세트 3부위: 그 던전 몬스터 상대 ×
         if (rnd() < u.crit) { d *= C_.critMult; crit = 1; }
-        const dealt = Math.max(0, d - (u.core === 2 ? 0 : tgt.def)); tgt.hp -= dealt;   // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시
+        const dealt = Math.max(0, d - (u.core === 2 || k === 'pierce' ? 0 : tgt.def)); tgt.hp -= dealt;   // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시 · 62절 꿰뚫기도
         push({ t: 'hit', by: u.id, to: tgt.i, hp: Math.max(0, tgt.hp), c: crit, k, d: Math.round(dealt), mp: Math.round(u.mp) });
       };
       const front = list => list.find(e => e.hp > 0);
@@ -123,7 +124,8 @@
                 if (x.core === 0 || x.core === 1) { strike(x, 1, t0, 'double'); const t1 = front(W); if (t1) strike(x, 1, t1, 'double'); }        // 더블 스윙 · 연사: 1배 두 번
                 else if (x.core === 2) { for (const e of W) if (e.hp > 0) strike(x, 1.5, e, 'fire'); }                // 파이어볼: 앞에 나온 무리 전체 (2026-11-27 바닥 5 · 16-11)
                 else strike(x, 1.5, t0, 'stab');                                                                                                    // 급소 찌르기: 1.5배 한 번
-              } else strike(x, 1, t0, null);
+              } else if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp; strike(x, PIERCE.mult, t0, 'pierce'); }   // 62절 꿰-B · 꿰-C · 꿰-E: 직업 스킬이 먼저 · 가진 사람만 난수를 굴림
+              else strike(x, 1, t0, null);
             } else {                                             // 적 행동: 살아 있는 맨 앞 아군부터
               if (x.hp <= 0) continue;
               const live = P.filter(q => !q.down); if (!live.length) break;
@@ -292,7 +294,8 @@
             const vs = wv.map(k => monUnit(MON[k], k)), n = vs.length, alive = (n + 1) / 2, live = P.filter((u, k) => up(k));
             if (!live.length) break;
             let t = vs.reduce((sum, v) => sum + 1 / Math.max(1e-9, live.reduce((r, u) => {
-              const hit = Math.max(1e-9, u.atk * (1 + (u.crit || 0) * (cm - 1)) - (u.core === 2 ? 0 : v.def));
+              const hit0 = Math.max(1e-9, u.atk * (1 + (u.crit || 0) * (cm - 1)) - (u.core === 2 ? 0 : v.def));
+              const pp = u.pierce && u.mp >= PIERCE.mp ? extraRate() * (1 - (u.core !== 3 && u.mp >= skillMp(u.core) ? sr : 0)) : 0, hit = pp ? (1 - pp) * hit0 + pp * u.atk * PIERCE.mult * (1 + (u.crit || 0) * (cm - 1)) : hit0;   // 62절 꿰-D: 어림셈에도 같은 기대값
               const fire = u.core === 2 && u.mp >= skillMp(2) ? (1 - sr) + sr * 1.5 * alive : 1;
               return r + (u.speed || 1) * fire / Math.ceil(v.hp * X / hit - 1e-9); }, 0)), 0);
             const win = fleeWin(live, vs[0], o.fleeBase); if (win && t > win) t = win;

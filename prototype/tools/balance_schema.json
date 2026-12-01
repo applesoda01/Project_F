@@ -218,5 +218,6 @@
 "train.attach": 0,
 "trial.on": 0,
 "trial.r": 0,
-"trial.retryWeeks": 0
+"trial.retryWeeks": 0,
+"skill.extraRate": 0
 }
