@@ -49,7 +49,7 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { s = st; openAdv = null; };
+  UI.setState = st => { s = st; openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
   UI.setSpeed = v => {
@@ -59,9 +59,11 @@
   };
 
   // ---------- 상태 표시 ----------
+  let rareSaid = null;
+  const rareHere = () => !!(s && s.rare && s.rare.here);   // 2026-12-01 화-5
   function carBadge() {   // 하단 경영 메뉴: 상단이 머무는 동안 '상단' 항목, 아직 안 열어 봤으면 빨간 점
-    const b = document.getElementById('mCarBtn'), mg = document.getElementById('mgBtn'); if (!b || !s) return; const here = Gm.carOn(s) ? Gm.carHere(s) : [], key = here.map(c => c.id + ':' + s.car[c.id].until).join(',');
-    b.hidden = !here.length; const red = !!key && key !== carSeen; b.classList.toggle('rdot', red); if (mg) mg.classList.toggle('rdot', red); }
+    const b = document.getElementById('mCarBtn'), mg = document.getElementById('mgBtn'); if (!b || !s) return; const here = Gm.carOn(s) ? Gm.carHere(s) : [], rh = rareHere(), key = here.map(c => c.id + ':' + s.car[c.id].until).concat(rh ? ['rare:' + s.rare.until] : []).join(',');   // 화-5: 희귀 상단도 같은 길
+    b.hidden = !here.length && !rh; const red = !!key && key !== carSeen; b.classList.toggle('rdot', red); if (mg) mg.classList.toggle('rdot', red); }
   // ---------- 메뉴 잠금 (2026-11-23 설계 docs/design/메뉴_잠금_설계.md · 사용자 확정: 안 열린 칸은 모두 회색 + 자물쇠) ----------
   // 처음부터 열림: 의뢰 · 모험가 · 설정. 나머지는 튜토리얼 단계 대화가 끝날 때(시설 FT0004 · 음식 FT0008 · 리퀘스트 FT0006 집무실 뒤) · 첫 달 장부(경영) · 튜토리얼 뒤 첫 장부(마을)에 열림
   // 튜토리얼 없는 판(예전 저장 · 자동 플레이 · 관문 1)은 처음부터 모두 열림. 저장: s.menuOpen{칸: 연 주} · s.menuSeen{칸: 1}(NEW를 뗀 칸)
@@ -343,6 +345,7 @@
     const gups = logs.filter(L => L.gup).map(L => L.gup); if (gups.length) gupShow(gups);   // 2026-11-12 모험가 승급 축하 카드
     for (const L of logs) { if (L.dgOpen) dgOpenScene(); if (L.dgRoyal) dgRoyalScene(); }   // 2026-11-21 던전 열림 대화 · 정복 왕국 포상 (시안 확정)
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
+    if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     for (const L of logs) {
       if (L.car && L.car.ev === 'notice') { const c = Gm.CARS.find(x => x.id === L.car.id); if (c) UI.say([{ name: '리나', face: 'smile', text: `마스터, ${c.name}이 ${L.car.n || 2}주 뒤에 들른대요! 좋아하는 물건(${CAR_LIKE[c.id] || '여러 가지'})을 창고에 모아 두면 비싸게 팔 수 있어요.` }]); }
       else if (L.car) { const c = Gm.CARS.find(x => x.id === L.car.id); if (c && L.car.ev === 'hi') carOpenQ = true; if (c) UI.say(L.car.ev === 'hi' ? [{ name: '리나', face: 'smile', text: `마스터, ${c.name}이 왔어요! 경영 → 상단에서 사고팔 수 있어요.` }, { name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'hi', L.car.lv) }].concat(L.car.esc ? [{ name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'esc') }] : []) : L.car.ev === 'escOk' || L.car.ev === 'escNg' ? [] : [{ name: `${c.boss} (${c.name})`, face: 'smile', text: Gm.carTalk(c, 'bye') }]); }   // 2026-11-20 사용자: 상단 방문 대화
@@ -529,7 +532,7 @@
     q('#bookTitle').textContent = c ? c.name : popTitle(name);
     { const on = q('#bookMarks [data-ch].on'); q('#bookSub').style.setProperty('--bm', on ? getComputedStyle(on).getPropertyValue('--bm') : '#8a6a46'); }   // 오른쪽 책갈피 색 = 지금 장 색
     // 2026-11-23 책 단순화 1 · 2 (사용자 확정): 모험가 = 명부 + (보는 중인) 경력 · 계약 제안 + 전직 제안(제안이 있을 때만) / 경영 = 장부 · 소재 관리 · 도감 + 상단(와 있을 때만), 기록은 장부 아래 단추
-    const hasPromo = (s.proposals || []).length > 0 || name === 'promo', carNow = p => Gm.carOn(s) && (Gm.carHere(s).length > 0 || name === 'car');
+    const hasPromo = (s.proposals || []).length > 0 || name === 'promo', carNow = p => (Gm.carOn(s) && (Gm.carHere(s).length > 0 || name === 'car')) || rareHere();
     const subs = c ? (c.id === 'adv' ? [['advs', name === 'advs']].concat(hasPromo ? [['promo', name === 'promo']] : []) : c.pops.filter(p => (p !== 'car' || carNow(p)) && (p !== 'sell' || !Gm.gqOn(s)) && p !== 'log').map(p => [p, p === name || (p === 'ledger' && name === 'log')])) : [];   // 모험가 장: 명부 · 경력 · 전직 제안
     q('#bookSub').innerHTML = subs.length > 1 ? subs.map(([p, on]) => `<button data-sub="${p}" class="${on ? 'on' : ''}">${subName(p).replace(/ /g, '')}</button>`).join('') : '';
   }
@@ -891,7 +894,7 @@
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
     if (name === 'sell' && !s.built['판매창구']) { toast('판매 창구를 먼저 지어야 합니다. (로비의 판매 창구를 눌러 설치)', 'info'); return; }
-    if (name === 'car' && s && Gm.carOn(s)) { carSeen = Gm.carHere(s).map(c => c.id + ':' + s.car[c.id].until).join(','); setTimeout(carBadge, 0); }
+    if (name === 'car' && s && (Gm.carOn(s) || rareHere())) { carSeen = (Gm.carOn(s) ? Gm.carHere(s) : []).map(c => c.id + ':' + s.car[c.id].until).concat(rareHere() ? ['rare:' + s.rare.until] : []).join(','); setTimeout(carBadge, 0); }
     const wasOpen = q('#popBack').classList.contains('open'), prev = popup;
     if (!bookHold) { bookHold = true; bookSp = curSp; hooks.setSpeed && hooks.setSpeed(0); document.body.classList.add('bookOn'); }   // 책을 펼치면 일시정지 + HUD 숨김 (2026-11-16)
     const go = () => {
@@ -1367,9 +1370,11 @@
         + `<div class="od-bar"><i style="width:${hi != null ? Math.min(100, (st.rel - lo) / (hi - lo) * 100).toFixed(1) : 100}%"></i></div><div class="sub">거래 ${fmt(st.rel)}G${hi != null ? ` · 다음 단계까지 ${fmt(hi - st.rel)}G` : ' · 최고 단계'}</div>`
         + (last.length ? `<div class="car-last">지난 주문 ${last.map(m => `<span>${esc(MATS[m].name)} ×${st.last[m]}</span>`).join('')}</div>` : '') + '</div></div>';
     }
+    const RA = s.rare, rnt = s.cfg.gift && s.cfg.gift.rareNotice != null ? s.cfg.gift.rareNotice : 2;   // 2026-12-01 화-5: 희귀 상단 — 예고(곧 옴) · 머무는 동안만 목록에 (주인의 이름 · 그림 · 말은 아직 없음)
+    if (RA && (RA.here || RA.next - s.week <= rnt)) L += `<div class="od-card car-card${RA.here ? ' here' : ''}"><span class="ic"><b class="gq-ki">먼</b></span><div class="n"><b>먼 나라 상단</b><div class="sub">${RA.here ? `<em class="od-on">마을에 머무는 중 · ${RA.until - s.week > 0 ? (RA.until - s.week) + '주 뒤 떠남' : '이번 주에 떠남'}</em>` : `<em class="gq-hot">곧 옴 (${rnt}주 안)</em>`}</div></div></div>`;
     // 2026-11-23 책 정리: 상단 설명 문단 → 제목 옆 ? 도움말
     let R = '';
-    if (!here.length) R += '<div class="od-h">주문서</div><div class="od-empty">지금 마을에 머무는 상단이 없습니다.</div>';
+    if (!here.length && !(RA && RA.here)) R += '<div class="od-h">주문서</div><div class="od-empty">지금 마을에 머무는 상단이 없습니다.</div>';
     for (const [c, st] of here) {
       R += `<div class="car-say"><b>${esc(c.boss)}</b> “${esc(Gm.carTalk(c, 'hi', Gm.carRelLv(s, st)))}”</div>`;   // 2026-11-20 사용자: 상단 주인 대화
       { const o = st.escort; if (o) { const fee = Math.round(Gm.questFee(s, { g: o.g }) * 100), onB = o.qid != null && s.board.some(q => q.id === o.qid);   // 2026-11-20 상단 호위 의뢰
@@ -1379,11 +1384,14 @@
       for (const w of (st.wares || [])) { const m = MATS[w.m] || { name: w.m }, p = Gm.carWarePrice(s, w), rest = w.max - w.sold, can = Math.min(rest, Math.floor(s.gold / p), (s.cfg.econ.storeCap || 30) - ((s.mats || {})[w.m] || 0));
         R += `<div class="car-row buy${w.rare ? ' rare' : ''}"><span class="ic sm">${matImg(m)}</span><span class="mp-n"><b>${esc(m.name)}${w.rare ? ' <em class="car-rare">희귀</em>' : ''} <em class="car-x">${GR[GR.indexOf(m.grade)] || ''}급</em></b><small>1개 <b>${fmt(p)}G</b> · 시세 ${fmt(Gm.matPrice(s, w.m))}G · 남은 수 ${rest} / ${w.max} · 창고 ${(s.mats || {})[w.m] || 0}</small></span><span class="car-btn"><button class="ux-btn sm" data-cb="${c.id}:${w.m}:1" ${can > 0 ? '' : 'disabled'}>1개</button><button class="ux-btn sm" data-cb="${c.id}:${w.m}:${Math.max(1, can)}" ${can > 0 ? '' : 'disabled'} title="${fmt(p * Math.max(0, can))}G">다 사기${can > 0 ? ` ${can}` : ''}</button></span></div>`; }
       if (!(st.wares || []).length) R += '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>';
+      R += giftRows(c.id, st.gifts);   // 화-5: 「파는 물건」 아래 선물 줄 (진열이 비면 두지 않음)
       R += `<div class="od-h">${esc(c.name)}에게 팔기 <small>주문서 · 머무는 동안만</small></div>`;
       for (const o of st.order) { const m = MATS[o.m] || { name: o.m }, p = Gm.carPrice(s, o), have = (s.mats || {})[o.m] || 0, rest = o.max - o.sold, can = Math.min(rest, have);
         R += `<div class="car-row"><span class="ic sm">${matImg(m)}</span><span class="mp-n"><b>${esc(m.name)} <em class="car-x">×${o.mult}</em></b><small>1개 <b>${fmt(p)}G</b> · 시세 ${fmt(Gm.matPrice(s, o.m))}G · 산 수 ${o.sold} / ${o.max} · 창고 ${have}</small></span><span class="car-btn"><button class="ux-btn sm" data-cs="${c.id}:${o.m}:1" ${can ? '' : 'disabled'}>1개</button><button class="ux-btn sm" data-cs="${c.id}:${o.m}:${can}" ${can ? '' : 'disabled'} title="주문 수량까지 · ${fmt(p * can)}G">다 팔기${can ? ` ${can}` : ''}</button></span></div>`; }
       if (!st.order.length) R += '<div class="od-empty">이번에는 살 물건이 없답니다.</div>';
     }
+    if (RA && RA.here) {    // 16:27 정해짐: 먼 나라 상단 · 주인 오르한 (그림은 아직 없음)
+      R += `<div class="car-say"><b>오르한 <em class="tmp">그림 [임시]</em></b> “먼 길을 온 물건입니다. 값은 깎지 않습니다.”</div><div class="od-h">오르한에게서 사기 <small>머무는 동안만</small></div>` + (giftRows('rare', RA.wares) || '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>'); }
     const cons = s.cons || [], who = ids => ids.map(id => s.advs.find(a => a.id === id)).filter(Boolean), face = a => `<span class="tr-f" style="${faceStyle(a, 34, 180, 17)}"></span>`;
     L += `<div class="od-h od-h2">위탁 보관함 <small>모험가가 맡긴 소재 · 수수료 ${Math.round(cf * 100)}%</small></div>`;
     if (!cons.length) L += '<div class="od-log none">맡아 둔 소재가 없습니다. 지난 상단 값이 길드 매입 · 시장보다 훨씬 높으면 모험가가 소재를 맡깁니다.</div>';
@@ -1392,7 +1400,15 @@
     if (false) L += `<div class="tr-note">상단이 오면 주문서대로 위탁 소재를 먼저 팝니다. 값은 지난 상단 값으로 어림한 것입니다. ${keepW}주 안에 팔리지 않으면 모험가가 찾아가 시장에 팝니다.</div>`;
     return `<div class="bk2 bk-od bk-gq bk-car"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
   }
+  function giftRows(cid, list) {   // 2026-12-01 화-5: 선물 진열 한 줄 — 그림 · 이름 · 값 · 남은 수 · 창고 · 「사기」(giftBuy)
+    if (!(list || []).length) return '';
+    let h = cid === 'rare' ? '' : '<div class="od-h">선물</div>';
+    for (const w of list) { const g = (Gm.GIFTS || []).find(x => x.id === w.id); if (!g) continue; const p = Gm.giftPrice(s, w.id), rest = w.max - w.sold, poor = s.gold < p;
+      h += `<div class="car-row buy"><span class="ic sm"><img src="assets/${g.icon}" alt=""></span><span class="mp-n"><b>${esc(g.name)} <em class="car-x">${g.kind === 'attach' ? '애착 선물' : '능력치 선물'}</em></b><small>1개 <b${poor && rest ? ' class="gf-poor"' : ''}>${fmt(p)}G</b> · 남은 수 ${rest} / ${w.max} · 창고 ${(s.gifts || {})[w.id] || 0}</small></span><span class="car-btn"><button class="ux-btn sm" data-gb="${cid}:${w.id}" ${rest && !poor ? '' : 'disabled'} title="${rest ? (poor ? `금고가 모자랍니다 (${fmt(p)}G)` : '') : '다 팔렸습니다'}">${rest ? '사기' : '다 팔림'}</button></span></div>`; }
+    return h;
+  }
   function carClick(e) {
+    { const b = e.target.closest('[data-gb]'); if (b) { if (b.disabled) return true; const [cid, id] = b.dataset.gb.split(':'), g = (Gm.GIFTS || []).find(x => x.id === id), r = Gm.giftBuy(s, cid, id, 1); toast(r.ok ? `${josa(g ? g.name : id, '을', '를')} ${fmt(r.cost)}G에 샀습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 화-5
     { const b = e.target.closest('[data-ces]'); if (b) { const [cid, act] = b.dataset.ces.split(':'), r = Gm.carEscort(s, cid, act); toast(r.ok ? (act === 'no' ? '호위 부탁을 거절했습니다.' : '호위 의뢰를 게시판에 올렸습니다.') : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 2026-11-20 상단 호위
     { const b = e.target.closest('[data-cb]'); if (b) { if (b.disabled) return true; const [cid, m, n] = b.dataset.cb.split(':'), r = Gm.carBuy(s, cid, m, +n); toast(r.ok ? `${(MATS[m] || { name: m }).name} ${r.n}개를 ${fmt(r.g)}G에 샀습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 2026-11-20 상단에게서 사기
     const el = e.target.closest('[data-cs]'); if (!el || el.disabled) return false;
@@ -2940,7 +2956,7 @@
     lkFx();   // 2026-11-23 메뉴 잠금: 열리는 연출
     foodChip();   // 2026-11-23 3차 13번: 리나 옆 남은 음식
     if (rqdQ.length && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
-    if (carOpenQ && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn) { carOpenQ = false; if (Gm.carHere(s).length) UI.open('car'); }   // 상단 도착 대화 뒤 상단 화면
+    if (carOpenQ && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn) { carOpenQ = false; if (Gm.carHere(s).length || rareHere()) UI.open('car'); }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;
     blinkTick(dt);
     if (Dlg.wait > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } stage.ui.classList.add('dlgOn'); Dlg.wait -= dt; if (Dlg.wait <= 0) q('#dlg').classList.add('open'); root.Lina.chatting = true; return; }
