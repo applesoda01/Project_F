@@ -69,7 +69,7 @@
 "fame.full": 0,
 "fame.cap": 0,
 "town.startPop": 0,
-"town.baseAdd": 0,
+"town.baseAdd": 7,
 "town.perSuccess": 7,
 "town.residentAttach": 0,
 "town.perResident": 0,

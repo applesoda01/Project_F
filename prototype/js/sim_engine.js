@@ -119,7 +119,7 @@
         attachAdj: 0.15, spendReq: [0.95, 1, 1.03], riskReq: [0.97, 1, 1.05], socialReq: [1.05, 1, 0.98], maybe: 0.05, callMax: 2, callWin: 4, look: 8, ratioMin: 1, minPay: [20, 40, 60, 80, 100, 120, 150]
       },
       town: {
-        startPop: 150, baseAdd: 2, perSuccess: [1, 2, 3, 4, 5, 6, 8], residentAttach: 65, perResident: 2,   // 2026-11-13 정수 가산형 인구 (balance.csv와 같게)
+        startPop: 150, baseAdd: [2, 2, 2, 2, 2, 2, 2], perSuccess: [1, 2, 3, 4, 5, 6, 8], residentAttach: 65, perResident: 2,   // 2026-11-13 정수 가산형 인구 (balance.csv와 같게)
         houseCap: [40, 45, 50, 60, 75], upgradePerMonth: 2, upgradeWait: 3,                                    // 민가 수용·레벨업 (docs/design/town_houses_v1.md)
         stages: [300, 1000, 2000, 3500], inflowMult: [1.0, 1.3, 1.6, 2.0, 2.5],
         raidLoss: 0.05, invasionLoss: 0.10
@@ -893,7 +893,7 @@
         for (const h of s.houses) { if (up >= T.upgradePerMonth) break; if (h.lv < st && h.age >= T.upgradeWait) { h.lv++; h.age = 0; up++; } }
         for (const h of s.houses) h.age++;
         const residents = s.advs.filter(a => a.alive && a.attach >= T.residentAttach).length;
-        const want = s.pop + T.baseAdd + s.popAdd + (s.rq ? s.rq.popMonthly : 0) + residents * T.perResident; s.popAdd = 0;
+        const want = s.pop + (Array.isArray(T.baseAdd) ? (T.baseAdd[s.grade || 0] || 0) : T.baseAdd) + s.popAdd + (s.rq ? s.rq.popMonthly : 0) + residents * T.perResident; s.popAdd = 0;
         if (HS.length) { addHouses(want); s.pop = Math.min(want, capAll()); } else s.pop = want; }
       // 애착(마을에 머문 모험가)
       for (const a of s.advs) if (a.alive && a.busy === 0) a.attach = Math.min(100, a.attach + A.attachPerMonthInTown * 0.5);

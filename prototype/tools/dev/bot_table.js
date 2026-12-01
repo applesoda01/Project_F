@@ -23,7 +23,7 @@ function hookPop(g, M) {   // 47절: 인구가 오른 곳의 갈래 — 달 끝(
   Object.defineProperty(g, 'pop', { configurable: true, enumerable: true, get: () => pop, set: v => {
     const d = v - pop, f = whereOf().split('@')[0];
     if (f === 'townMonthly') { const T = g.cfg.town, res = g.advs.filter(a => a.alive && a.attach >= T.residentAttach).length, P = M.pmon;
-      const parts = { '달마다 저절로': T.baseAdd, '의뢰를 해냄': (P.nqEnd || 0) + (P.returns || 0), '정착 모험가': res * T.perResident, '리퀘스트의 보상': (P.reqComplete || 0) + (P.monthly || 0) };
+      const parts = { '달마다 저절로': Array.isArray(T.baseAdd) ? (T.baseAdd[g.grade] != null ? T.baseAdd[g.grade] : T.baseAdd[T.baseAdd.length - 1]) : T.baseAdd, '의뢰를 해냄': (P.nqEnd || 0) + (P.returns || 0), '정착 모험가': res * T.perResident, '리퀘스트의 보상': (P.reqComplete || 0) + (P.monthly || 0) };
       parts['그 밖'] = Object.entries(P).filter(([k]) => !['nqEnd', 'returns', 'reqComplete', 'monthly'].includes(k)).reduce((s, [, x]) => s + x, 0);
       const want = Object.values(parts).reduce((a, b) => a + b, 0); for (const k in parts) M.popSrc[k] = (M.popSrc[k] || 0) + parts[k];
       if (want > d) M.popSrc['집이 모자라 잘림'] = (M.popSrc['집이 모자라 잘림'] || 0) - (want - d);
@@ -50,7 +50,8 @@ function hookAdv(a, M) {
     const d = x - v; if (d > 0) { const w = where.split('@')[0]; M.att[w] = (M.att[w] || 0) + d; } v = x; if (v > r.maxAtt) r.maxAtt = v; mark(); } });
 }
 function run(seed, kind) {
-  const D = Sim.defaults(); if (process.env.ENH0) D.gear.enhMax = 0; if (process.env.CHEST0) D.quest.chestRate = 0;   // 48절 견줌: 강화를 끈 판 · 상자를 끈 판 (도구 안에서만)
+  const D = Sim.defaults(); if (process.env.BASEF) { const F = +process.env.BASEF; D.town.baseAdd = process.env.BASEFLAT ? D.town.perSuccess.map(() => F) : D.town.perSuccess.map(x => x * F); }   // 51절 시험: F급의 값 · BASEFLAT = E급 이상도 F급의 값 그대로 (도구 안에서만)
+  if (process.env.ENH0) D.gear.enhMax = 0; if (process.env.CHEST0) D.quest.chestRate = 0;   // 48절 견줌: 강화를 끈 판 · 상자를 끈 판 (도구 안에서만)
   if (process.env.RES) D.town.residentAttach = +process.env.RES;   // 47절 시험: RES=40 · RES=50 (도구 안에서만)
   if (ATT === 'ga') D.adv.attachSuccess = 1; else if (ATT === 'na') D.adv.attachSuccess = 0;
   const g = Gm.newGame(D, seed);
@@ -91,7 +92,8 @@ function run(seed, kind) {
     if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
   }
   const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
-  { const Dn = (g.req && g.req.done) || {}; M.tblReq = ['f_req_don02', 'f_req_don05'].map(id => Dn[id] ? Dn[id].week : null); M.tables = (g.place.items || []).filter(it => it.id === 'table').length; }   // 47절 4번: 테이블을 여는 리퀘스트를 끝낸 주 · 놓은 테이블
+  { const Dn = (g.req && g.req.done) || {}; M.tblReq = ['f_req_don02', 'f_req_don05'].map(id => Dn[id] ? Dn[id].week : null); M.tables = (g.place.items || []).filter(it => it.id === 'table').length; }
+  { const Dn = (g.req && g.req.done) || {}; M.newPopReq = ['f_req_don02', 'f_req_don05', 'f_req_bat01', 'f_req_bat07', 'f_req_bat04', 'f_req_srch02', 'f_req_del02', 'f_req_town02', 'f_req_srch04', 'f_req_bat06'].filter(id => Dn[id]).length; }   // 51절: 인구 +10을 새로 붙인 열 개 가운데 끝낸 수   // 47절 4번: 테이블을 여는 리퀘스트를 끝낸 주 · 놓은 테이블
   M.gift = g.stats.gift || null; M.rareV = g.stats.rareVisit || []; M.giftRecv = g.advs.filter(a => a.alive).map(a => Object.values(a.gifted || {}).reduce((x, y) => x + y, 0)); M.likeKnown = g.advs.filter(a => a.alive && a.likeKnown).length; M.giftLeft = Object.values(g.gifts || {}).reduce((x, y) => x + y, 0);   // 50절
   M.chest = g.stats.chest || null; M.enh = g.stats.enh || null; M.enhAt = Object.assign({}, g.enh || {}); M.stoneEnd = (g.mats || {}).mat_x001 || 0;   // 48절
   M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
@@ -168,9 +170,9 @@ function R0() { return ALL.idle[0].fr; }
   { const SRCS = ['달마다 저절로', '의뢰를 해냄', '정착 모험가', '리퀘스트의 보상', '그 밖', '집이 모자라 잘림'];
     out.push('', `#### 47절 인구의 걸음${process.env.RES ? ` — 시험: town.residentAttach ${process.env.RES}` : ' (정착 애착 65 · 게임 그대로)'}`, '', '| 봇 | 12주마다의 평균 인구 (1~12 · … · 61~72주) | 72주 끝 | 길드가 E급이 된 주 (된 판) | 정착 모험가가 처음 생긴 주 (생긴 판) · 72주 끝의 정착 수 |', '| --- | --- | ---: | ---: | --- |');
     for (const [k, nm] of BOTS) { const R = ALL[k], rw = R.filter(r => r.M.resW != null); out.push(`| ${nm} | ${[0, 1, 2, 3, 4, 5].map(i => r0(A(R, r => r.M.popWk[i]))).join(' · ')} | ${r0(A(R, r => r.popEnd))} | ${R.some(r => r.M.gradeW != null) ? fx(A(R, r => r.M.gradeW)) + '주' : '—'} (${R.filter(r => r.M.gradeW != null).length}) | ${rw.length ? fx(rw.reduce((t, r) => t + r.M.resW, 0) / rw.length) + '주' : '—'} (${rw.length}) · ${fx(A(R, r => r.M.resNow))}명 |`); }
-    out.push('', '| 봇 | 인구가 오른 갈래 (72주 합 · 한 판): ' + SRCS.join(' · ') + ' | 그 밖의 속 |', '| --- | --- | --- |');
+    out.push('', '| 봇 | 인구가 오른 갈래 (72주 합 · 한 판): ' + SRCS.join(' · ') + ' | 그 밖의 속 | 인구 +10을 새로 붙인 리퀘스트 열 개 가운데 끝낸 수 |', '| --- | --- | --- | ---: |');
     for (const [k, nm] of BOTS) { const R = ALL[k], oth = {}; R.forEach(r => { for (const s in r.M.popSrc) if (!SRCS.includes(s)) oth[s] = (oth[s] || 0) + r.M.popSrc[s] / R.length; });
-      out.push(`| ${nm} | ${SRCS.map(s => r0(A(R, r => r.M.popSrc[s] || 0))).join(' · ')} | ${Object.entries(oth).map(([s, v]) => `${s} ${r0(v)}`).join(' · ') || '—'} |`); } }
+      out.push(`| ${nm} | ${SRCS.map(s => r0(A(R, r => r.M.popSrc[s] || 0))).join(' · ')} | ${Object.entries(oth).map(([s, v]) => `${s} ${r0(v)}`).join(' · ') || '—'} | ${fx(A(R, r => r.M.newPopReq || 0))} |`); } }
   out.push('', '#### 47절 테이블을 여는 리퀘스트 (「목수 조합 후원」 · 「목수 조합 두 번째 주문」)', '', '| 봇 | 후원을 끝낸 주 (끝낸 판) | 두 번째 주문을 끝낸 주 (끝낸 판) | 72주 끝에 놓은 테이블 |', '| --- | ---: | ---: | ---: |');
   for (const [k, nm] of BOTS) { const R = ALL[k], c = i => { const L = R.filter(r => r.M.tblReq[i] != null); return L.length ? `${fx(L.reduce((t, r) => t + r.M.tblReq[i], 0) / L.length)}주 (${L.length})` : `— (0)`; }; out.push(`| ${nm} | ${c(0)} | ${c(1)} | ${fx(A(R, r => r.M.tables))} |`); }
   { out.push('', '#### 50절 선물 (한 판 72주 · s.stats.gift)', '', '| 봇 | 들어온 선물: 떠돌이 상단 · 희귀 상단 · 리퀘스트 · 보스 | 준 수 · 남은 수 | 선물로 오른 애착 · 능력치 (합) | 한 사람이 받은 수 (남은 사람 평균 · 가장 많이) | 좋아하는 선물이 알려진 사람 | 희귀 상단이 온 횟수 (첫 주 · 그때 금고) |', '| --- | --- | --- | --- | --- | ---: | --- |');

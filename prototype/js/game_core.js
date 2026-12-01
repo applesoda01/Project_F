@@ -111,7 +111,8 @@
     }
     for (const h of s.houses) h.age++;
     const residents = s.advs.filter(a => a.alive && a.attach >= T.residentAttach).length;
-    const want = s.pop + T.baseAdd + (s.month.popAdd || 0) + residents * T.perResident;
+    const base = Array.isArray(T.baseAdd) ? (T.baseAdd[s.grade] != null ? T.baseAdd[s.grade] : T.baseAdd[T.baseAdd.length - 1]) : (T.baseAdd || 0);   // 2026-12-01 51절 · 26-40: 길드 등급의 계단
+    const want = s.pop + base + (s.month.popAdd || 0) + residents * T.perResident;
     const built = HOUSE_SLOTS.length ? addHouses(s, want) : 0;
     const cap = HOUSE_SLOTS.length ? housingCap(s) : Infinity;
     const wasFull = !!s.housingFull; s.housingFull = want > cap; s.pop = Math.min(want, cap);
@@ -1080,8 +1081,9 @@
   }
   function rareWeekly(s) {   // 희-A ~ 희-C
     const C = s.cfg.gift || {}; if (!C.rarePop) return; const G = C.rareGap || [20, 28], gap = () => G[0] + Math.floor(carHR(s.seed, s.week, 61)() * (G[1] - G[0] + 1));
-    if (!s.rare) { if ((s.pop || 0) < C.rarePop) return; s.rare = { next: s.week + gap(), here: false, until: 0, wares: [], n: 0 }; }
-    const r = s.rare, nt = C.rareNotice != null ? C.rareNotice : 2;
+    const nt = C.rareNotice != null ? C.rareNotice : 2;
+    if (!s.rare) { if ((s.pop || 0) < C.rarePop) return; s.rare = { next: s.week + nt, here: false, until: 0, wares: [], n: 0 }; }   // 52절: 인구 500을 넘으면 예고 뒤에 바로 한 번 · 그 뒤로 rareGap마다
+    const r = s.rare;
     if (r.here && s.week >= r.until) { r.here = false; r.wares = []; r.next = s.week + gap(); log(s, '희귀 상단이 떠났습니다.', 'town'); }   // [임시 글]
     if (!r.here && s.week === r.next - nt) log(s, `리나: "희귀 상단이 ${nt}주 뒤 들른답니다."`, 'town');   // [임시 글]
     if (!r.here && s.week >= r.next) {
@@ -1103,7 +1105,9 @@
   function botGift(s) {   // 봇-A ~ 봇-C [임시]: 마음 봇만
     let bought = 0;
     const shops = [].concat(carHere(s).map(c => ({ cid: c.id, list: (s.car[c.id].gifts || []) })), s.rare && s.rare.here ? [{ cid: 'rare', list: s.rare.wares }] : []);
-    for (const sh of shops) for (const w of sh.list.slice().sort((x, y) => giftPrice(s, x.id) - giftPrice(s, y.id))) while (bought < 5 && w.sold < w.max && s.gold >= giftPrice(s, w.id) * 3) { if (!giftBuy(s, sh.cid, w.id, 1).ok) break; bought++; }
+    for (const sh of shops) { const rare = sh.cid === 'rare', k = rare ? 1 : 3;   // 52절: 희귀 상단에서는 금고가 값 이상이면 · 능력치 선물부터 [임시] (떠돌이 상단은 그대로 3배 · 작은 것부터)
+      const L = sh.list.slice().sort((x, y) => rare ? ((giftOf(y.id).kind === 'stat') - (giftOf(x.id).kind === 'stat')) || (giftPrice(s, x.id) - giftPrice(s, y.id)) : giftPrice(s, x.id) - giftPrice(s, y.id));
+      for (const w of L) while (bought < 5 && w.sold < w.max && s.gold >= giftPrice(s, w.id) * k) { if (!giftBuy(s, sh.cid, w.id, 1).ok) break; bought++; } }
     for (const id of Object.keys(s.gifts || {})) {
       while (s.gifts[id] > 0) { const g = giftOf(id), T = s.advs.filter(a => !giftWhy(s, a, id)); if (!T.length) break;
         let pick; if (g.kind === 'stat') { const M = T.filter(a => a.core === g.stat).sort((x, y) => y.lv - x.lv); pick = M[0] || T[0]; }
