@@ -122,7 +122,7 @@
 .gxRare .tx>b{display:block;font:800 19px/1.2 MaruBuri,serif;color:#5a3a08}.gxRare .tx>b small{font:700 13px inherit;font-family:inherit;color:#a0461c;margin-left:4px}
 .gxRare .tx em{font-style:normal;font-size:14px;line-height:1.35;color:#7a5a20}.gxRare .tx em u{text-decoration:none;color:#a33b22;font-weight:700}
 .gxRare select{font:600 15px inherit;font-family:inherit;padding:4px 6px;border-radius:8px;border:2px solid #c9a774;background:#fffaf0;max-width:230px}
-.gxRare .go{flex:none;padding:7px 14px;border-radius:10px;background:#c48a2a;color:#fff;font:800 16px/1 inherit;font-family:inherit;cursor:pointer}
+.gxRare .go{flex:none;padding:7px 14px;border-radius:10px;background:#c48a2a;color:#fff;font:800 16px/1 inherit;font-family:inherit;cursor:pointer}.gxRare .go.warn{background:#b5452f}.gxDrop{color:#b5452f;text-decoration:none;font-weight:700}
 `;
   function ensure() {
     if (box) return true;
@@ -130,6 +130,7 @@
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     box = document.createElement('div'); box.id = 'smBack'; box.style.display = 'none'; host.appendChild(box);
     box.addEventListener('click', onClick);
+    box.addEventListener('change', e => { const sl = e.target.closest('[data-rsel]'); if (!sl) return; const id = sl.dataset.rsel; rSel[id] = +sl.value; delete rSure[id]; render(); });   // B-7: 고른 사람이 바뀌면 경고를 다시
     return true;
   }
   const face = a => `<span class="smF" style="${root.UI && root.UI.faceStyle ? root.UI.faceStyle(a, 42, 190, 28) : ''}"></span>`;
@@ -164,7 +165,7 @@
   // 2026-11-19 만들기 · 선물 (깔끔한 판): 왼쪽 목록 · 오른쪽 자세히
   const MATS = () => ((root.GAME_DATA || {}).content || {}).materials || [], mat = id => MATS().find(m => m.id === id) || { name: id };
   const KN = ['무기', '방어구', '장신구'], KT = [[0, 1, 2, 3, 4].map(c => [c]), [['heavy', [0]], ['light', [1, 4]], ['robe', [2, 3]]], [0, 1, 2, 3, 4].map(c => [c])];
-  let cKind = 0, cGrade = 0, cSel = null, gSel = null; const accPick = {}, rSel = {};   // 화-30: 레어를 건넬 사람 · 화-9: 장신구를 고른 사람별
+  let cKind = 0, cGrade = 0, cSel = null, gSel = null; const accPick = {}, rSel = {}, rSure = {};   // rSure: B-7 — 내려가는데 한 번 누른 레어 (id → 건넬 사람)   // 화-30: 레어를 건넬 사람 · 화-9: 장신구를 고른 사람별
   function craftList(s, k, g) {   // [{it, who}]
     if (k === 1) return [['heavy', '전사'], ['light', '궁수 · 도적'], ['robe', '마법사 · 성직자']].map(([t, w]) => ({ it: itemOf(t, g), who: w })).filter(x => x.it);
     return [0, 1, 2, 3, 4].map(c => ({ it: itemOf(slotType(c, k), g), who: CLS[c] })).filter(x => x.it);
@@ -219,8 +220,9 @@
       const WN = { sword: '레어 검', bow: '레어 활', staff: '레어 지팡이', mace: '레어 철퇴', dagger: '레어 단검' };   // [임시 이름]
       for (const id of RI) { const R = G().rareInfo(id), ok = al.filter(a => !G().rareWhy(s, a, id)), nm = R.k === 0 ? WN[R.gtype] : `레어 장신구 (${ST_NM[R.stat]})`;
         if (rSel[id] == null || !ok.some(a => a.id === rSel[id])) rSel[id] = ok[0] ? ok[0].id : null;
-        h += `<div class="gxRare rr"><span class="ic none">${R.k === 0 ? '⚔' : '◆'}</span><div class="tx"><b>${esc(nm)} <small>${s.gearInv[id]}개 · 그림 [임시]</small></b><em>${R.k === 0 ? `F급 무기 · 공격력 +${R.bonus.atk}의 덤 · ${CLS[R.core]}만` : `${ST_NM[R.stat]} +${3 + R.bonus.v} (F급 +3 · 덤 +${R.bonus.v})`}</em></div>`
-          + (ok.length ? `<select data-rsel="${id}">${ok.map(a => `<option value="${a.id}" ${rSel[id] === a.id ? 'selected' : ''}>${esc(a.name)} · ${CLS[a.core]} Lv ${a.lv}</option>`).join('')}</select><span class="go" data-rg="${id}">건네기</span>` : '<small class="gxWhy">건넬 수 있는 사람이 없습니다 (길드에 있는 · 직업이 맞는 사람)</small>') + '</div>'; } }
+        const dw = (() => { const a = s.advs.find(x => x.id === rSel[id]), d = a && G().rareDrop ? G().rareDrop(s, a, id) : null; return d ? `<br><u class="gxDrop">${esc(a.name)}에게는 지금보다 내려갑니다 — ${d.what} ${Math.round(d.from)} → ${Math.round(d.to)} · 지금 낀 것은 사라집니다 [임시 글]</u>` : ''; })();   // B-7
+        h += `<div class="gxRare rr"><span class="ic none">${R.k === 0 ? '⚔' : '◆'}</span><div class="tx"><b>${esc(nm)} <small>${s.gearInv[id]}개 · 그림 [임시]</small></b><em>${R.k === 0 ? `F급 무기 · 공격력 +${R.bonus.atk}의 덤 · ${CLS[R.core]}만` : `${ST_NM[R.stat]} +${3 + R.bonus.v} (F급 +3 · 덤 +${R.bonus.v})`}${dw}</em></div>`
+          + (ok.length ? `<select data-rsel="${id}">${ok.map(a => `<option value="${a.id}" ${rSel[id] === a.id ? 'selected' : ''}>${esc(a.name)} · ${CLS[a.core]} Lv ${a.lv}</option>`).join('')}</select><span class="go${rSure[id] === rSel[id] ? ' warn' : ''}" data-rg="${id}">${rSure[id] === rSel[id] ? '한 번 더 누르면 건넵니다' : '건네기'}</span>` : '<small class="gxWhy">건넬 수 있는 사람이 없습니다 (길드에 있는 · 직업이 맞는 사람)</small>') + '</div>'; } }
     h += '<div class="gxList">';
     const GE = s.cfg.gear, gTop = (acc, ty) => { for (let g = Math.min(s.grade, GR.length - 1); g >= 0; g--) { const it = itemOf(ty, g); if (it && Gm.shopHas(s, it)) return it; } return null; };
     const bgBtn = (a, it) => { const why = Gm.buyGiveWhy(s, a, it.id), p = GE.weaponPrice[GR.indexOf(it.grade)]; return `<button class="gxB" data-bg="${a.id}:${it.id}" ${why ? 'disabled' : ''}>사서 건네기 ${p}G</button>${why ? `<small class="gxWhy">${esc(why)}</small>` : ''}`; };
@@ -324,7 +326,10 @@
       if (r.ok) { say = `${pick(LINES.gave)}<span class="re"><b>${esc(a.name)}</b>${pick(LINES.react[a.social] || LINES.react[1])}</span>`; if (root.UI) root.UI.hud(); } else if (root.UI) root.UI.toast(r.why, 'warn'); render(); return; }
     if (e.target.closest('select')) return;
     const c = e.target.closest('[data-cf]'); if (c && !c.disabled) { const r = G().smithCraft(s, c.dataset.cf); if (r.ok) { say = pick(LINES.made); if (root.UI) { root.UI.toast(`${r.item}을 만들었습니다. (공임 ${r.fee}G)`, 'unlock'); root.UI.hud(); } } else if (root.UI) root.UI.toast(r.why, 'warn'); render(); return; }
-    { const rg = e.target.closest('[data-rg]'); if (rg) { const id = rg.dataset.rg, sl_ = box.querySelector(`[data-rsel="${id}"]`), aid = sl_ ? +sl_.value : rSel[id], a = s.advs.find(x => x.id === aid), R = G().rareInfo(id), r = a ? G().smithGift(s, aid, R.k, id) : { ok: false, why: 'away' };   // 화-30
+    { const rg = e.target.closest('[data-rg]'); if (rg) { const id = rg.dataset.rg, sl_ = box.querySelector(`[data-rsel="${id}"]`), aid = sl_ ? +sl_.value : rSel[id], a = s.advs.find(x => x.id === aid), R = G().rareInfo(id);   // 화-30
+      const dr = a && G().rareDrop ? G().rareDrop(s, a, id) : null;   // B-7: 더 좋은 것을 낀 사람에게는 한 번 더 물음
+      if (dr && !(rSure[id] === aid)) { rSure[id] = aid; render(); return; }
+      delete rSure[id]; const r = a ? G().smithGift(s, aid, R.k, id) : { ok: false, why: 'away' };
       if (r.ok) { say = `${pick(LINES.gave)}<span class="re"><b>${esc(a.name)}</b>${pick(LINES.react[a.social] || LINES.react[1])}</span>`; if (root.UI) { root.UI.toast(`${a.name}에게 ${josa(r.item, '을', '를')} 건넸습니다.`, 'grow'); root.UI.hud(); } }
       else if (root.UI) root.UI.toast({ class: '직업에 맞지 않습니다', away: '길드에 있을 때만 건넬 수 있습니다', noitem: '창고에 없습니다' }[r.why] || r.why, 'warn');
       render(); return; } }
