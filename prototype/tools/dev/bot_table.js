@@ -13,27 +13,30 @@ const BOTS = [['idle', '가만히'], ['manage', '경영'], ['heart', '마음']];
 // ---------- 43절 재기 묶음 (재기만 — 게임의 규칙 · 값 · 봇이 하는 일은 그대로) ----------
 //   금고 · 소재 · 애착에 「쓰는 순간」을 엿보는 고리를 이 도구 안에서만 붙임. 게임 파일은 고치지 않음 · 난수를 쓰지 않음.
 const WHET = 'mat_x001';   // 수선 숫돌
-const whereOf = () => { const st = new Error().stack.split('\n'); for (const l of st) { const m = l.match(/at (?:Object\.)?([\w$.]+)? ?\(?game_core\.js:(\d+)/); if (m) return (m[1] || '?') + '@' + m[2]; } return '?'; };
+const SRC = fs.readFileSync(path.join(JS, 'game_core.js'), 'utf8').split('\n'), FN_AT = []; { let cur = '?'; SRC.forEach((l, i) => { const m = l.match(/^\s*function (\w+)/); if (m) cur = m[1]; FN_AT[i + 1] = cur; }); }   // 이름 없는 함수(화살표)는 감싼 함수의 이름으로
+const whereOf = () => { const st = new Error().stack.split('\n'); for (const l of st) { const m = l.match(/at (?:Object\.)?([\w$.]+)? ?\(?game_core\.js:(\d+)/); if (m) { const ln = +m[2], nm = m[1] && !/\./.test(m[1]) ? m[1] : FN_AT[ln] || '?'; return nm + '@' + ln; } } return '?'; };
 function hookGame(g, M) {
-  let gold = g.gold; Object.defineProperty(g, 'gold', { configurable: true, enumerable: true, get: () => gold, set: v => { const d = v - gold; if (d > 0) M.earn[M.b] += d; else if (d < 0) M.spend[M.b] -= d; gold = v; } });
+  let gold = g.gold; Object.defineProperty(g, 'gold', { configurable: true, enumerable: true, get: () => gold, set: v => { const d = v - gold; if (d) { const f = whereOf(), B = d > 0 ? M.gIn : M.gOut; (B[f] = B[f] || Array(M.earn.length).fill(0))[M.b] += Math.abs(d); } if (d > 0) M.earn[M.b] += d; else if (d < 0) M.spend[M.b] -= d; gold = v; } });   // 45절: 갈래 = 바꾼 함수
   const mats = g.mats; g.mats = new Proxy(mats, { set(o, k, v) { const d = v - (o[k] || 0); if (k === WHET && d > 0) { const w = whereOf().split('@')[0]; M.whet[w] = (M.whet[w] || 0) + d; M.whetW.push([M.w, d]); } o[k] = v; return true; } });
 }
 // 44절 애착 시험 (도구 안에서만): ATT=ga → adv.attachSuccess 1 · ATT=na → attachSuccess 0 + 의뢰서 두 장을 해낼 때마다 +1 (사람마다 센 짝수 번째)
+//   46절 뒤로는 게임이 「두 장마다 +1」(doneAttach)이라 이 시험은 옛 규칙(해낼 때마다 더하던 줄)이 있을 때만 뜻이 있음 — 지금 판에서는 ATT 없이 돌림
 const ATT = process.env.ATT || '', SUCC_LINES = new Set(fs.readFileSync(path.join(JS, 'game_core.js'), 'utf8').split('\n').map((l, i) => /a\.attach = Math\.min\(100, a\.attach \+ A\.attachSuccess/.test(l) ? i + 1 : 0).filter(Boolean));
 const ATT_T = [20, 40, 60];
 function hookAdv(a, M) {
-  if (a.__h) return; a.__h = 1; let v = a.attach || 0; const r = M.adv[a.id] = { joined: a.joined || 0, buys: [], maxAtt: v, succ: 0, reach: {} };
+  if (a.__h) return; a.__h = 1; let v = a.attach || 0; const r = M.adv[a.id] = { joined: a.joined || 0, buys: [], maxAtt: v, succ: 0, reach: {}, inB: {}, outB: {}, inF: {}, outF: {} };
   const mark = () => { for (const T of ATT_T) if (r.reach[T] == null && v >= T) r.reach[T] = (M.g ? M.g.week : 0) - r.joined; };
   mark();
+  let wv = a.wallet || 0; Object.defineProperty(a, 'wallet', { configurable: true, enumerable: true, get: () => wv, set: x => { const d = x - wv; if (d) { const f = whereOf(), full = r.buys.length >= 3, B = d > 0 ? (full ? r.inF : r.inB) : (full ? r.outF : r.outB); B[f] = (B[f] || 0) + Math.abs(d); } wv = x; } });   // 45절: 모험가 한 사람의 살림 (세 칸을 다 산 뒤는 따로)
   Object.defineProperty(a, 'attach', { configurable: true, enumerable: true, get: () => v, set: x => {
     const where = whereOf(), ln = +where.split('@')[1];
-    if (SUCC_LINES.has(ln)) { r.succ++; M.succN++; M.succWant += M.succAdd; if (ATT === 'na' && r.succ % 2 === 0) x = Math.min(100, x + 1); }
+    if (SUCC_LINES.has(ln) && ATT) { r.succ++; M.succN++; M.succWant += M.succAdd; if (ATT === 'na' && r.succ % 2 === 0) x = Math.min(100, x + 1); }
     const d = x - v; if (d > 0) { const w = where.split('@')[0]; M.att[w] = (M.att[w] || 0) + d; } v = x; if (v > r.maxAtt) r.maxAtt = v; mark(); } });
 }
 function run(seed, kind) {
   const D = Sim.defaults(); if (ATT === 'ga') D.adv.attachSuccess = 1; else if (ATT === 'na') D.adv.attachSuccess = 0;
   const g = Gm.newGame(D, seed);
-  const M = { b: 0, w: 0, earn: Array(Math.ceil(WEEKS / 12)).fill(0), spend: Array(Math.ceil(WEEKS / 12)).fill(0), goldAt: [], whet: {}, whetW: [], att: {}, adv: {}, att36: null, att72: null, g: null, succN: 0, succWant: 0, succAdd: D.adv.attachSuccess, attAt: {}, plantW: null, papers: Array(Math.ceil(WEEKS / 12)).fill(0), advPapers: Array(Math.ceil(WEEKS / 12)).fill(0), aliveW: Array(Math.ceil(WEEKS / 12)).fill(0), buyByG: {}, gradeW: null, reqW5: null, reqN: 0, mainN: 0 };
+  const M = { b: 0, w: 0, earn: Array(Math.ceil(WEEKS / 12)).fill(0), spend: Array(Math.ceil(WEEKS / 12)).fill(0), goldAt: [], whet: {}, whetW: [], att: {}, adv: {}, att36: null, att72: null, g: null, gIn: {}, gOut: {}, succN: 0, succWant: 0, succAdd: D.adv.attachSuccess, attAt: {}, plantW: null, papers: Array(Math.ceil(WEEKS / 12)).fill(0), advPapers: Array(Math.ceil(WEEKS / 12)).fill(0), aliveW: Array(Math.ceil(WEEKS / 12)).fill(0), buyByG: {}, gradeW: null, reqW5: null, reqN: 0, mainN: 0 };
   M.g = g; hookGame(g, M); g.advs.forEach(a => hookAdv(a, M));
   Gm.autoPlace(g, true);
   const Y = [0, 1].map(() => ({ fee: 0, meal: 0, play: 0, sell: 0, goldSum: 0, weeks: 0, advW: 0, trips: 0, outs: 0 }));
@@ -69,7 +72,7 @@ function run(seed, kind) {
     if (allBoss == null && B.length >= 5 && dn.length === B.length) { allBoss = g.week; const L = alive.map(a => a.lv).sort((a, b) => b - a).slice(0, 3); lvAtAll = L.reduce((t, v) => t + v, 0) / (L.length || 1); }
   }
   const fr = g.cfg.econ.feeBase != null ? g.cfg.econ.feeBase : 0.2;
-  M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
+  M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
   M.bossN = Object.values(g.boss || {}).filter(b => b.state === 'done').length; M.mainN = g.main && g.main.state === 'done' ? 1 : 0; M.advN = Object.keys(M.adv).length; M.aliveN = g.advs.filter(a => a.alive).length;
   return { M, buyN, buyG, giftN, craftN, craftG, popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
 }
@@ -106,9 +109,36 @@ function R0() { return ALL.idle[0].fr; }
   out.push('', '#### 43절 ⑥ 금고 — 12주마다 (한 판 평균 · 번 돈 = 금고가 는 모든 순간의 합 · 쓴 돈 = 준 모든 순간의 합)', '', '| 봇 | ' + [1, 2, 3, 4, 5, 6].map(i => `${(i - 1) * 12 + 1}~${i * 12}주 번 · 쓴 · 끝`).join(' | ') + ' |', '| --- |' + ' ---: |'.repeat(6));
   for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${[0, 1, 2, 3, 4, 5].map(i => `${r0(A(R, r => r.M.earn[i]))} · ${r0(A(R, r => r.M.spend[i]))} · ${r0(A(R, r => r.M.goldAt[i]))}`).join(' | ')} |`); }
   out.push('', '- 「어디서」는 그 값을 바꾼 게임 함수의 이름(game_core.js) — 도구가 그 순간의 호출 자리를 읽어 셈.');
-  out.push('', `#### 44절 — 애착 시험: ${ATT === 'ga' ? '「가」 attachSuccess 1' : ATT === 'na' ? '「나」 두 장마다 +1' : '지금 (attachSuccess 2)'}`, '', '| 봇 | 12 · 24 · 36 · 72주 평균 애착 | 20에 닿은 주 (온 뒤) · 사람 | 40 | 60 | 72주에 100인 사람 | 해낸 의뢰서로 오른 몫: 실제 · 잘리기 전 (한 판) | 화분을 놓은 판 |', '| --- | --- | --- | --- | --- | ---: | --- | ---: |');
+  out.push('', `#### 44절 — 애착 시험: ${ATT === 'ga' ? '「가」 attachSuccess 1' : ATT === 'na' ? '「나」 두 장마다 +1' : '지금 (게임의 규칙 그대로)'}`, '', '| 봇 | 12 · 24 · 36 · 72주 평균 애착 | 20에 닿은 주 (온 뒤) · 사람 | 40 | 60 | 72주에 100인 사람 | 해낸 의뢰서로 오른 몫 (한 판) | 화분을 놓은 판 |', '| --- | --- | --- | --- | --- | ---: | --- | ---: |');
   for (const [k, nm] of BOTS) { const R = ALL[k], advs = R.flatMap(r => Object.values(r.M.adv)), rc = T => { const L = advs.filter(a => a.reach[T] != null); return L.length ? `${fx(L.reduce((t, a) => t + a.reach[T], 0) / L.length)}주 · ${fx(L.length / R.length)}명` : '— · 0명'; };
-    out.push(`| ${nm} | ${[12, 24, 36, 72].map(w => fx(A(R, r => r.M.attAt[w]))).join(' · ')} | ${rc(20)} | ${rc(40)} | ${rc(60)} | ${fx(A(R, r => r.M.att72.filter(v => v >= 100).length))}명 | ${fx(A(R, r => r.M.att.nqEnd || 0))} · ${fx(A(R, r => r.M.succWant))} (${ATT === 'na' ? '두 장마다 +1 → ' + fx(A(R, r => r.M.succN / 2)) : '해낸 사람 · 장 ' + fx(A(R, r => r.M.succN)) + ' × ' + (ATT === 'ga' ? 1 : 2)}) | ${R.filter(r => r.M.plantW != null).length} |`); }
+    out.push(`| ${nm} | ${[12, 24, 36, 72].map(w => fx(A(R, r => r.M.attAt[w]))).join(' · ')} | ${rc(20)} | ${rc(40)} | ${rc(60)} | ${fx(A(R, r => r.M.att72.filter(v => v >= 100).length))}명 | ${fx(A(R, r => (r.M.att.doneAttach || 0) + (r.M.att.nqEnd || 0)))} | ${R.filter(r => r.M.plantW != null).length} |`); }
+  // ---------- 45절: 금고 · 모험가 살림의 갈래 (바꾼 함수와 그 줄의 글로 가름) ----------
+  const lineOf = k => SRC[(+String(k).split('@')[1] || 0) - 1] || '', fnOf = k => String(k).split('@')[0];
+  const G_IN = [['수수료', k => ['nqEnd', 'returns'].includes(fnOf(k))], ['식사', k => ['nqMeal', 'nqTreat'].includes(fnOf(k)) || (fnOf(k) === 'launchParty' && /seatUsed/.test(lineOf(k)))], ['놀 거리', k => fnOf(k) === 'funBeat'],
+    ['소재를 팖', k => ['sellMats', 'carSell', 'carConsSell', 'consignSell'].includes(fnOf(k))], ['리퀘스트의 보상', k => ['reqComplete', 'mainFinish'].includes(fnOf(k))]];
+  const G_OUT = [['시설을 놓음', k => fnOf(k) === 'build'], ['테이블과 장식', k => fnOf(k) === 'placeBuy'], ['리퀘스트에 낸 돈', k => fnOf(k) === 'reqGive'], ['식재료와 소재를 삼', k => ['buyStaples', 'kitchenWeekly', 'dropMats', 'carBuy', 'consignBuy'].includes(fnOf(k))],
+    ['주문', k => fnOf(k) === 'nqOrder'], ['품삯 · 수행', k => false], ['만드는 공임', k => ['smithCraft', 'dgCraft'].includes(fnOf(k))]];
+  const W_IN = [['의뢰의 보상', k => ['nqEnd', 'returns'].includes(fnOf(k))], ['주문 · 소재 (payParty)', k => fnOf(k) === 'payParty'], ['계약 · 섭외', k => /contract|fee\) \{ s\.gold -= fee/.test(lineOf(k)) || fnOf(k) === 'contractPay']];
+  const W_OUT = [['길드의 시설 (식사)', k => ['nqMeal', 'nqTreat'].includes(fnOf(k)) || (fnOf(k) === 'launchParty' && /seatUsed/.test(lineOf(k)))], ['재미', k => fnOf(k) === 'funBeat' && /FUN\.toys/.test(lineOf(k))], ['장비', k => /setEq/.test(lineOf(k))],
+    ['물약과 마을', k => /potionCarry|outCost/.test(lineOf(k))]];
+  const split = (obj, C) => { const o = Object.fromEntries(C.map(([n]) => [n, 0])); o['그 밖'] = 0; const other = {}; for (const k in obj) { const c = C.find(([, f]) => f(k)); const v = obj[k]; if (c) o[c[0]] += v; else { o['그 밖'] += v; other[fnOf(k)] = (other[fnOf(k)] || 0) + v; } } return { o, other }; };
+  const sumB = (B, i) => Object.fromEntries(Object.entries(B).map(([k, v]) => [k, i == null ? v.reduce((a, b) => a + b, 0) : v[i]]));
+  for (const [dir, C, key] of [['나간 돈', G_OUT, 'gOut'], ['들어온 돈', G_IN, 'gIn']]) {
+    const names = C.map(([n]) => n).concat('그 밖');
+    out.push('', `#### 45절 ${dir === '나간 돈' ? '①' : '②'} 금고에서 ${dir}의 갈래 (한 판 평균 · G)`, '', `| 봇 · 때 | ${names.join(' | ')} | 합 |`, '| --- |' + ' ---: |'.repeat(names.length + 1));
+    for (const [k, nm] of BOTS) { const R = ALL[k], oth = {};
+      for (const i of [0, 1, 2, 3, 4, 5, null]) { const per = R.map(r => split(sumB(r.M[key], i), C)), row = names.map(n => r0(A(per, p => p.o[n]))), tot = r0(A(per, p => Object.values(p.o).reduce((a, b) => a + b, 0)));
+        if (i == null) per.forEach(p => { for (const f in p.other) oth[f] = (oth[f] || 0) + p.other[f] / R.length; });
+        out.push(`| ${nm} · ${i == null ? '**72주 합**' : `${i * 12 + 1}~${i * 12 + 12}주`} | ${row.join(' | ')} | ${tot} |`); }
+      out.push(`| ${nm} · 「그 밖」의 속 | ${Object.entries(oth).sort((a, b) => b[1] - a[1]).map(([f, v]) => `${f} ${r0(v)}`).join(' · ') || '—'} |`); }
+  }
+  out.push('', '#### 45절 ③ 모험가 한 사람의 살림 (72주 끝까지 남은 사람의 평균 · G · 「세 칸을 다 산 뒤」는 세 번째 칸을 산 뒤의 몫)', '', '| 봇 · 때 | 번 돈 | 그 가운데: ' + W_IN.map(([n]) => n).join(' · ') + ' · 그 밖 | 쓴 돈 | ' + W_OUT.map(([n]) => n).join(' | ') + ' | 그 밖 | 72주 끝 주머니 |', '| --- | ---: | --- | ---: |' + ' ---: |'.repeat(W_OUT.length + 2));
+  for (const [k, nm] of BOTS) { const R = ALL[k], live = R.flatMap(r => Object.values(r.M.adv).filter(a => a.alive));
+    for (const [lab, ki, ko] of [['모두', ['inB', 'inF'], ['outB', 'outF']], ['세 칸을 다 산 뒤', ['inF'], ['outF']]]) {
+      const mix = (a, keys) => { const o = {}; keys.forEach(kk => { for (const f in a[kk]) o[f] = (o[f] || 0) + a[kk][f]; }); return o; };
+      const I = live.map(a => split(mix(a, ki), W_IN)), O = live.map(a => split(mix(a, ko), W_OUT)), av = (L, n) => L.length ? L.reduce((t, p) => t + p.o[n], 0) / L.length : 0, tot = L => L.length ? L.reduce((t, p) => t + Object.values(p.o).reduce((a, b) => a + b, 0), 0) / L.length : 0;
+      out.push(`| ${nm} · ${lab} | ${r0(tot(I))} | ${W_IN.map(([n]) => r0(av(I, n))).concat(r0(av(I, '그 밖'))).join(' · ')} | ${r0(tot(O))} | ${W_OUT.map(([n]) => r0(av(O, n))).join(' | ')} | ${r0(av(O, '그 밖'))} | ${lab === '모두' ? r0(live.reduce((t, a) => t + a.walletEnd, 0) / Math.max(1, live.length)) : ''} |`); }
+    out.push(`| ${nm} · 세 칸을 다 산 사람 | ${fx(live.filter(a => a.buys.length >= 3).length / R.length)}명 / 남은 ${fx(live.length / R.length)}명 |  |  |` + ' |'.repeat(W_OUT.length + 2)); }
   out.push('', '#### 44절 ① 해낸 의뢰서 (12주마다 · 한 판 평균 · 「한 사람」= 남은 사람 한 명이 한 주에 해낸 장 · 함께 간 사람마다 셈)', '', '| 봇 | ' + [1, 2, 3, 4, 5, 6].map(i => `${(i - 1) * 12 + 1}~${i * 12}주 길드 · 한 사람`).join(' | ') + ' | 72주 합 |', '| --- |' + ' ---: |'.repeat(7));
   for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${[0, 1, 2, 3, 4, 5].map(i => `${fx(A(R, r => r.M.papers[i]))} · ${fx(A(R, r => r.M.advPapers[i] / Math.max(1, r.M.aliveW[i])), 2)}`).join(' | ')} | ${fx(A(R, r => r.M.papers.reduce((t, x) => t + x, 0)))} |`); }
 }

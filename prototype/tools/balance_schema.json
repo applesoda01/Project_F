@@ -134,5 +134,7 @@
 "growth.xpNode": 0,
 "growth.xpNone": 0,
 "adv.riskTh": 3,
-"adv.riskMap": 6
+"adv.riskMap": 6,
+"adv.attachEvery": 0,
+"deco.attachEvery": 0
 }

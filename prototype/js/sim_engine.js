@@ -57,7 +57,7 @@
         fameSkip: 1,                                       // 결정 32: 1 = 상한이 차 있을 때 닿은 칸은 넘김, 0 = 예전처럼 기다림
         fameStep: [6, 10, 10, 10, 10, 10, 10],             // 2026-11-18 결정 32: 등급별 명성 간격 (F 6 · E 10 [임시], D 이상 가안). 0이면 예전 확률 방식
         startCount: 5, startCore: 15, startOther: 6,
-        attachSuccess: 2, attachPerMonthInTown: 1,
+        attachSuccess: 2, attachEvery: 1, attachPerMonthInTown: 1,   // attachEvery: 2026-12-01 46절 — 게임 쪽만 씀 (설정을 읽으려고 기본값만 · 시뮬레이터는 해낼 때마다 그대로)
         visitBaseWeeks: 2,
         leaveAfterYears: 2, leaveAttach: 20,
         heirDelayWeeks: 24,
@@ -105,7 +105,7 @@
         raidMonths: [8, 6, 5, 4, 3],
         sCandidates: 2
       },
-      deco: { attach: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
+      deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
       fame: {                                    // 명성 [가안]: 높을수록 모험가가 많이 찾아옴 (방문 수 = 기본 × 신뢰도 보정 × 명성 보정)
         succ: [1, 2, 3, 4, 5, 6, 8],              // 의뢰 성공 시 등급별 상승 (2026-11-12 정수화, D 이상 가안)
         fail: [1, 2, 3, 4, 5, 6, 8],              // 의뢰 실패 시 등급별 하락 (2026-11-12 정수화, D 이상 가안)

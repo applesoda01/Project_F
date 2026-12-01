@@ -1514,7 +1514,7 @@
         a.done++; gainXp(s, a, xpOf(a));
         const key = q.tid + ':' + q.lv; a.first = a.first || {};
         if (!a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
-        a.attach = Math.min(100, a.attach + A.attachSuccess + (hasDeco(s, 'plant') ? DV.attach : 0));
+        doneAttach(s, a, a.done);   // 2026-12-01 46절 · 17-4: 두 장마다 +1 (화분은 네 장마다 +1 더)
         if (a.grade === s.grade || a.grade < 1) a.ach++;
         tryGradeUp(s, a);
       }
@@ -1698,9 +1698,17 @@
   }
   const dgPending = s => s.active.filter(x => x.dgP && x.dgP.pend && !x.dgP.done).map(x => Object.assign({ uid: x.uid, lean: dgLean(s, x.uid) }, x.dgP.pend));
   function dgSettle(s, x) { if (!x.dgP || x.dgP.done) return; const res = dgReplay(s, x, true); dgFinish(s, x, res); }   // 귀환 직전: 남은 질문은 대장 성향대로
+  // 2026-12-01 넘김 글 46절 · 결정 기록 17-4: 의뢰서로 오르는 애착 — 사람마다 해낸 수(n)가 adv.attachEvery의 배수일 때 +adv.attachSuccess · 화분은 deco.attachEvery의 배수일 때 +deco.attach 더
+  //   던전은 a.done을 세지 않아 따로 센 수(a.dgDone)로 같은 셈을 함 · 화분은 던전에 붙지 않던 예전 그대로(noPlant)
+  function doneAttach(s, a, n, noPlant) {
+    const A = s.cfg.adv, DV = s.cfg.deco, ev = A.attachEvery || 1, pe = DV.attachEvery || 1; let add = 0;
+    if (n > 0 && n % ev === 0) add += A.attachSuccess || 0;
+    if (!noPlant && hasDeco(s, 'plant') && n > 0 && n % pe === 0) add += DV.attach || 0;
+    if (add) a.attach = Math.min(100, a.attach + add);
+  }
   function dgReturn(s, x, party, ok) {
     const DG = DGr(), Dc = DGC(s), d = dgDef(s), R = x.dgRun, G = s.cfg.growth, A = s.cfg.adv, D = s.dg; if (!D) return;
-    for (const a of party) { if (!a || !a.alive) continue; gainXp(s, a, G.xpBase * Math.pow(G.xpGradeMult, d.g) * (ok ? 1 : G.xpFailRate) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1)); if (ok) a.attach = Math.min(100, a.attach + A.attachSuccess); }
+    for (const a of party) { if (!a || !a.alive) continue; gainXp(s, a, G.xpBase * Math.pow(G.xpGradeMult, d.g) * (ok ? 1 : G.xpFailRate) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1)); if (ok) { a.dgDone = (a.dgDone || 0) + 1; doneAttach(s, a, a.dgDone, true); } }
     const M1 = 'mat_mine_E', M2 = 'mat_study_E'; s.mats = s.mats || {}; s.knownMats = s.knownMats || {};
     if (R.mats) { s.mats[M1] = (s.mats[M1] || 0) + R.mats; s.knownMats[M1] = true; } if (R.rare) { s.mats[M2] = (s.mats[M2] || 0) + R.rare; s.knownMats[M2] = true; }
     const p0 = D.prog; if (!D.clear) D.prog = Math.min(100, D.prog + R.gain);
@@ -1790,7 +1798,7 @@
           a.done++;
           gainXp(s, a, (G.xpBase * Math.pow(G.xpGradeMult, q.g) + (hasDeco(s, 'map') ? DV.xp : 0)) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1));   // 2026-11-20 버릇: 이기적 · 경쟁심 경험치 +
           statGain(s, a, q.type, Q.subGrowth);   // 2026-11-27 ②-B: 퀘스트로 얻은 몫은 a.kept에도
-          a.attach = Math.min(100, a.attach + A.attachSuccess + (hasDeco(s, 'plant') ? DV.attach : 0));
+          doneAttach(s, a, a.done);   // 46절: 옛 종이도 같은 셈
           if (q.g >= a.grade + 1 || (q.g >= a.grade && a.grade === s.grade)) a.ach++;
           tryGradeUp(s, a);
         }
@@ -1962,7 +1970,7 @@
   // 카이로소프트 방식: 종류마다 개수 제한, 옮기기 무료, 파괴는 돈을 돌려받지 않고 지을 수 있는 수만 복구
   const DECO = [
     { id: 'table', name: '테이블 세트', kind: 'table', price: 0, prices: [0, 0, 60, 80], max: 4, desc: '테이블 1 + 의자 2 (2석)' },
-    { id: 'plant', name: '화분', kind: 'floor', price: 60, max: 1, img: 'deco_plant', fx: '의뢰 성공 시 애착 +1' },
+    { id: 'plant', name: '화분', kind: 'floor', price: 60, max: 1, img: 'deco_plant', fx: '의뢰서 네 장마다 파티원 애착 +1' },
     { id: 'boardDeco', name: '의뢰 게시판 장식', kind: 'wall', price: 80, max: 1, img: 'deco_crest', fx: '의뢰 성공 시 신뢰도 +1' },
     { id: 'locker', name: '모험가 사물함', kind: 'floor', price: 70, max: 1, img: 'deco_locker', fx: '의뢰 성공 시 기본 소재 +1개' },
     { id: 'banner', name: '길드 현수막', kind: 'wall', price: 125, max: 1, img: 'deco_banner', fx: '의뢰 성공 시 명성 +1' },
