@@ -1313,7 +1313,7 @@
   const BOSS_GIVER = ['굼바', '사냥꾼', '헤르만', '세실리아', '탐험가', '굼바', '사냥꾼', '헤르만', '세실리아', '탐험가'];   // 4-4의 표에 적힌 의뢰인 이름 [임시 글]   // 4-4: 첫 보스의 보상 (의뢰인 0 ~ 4) — id의 표라 balance.csv(숫자만)가 아니라 여기에 둠
   const giftOf = id => GIFT_BY[id] || null;
   const giftBase = (s, g) => { const C = s.cfg.gift || {}; return g.kind === 'stat' ? (C.stat || 0) : ((C.attach || [])[g.tier] || 0); };
-  const giftPrice = (s, id) => { const g = giftOf(id), C = s.cfg.gift || {}; return !g ? 0 : g.kind === 'stat' ? (C.statPrice || 0) : ((C.price || [])[g.tier] || 0); };
+  const giftPrice = (s, id) => { const g = giftOf(id), C = s.cfg.gift || {}; return !g ? 0 : g.kind === 'item' ? (C.itemPrice || 0) : g.kind === 'stat' ? (C.statPrice || 0) : ((C.price || [])[g.tier] || 0); };
   function likeOf(s, a) {   // 좋-B: 씨앗과 id로 (s.R을 쓰지 않음) — 다섯이 고르게
     if (!a) return null; if (a.like && GIFT_BY[a.like]) return a.like;
     const h = carHR(s.seed || 0, a.id || 0, 41)(); a.like = GIFT_LIKES[Math.min(GIFT_LIKES.length - 1, Math.floor(h * GIFT_LIKES.length))]; if (a.likeKnown == null) a.likeKnown = false; return a.like;
@@ -1361,6 +1361,7 @@
     if (R() < (C.carGoodRate || 0)) out.push({ id: GIFT_GOOD[Math.floor(R() * GIFT_GOOD.length)], max: 1, sold: 0 });
     return out;
   }
+  const RARE_SWAP = ['x_brave', 'x_social', 'x_purse', 'x_quirk', 'x_peace', 'x_letter'];   // 35-4: 여섯(별의 조각 뺌)
   function rareWeekly(s) {   // 희-A ~ 희-C
     const C = s.cfg.gift || {}; if (!C.rarePop) return; const G = C.rareGap || [20, 28], gap = () => G[0] + Math.floor(carHR(s.seed, s.week, 61)() * (G[1] - G[0] + 1));
     const nt = C.rareNotice != null ? C.rareNotice : 2;
@@ -1371,6 +1372,7 @@
     if (!r.here && s.week >= r.next) {
       const R = carHR(s.seed, s.week, 62), pool = GIFT_STAT.slice(), w = [{ id: 'gift_basket', max: 1, sold: 0 }];
       for (let k = 0; k < (C.rareStat || 0) && pool.length; k++) w.push({ id: pool.splice(Math.floor(R() * pool.length), 1)[0], max: 1, sold: 0 });
+      if (C.rareSwap) { const id = RARE_SWAP[(r.swapN || 0) % RARE_SWAP.length]; r.swapN = (r.swapN || 0) + 1; w.push({ id, max: 1, sold: 0, swap: true }); }   // 희-D · 35-4: 바꾸는 물건 하나 — 차례로 (씨앗과 상관없음 · s.R을 쓰지 않음)
       r.here = true; r.until = s.week + 1; r.wares = w; r.n++; (s.stats.rareVisit = s.stats.rareVisit || []).push({ w: s.week, gold: Math.round(s.gold) });
       log(s, `희귀 상단이 마을에 들렀습니다. 파는 물건: ${w.map(x => giftOf(x.id).name).join(' · ')}`, 'town', { rare: { ev: 'hi' } });   // [임시 글]
     }
@@ -1389,7 +1391,7 @@
     const shops = [].concat(carHere(s).map(c => ({ cid: c.id, list: (s.car[c.id].gifts || []) })), s.rare && s.rare.here ? [{ cid: 'rare', list: s.rare.wares }] : []);
     for (const sh of shops) { const rare = sh.cid === 'rare', k = rare ? 1 : 3;   // 52절: 희귀 상단에서는 금고가 값 이상이면 · 능력치 선물부터 [임시] (떠돌이 상단은 그대로 3배 · 작은 것부터)
       const L = sh.list.slice().sort((x, y) => rare ? ((giftOf(y.id).kind === 'stat') - (giftOf(x.id).kind === 'stat')) || (giftPrice(s, x.id) - giftPrice(s, y.id)) : giftPrice(s, x.id) - giftPrice(s, y.id));
-      for (const w of L) while (bought < 5 && w.sold < w.max && s.gold >= giftPrice(s, w.id) * k) { if (!giftBuy(s, sh.cid, w.id, 1).ok) break; bought++; } }
+      for (const w of L) while (giftOf(w.id).kind !== 'item' && bought < 5 && w.sold < w.max && s.gold >= giftPrice(s, w.id) * k) { if (!giftBuy(s, sh.cid, w.id, 1).ok) break; bought++; } }
     for (const id of Object.keys(s.gifts || {})) {
       while (s.gifts[id] > 0) { const g = giftOf(id), T = s.advs.filter(a => !giftWhy(s, a, id)); if (!T.length) break;
         let pick; if (g.kind === 'stat') { const M = T.filter(a => a.core === g.stat).sort((x, y) => y.lv - x.lv); pick = M[0] || T[0]; }
