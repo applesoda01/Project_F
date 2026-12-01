@@ -141,9 +141,10 @@
     const pop = Math.round(s.pop || 0), ST = (s.cfg.town && s.cfg.town.stages) || [300, 1000, 2000, 3500];
     let k = 0; while (k < ST.length && pop >= ST[k]) k++;
     const lo = k ? ST[k - 1] : 0, hi = ST[k], pc = hi ? Math.max(0, Math.min(100, (pop - lo) / (hi - lo) * 100)) : 100, full = !!s.housingFull;
-    const key = pop + '|' + k + '|' + full; if (key === popKey) return; popKey = key;
+    const NI = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null;   // 화-31
+    const key = pop + '|' + k + '|' + full + '|' + (NI ? NI.need + '|' + pctOf(NI.expRate) : ''); if (key === popKey) return; popKey = key;
     popEl.classList.toggle('full', full);
-    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` → <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을이에요'}</div></div>`;
+    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` → <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을이에요'}</div>${NI ? `<div class="r4" title="다음 신입이 오는 인구 · 경험자(레벨이 높은 사람)가 올 확률">${NI.need ? `다음 신입까지 <b>${fmt(NI.need)}</b>명` : '다음 주에 신입이 와요'} · 경험자 <b>${pctOf(NI.expRate)}%</b> <em class="tmp">[임시]</em></div>` : ''}</div>`;
     popEl.title = full ? `인구 ${fmt(pop)}명에서 멈춤 · 민가가 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요` : '';
     if (popLast != null && pop > popLast) { const f = document.createElement('i'), b = popEl.querySelector('.r1 b'); f.className = 'gfx up'; f.textContent = '+' + fmt(pop - popLast);
       if (b) { f.style.left = (b.offsetLeft + b.offsetWidth / 2 + 30) + 'px'; f.style.top = (b.offsetTop + 10) + 'px'; } popEl.appendChild(f); setTimeout(() => f.remove(), 1300); }
@@ -184,9 +185,16 @@
       if (fw) fw.classList.toggle('cap', full);
       if (fx) hudTip(fx, full ? `모험가가 상한(${cap}명)이라 새 모험가가 오지 않아요.\n이때 쌓인 명성 칸은 넘어가고, 길드 등급이 오르면 다음 칸부터 다시 찾아와요.` : `명성이 ${left} 더 쌓이면 새 모험가가 찾아와요.\n(${GL}급: 명성 ${step}마다 1명)`);
       q('#hAdv').textContent = n;
+      if (Gm.newcomerInfo && (s.cfg.adv || {}).byPop) {   // 화-31: 인구로 옴 — 명성 막대 = 경험자가 올 확률 · 모험가 막대 = 다음 신입까지 [임시]
+        const I = Gm.newcomerInfo(s), ax0 = q('#hAdvBox'); let aw = q('#hAdvBarW');
+        if (ax0 && !aw) { const sp = ax0.querySelector('.val'); if (sp) sp.insertAdjacentHTML('afterend', '<span class="fbar" id="hAdvBarW"><i id="hAdvBar"></i></span>'); aw = q('#hAdvBarW'); }
+        if (fb) fb.style.width = (I.expRate * 100) + '%'; if (fw) fw.classList.remove('cap');
+        if (fx) hudTip(fx, `경험자가 올 확률 ${pctOf(I.expRate)}%\n명성이 높을수록 레벨이 높은 모험가가 찾아와요. (가장 높으면 80%)`);
+        const ab = q('#hAdvBar'); if (ab) ab.style.width = Math.max(0, Math.min(100, (1 - I.need / Math.max(1, I.step)) * 100)) + '%'; if (aw) aw.classList.toggle('cap', full);
+      }
       const ac = q('#hAdvCap'), ax = q('#hAdvBox');
       if (ac) { ac.textContent = ' / ' + cap; ac.classList.toggle('full', full); }
-      if (ax) hudTip(ax, `모험가는 ${cap}명까지 받을 수 있어요.`); }
+      if (ax) { const I = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null; hudTip(ax, `모험가는 ${cap}명까지 받을 수 있어요.` + (I ? `\n다음 신입까지 마을 인구 ${I.need}명 (인구 ${Math.round(I.step)}명마다 한 사람)` + (full ? '\n자리가 차 있으면 찾아온 사람은 손님으로 한 주 머물러요.' : '') : '')); } }
     q('#bBoard').textContent = s.board.length; q('#bBoard').hidden = !s.board.length;
     const np = (s.proposals || []).length; q('#bParty').textContent = np ? '★' + np : ''; q('#bParty').hidden = !np; q('#bPromo').hidden = !np; q('#bPromo').textContent = `전직 제안 ${np}건`;
     if (popup) renderPopup();
@@ -348,6 +356,7 @@
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     trNotes();   // 화-27
     for (const L of logs) if (/새 일을 맡깁니다/.test(L.text || '')) toast(L.text, 'unlock');   // 화-25: 둘째 묶음의 틀이 열림
+    for (const L of logs) if (/한 주 동안 머뭅니다|찾아왔던 .+ 길드를 떠났습니다/.test(L.text || '')) toast(L.text, /머뭅니다/.test(L.text) ? 'unlock' : 'warn');   // 화-31: 손님이 옴 · 떠남 [임시 글]
     for (const e of (s.attachUp || [])) { if (attSeen.has(e)) continue; attSeen.add(e); const a = s.advs.find(x => x.id === e.id), nm = (Gm.attachInfo && a) ? Gm.attachInfo(a).name : ''; if (a) toast(`${a.name} — 길드의 ${(['', '새내기', '단골', '바람', '정착'])[e.step] || nm}이(가) 되었습니다. (애착 ${(Gm.ASTEP ? Gm.ASTEP() : [20, 40, 60, 80])[e.step - 1]})`, 'grow'); }   // 화-26 [임시 글]
     if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => { if (!popup && (s.picks || []).length) UI.open('picks'); }, 1200); }   // 화-30 [임시 글]
     for (const L of logs) if (/승급 시험에 떨어졌습니다/.test(L.text || '')) toast(L.text, 'warn');   // 화-29 ③: 떨어지면 「한 주 뒤에 다시」 (붙으면 지금의 축하 창 — L.gup)
@@ -527,10 +536,10 @@
     mk.innerHTML = BOOK.map(c => `<button data-ch="${c.id}" style="--bm:${c.col}"><i>${c.name}</i></button>`).join('');
     mk.onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = BOOK.find(x => x.id === b.dataset.ch); if (c && !c.pops.includes(popup)) UI.open(c.pops.find(p => p !== 'sell' || s.built['판매창구']) || c.pops[0]); };
     const subGo = sub => {
-      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : 'detail'; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
+      if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts' || sub === 'advs:dismiss' || sub === 'advs:guest') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : sub === 'advs:dismiss' ? 'dismiss' : sub === 'advs:guest' ? 'guest' : 'detail'; nwDraft = null; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
     q('#bookSub').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) subGo(b.dataset.sub); };
-    q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .mg-more [data-sub], .bk-back [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
+    q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .mg-more [data-sub], .bk-back [data-sub], .nw-go [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
     q('#bookRibbon').onclick = () => UI.closeFx();
   }
   function bookSync(name) {
@@ -941,7 +950,8 @@
   UI.dlgBusy = () => !!(Dlg.cur || Dlg.lines.length || Dlg.gap > 0);
   UI.closeFx = function () { if (root.BookFX && popup) root.BookFX.closeCover(() => UI.close()); else UI.close(); };   // 책끈 · Esc · 바깥 누르기 = 표지 덮으며 닫기
   let bookHold = false, bookSp = 1;   // 책이 펼쳐진 동안 시간 정지: 닫으면 펼치기 전 속도로
-  UI.close = function () { setTimeout(() => { if (!popup && dlgLater.length) { const L = dlgLater.splice(0); for (const x of L) UI.say(x); } }, 350); if (bookHold) { bookHold = false; document.body.classList.remove('bookOn'); hooks.setSpeed && hooks.setSpeed(bookSp); } mTipHide(); const kt = document.getElementById('kToast'); if (kt) kt.classList.remove('on'); popup = null; q('#popBack').classList.remove('open'); stage.ui.querySelectorAll('[data-pop]').forEach(b => b.classList.remove('on')); };
+  UI.close = function () { if (advView === 'guest' || advView === 'dismiss') { advView = 'detail'; nwDraft = null; }   // 화-31: 손님 · 방출 쪽은 닫으면 명부로
+    setTimeout(() => { if (!popup && dlgLater.length) { const L = dlgLater.splice(0); for (const x of L) UI.say(x); } }, 350); if (bookHold) { bookHold = false; document.body.classList.remove('bookOn'); hooks.setSpeed && hooks.setSpeed(bookSp); } mTipHide(); const kt = document.getElementById('kToast'); if (kt) kt.classList.remove('on'); popup = null; q('#popBack').classList.remove('open'); stage.ui.querySelectorAll('[data-pop]').forEach(b => b.classList.remove('on')); };
   function renderPopup() {
     const b = q('#popBody');
     if (popup === 'board') renderBoard(b);
@@ -2222,6 +2232,61 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       + opt(-1, '신입', '기본 칭호 · 효과 없음') + got.map(k => opt(k, TITLE_CAT[k][0], TITLE_CAT[k][2])).join('')
       + `<div class="tdh">아직 못 얻은 칭호</div>` + TITLE_CAT.map((_, k) => k).filter(k => !got.includes(k)).map(k => `<div class="tdo lock"><b>${TITLE_CAT[k][0]}</b><em>${TITLE_CAT[k][1]}</em></div>`).join('') + '</div></div>';
   }
+  // 화-31: 신입 2 — 로비의 손님 · 견주어 받는 창 · 방출 · 「다음 신입까지」 (63절: newcomerInfo · s.guest · guestTake · guestPass · dismiss · dismissWhy · dismissCost)
+  let nwDraft = null;   // { aid, sure }
+  const NW_WHY = { away: '길드에 있을 때만 내보낼 수 있습니다 (원정 · 수행 · 준비 중이 아닐 때)', last: '마지막 한 사람은 내보낼 수 없습니다', owner: '그 사람의 부탁이나 승급 시험이 열려 있습니다', none: '손님이 없습니다' };   // [임시 글]
+  const pctOf = x => Math.round((x || 0) * 100);
+  const nwCostTxt = () => { const C = Gm.dismissCost(s); return `명성 <b>${fmt(Math.floor(C.fame[0]))} → ${fmt(Math.floor(C.fame[1]))}</b> · 경험자가 올 확률 <b>${pctOf(C.expRate[0])}% → ${pctOf(C.expRate[1])}%</b>`; };
+  function nwCard(a, guest) {   // 견주는 칸 하나
+    const I = Gm.attachInfo ? Gm.attachInfo(a) : { name: '' }, RS = Gm.RISK || [], SP = Gm.SPEND || [], SO = Gm.SOCIAL || [];
+    const st = a.stats.map((v, i) => `<span class="${i === a.core ? 'core' : ''}"><em>${STAT_NM[i]}</em><b>${Math.round(v)}</b></span>`).join('');
+    return `<div class="nw-card ${guest ? 'g' : ''}"><div class="nw-top"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><i class="nw-tag">${guest ? '손님' : '내보낼 사람'}</i><b>${esc(a.name)}</b>${starTag(a)}<br>Lv ${a.lv} · ${STAGE[a.stage]} ${esc(a.cls)}</span></div>
+      <div class="nw-st">${st}</div>
+      <div class="nw-row"><em>성향</em>${RS[a.risk] || ''} · ${SP[a.spend] || ''} · ${SO[a.social] || ''}</div>
+      <div class="nw-row"><em>버릇</em>${a.quirk ? esc(qkOf(a) ? qkOf(a).name : a.quirk) : '없음'}</div>
+      <div class="nw-row"><em>애착</em>${guest ? '처음 옴 (0)' : `${Math.round(a.attach)} · ${esc(I.name || '방랑자')}`}${!guest && I.step >= 4 ? ' <i class="nw-set">정착</i>' : ''}</div>
+      ${guest ? '' : `<div class="nw-row"><em>해낸 의뢰</em>${a.done || 0}장 · 길드에 온 지 ${Math.max(0, s.week - (a.joined || 0))}주</div>`}</div>`;
+  }
+  function guestPage(a) {   // 손님과 내보낼 사람을 나란히 (왼쪽 명부에서 고름)
+    const g = s.guest.adv, why = Gm.dismissWhy(s, a.id), sure = nwDraft && nwDraft.aid === a.id && nwDraft.sure;
+    let h = `<div class="nw-pg"><div class="nw-head"><b>찾아온 손님</b> — 길드에 자리가 없어 이번 주까지 머뭅니다. 받으려면 한 사람을 내보냅니다. <em class="tmp">[임시 글]</em><br><small>왼쪽 명부에서 내보낼 사람을 고르면 나란히 봅니다.</small></div>`;
+    h += `<div class="nw-two">${nwCard(g, true)}${nwCard(a, false)}</div>`;
+    h += `<div class="nw-cost">${esc(josa(a.name, '을', '를'))} 내보내면: ${nwCostTxt()} <em class="tmp">[임시 글]</em></div>`;
+    h += `<div class="nw-go"><button class="ux-btn" data-gst="pass">보내기</button><button class="ux-btn primary ${sure ? 'warn' : ''}" data-gst="take" ${why ? 'disabled' : ''}>${sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 받습니다' : `받기 (${esc(a.name)} 내보냄)`}</button></div>`;
+    if (why) h += `<div class="gf-why">${esc(NW_WHY[why] || why)}</div>`;
+    return h + '</div>';
+  }
+  function dismissPage(a) {
+    const why = Gm.dismissWhy(s, a.id), sure = nwDraft && nwDraft.aid === a.id && nwDraft.sure, rare = [a.rareW && '레어 무기', a.rareA && '레어 장신구'].filter(Boolean);
+    let h = `<div class="nw-pg"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>길드에서 내보냅니다. <em class="tmp">[임시 글]</em></span></div>`;
+    h += `<div class="nw-cost big">${nwCostTxt()}</div>`;
+    h += `<ul class="nw-lose"><li>그 사람과 쌓은 것(레벨 · 애착 ${Math.round(a.attach)} · 동료와의 사이)은 사라집니다.</li><li>장비는 그 사람이 가져갑니다.${rare.length ? ` <b>${rare.join(' · ')}</b>는 창고로 돌아옵니다.` : ''}</li><li>이미 끝낸 리퀘스트와 받은 보상은 그대로입니다.</li><li>빈 자리는 다음 신입이 올 때 채워집니다.</li></ul><em class="tmp">[임시 글]</em>`;
+    h += `<div class="nw-go"><button class="ux-btn" data-sub="advs">그만두기</button><button class="ux-btn primary ${sure ? 'warn' : ''}" data-dsm="1" ${why ? 'disabled' : ''}>${sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 내보냅니다' : '방출'}</button></div>`;
+    if (why) h += `<div class="gf-why">${esc(NW_WHY[why] || why)}</div>`;
+    return h + '</div>';
+  }
+  function nwClick(e) {   // 참이면 처리함
+    const a = s.advs.find(x => x.id === openAdv); if (!a) return false;
+    const d = e.target.closest('[data-dsm]'), g = e.target.closest('[data-gst]'); if (!d && !g) return false;
+    const b = d || g; if (b.disabled) return true;
+    if (g && g.dataset.gst === 'pass') { const nm = s.guest ? s.guest.adv.name : ''; Gm.guestPass(s); toast(`${josa(nm, '을', '를')} 돌려보냈습니다.`, 'warn'); nwDraft = null; advView = 'detail'; hooks.changed(); renderPopup(); return true; }
+    if (!(nwDraft && nwDraft.aid === a.id && nwDraft.sure)) { nwDraft = { aid: a.id, sure: true }; renderPopup(); return true; }
+    const r = d ? Gm.dismiss(s, a.id) : Gm.guestTake(s, a.id);
+    if (!r.ok) { toast(NW_WHY[r.why] || '하지 못했습니다.', 'warn'); nwDraft = null; renderPopup(); return true; }
+    if (g) { toast(`${josa(r.adv.name, '이', '가')} 길드에 들어왔습니다. ${josa(a.name, '은', '는')} 길드를 떠났습니다.`, 'grow'); openAdv = r.adv.id; } else { toast(`${josa(a.name, '이', '가')} 길드를 떠났습니다. (명성 ${fmt(Math.floor(r.fame[0]))} → ${fmt(Math.floor(r.fame[1]))})`, 'warn'); openAdv = null; }
+    nwDraft = null; advView = 'detail'; hooks.changed(); UI.hud(); renderPopup(); return true;
+  }
+  let gstEl = null, gstKey = '';
+  function guestChip() {   // 로비: 손님이 한 주 동안 서 있음 [임시 표시]
+    if (!s || !stage) return;
+    if (!gstEl) { gstEl = document.createElement('button'); gstEl.id = 'guestChip'; gstEl.onclick = () => { if (!s.guest) return; advView = 'guest'; nwDraft = null; const L = s.advs.filter(a => a.alive && !Gm.dismissWhy(s, a.id)).sort((x, y) => x.lv - y.lv || x.attach - y.attach); if (L[0]) openAdv = L[0].id; UI.open('advs'); } }   // 내보낼 사람의 첫 자리: 내보낼 수 있는 사람 가운데 레벨 · 애착이 가장 낮은 사람
+    if (!gstEl.isConnected) stage.ui.appendChild(gstEl);
+    const g = s.guest && s.guest.adv, off = !g || (root.Town && root.Town.active) || !root.Lina || !root.Lina.headPos;
+    const key = off ? 'off' : g.id + '|' + g.lv; if (key === gstKey) return; gstKey = key;
+    gstEl.hidden = off; if (off) return;
+    const hp = root.Lina.headPos(); gstEl.style.left = (hp.x - 420) + 'px'; gstEl.style.top = (hp.y + 60) + 'px';
+    gstEl.title = '찾아온 손님 — 눌러서 보기'; gstEl.innerHTML = `<span class="face" style="${faceStyle(g, 40, 210, 20)}"></span><span><i>손님</i><b>${esc(g.name)}</b> Lv ${g.lv} ${esc(g.cls)}</span><em class="tmp">[임시]</em>`;
+  }
   function advCareerPage(a) {   // 책: 오른쪽 책갈피 "경력" — 선택한 모험가의 경력 전체
     return `<div class="av-career"><div class="av-ch"><div class="ux-portrait xs"><i style="${faceStyle(a, 56, 140, 32)}"></i></div><div><b>${a.name}</b><span>${STAGE[a.stage]} ${a.cls}</span></div><em>의뢰 성공 <b>${a.done}</b>회</em></div><ul class="career">${a.career.slice().reverse().map(c => `<li${c.pal ? ' class="pal"' : ''}><span class="w">${Gm.dateLabel(c.week)}</span>${c.pal ? '<span>' + c.text.replace('♥', '<b class="ht">♥</b>') + '</span>' : c.text}</li>`).join('') || '<li class="none">아직 기록이 없습니다.</li>'}</ul></div>`;
   }
@@ -2231,6 +2296,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (document.getElementById('pop').classList.contains('book') && advView === 'contract') return bkBack('advs', '명부로') + contractPage(a);
     if (document.getElementById('pop').classList.contains('book') && advView === 'gift') return bkBack('advs', '명부로') + giftPage(a);   // 2026-12-01 화-4
     if (document.getElementById('pop').classList.contains('book') && advView === 'pts') return bkBack('advs', '명부로') + ptsPage(a);   // 화-28
+    if (document.getElementById('pop').classList.contains('book') && advView === 'dismiss') return bkBack('advs', '명부로') + dismissPage(a);   // 화-31
+    if (document.getElementById('pop').classList.contains('book') && advView === 'guest') { if (s.guest) return bkBack('advs', '명부로') + guestPage(a); advView = 'detail'; }   // 화-31
     const G = s.cfg.growth, cap = Gm.lvCapOf(s, a), need = G.lvA * Math.pow(a.lv, G.lvB), xp = a.lv >= cap ? 100 : Math.min(100, a.xp / need * 100);
     const path = a.cls1 === a.cls ? a.cls : `${a.cls1} → ${a.cls}`;
     const BK = document.getElementById('pop').classList.contains('book');   // 책 펼침판: 애착·다음 장비 빼고 막대 안에 수치
@@ -2241,7 +2308,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (BK) return `<div class="hm"><div class="vb hp${iw ? ' inj' : ''}"><span class="k">체력</span><i class="trk"><i${iw ? ` style="width:${ipc}%"` : ''}></i><em class="bv">${iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`}</em></i></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i><em class="bv">${fmt(mp)}/${fmt(mp)}</em></i></div><div class="vb ex"><span class="k">경험치</span><i class="trk"><i style="width:${xp}%"></i><em class="bv">${a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need))}</em></i></div></div>`; return `<div class="hm"><div class="vb hp"><span class="k">체력</span><i class="trk"><i></i></i><b>${hp}</b></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i></i><b>${mp}</b></div></div>`; })()}
       ${BK ? '' : `<div class="lv"><b>Lv ${a.lv}</b><div class="ux-bar blue"><i style="width:${xp}%"></i></div><span>${a.lv >= cap ? '레벨 상한' : '다음 레벨까지 ' + fmt(need - a.xp)}</span></div>`}</div></div>`;
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
-    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
+    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.dismiss ? `<button class="dm-btn" data-sub="advs:dismiss">방출</button>` : ''}${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     if (BK && a.useN && Gm.PREP) { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}`);
       if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }
@@ -2985,6 +3052,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량
       { const c = e.target.closest('[data-ct]'); if (c && popup === 'advs') { if (!c.disabled) contractClick(c.dataset.ct); return; } }
       if (popup === 'advs' && advView === 'pts' && ptsClick(e)) return;   // 화-28
+      if (popup === 'advs' && (advView === 'dismiss' || advView === 'guest') && nwClick(e)) return;   // 화-31
       if (popup === 'advs' && advView === 'gift') { const a = s.advs.find(x => x.id === openAdv); if (a && itemClick(e, a)) return; if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return; } }   // 화-30
       if (popup === 'picks') { const k = e.target.closest('[data-pk]'); if (k) { const [i, v] = k.dataset.pk.split(':'), p = (s.picks || [])[+i], val = p && (p.kind === 'rareA' ? +v : v), r = Gm.pickTake(s, +i, val); toast(r.ok ? `${pickName(p, val)}을(를) 받았습니다.${p.kind !== 'item' ? ' 대장간의 선물에서 건넬 수 있습니다.' : ' 명부의 선물에서 쓸 수 있습니다.'}` : '고르지 못했습니다.', r.ok ? 'unlock' : 'warn'); hooks.changed(); if (!(s.picks || []).length) UI.close(); else renderPopup(); return; } if (e.target.closest('[data-pklater]')) { UI.close(); return; } }   // 화-30
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
@@ -3222,6 +3290,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼
     lkFx();   // 2026-11-23 메뉴 잠금: 열리는 연출
     foodChip();   // 2026-11-23 3차 13번: 리나 옆 남은 음식
+    guestChip();   // 화-31
     if (rqdQ.length && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
     if (carOpenQ && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn) { carOpenQ = false; if (Gm.carHere(s).length || rareHere()) UI.open('car'); }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;
