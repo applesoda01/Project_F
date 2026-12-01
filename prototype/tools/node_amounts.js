@@ -282,10 +282,10 @@ for (const sp of SPD_GRID) { PLAIN.spdBase = sp; PLAIN.st = [4, 8, 4, 6, 8]; sol
   out.push(''); }
 
 // ---------- 경험치 (받음 · 16장 「그 밖」) ----------
-const TRIPS = 2.5, NODES = 3, GM = G.xpGradeMult || 2, LVA = 160, LVB = 0.23, XPN = 3.2;
+const TRIPS = 1.59, NODES = 3, GM = G.xpGradeMult || 2, LVA = G.lvA || 160, LVB = G.lvB || 0.23, XPN = 3.2;   // 2026-12-02 64절 걸-A: TRIPS 2.5 → 1.59 (잰 값: 마음 봇 · 처음 두 사람 · 1 ~ 72주에 한 사람이 한 주에 떠난 새 종이 · 100판 · lvA 160) · lvA · lvB는 설정표에서
 const xpAt = w => (Math.min(w, 72) + Math.max(0, w - 72) * GM) * TRIPS * NODES * XPN;
 function lvAt(xp) { let lv = 1, x = xp; for (;;) { const need = LVA * Math.pow(lv, LVB); if (x < need || lv >= 70) return lv + x / need; x -= need; lv++; } }
-out.push('## 8. 경험치 (받은 값 · lvA 160 · lvB 0.23 · xpNode 3.2)', '', '| | 36주 | 48주 | 72주 | 144주 |', '| --- | :---: | :---: | :---: | :---: |', '| 목표 | 5 | — | 10 | 20 |', `| 예상 (한 주 ${TRIPS}번 · ${NODES}칸 · E급 종이 × ${GM}) | ${[36, 48, 72, 144].map(w => r1(lvAt(xpAt(w)))).join(' | ')} |`, '', '- 참고: 옛 경험치에서 잰 48주 평균 레벨 6.36. 가정(한 주 2.5번)은 봇으로 잴 때 다시 봅니다.', '');
+out.push(`## 8. 경험치 (받은 값 · lvA ${LVA} · lvB ${LVB} · xpNode 3.2)`, '', '| | 36주 | 48주 | 72주 | 144주 |', '| --- | :---: | :---: | :---: | :---: |', '| 목표 | 5 | — | 10 | 20 |', `| 예상 (한 주 ${TRIPS}번 · ${NODES}칸 · E급 종이 × ${GM}) | ${[36, 48, 72, 144].map(w => r1(lvAt(xpAt(w)))).join(' | ')} |`, `| 잰 가정 (2026-12-02 64절) | 한 주 ${TRIPS}번 = 마음 봇 · 처음 두 사람 · 1 ~ 72주 평균 (100판 · 예전 가정 2.5번) | | | |`, '', '- 참고: 옛 경험치에서 잰 48주 평균 레벨 6.36. 가정(한 주 2.5번)은 봇으로 잴 때 다시 봅니다.', '');
 
 // ---------- 판정 (16-18의 진행) ----------
 { const hits = Object.values(MON).filter(m => m.key !== 'plain').map(m => ({ m, v: combatVals(m) }));
