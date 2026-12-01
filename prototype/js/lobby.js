@@ -191,7 +191,7 @@
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] + 4) : g.moveTo(p[0], p[1] + 4)); g.closePath(); g.fill();
       g.fillStyle = c[0]; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0], P[1][1] - H); g.lineTo(P[2][0], P[2][1] - H); g.lineTo(P[3][0], P[3][1] - H); g.closePath(); g.fill();
       g.fillStyle = c[1]; g.strokeStyle = 'rgba(40,24,10,.6)'; g.lineWidth = 2; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] - H) : g.moveTo(p[0], p[1] - H)); g.closePath(); g.fill(); g.stroke();
-      const cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2 - H - 4, txt = d.name + ' [임시]';
+      const Gm = root.GuildGame, S = root.Director && root.Director.s, lv = Gm && Gm.facLv && S ? Gm.facLv(S, d.id) : 1, cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2 - H - 4, txt = `${d.name} Lv ${lv} [임시]`;   // 화-20: 그림은 그대로 · 이름표에 레벨
       g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, cx, cy);
       g.restore(); } };
@@ -219,6 +219,8 @@
   const glowA = t => .75 + .25 * Math.sin(t * 4);
   // 그림 모양을 따라 금빛 번짐. 강하게(기본, 2026-11-12 사용자 요청): 7겹(가는 테두리 3 → 넓은 번짐 40) + 그림 자체를 15% 밝힘. 약하게(주점): 예전 5겹
   const GLOW_STRONG = [3, 3, 6, 10, 16, 24, 40], GLOW_SOFT = [4, 4, 10, 18, 30];
+  function pairOn(s, it) { const Gm = root.GuildGame; if (!Gm || !Gm.decoForm || !s.pairs) return false; const f = Gm.decoForm(s, it); return !!f && s.pairs[f] != null; }
+  function tintWrap(g, f) { return () => { g.save(); g.shadowColor = 'rgba(120,230,150,.95)'; for (const bl of [3, 6]) { g.shadowBlur = bl; f(); } g.restore(); }; }   // [임시] 짝의 테두리 색
   function glowWrap(g, t, f, soft) {
     return () => {
       g.save(); g.shadowColor = `rgba(255,214,90,${soft ? glowA(t).toFixed(3) : (.85 + .15 * Math.sin(t * 4)).toFixed(3)})`;
@@ -385,7 +387,7 @@
     }
   }
 
-  const Lobby = { SLOTS, FILL, TABLES, Board, BT, layout, floorImg, wallImg, placedDrawables, pick, hitItem, hitAt, FAC_HOT, drawPlace, ghostUid: null, overlay: null, hover: null, press: null, fxUpgrade, fxBuild, fxPoof, fxList: FX };
+  const Lobby = { SLOTS, FILL, TABLES, Board, BT, layout, floorImg, wallImg, placedDrawables, pick, hitItem, hitAt, FAC_HOT, drawPlace, ghostUid: null, overlay: null, hover: null, nearHi: null, press: null, fxUpgrade, fxBuild, fxPoof, fxList: FX };
   Lobby.update = function (s, dt) {
     const tl = tablesOf(s), key = JSON.stringify(tl);
     if (key !== lastTables) { lastTables = key; root.Director.layout(tl); }
@@ -420,8 +422,9 @@
     const list = root.Director.drawables(g, t);
     for (const it of (s.place ? s.place.items : [])) {
       if (Lobby.ghostUid === it.uid) continue;   // 옮기는 중인 물건은 배치 모드가 따로 그림
-      const hv = Lobby.hover && Lobby.hover.kind === 'item' && Lobby.hover.uid === it.uid;
-      for (const o of placedDrawables(g, it)) { if (hv) o.f = glowWrap(g, t, o.f); list.push(o); }
+      const hv = (Lobby.hover && Lobby.hover.kind === 'item' && Lobby.hover.uid === it.uid) || (Lobby.nearHi && Lobby.nearHi.has(it.uid));   // 화-23: 놓으려는 장식이 닿는 것도 빛
+      const pf = !hv && pairOn(s, it);   // 화-23: 찾은 짝 — 그림이 없어 테두리 색만 [임시]
+      for (const o of placedDrawables(g, it)) { if (hv) o.f = glowWrap(g, t, o.f); else if (pf) o.f = tintWrap(g, o.f); list.push(o); }
     }
     if (Lobby.overlay) Lobby.overlay(g, list);   // 배치 모드(격자·미리보기) — ui.js
         list.sort((a, b) => a.z - b.z).forEach(o => o.f());
