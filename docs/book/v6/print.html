@@ -278,7 +278,7 @@
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v6-진행판"><a class="header" href="#v6-진행판">V6 진행판</a></h1>
 <blockquote>
-<p><strong>쓴 때: 2026-12-01 21:36 · 기준 커밋 <code>dd8aa184</code></strong> — 이 쪽이 진행의 원본입니다. 일이 넘어가거나 끝날 때마다 아키(A세션)가 고쳐 올립니다.
+<p><strong>쓴 때: 2026-12-01 21:44 · 기준 커밋 <code>dd8aa184</code></strong> — 이 쪽이 진행의 원본입니다. 일이 넘어가거나 끝날 때마다 아키(A세션)가 고쳐 올립니다.
 <strong>끝의 표지:</strong> 「처음 해 볼 판」 = V5의 개선(19항목)이 모두 지어진 판 (사용자 2026-12-01 14:36)
 원본 자료: 저장소의 <code>docs/progress/v6.json</code>. 이 쪽은 <code>node docs/tools/progress-gen.mjs</code>가 그 자료에서 짓습니다(합계를 손으로 세지 않음).</p>
 </blockquote>
@@ -450,6 +450,7 @@
 <tr><td>undefined</td><td>undefined</td><td>undefined</td></tr>
 <tr><td>undefined</td><td>undefined</td><td>undefined</td></tr>
 <tr><td>undefined</td><td>undefined</td><td>undefined</td></tr>
+<tr><td>undefined</td><td>undefined</td><td>undefined</td></tr>
 </tbody></table>
 </div>
 <h2 id="고친-기록"><a class="header" href="#고친-기록">고친 기록</a></h2>
@@ -479,6 +480,7 @@
 <tr><td>2026-12-01 21:31</td><td>62절의 작은 고침이 올라옴(<code>8480ad0b</code>) — 레어 장비를 벗기면 덤을 지닌 채 창고에 레어로 돌아오고 다른 사람에게 건네면 덤이 붙음. 화-25 · 화-26은 저장소에 아직 없음</td></tr>
 <tr><td>2026-12-01 21:33</td><td>화-25 · 화-26이 올라옴(<code>dd8aa184</code>) — 넘긴 일이 모두 끝남 / 사용자: 유키는 판단이 필요 없는 것은 묻지 않고 커밋 · 푸시(유키 넘김 글 6장)</td></tr>
 <tr><td>2026-12-01 21:36</td><td>묶음 「아」(신입 2 — 인구로 옴 · 평균 − 2까지의 레벨 · 손님 · 방출)의 명세를 넘김 — 넘김 글 63절 · 화-31 · 34-1 ~ 34-3</td></tr>
+<tr><td>2026-12-01 21:44</td><td>방출의 벌을 정함(34-4 · 사용자) — 지금 명성의 10% [조정] · 뒤에 길드 등급마다 계단으로 둘지 시뮬레이션으로 검토</td></tr>
 </tbody></table>
 </div>
 <ul>
@@ -3169,7 +3171,7 @@
 <p><strong>2026-12-01 · 지을 명세로 옮기며 정한 곳</strong> (저장소의 <code>docs/design/개발명세_V6_신입_2026-12-01.md</code> · 넘김 글 63절)</p>
 <div class="table-wrapper"><table><thead><tr><th>무엇이</th><th>무엇으로</th><th style="text-align: center">정한 번호</th></tr></thead><tbody>
 <tr><td>인구 25명마다 1명</td><td><strong>칸의 크기는 재서 풂 [조정]</strong> — 25는 옛 인구(48주에 321명)의 값. 경영 봇의 길드가 8명이 되는 주가 지금과 가장 가까운 25의 배수</td><td style="text-align: center">34-2</td></tr>
-<tr><td>방출 자체의 설계 — 없음</td><td><strong>언제든 할 수 있고 벌은 없음 [임시]</strong> · 장비는 가져가되 레어 장비만 창고로 · 빈 자리는 다음 인구 칸에서</td><td style="text-align: center">34-1</td></tr>
+<tr><td>방출 자체의 설계 — 없음</td><td><strong>언제든 할 수 있고, 하면 지금 명성의 10%를 잃음 [조정 · 34-4]</strong>(뒤에 등급마다 계단으로 둘지 검토) · 장비는 가져가되 레어 장비만 창고로 · 빈 자리는 다음 인구 칸에서</td><td style="text-align: center">34-1</td></tr>
 <tr><td>손님</td><td>한 번에 한 사람 · 손님이 있는 동안 찬 칸은 지나감 · 경험자는 레벨만큼 자란 채로 옴 [임시]</td><td style="text-align: center">34-3</td></tr>
 </tbody></table>
 </div>
