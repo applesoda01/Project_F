@@ -1766,7 +1766,7 @@
       if (!what && what !== 0) continue; st.n++;
       { const K = a.keepS = a.keepS || { stat: [0, 0, 0, 0, 0], hp: 0, mp: 0, attach: 0 }; if (typeof what === 'number') K.stat[what] += v; else K[what] += v; }   // 사람마다의 합 (확-4)
       if (a.state !== 'quest') maxOf(s, a);
-      const src = facName(KEEP_SRC[cat]); log(s, `${a.name}의 ${txt} 올랐습니다. (${J(src, '을', '를')} 열 번 씀)`, 'grow', { who: [a.name] });   // 몸-F [임시 글]
+      const src = facName(KEEP_SRC[cat]); log(s, `${a.name}의 ${txt} 올랐습니다. (${J(src, '을', '를')} ${N === 10 ? '열' : N === 20 ? '스무' : N} 번 씀)`, 'grow', { who: [a.name] });   // 몸-F [임시 글]
       const Q = s.keepUp = s.keepUp || []; Q.push({ id: a.id, what, v, w: s.week }); if (Q.length > 20) Q.shift();
       if (!a.keepCareer) { a.keepCareer = true; (a.career = a.career || []).push({ week: s.week, text: `길드의 ${src}에서 쓴 것이 몸에 남음` }); }
     }
@@ -2219,7 +2219,7 @@
       } else if (x.down[a.id] && a.alive) {   // 쓰러진 사람은 부상 (③-H)
         s.stats.injuries++;
         const wk = Math.max(1, CB.C.injuryWeeks[0] - (s.built['의무실'] ? CB.C.injuryClinic : 0) - (hasDeco(s, 'fireplace') ? s.cfg.deco.injury : 0));
-        a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = q.name;
+        s.stats.injWeeks = (s.stats.injWeeks || 0) + wk; a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = q.name;
         log(s, `${J(a.name, '이', '가')} 전투에서 쓰러져 부상을 입었습니다. ${wk}주 동안 쉽니다.`, 'injury', { who: [a.name] });
       }
     }
@@ -2233,9 +2233,33 @@
       qkLog(s, a, 'omenWait', `${J(a.name, '이', '가')} 비가 그칠 때까지 출발을 미뤘습니다. (미신가)`); return true; }
     return false;
   }
+  function prepKitOld(s, q, party) {   // 58절 28-13: 옛 길(launchParty — 리퀘스트 등)에서 싸움일 때 구급 주머니만 — 28-12의 규칙 그대로 · 길드의 약초 시설에서만 · 밥 · 물약 뒤
+    if (!prepOn(s) || !facPlaced(s, 'fac_herb')) return [];
+    const F = s.fac.fac_herb, it = F.items.kit, D = PREP_BY.kit; if (!it || !it.on) return [];
+    const K = PC(s).easyK != null ? PC(s).easyK : 1, rows = {}, L = [], LEFT = {}; for (const u of nqUnits(s, party)) rows[u.aid] = u.row;
+    const st = prepStats(s), K2 = st.kit = st.kit || { n: 0, by: 0, saved: 0 }; K2.old = K2.old || 0; K2.oldBy = K2.oldBy || 0;
+    const price = () => it.price, felt = () => feltPrice(s, 'fac_herb', it.price), matOk = () => ((s.mats || {})[D.mat] || 0) >= 1;
+    for (const m of party) { const b = prepBudget(s, m, q, party.length, false); LEFT[m.id] = isFinite(b) ? b : 0; }
+    for (const m of party) {
+      const own = m.risk === 0 || (m.risk === 1 && rows[m.id] === 0), mate = party.some(o => o !== m && o.risk === 0); if (!own && !mate) continue;
+      const l = { id: m.id, item: 'kit', where: null, n: 0, price: 0, need: 'nice', why: null, mate: !own };
+      if (!matOk()) l.why = 'nomat';
+      else if (felt() <= LEFT[m.id] * K && (m.wallet || 0) >= price()) { LEFT[m.id] -= felt(); prepPayFac(s, m, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild' }); K2.n++; K2.old++; }
+      else l.why = (m.wallet || 0) < price() ? 'nomoney' : 'lowpay';
+      L.push(l);
+    }
+    for (const l of L) {   // 구2-D: 신중한 동료가 사 줌
+      if (!l.mate || l.n || l.why === 'nomat' || !matOk()) continue;
+      const m = party.find(o => o.id === l.id), g = party.find(o => o !== m && o.risk === 0); if (!g || relTier(relOf(s, g.id, m.id)) === 'bad') continue;
+      if (felt() > LEFT[g.id] * K || (g.wallet || 0) < price()) continue;
+      LEFT[g.id] -= felt(); prepPayFac(s, g, 'kit', price()); Object.assign(l, { n: 1, gn: 1, price: price(), where: 'guild', why: null, by: g.id }); K2.by++; K2.oldBy++; relAdd(s, g.id, m.id, s.cfg.adv.relQuest || 2);
+    }
+    for (const l of L) if (l.n) { const m = party.find(o => o.id === l.id); keepAdd(s, m, 'kit', 1); }   // 구2-G: 길드의 주머니를 들고 떠난 원정
+    return L;
+  }
   function launchParty(s, q, party, pp, lo) {   // 2026-11-16: 게시판 출발과 지명(리퀘스트) 출발이 같은 처리를 씀 · lo.beat = 박자로 돌아오는 게시판 원정 (2026-11-27)
     const Q = s.cfg.quest, E = s.cfg.econ;
-    const w0 = party.map(m => m.wallet);   // 계약 지원(결정 4 · E3-3): 출발 때 식사 · 물약에 쓴 돈을 약정 한도 안에서 길드가 돌려줌
+    const w0 = party.map(m => m.wallet); let kitOld = [];   // 계약 지원(결정 4 · E3-3): 출발 때 식사 · 물약에 쓴 돈을 약정 한도 안에서 길드가 돌려줌
     {
       {
         // 출발 전 식사
@@ -2261,6 +2285,7 @@
           // 전투 의뢰: 출발할 때 물약을 사고 전투를 미리 계산해 둠 (귀환할 때 결과 반영, 미니 뷰가 기록을 재생)
           const C = CB.C, price = C.potionPrice[Math.min(q.g, s.grade)];
           for (const m of party) { const want = C.potionCarry[m.spend] - (s.R() < 0.5 ? 1 : 0), p0 = m.pots; while (m.pots < want && m.wallet >= price) { m.wallet -= price; m.pots++; } if (m.pots > p0 && (s.townUnlock || {}).potion) { (s.potLog = s.potLog || []).unshift({ w: s.week, id: m.id, n: m.pots - p0, price }); if (s.potLog.length > 30) s.potLog.length = 30; } }   // 2026-11-19 물약 상점 손님 기록 (상점이 생긴 뒤)
+          kitOld = prepKitOld(s, q, party).filter(l => l.n).map(l => l.id);   // 58절: 밥 · 물약 뒤에 구급 주머니
           const U = party.map(m => unitOf(s, m, mealB, sm));
           const pr = QKr() ? QKr().prep(U, { Qc: QC, week: s.week, R: s.R, p: pp, risk: party[0].risk, ate: a => ate.has(a.id), dish: !!dish, bad: (a, b) => relTier(relOf(s, a.id, b.id)) === 'bad', pal: (a, b) => relTier(relOf(s, a.id, b.id)) === 'good' }) : { ev: [], risk: party[0].risk };
           qkEv.push(...pr.ev);
@@ -2281,7 +2306,7 @@
         if (fight) for (const u of fight.units) if (u.fled) qkEv.push({ k: u.fled === 'selfish' ? 'selfFlee' : 'cowardFlee', id: u.id });
         if (fight) for (const u of fight.units) if (u.cov) qkEv.push({ k: 'cover', id: u.id, n: u.cov });
         const beatX = lo && lo.beat ? { startT: s.tick, backT: s.tick + weeks * BPW(s) } : {};   // 2026-11-27 바닥 ①: 게시판 종이(옛 방식)는 떠난 때부터 weeks × 70박자 뒤에 돌아옴. 리퀘스트 등은 주 단위 그대로
-        s.active.push(Object.assign(beatX, { late, uid: s.uidNext++, rates: party.map(m => rateOf(s, m, q)), q, party: party.map(m => m.id), p, ok, rate, start: s.week, weeks, back: beatX.backT != null ? Math.floor(beatX.backT / BPW(s)) : s.week + weeks, ate: eaters, dish: dish && eaters ? dish.name : null, ateIds: [...ate], fight, qk: qkEv.length ? qkEv : undefined }));
+        s.active.push(Object.assign(beatX, kitOld.length ? { kitOld } : {}, { late, uid: s.uidNext++, rates: party.map(m => rateOf(s, m, q)), q, party: party.map(m => m.id), p, ok, rate, start: s.week, weeks, back: beatX.backT != null ? Math.floor(beatX.backT / BPW(s)) : s.week + weeks, ate: eaters, dish: dish && eaters ? dish.name : null, ateIds: [...ate], fight, qk: qkEv.length ? qkEv : undefined }));
         log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq ? '리퀘스트' : '의뢰'}를 맡아 떠났습니다.${eaters ? ` (출발 전 ${dish.name} ${eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
       }
     }
@@ -2511,10 +2536,12 @@
         a.pots = u.pots; s.stats.potions += u.used;
         hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down && !u.fled);   // 2026-11-27 ②-C: 싸움이 끝난 체력 · 마력 그대로 (혼자 물러난 사람은 남은 만큼)
         if (!u.down || u.fled) continue;   // 2026-11-20 버릇: 혼자 물러난 사람(겁쟁이 · 이기적)은 부상 없음
-        s.stats.injuries++;
+        const kitOn = (x.kitOld || []).includes(a.id); if (!kitOn) s.stats.injuries++;   // 58절: 그 원정의 구급 주머니가 있으면 부상을 막음 (죽음의 판정은 그대로)
         const d = (q.death != null ? q.death : Q.deathBase[q.g]) * CB.C.deathRisk[a.risk] * (1 - 0.15 * Math.min(1, effN(s, '의무실')));
         if (s.R() < d) { a.alive = false; a.dead = true; a.state = 'dead'; s.stats.deaths++; log(s, `${J(a.name, '이', '가')} ${qn(q)} 의뢰에서 쓰러져 돌아오지 못했습니다.`, 'death', { who: [a.name] }); continue; }
+        if (kitOn) { s.stats.kitSaved = (s.stats.kitSaved || 0) + 1; { const K2 = prepStats(s).kit = prepStats(s).kit || { n: 0, by: 0, saved: 0 }; K2.saved++; K2.oldSaved = (K2.oldSaved || 0) + 1; } log(s, `${J(a.name, '이', '가')} 쓰러졌지만 구급 주머니 덕에 걸어서 돌아왔습니다.`, 'injury', { who: [a.name] }); continue; }
         const wk = Math.max(1, CB.C.injuryWeeks[q.g] - (s.built['의무실'] ? CB.C.injuryClinic : 0) - (hasDeco(s, 'fireplace') ? s.cfg.deco.injury : 0) + (CB.QK ? CB.QK.injAdj(s.cfg.quirk, a, u.cov ? { covered: u.cov } : null, x.start) : 0));   // 벽난로 −1주 · 2026-11-20 술꾼 −1주 / 헌신(감싸다 쓰러짐) +1주
+        s.stats.injWeeks = (s.stats.injWeeks || 0) + wk;   // 58절 확인: 부상으로 쉰 주의 합
         a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = q.name || `${GR[q.g]}급 ${QTYPE[q.type]} 의뢰`;   // 모험가 팝업 오버 창용
         log(s, `${J(a.name, '이', '가')} 전투에서 쓰러져 부상을 입었습니다. ${wk}주 동안 쉽니다.`, 'injury', { who: [a.name] });
       }
@@ -3085,7 +3112,7 @@
       s.stats.injuries++;
       if (!win && s.R() < C.deathLoss) { a.alive = false; a.dead = true; a.state = 'dead'; s.stats.deaths++; dead.push(a.name); log(s, `${J(a.name, '이', '가')} 다리를 지키다 쓰러져 돌아오지 못했습니다.`, 'death', { who: [a.name] }); continue; }
       const wk = Math.max(1, CB.C.injuryWeeks[0] - clinic - fire);
-      a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = '메인 퀘스트 「다리를 지켜라」';
+      s.stats.injWeeks = (s.stats.injWeeks || 0) + wk; a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = '메인 퀘스트 「다리를 지켜라」';
     }
     delete M.run;
     if (win) {
@@ -3341,8 +3368,8 @@
   }
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
-  const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
-  Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
+  const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
+  Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);
