@@ -181,7 +181,20 @@
     if (d.kind === 'table') { const tb = floorImg(g, 'iso_table', it.gx, it.gy); tb.z += 0.5; return [floorImg(g, 'iso_chair_l', it.gx - 1, it.gy), floorImg(g, 'iso_chair_r', it.gx, it.gy - 1), tb]; }
     if (d.kind === 'wall' || d.kind === 'fire') return [wallImg(g, d.img, it.wall, it.i, d.kind === 'fire')];
     if (d.kind === 'fac') return [facBlock(g, d, it.gx, it.gy)];   // 2026-12-01 화-16: 시설 셋 — 그림이 없어 색이 다른 받침과 이름표 [임시]
+    if (it.id === 'dummy') return [dummyBlock(g, it.gx, it.gy)];   // 2026-12-01 화-27: 훈련 허수아비 — 그림이 없어 말뚝과 이름표 [임시] · 수행 중인 사람의 이름을 그 옆에
     return [floorImg(g, d.img, it.gx, it.gy)];
+  }
+  function dummyBlock(g, gx, gy) {   // [임시] 한 칸 · 말뚝 + 가로대 + 짚 머리 · 수행 중인 사람 이름 (화-27 ③ 「허수아비 옆」)
+    const P = I.P(gx + 0.5, gy + 0.5), x = P[0], y = P[1], H = 92, box = [x - 30, y - H - 10, 60, H + 14];
+    return { z: y, box, f: () => { if (!g) return; g.save();
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 2, 22, 8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#7a5230'; g.fillRect(x - 4, y - H + 18, 8, H - 18); g.fillRect(x - 28, y - H + 40, 56, 7);
+      g.fillStyle = '#d9b860'; g.strokeStyle = '#7a5a20'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - H + 16, 14, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#b8483a'; g.fillRect(x - 13, y - H + 44, 26, 22);
+      const S = root.Director && root.Director.s, who = S ? S.advs.filter(a => a.alive && a.train).map(a => a.name) : [], txt = who.length ? `수행 중: ${who.join(' · ')} [임시]` : '훈련 허수아비 [임시]';
+      g.font = '700 14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14;
+      g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - H - 20, w, 22, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y - H - 9);
+      g.restore(); } };
   }
   const FAC_COL = { fac_forge: ['#8a5a36', '#c98a52'], fac_herb: ['#3f6a3a', '#7fb06e'], fac_seer: ['#4b3a78', '#9a86d0'] };
   function facBlock(g, d, gx, gy) {   // 2 × 2 칸의 마름모 받침 + 이름표 [임시]

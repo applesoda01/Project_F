@@ -1839,10 +1839,10 @@
   let gfSel = null, gfLast = null;
   // ---------- 2026-12-01 화-27 ~ 화-29: 수행 · 고비의 점수 · 승급 시험 — 규칙(61절)이 오기 전에는 가짜 값 [임시] (명세 2-1 · 2-2 · 8장의 이름) ----------
   const ptsOf = a => Math.max(0, Math.floor((a && a.pts) || 0));
-  const mPend = () => Gm.milePending ? Gm.milePending(s) : s.advs.filter(a => a.alive && ptsOf(a) > 0).map(a => ({ id: a.id, pts: ptsOf(a) }));
+  const mPend = () => Gm.milePending(s);   // 61절
   UI.mPend = mPend;
   const STAT_USE = ['체력 · 치우기', '치명타 · 채집', '마력 · 조사', '회복 · 구호', '공격 속도 · 함정과 상자'];   // 5-9의 [임시 글]
-  let ptDraft = null;   // { aid, v: [5], sure }
+  let ptDraft = null; const PT_WHY = { nopts: '나눌 점수가 없습니다', over: '남은 점수보다 많습니다', cap: '능력치의 끝을 넘습니다', away: '길드에 있을 때만 나눌 수 있습니다', bad: '나누지 못했습니다' };   // [임시 글]   // { aid, v: [5], sure }
   function ptsPage(a) {   // 화-28: 고비의 점수 나누기
     if (!ptDraft || ptDraft.aid !== a.id) ptDraft = { aid: a.id, v: [0, 0, 0, 0, 0], sure: false };
     const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town';
@@ -1865,24 +1865,16 @@
     const ok = e.target.closest('[data-ptok]'); if (!ok) return false; if (ok.disabled) return true;
     if (!ptDraft.sure) { ptDraft.sure = true; renderPopup(); return true; }
     const arr = ptDraft.v.slice(), txt = arr.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ');
-    if (Gm.mileGive) { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(r.why || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); hooks.changed(); }
-    else toast(`[임시] 규칙(61절)이 아직 없어 나누지 않았습니다. (${txt})`, 'warn');   // 가짜 값
+    { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); hooks.changed(); }   // 61절 mileGive
     ptDraft = null; advView = ptsOf(a) ? 'pts' : 'detail'; renderPopup(); return true;
   }
   // 화-27: 수행 — TRAIN · trainSeats · trainWhy · trainSend · s.trainLv · s.trainN · a.train (없으면 명세 2-1 · 2-2의 가짜 값)
-  const TRAIN_F = [{ k: 'str', stat: 0, names: ['통나무 지기', '바위 지기'], giver: '굼바' }, { k: 'dex', stat: 1, names: ['숲길 달리기', '벼랑길 달리기'], giver: '사냥꾼' }, { k: 'int', stat: 2, names: ['옛 글 읽기', '마석 문양 풀기'], giver: '헤르만' }, { k: 'wis', stat: 3, names: ['새벽 기도', '밤샘 기도'], giver: '세실리아' }, { k: 'tec', stat: 4, names: ['자물쇠 따기', '눈 가리고 자물쇠 따기'], giver: '탐험가' }];
-  const TR_F = { gain: [2, 3, 4], price: [10, 15, 20], cap: [30, 55, 75], upN: 10, beats: 70, maxLv: 2 };
-  const trList = () => Gm.TRAIN || TRAIN_F, trC = () => Object.assign({}, TR_F, s.cfg.train || {});
+  const trList = () => Gm.TRAIN, trC = () => s.cfg.train || {};   // 61절 — 가짜 값을 지우고 규칙을 부름
   const trLv = k => ((s.trainLv || {})[k]) || 1, trN = k => ((s.trainN || {})[k]) || 0;
-  const trSeats = () => Gm.trainSeats ? Gm.trainSeats(s) : 1;   // 가짜: 허수아비 하나가 놓여 있다고 침
+  const trSeats = () => Gm.trainSeats(s);
   const trBusy = () => s.advs.filter(a => a.alive && a.train).length;
   const TR_WHY = { nodummy: '허수아비가 없습니다', full: '빈 자리가 없습니다', away: '길드에 없습니다', hurt: '부상 중입니다', busy: '이미 수행 중입니다', cap: '높이에 닿았습니다', gold: '금고가 모자랍니다', off: '수행이 꺼져 있습니다' };   // [임시 글]
-  function trWhy(a, k) {
-    if (Gm.trainWhy) return Gm.trainWhy(s, a.id, k);
-    const T = trList().find(x => x.k === k), C = trC(), lv = trLv(k);
-    if (a.train) return 'busy'; if (a.state === 'injured') return 'hurt'; if (a.state !== 'town') return 'away';
-    if ((a.stats[T.stat] || 0) >= C.cap[lv - 1]) return 'cap'; if (trBusy() >= trSeats()) return 'full'; if (s.gold < C.price[lv - 1]) return 'gold'; return null;
-  }
+  const trWhy = (a, k) => Gm.trainWhy(s, a.id, k);
   const DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레'];
   function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? T.names[(a.train.lv || 1) - 1] : '수행'} · ${DAYS[d] || d + '일'} 남음`; }
   UI.trLeft = a => a && a.train ? trLeft(a) : '';
@@ -1909,8 +1901,7 @@
     const pb = e.target.closest('[data-trp]'); if (pb) { trAid = +pb.dataset.trp; renderPopup(); return true; }
     const sb = e.target.closest('[data-trs]'); if (!sb) return false;
     const [aid, k] = sb.dataset.trs.split(':'), a = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k);
-    if (Gm.trainSend) { const r = Gm.trainSend(s, +aid, k); if (r && r.ok === false) toast(TR_WHY[r.why] || r.why || '보내지 못했습니다.', 'warn'); else { toast(`${a.name}을(를) ${T.names[trLv(k) - 1]}에 보냈습니다.`, 'info'); hooks.changed(); } }
-    else toast(`[임시] 규칙(61절)이 아직 없어 보내지 않았습니다. (${a.name} → ${T.names[trLv(k) - 1]})`, 'warn');   // 가짜 값
+    { const nm = T.names[trLv(k) - 1], r = Gm.trainSend(s, +aid, k); if (r && r.ok === false) toast(TR_WHY[r.why] || r.why || '보내지 못했습니다.', 'warn'); else { toast(`${josa(a.name, '을', '를')} ${nm}에 보냈습니다.`, 'info'); hooks.changed(); } }   // 61절 trainSend
     renderPopup(); return true;
   }
   const trSeen = new WeakSet();
@@ -2405,7 +2396,7 @@
     const tabs = [['deco', '장식', `${nD}/${tD}`], ['table', '테이블', `${nT}/${tT}`]];
     return `<div class="ux-tabs bm-tabs">${tabs.map(([k, n, c]) => `<button data-ftab="${k}" class="${facTab === k ? 'on' : ''}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</div>` + decoListHtml(facTab === 'table' ? 'table' : 'deco');
   }
-  const DECO_ICON = id => id === 'table' ? 'assets/lobby_iso/table.png' : (Gm.DECO_BY[id] || {}).kind === 'fac' ? 'assets/ui/hud/mi/sell.png' : `assets/deco/${(Gm.DECO_BY[id] || {}).img}.png`;   // 화-16: 시설은 그림이 없어 시설 장의 아이콘 [임시]
+  const DECO_ICON = id => id === 'table' ? 'assets/lobby_iso/table.png' : (Gm.DECO_BY[id] || {}).kind === 'fac' || id === 'dummy' ? 'assets/ui/hud/mi/sell.png' : `assets/deco/${(Gm.DECO_BY[id] || {}).img}.png`;   // 화-16: 시설은 그림이 없어 시설 장의 아이콘 [임시]
   const DECO_WHERE = { floor: '바닥', wall: '벽', fire: '벽 (벽난로 자리만)', table: '바닥 3칸' };
   function decoListHtml(tab) {
     const rows = Gm.DECO.filter(d => (tab === 'table') === (d.id === 'table')).map(d => {
