@@ -2326,8 +2326,8 @@
     const it = ITEMS_.find(i => i.id === id); if (!it) return '';
     const g = GR.indexOf(it.grade), kind = [SLOT_NAME[it.slot], GT_NAME[it.gtype]].filter(Boolean).join(' · ');
     const big = it.slot === 'weapon' ? [['공격력', it.atk]] : it.slot === 'armor' ? [['방어', it.def]] : [];
-    const elv = Gm.enhLv ? Gm.enhLv(s, id) : 0, GE = s.cfg.gear || {}, est = elv > 0 ? ((GE.enhStep || [])[elv - 1] || 0) : 0;   // 2026-12-01 화-2 · 강-J: 큰 숫자는 강화가 들어간 값 · 둘째 줄 「강화 +4 포함」 (강화 탭의 「10 → 12」와 같은 값)
-    const eA = it.slot === 'weapon' ? est * (GE.enhWeaponAtk || 0) : 0, eH = it.slot === 'armor' ? est * ((GE.enhArmorHp || [])[['heavy', 'light', 'robe'].indexOf(it.gtype)] || 0) : 0, eAdd = eA || eH;
+    const elv = Gm.enhLv ? Gm.enhLv(s, id) : 0, eb = Gm.enhBonusOf ? Gm.enhBonusOf(s, it, elv) : { atk: 0, hp: 0 };   // 2026-12-01 화-2 · 강-J: 큰 숫자는 강화가 들어간 값 · 둘째 줄 「강화 +4 포함」 (화-7: 규칙의 enhBonusOf)
+    const eA = eb.atk, eH = eb.hp, eAdd = eA || eH;
     if (eA) big[0][1] = (it.atk || 0) + eA;
     if (eH) big.push(['최대 체력', '+' + ((it.hp || 0) + eH)]);
     const stats = Object.entries(it.stats || {}).filter(([, v]) => v).map(([k, v]) => `<span class="ux-tag">${ST5[+k]} +${v}</span>`).join('');

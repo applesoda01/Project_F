@@ -22,6 +22,7 @@
     gave: ['좋은 물건이야. 잘 쓰라고 전해 주게.', '이건 내가 직접 두드린 거라네.', '손에 맞을 거야. 장담하지.'],
     enh: ['한 자루만 손보는 게 아니야.<br>그 물건을 만드는 내 솜씨가 느는 거지.'],   // 넘김 글 「유키 · 화면」 4-1 (14:08)
     enhDone: ['이미 들고 나간 녀석들 것도<br>불러다 손봐 주지.'],   // 4-1
+    enhFail: ['이번엔 안 붙었네.<br>그래도 손은 조금 익었어.'],   // 4-2 (화-7)
     react: [['…고마워요. 아껴 쓸게요.', '이걸 저한테요? 감사합니다.'], ['우와, 마스터! 고마워요!', '이거 진짜 제 거예요?'], ['와아! 다들 이것 좀 봐요! 마스터가 줬어요!', '최고예요, 마스터!']]
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -92,6 +93,7 @@
 .exSt{display:flex;align-items:center;gap:4px;font-size:17px;color:#5a3a22}.exSt img{width:30px;height:30px}.exSt b{font-size:19px;color:#7a4a12}
 .exDots{display:flex;justify-content:center;gap:4px;margin-top:4px}.exDots u{width:10px;height:10px;border-radius:50%;border:2px solid #c8862f;background:#fffaf0}.exDots u.on{background:#c8862f}
 .exV b em{font-style:normal;color:#2f7a3a}.exWho{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:40px}.exWho small{font-size:14px;color:#8a7258;line-height:1.4}.exWho b{font-size:15px;color:#7a5f45}
+.exCh{text-align:center;font-size:17px;color:#5a3a22}.exCh b{font-size:20px;color:#2f7a3a}.exCh small{font-size:13px;color:#8a7258}
 .exMax{margin-top:auto;text-align:center;font:700 20px MaruBuri,serif;color:#7a5f45;padding:12px;border-radius:12px;background:#f1e2c6}
 .cxWhy{font-size:14px;color:#9a8670;text-align:center;min-height:20px}
 .gxT{font-size:18px;color:#5a3a22}.gxT b{font-size:22px;color:#7a4a12}.gxT.sub{font-size:15px;color:#9a8670;margin-left:auto}
@@ -232,10 +234,7 @@
     return [0, 1, 2, 3, 4].map(c => ({ it: itemOf(slotType(c, 0), 0), ty: slotType(c, 0), who: CLS[c], cs: [c], k: 0 })).filter(x => x.it);
   }
   const holders = (s, x) => s.advs.filter(a => a.alive && x.cs.includes(a.core) && G().eqOf(a)[x.k] === 0 && !(a.sp && a.sp[x.k]));
-  const enhVal = (s, x, lv) => {   // 그 물건의 값 + 강화 몫 (game_core enhBonusOf와 같은 셈)
-    const C = GE_(s), m = lv > 0 ? ((C.enhStep || [])[lv - 1] || 0) : 0;
-    return x.k === 0 ? (x.it.atk || 0) + m * (C.enhWeaponAtk || 0) : (x.it.hp || 0) + m * ((C.enhArmorHp || [])[['heavy', 'light', 'robe'].indexOf(x.ty)] || 0);
-  };
+  const enhVal = (s, x, lv) => { const b = G().enhBonusOf(s, x.it, lv); return x.k === 0 ? (x.it.atk || 0) + b.atk : (x.it.hp || 0) + b.hp; };   // 그 물건의 값 + 강화 몫 (화-7: 규칙의 enhBonusOf)
   const enhWhy = (s, x) => G().enhWhy(s, x.it.id);
   function enhHtml(s) {
     const C = GE_(s), L = enhList(s, eKind), st = mat('mat_x001'), need = C.enhStone || 1, mx = C.enhMax != null ? C.enhMax : 3;
@@ -257,6 +256,7 @@
       if (max) h += '<div class="exMax">끝까지 강화했습니다</div>';   // 4-1
       else {
         h += `<div class="cxRc"><div class="cxM ${s.gold < cost ? 'no' : ''}"><span>금화</span><b>${cost}G</b></div><div class="cxM ${stone(s) < need ? 'no' : ''}">${st.icon ? `<img src="assets/${st.icon}" alt="">` : ''}<span>${esc(st.name)}</span><b>${need}개 <i>(창고 ${stone(s)}개)</i></b></div></div>`;
+        { const ch = G().enhChance(s, x.it.id), up = ((s.enhFail || {})[x.it.id] || 0) > 0 && ch < 100; h += `<div class="exCh">성공 <b>${ch}%</b>${up ? ' <small>(실패할 때마다 5%씩 오릅니다)</small>' : ''}</div>`; }   // 화-7 · 4-2
         h += `<button class="cxGo" data-eh="${x.it.id}" ${why ? 'disabled' : ''}>강화</button><div class="cxWhy">${why ? esc(why) : '이 물건을 든 모두와, 앞으로 파는 물건이 함께 좋아집니다.'}</div>`;   // 4-1
       }
       h += '</div>';
@@ -284,7 +284,8 @@
     const eh = e.target.closest('[data-eh]'); if (eh && !eh.disabled) {
       const Gm = G(), L = enhList(s, 0).concat(enhList(s, 1)), x = L.find(o => o.it.id === eh.dataset.eh);
       const r = Gm.smithEnhance(s, eh.dataset.eh);
-      if (r.ok) { const d = enhVal(s, x, r.lv) - enhVal(s, x, r.lv - 1), n = holders(s, x).length; say = pick(LINES.enhDone);
+      if (r.ok && r.hit === false) { say = pick(LINES.enhFail); if (root.UI) { root.UI.toast(`${x.it.name} 강화가 붙지 않았습니다. 다음에는 성공 ${r.next}%`, 'warn'); root.UI.hud(); } }   // 화-7: 안 붙음 — 금고 · 숫돌만 줄고 수치는 그대로
+      else if (r.ok) { const d = enhVal(s, x, r.lv) - enhVal(s, x, r.lv - 1), n = holders(s, x).length; say = pick(LINES.enhDone);
         if (root.UI) { root.UI.toast(`${G().gearName(s, x.it.id)} — 든 사람 ${n}명의 ${x.k ? '최대 체력' : '공격력'}이 ${d} 올랐습니다`, 'unlock'); root.UI.hud(); } }
       else if (root.UI) root.UI.toast(r.why, 'warn');
       render(); return; }
