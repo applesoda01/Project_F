@@ -52,7 +52,8 @@ function hookAdv(a, M) {
 }
 function run(seed, kind) {
   const D = Sim.defaults(); if (process.env.BASEF) { const F = +process.env.BASEF; D.town.baseAdd = process.env.BASEFLAT ? D.town.perSuccess.map(() => F) : D.town.perSuccess.map(x => x * F); }   // 51절 시험: F급의 값 · BASEFLAT = E급 이상도 F급의 값 그대로 (도구 안에서만)
-  if (process.env.PREP0) D.prep.on = 0;   // 55절 견줌: 옛 규칙(주사위의 밥 · 물약 1 ~ 3병)
+  if (process.env.PREP0) D.prep.on = 0;
+  const LVUP = !!process.env.LVUP;   // 57절 확-2 견줌: 레벨이 오를 때마다 그 시설의 값을 1G 올림 (도구 안에서만)   // 55절 견줌: 옛 규칙(주사위의 밥 · 물약 1 ~ 3병)
   if (process.env.ENH0) D.gear.enhMax = 0; if (process.env.CHEST0) D.quest.chestRate = 0;   // 48절 견줌: 강화를 끈 판 · 상자를 끈 판 (도구 안에서만)
   if (process.env.RES) D.town.residentAttach = +process.env.RES;   // 47절 시험: RES=40 · RES=50 (도구 안에서만)
   if (ATT === 'ga') D.adv.attachSuccess = 1; else if (ATT === 'na') D.adv.attachSuccess = 0;
@@ -92,6 +93,11 @@ function run(seed, kind) {
       for (const f of (Gm.FAC || [])) { const F = (g.fac || {})[f.id], r = M.facG[f.id] = M.facG[f.id] || { placedW: null, paid: 0, cum: 0, by: Array(Math.ceil(WEEKS / 12)).fill(0), backW: null };
         if (F && F.placed && r.placedW == null) { r.placedW = g.week; r.paid = (g.cfg.fac.price || [250, 350, 450])[Math.min(2, Object.values(M.facG).filter(z => z.placedW != null).length - 1)]; }
         const now = MF[f.id] || 0, prev = M.facMon[f.id] != null && now >= M.facMon[f.id] ? M.facMon[f.id] : 0, d = now - prev; M.facMon[f.id] = now; if (d > 0) { r.cum += d; r.by[M.b] += d; if (r.backW == null && r.placedW != null && r.cum >= r.paid) r.backW = g.week - r.placedW; } } }
+    { const FL = ['kitchen', 'fac_forge', 'fac_herb', 'fac_seer']; M.lv = M.lv || {}; for (const f of FL) { const lv = Gm.facLv(g, f), r = M.lv[f] = M.lv[f] || { at: {}, cur: 1 };   // 57절 확-1 (읽기만 · LVUP일 때만 값을 올림)
+        if (lv > r.cur) { for (let L = r.cur + 1; L <= lv; L++) r.at[L] = g.week;
+          if (LVUP) { const d = lv - r.cur; if (f === 'kitchen') { for (const k in g.menu || {}) g.menu[k].price += d; } else { const F = (g.fac || {})[f]; if (F) for (const id in F.items) Gm.facSet(g, f, id, { price: F.items[id].price + d }); } }
+          r.cur = lv; } }
+      if (M.hansW == null && Gm.agStage(g, 'hans') >= 2) M.hansW = g.week; }
     M.shopW = M.shopW || {}; for (const key in g.shopOpen || {}) if (M.shopW[key] == null) M.shopW[key] = g.shopOpen[key];
     { const D = (g.req && g.req.done) || {}; const n = Object.values(D).reduce((t, d) => t + (d.n || 1), 0); M.reqN = n; if (M.reqW5 == null && n >= 5) M.reqW5 = g.week; }
     if ((w + 1) % 12 === 0) M.goldAt.push(g.gold);
@@ -110,6 +116,11 @@ function run(seed, kind) {
   { const Dn = (g.req && g.req.done) || {}; M.newPopReq = ['f_req_don02', 'f_req_don05', 'f_req_bat01', 'f_req_bat07', 'f_req_bat04', 'f_req_srch02', 'f_req_del02', 'f_req_town02', 'f_req_srch04', 'f_req_bat06'].filter(id => Dn[id]).length; }   // 51절: 인구 +10을 새로 붙인 열 개 가운데 끝낸 수   // 47절 4번: 테이블을 여는 리퀘스트를 끝낸 주 · 놓은 테이블
   M.gift = g.stats.gift || null; M.rareV = g.stats.rareVisit || []; M.giftRecv = g.advs.filter(a => a.alive).map(a => Object.values(a.gifted || {}).reduce((x, y) => x + y, 0)); M.likeKnown = g.advs.filter(a => a.alive && a.likeKnown).length; M.giftLeft = Object.values(g.gifts || {}).reduce((x, y) => x + y, 0);   // 50절
   M.prep = g.stats.prep || null; M.kitSaved = g.stats.kitSaved || 0;   // 55절 · 56절
+  { M.used = { kitchen: g.kitUsed || 0 }; for (const f of ['fac_forge', 'fac_herb', 'fac_seer']) M.used[f] = ((g.fac || {})[f] || {}).used || 0;   // 57절
+    M.wage = {}; M.loss = {}; for (const h of g.history || []) for (const w of h.wages || []) { M.wage[w.fac] = (M.wage[w.fac] || 0) + w.g; if (((h.fac || {})[w.fac] || 0) - w.g < 0) M.loss[w.fac] = (M.loss[w.fac] || 0) + 1; }
+    M.keep = g.advs.filter(a => a.alive).map(a => a.keepS || { stat: [0, 0, 0, 0, 0], hp: 0, mp: 0, attach: 0 });
+    M.lockerSaved = g.stats.lockerSaved || 0; M.benchMeals = g.stats.benchMeals || 0; M.pairs = Object.keys(g.pairs || {}).length;
+    M.deco2 = ['plant', 'boardDeco', 'locker', 'banner', 'bench', 'map', 'trophy'].filter(id => (g.place.items || []).filter(it => it.id === id).length >= 2).length; }
   M.wish = g.stats.wish || null; M.bg = g.stats.bg || null;   // 54절
   M.chest = g.stats.chest || null; M.enh = g.stats.enh || null; M.enhAt = Object.assign({}, g.enh || {}); M.stoneEnd = (g.mats || {}).mat_x001 || 0;   // 48절
   M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
@@ -147,6 +158,12 @@ function R0() { return ALL.idle[0].fr; }
     out.push('', '| 봇 | 까닭 (한 판 · 사람 · 준비물마다 · 많은 차례) | 가장 많은 까닭의 몫 (말하지 않는 nofac · off는 뺌) |', '| --- | --- | ---: |');
     for (const [k, nm] of BOTS) { const R = ALL[k], W = {}; R.forEach(r => { const w = (r.M.prep || {}).why || {}; for (const x in w) W[x] = (W[x] || 0) + w[x] / R.length; }); const L = Object.entries(W).sort((a, b) => b[1] - a[1]), LS = L.filter(([x]) => x !== 'nofac' && x !== 'off'), tot = LS.reduce((t, [, v]) => t + v, 0);   // 56절: 말하지 않는 까닭(nofac · off)은 몫에서 뺌
       out.push(`| ${nm} | ${L.length ? L.map(([x, v]) => `${x} ${fx(v)}`).join(' · ') : '—'} | ${tot ? r0(LS[0][1] / tot * 100) + '% (' + LS[0][0] + ')' : '—'} |`); } }
+  { const FL = [['kitchen', '식당'], ['fac_forge', '정비대'], ['fac_herb', '약초 시설'], ['fac_seer', '점술가의 자리']], wk = (R, f) => { const L = R.map(f).filter(v => v != null); return L.length ? `${fx(L.reduce((t, v) => t + v, 0) / L.length)}주 (${L.length})` : '— (0)'; };
+    out.push('', `#### 57절 쓰면 조금씩 오름${process.env.LVUP ? ' — 견줌: 레벨이 오를 때마다 값 +1G (도구 안에서만)' : ' (값은 처음 값 그대로)'} (한 판 72주)`, '', '| 봇 | 시설마다 Lv 2 · Lv 3이 된 주 (된 판) · 72주 끝 쌓인 손님 — 식당 / 정비대 / 약초 시설 / 점술가의 자리 |', '| --- | --- |');
+    for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${FL.map(([f]) => `${wk(R, r => ((r.M.lv || {})[f] || { at: {} }).at[2])} · ${wk(R, r => ((r.M.lv || {})[f] || { at: {} }).at[3])} · ${fx(A(R, r => (r.M.used || {})[f] || 0))}명`).join(' / ')} |`); }
+    out.push('', '| 봇 | 품삯 72주 · 번 돈 − 품삯이 음수였던 달 (한 판) — 정비대 / 약초 시설 / 점술가의 자리 | 한 사람이 몸에 남긴 것 (72주 끝까지 남은 사람): 능력치 힘 · 민첩 · 지력 · 정신 · 기교 (합) · 최대 체력 · 마력 · 애착 | 능력치 합의 가장 많은 사람 (판마다의 평균 · 모든 판) | 사물함이 아낀 소재 · 벤치의 자리에서 판 밥 · 찾은 짝 | 한스가 2단계가 된 주 (판) · 둘째를 놓은 장식의 가짓수 |', '| --- | --- | --- | --- | --- | --- |');
+    for (const [k, nm] of BOTS) { const R = ALL[k], K = R.flatMap(r => r.M.keep || []), sm = x => x.stat.reduce((t, v) => t + v, 0), av = f => K.length ? K.reduce((t, x) => t + f(x), 0) / K.length : 0, mx = R.map(r => Math.max(0, ...(r.M.keep || []).map(sm)));
+      out.push(`| ${nm} | ${['fac_forge', 'fac_herb', 'fac_seer'].map(f => `${r0(A(R, r => (r.M.wage || {})[f] || 0))}G · ${fx(A(R, r => (r.M.loss || {})[f] || 0))}달`).join(' / ')} | ${[0, 1, 2, 3, 4].map(i => fx(av(x => x.stat[i]), 2)).join(' · ')} (${fx(av(sm), 2)}) · ${fx(av(x => x.hp), 1)} · ${fx(av(x => x.mp), 1)} · ${fx(av(x => x.attach), 2)} | ${fx(mx.reduce((t, v) => t + v, 0) / R.length)} · ${Math.max(...mx)} | ${fx(A(R, r => r.M.lockerSaved || 0))} · ${fx(A(R, r => r.M.benchMeals || 0))} · ${fx(A(R, r => r.M.pairs || 0))} | ${wk(R, r => r.M.hansW)} · ${fx(A(R, r => r.M.deco2 || 0))} |`); } }
   { out.push('', '#### 56절 시설 셋 (한 판 72주 · 세 사람 · 시설 · 품목)', '', '| 봇 | 세 사람: 1단계 · 2단계 · 시설을 놓은 주 (된 판) — 대장장이 / 그레타 / 미라 | 72주 안에 시설이 하나도 서지 않은 판 |', '| --- | --- | ---: |');
     const FN = { smith: 'fac_forge', greta: 'fac_herb', mira: 'fac_seer' }, wk = (R, f) => { const L = R.map(f).filter(v => v != null); return L.length ? `${fx(L.reduce((t, v) => t + v, 0) / L.length)}주 (${L.length})` : '— (0)'; };
     for (const [k, nm] of BOTS) { const R = ALL[k]; out.push(`| ${nm} | ${Object.keys(FN).map(w => [wk(R, r => ((r.M.ag || {})[w] || {}).s1), wk(R, r => ((r.M.ag || {})[w] || {}).s2), wk(R, r => ((r.M.facG || {})[FN[w]] || {}).placedW)].join(' · ')).join(' / ')} | ${R.filter(r => !Object.values(r.M.facG || {}).some(z => z.placedW != null)).length}판 |`); }
@@ -154,9 +171,9 @@ function R0() { return ALL.idle[0].fr; }
     const IT = ['potion', 'kit', 'mpotion', 'meal', 'sharpen', 'pad', 'seer1', 'seer2'];
     for (const [k, nm] of BOTS) { const R = ALL[k], v = (id, f) => A(R, r => (((r.M.prep || {}).items || {})[id] || {})[f] || 0);
       out.push(`| ${nm} | ${IT.map(id => `${id} ${fx(v(id, 'guild'))} · ${fx(v(id, 'town'))} · ${fx(v(id, 'nomat'))}`).join(' / ')} | ${IT.filter(id => v(id, 'nomat') > v(id, 'guild')).join(' · ') || '없음'} |`); }
-    out.push('', '| 봇 | 시설마다 번 돈 72주 (12주마다) · 놓은 값을 되찾은 주 (되찾은 판) — 정비대 / 약초 시설 / 점술가의 자리 | 한 사람이 한 번 떠날 때 산 준비물의 가짓수 0 · 1 · 2 · 3 · 4 이상 | 구급 주머니가 막은 부상 · 미신가가 점을 보고 빗속에 떠난 수 (한 판) |', '| --- | --- | --- | ---: |');
+    out.push('', '| 봇 | 시설마다 번 돈 72주 (12주마다) · 놓은 값을 되찾은 주 (되찾은 판) — 정비대 / 약초 시설 / 점술가의 자리 | 한 사람이 한 번 떠날 때 산 준비물의 가짓수 0 · 1 · 2 · 3 · 4 이상 | 구급 주머니: 산 수 · 사 준 수 (57절 0-3) · 막은 부상 · 미신가가 점을 보고 빗속에 떠난 수 (한 판) |', '| --- | --- | --- | ---: |');
     for (const [k, nm] of BOTS) { const R = ALL[k], fg = (f, fn) => A(R, r => fn((r.M.facG || {})[f] || { cum: 0, by: [0, 0, 0, 0, 0, 0] })), cn = R.reduce((t, r) => { const c = ((r.M.prep || {}).cnt) || [0, 0, 0, 0, 0]; return t.map((v, i) => v + (c[i] || 0)); }, [0, 0, 0, 0, 0]), ct = cn.reduce((t, v) => t + v, 0);
-      out.push(`| ${nm} | ${['fac_forge', 'fac_herb', 'fac_seer'].map(f => `${r0(fg(f, z => z.cum))}G (${[0, 1, 2, 3, 4, 5].map(i => r0(fg(f, z => z.by[i] || 0))).join(' · ')}) · ${wk(R, r => ((r.M.facG || {})[f] || {}).backW)}`).join(' / ')} | ${ct ? cn.map(v => r0(v / ct * 100) + '%').join(' · ') : '—'} | ${fx(A(R, r => r.M.kitSaved || 0))} · ${fx(A(R, r => (r.M.prep || {}).rainGo || 0))} |`); } }
+      out.push(`| ${nm} | ${['fac_forge', 'fac_herb', 'fac_seer'].map(f => `${r0(fg(f, z => z.cum))}G (${[0, 1, 2, 3, 4, 5].map(i => r0(fg(f, z => z.by[i] || 0))).join(' · ')}) · ${wk(R, r => ((r.M.facG || {})[f] || {}).backW)}`).join(' / ')} | ${ct ? cn.map(v => r0(v / ct * 100) + '%').join(' · ') : '—'} | ${fx(A(R, r => (((r.M.prep || {}).kit) || {}).n || 0))} · ${fx(A(R, r => (((r.M.prep || {}).kit) || {}).by || 0))} · ${fx(A(R, r => r.M.kitSaved || 0))} · ${fx(A(R, r => (r.M.prep || {}).rainGo || 0))} |`); } }
   out.push('', '#### 54절 대장간 (한 판 72주 · 가게의 품목 · 위시리스트 · 사서 건네기)', '', '| 봇 | 품목이 들어온 주: F급 장신구 · E급 무기와 갑옷 · E급 장신구 (들어온 판) | 스스로 산 E급 칸 · 처음 산 주 (산 판) · 그때 가장 낮은 인구 | 위시리스트가 빈 사람 · 주 (한 판) / 모든 사람 · 주 | 한 사람이 비어 있던 주 — 대장간이 선 뒤 (빈 적이 있는 사람) · 그 가운데 세 칸을 갖춘 뒤 | 72주 끝 모험가의 주머니: 평균 · 판마다 가장 많은 사람의 평균 · 모든 판에서 가장 많은 사람 | 사서 건넨 수 · 쓴 돈 · 오른 애착 · 건네받은 사람이 그 뒤 스스로 산 칸 |', '| --- | --- | --- | --- | --- | --- | --- |');
   for (const [k, nm] of BOTS) { const R = ALL[k], sw = key => { const L = R.filter(r => r.M.shopW && r.M.shopW[key] != null); return L.length ? `${fx(L.reduce((t, r) => t + r.M.shopW[key], 0) / L.length)}주 (${L.length})` : '— (0)'; };
     const eb = R.filter(r => r.M.eBuyW != null), wl = R.map(r => Object.values(r.M.adv).filter(a => a.alive).map(a => a.walletEnd || 0)), em = R.flatMap(r => Object.values(r.M.adv).filter(a => a.wishE > 0).map(a => a.wishE)), ef = R.flatMap(r => Object.values(r.M.adv).filter(a => a.wishF > 0).map(a => a.wishF));

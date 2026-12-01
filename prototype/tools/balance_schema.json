@@ -187,5 +187,17 @@
 "prep.pad": 0,
 "prep.seer": 0,
 "prep.kitRisk": 0,
-"quest.chestCoin": 0
+"quest.chestCoin": 0,
+"fac.matUses": 0,
+"fac.lvNeed": 2,
+"fac.wage": 3,
+"fac.keepN": 0,
+"fac.keepHp": 0,
+"fac.keepMp": 0,
+"deco.nearFree": 0,
+"deco.pairFree": 0,
+"deco.nearSeat": 0,
+"deco.pairSeat": 0,
+"deco.pairAttachEvery": 0,
+"deco.pairAttachN": 0
 }

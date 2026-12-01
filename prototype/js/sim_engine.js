@@ -107,9 +107,9 @@
         sCandidates: 2
       },
       prep: { on: 0, rate: [0.3, 0.5, 0.7], rateFree: [0.5, 0.7, 0.9], bigRate: [0.1, 0.2, 0.4], easyK: 1, needBeats: 1, needHp: 0.05, innPrice: [2, 3, 4], innPop: [0, 1000, 2000], innVal: 1, sharpen: 0.2, pad: 0.2, seer: 0.2, kitRisk: 0.05 },
-      agroup: { need: 12, botKeep: 6 }, fac: { price: [250, 350, 450], itemPrice: 2 },   // 2026-12-01 56절: 게임 쪽만 씀   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+      agroup: { need: 12, botKeep: 6 }, fac: { price: [250, 350, 450], itemPrice: 2, matUses: 1, lvNeed: [30, 60], wage: [0, 0, 0], keepN: 10, keepHp: 0, keepMp: 0 },   // 2026-12-01 56절: 게임 쪽만 씀   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       gift: { attach: [2, 4, 8], price: [8, 40, 120], stat: 4, statPrice: 80, floor: 1, likeMult: 2, carSmallKinds: 2, carSmallQty: 2, carGoodRate: 0.3, rarePop: 500, rareGap: [20, 28], rareNotice: 2, rareStat: 2, rareSwap: 0 },   // 2026-12-01 50절 선물: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
-      deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
+      deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2, nearFree: 0, pairFree: 0, nearSeat: 0, pairSeat: 0, pairAttachEvery: 0, pairAttachN: 0 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
       fame: {                                    // 명성 [가안]: 높을수록 모험가가 많이 찾아옴 (방문 수 = 기본 × 신뢰도 보정 × 명성 보정)
         succ: [1, 2, 3, 4, 5, 6, 8],              // 의뢰 성공 시 등급별 상승 (2026-11-12 정수화, D 이상 가안)
         fail: [1, 2, 3, 4, 5, 6, 8],              // 의뢰 실패 시 등급별 하락 (2026-11-12 정수화, D 이상 가안)
