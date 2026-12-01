@@ -347,6 +347,7 @@
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     trNotes();   // 화-27
+    if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => { if (!popup && (s.picks || []).length) UI.open('picks'); }, 1200); }   // 화-30 [임시 글]
     for (const L of logs) if (/승급 시험에 떨어졌습니다/.test(L.text || '')) toast(L.text, 'warn');   // 화-29 ③: 떨어지면 「한 주 뒤에 다시」 (붙으면 지금의 축하 창 — L.gup)
     for (const L of logs) if (L.kind === 'unlock' && (/ Lv \d.*받아도 됩니다/.test(L.text) || /되었습니다!$/.test(L.text) || /^한스가/.test(L.text))) toast(L.text, 'unlock');   // 화-20 시설이 오름(s.facUp) · 화-23 짝 · 한스
     for (const L of logs) {
@@ -645,7 +646,7 @@
     const waves = m.waves.map(w => `${esc(w.name)} ${w.boss ? '(보스)' : '×' + w.n}`).join(' → ');
     let body = '';
     if (m.state === 'offer') { const p = Math.round(Gm.mainPredict(s, 20) * 100);
-      body = `<p>몬스터가 마을 왼쪽 다리로 쳐들어옵니다. 모두 막아 내면 <b>E급으로 승급</b>합니다.</p><p class="mw">${waves}</p><p>받으면 <b>${m.lead}주 뒤</b> 침공 · 침공 ${m.block}주 전부터 의뢰 출발 금지 · 지금 전력 <b>${m.defenders}명</b> · ${powTag(p / 100)}</p><p class="ms">성공: ${fmt(m.gold)}G · 명성 +${m.fame} · 모험가 관리소 해금 / 실패: 인구 −${m.popLoss}% · 신뢰도 −${m.trustLoss}, ${m.retry}주 뒤 재도전</p><button class="ux-btn ux-btn-primary" data-rqact="main">받기</button>${m.last && !m.last.win ? `<span class="ms">지난 도전: ${m.last.wave + 1 > m.waves.length - 1 ? '보스' : (m.last.wave + 1) + '차'}에서 패배 (${m.tries}번째)</span>` : ''}`; }
+      body = `<p>몬스터가 마을 왼쪽 다리로 쳐들어옵니다. 모두 막아 내면 <b>E급으로 승급</b>합니다.</p><p class="mw">${waves}</p><p>받으면 <b>${m.lead}주 뒤</b> 침공 · 침공 ${m.block}주 전부터 의뢰 출발 금지 · 지금 전력 <b>${m.defenders}명</b> · ${powTag(p / 100)}</p><p class="ms">성공: ${fmt(m.gold)}G · 명성 +${m.fame} · 별의 조각 · 모험가 관리소 해금 / 실패: 인구 −${m.popLoss}% · 신뢰도 −${m.trustLoss}, ${m.retry}주 뒤 재도전</p><button class="ux-btn ux-btn-primary" data-rqact="main">받기</button>${m.last && !m.last.win ? `<span class="ms">지난 도전: ${m.last.wave + 1 > m.waves.length - 1 ? '보스' : (m.last.wave + 1) + '차'}에서 패배 (${m.tries}번째)</span>` : ''}`; }
     else if (m.state === 'set') body = `<p><b>침공까지 ${m.left}주</b>${m.blocked ? ' · <b class="bad">의뢰 출발 금지</b> (모험가가 마을에서 대비합니다)' : ` · 침공 ${m.block}주 전부터 의뢰 출발이 막힙니다`}</p><p class="mw">${waves}</p>`;
     else body = `<p>영주의 성이 무너졌습니다. <b>${m.cool}주 뒤</b> 다시 도전할 수 있습니다.</p>`;
     return `<div class="rq-main"><i class="gv">메인</i><b>다리를 지켜라</b>${body}</div>`;
@@ -765,6 +766,8 @@
   function bossPageHtml(g) {
     const B = s.boss[g], q = B.q;
     let R = nqDetailHtml(q, { boss: true });
+    { const PZ = { 5: '레어 무기 하나 (다섯 직업 가운데 고름)', 6: '화해의 술 · 소개장 가운데 하나', 7: '비전서 「꿰뚫기」', 8: '어울림 술 · 담력의 술 · 버릇 고침약 가운데 하나', 9: '레어 장신구 하나 (다섯 능력치 가운데 고름)' }[g];   // 화-30 [임시 글]
+      if (PZ) R += `<div class="rq-prize"><i>받을 것</i><b>${esc(PZ)}</b>${(s.prizeGot || {})[g] != null ? ' <small>(받음)</small>' : ''}</div>`; }
     const act = B.state === 'away', plan = B.state === 'wait' || B.state === 'prep';
     if (plan) bossSel = (B.plan || []).slice();
     bossSel = bossSel.filter(id => s.advs.some(a => a.id === id && a.alive));
@@ -898,7 +901,7 @@
   // 화면에서 바로 일어난 리퀘스트 기록(완료 · 거절 등)을 로그 · 대사로 흘려보냄 (주 진행 때는 main.js 가 UI.onLogs 로 보냄)
   function rqFlush(top) { const f = []; for (const L of s.log) { if (L === top) break; f.push(L); } if (f.length && f.length < 20) UI.onLogs(f.reverse()); }
   UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
-  const TITLES = { facw: '시설', tent: '천막', train: '수행', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
+  const TITLES = { facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
@@ -934,7 +937,8 @@
     else if (popup === 'promo') { const l0 = b.querySelector('.pm-list'), m0 = b.querySelector('.pm-main'), y = l0 ? l0.scrollTop : 0, sel0 = b.dataset.psel, my = m0 ? m0.scrollTop : 0; b.innerHTML = document.getElementById('pop').classList.contains('book') ? promoBookHtml() : promoHtml(); const l1 = b.querySelector('.pm-list'), m1 = b.querySelector('.pm-main'); if (l1) l1.scrollTop = y; if (m1 && sel0 === String(promoSel)) m1.scrollTop = my; b.dataset.psel = promoSel; const on = l1 && l1.querySelector('.ux-row.on'); if (on && (on.offsetTop < l1.scrollTop || on.offsetTop + on.offsetHeight > l1.scrollTop + l1.clientHeight)) on.scrollIntoView({ block: 'nearest' }); }   // 목록이 길어도 스크롤 위치 유지, 고른 모험가는 보이게
     else if (popup === 'facw') b.innerHTML = facWinHtml();   // 화-17
     else if (popup === 'tent') b.innerHTML = tentHtml();
-    else if (popup === 'train') b.innerHTML = trainHtml();   // 화-27   // 화-15 · 화-18
+    else if (popup === 'train') b.innerHTML = trainHtml();   // 화-27
+    else if (popup === 'picks') b.innerHTML = picksHtml();   // 화-30   // 화-15 · 화-18
     else if (popup === 'fac') b.innerHTML = document.getElementById('pop').classList.contains('book') ? facBookHtml() : facHtml();
     else if (popup === 'meals') { const m0 = b.querySelector('.kmenuwrap'), y = m0 ? m0.scrollTop : 0; b.innerHTML = mealsHtml(); mgBook(b, 'meals'); const m1 = b.querySelector('.kmenuwrap'); if (m1) m1.scrollTop = y; }   // 메뉴판만 스크롤 (위쪽 보관함·조리대는 고정)
     else if (popup === 'log') { const l0 = b.querySelector('.gl-list'), y = l0 ? l0.scrollTop : 0; b.innerHTML = logHtml(); mgBook(b, 'log'); const l1 = b.querySelector('.gl-list'); if (l1) l1.scrollTop = y; }   // 필터 줄은 고정, 목록만 스크롤 (다시 그려도 위치 유지)
@@ -1688,6 +1692,7 @@
     return `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" role="img" aria-label="능력치 오각형">${g}</svg>`;
   }
   function skillName(k) {
+    if (k && k.extra) return { name: k.name || '꿰뚫기', eff: '방어를 무시하는 일격 · 칠 차례마다 20% · 마력 20 [임시 글]', form: '더한 스킬' };   // 화-30: 비전서로 얻은 스킬
     const sk = root.GAME_DATA.skills || [];
     const hit = sk.find(x => x.line === Gm.STATS[k.line] && x.class.replace(/ \(.*\)$/, '') === k.form);
     return hit ? { name: hit.name, eff: hit.effect, form: k.form } : { name: '?', eff: '', form: k.form };
@@ -1696,8 +1701,9 @@
   const SK_LINE = ['str', 'agi', 'int', 'spi', 'dex'], SK_ICON = {};
   (function () { const sk = (root.GAME_DATA || {}).skills || [], cnt = [0, 0, 0, 0, 0];
     for (const x of sk) { const li = Gm.STATS.indexOf(x.line); if (li < 0 || !/^[12]차/.test(x.stage)) continue; SK_ICON[x.name] = `skill_${SK_LINE[li]}_${cnt[li]++}.png`; } })();
-  function skillIcon(k) { return SK_ICON[skillName(k).name] || `skill_${SK_LINE[k.line]}_0.png`; }
-  function skillTipHtml(a, k) {   // 장착 스킬 오버 창: 이름 · 계열·직업 · 효과 · 전직하면 바뀌는 모습
+  function skillIcon(k) { if (k && k.extra) return 'skill_dex_1.png'; return SK_ICON[skillName(k).name] || `skill_${SK_LINE[k.line]}_0.png`; }   // 화-30: 더한 스킬의 그림 [임시]
+  function skillTipHtml(a, k) {
+    if (k && k.extra) { const n = skillName(k); return `<div class="sk-tip"><b>${esc(n.name)}</b> <small>더한 스킬 · 비전서로 익힘</small><p>${esc(n.eff)}</p></div>`; }   // 화-30   // 장착 스킬 오버 창: 이름 · 계열·직업 · 효과 · 전직하면 바뀌는 모습
     const n = skillName(k), evo = [];
     const list = a.stage === 1 ? Gm.CLASS2 : a.stage === 2 && !a.fin ? Gm.CLASS3.filter(c => c.from === a.cls) : [];
     const disc = s.discovered || {}; let hid = 0;   // 아직 모르는 직업은 이름을 숨김 (전직 탭과 같은 규칙)
@@ -1915,13 +1921,15 @@
     if (!own.some(g => g.id === gfSel)) gfSel = own.length ? own[0].id : null;
     let h = `<div class="gf-pg"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> ${STAGE[a.stage]} ${esc(a.cls)}<br>애착 <b>${Math.round(a.attach)}</b> <em class="st">${ATT_NAME[att]}</em>${a.likeKnown && a.like ? ` · 좋아하는 선물: <b>${esc((G.find(g => g.id === a.like) || {}).name || '')}</b>` : ''}</span></div>`;
     if (gfLast && gfLast.aid === a.id) h += `<div class="gf-res"><span class="say">“${esc(gfLast.say)}”</span><span>${esc(gfLast.name)} — ${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} <b>+${gfLast.amt}</b>${gfLast.liked ? ` <em class="lk">좋아하는 선물: ${esc(gfLast.name)}</em>` : ''}</span></div>`;   // 건넨 뒤 한 줄과 반응
+    if ((s.picks || []).length) h += `<div class="pk-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="ux-btn sm primary" data-pkopen="1">고르기</button></div>`;   // 화-30
     h += '<div class="gf-two"><div class="gf-list">';
     if (!own.length) h += '<p class="muted gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';   // 14:57 정해진 글
-    for (const [k, nm] of [['attach', '애착 선물'], ['stat', '능력치 선물']]) { const L = own.filter(g => g.kind === k); if (!L.length) continue;
+    for (const [k, nm] of [['attach', '애착 선물'], ['stat', '능력치 선물'], ['item', '바꾸는 물건']]) { const L = own.filter(g => g.kind === k); if (!L.length) continue;   // 화-30: 물건 여덟
       h += `<div class="gf-h">${nm}</div>` + L.map(g => `<button class="gf-it ${g.id === gfSel ? 'on' : ''}" data-gsel="${g.id}"><img src="assets/${g.icon}" alt=""><span>${esc(g.name)}</span><em>${have[g.id]}</em></button>`).join(''); }
     h += '</div>';
     const g = G.find(x => x.id === gfSel);
-    if (g) {
+    if (g && g.kind === 'item') h += itemPanel(a, g, have[g.id]);
+    else if (g) {
       const v = Gm.giftShown(s, a, g.id), n = ((a.gifted || {})[g.id]) || 0, why = Gm.giftWhy(s, a, g.id);
       const big = g.kind === 'attach' ? `<div class="gf-big"><em>애착</em><b>+${v}</b></div>` : `<div class="gf-big"><em>${STAT_NM[g.stat]}</em><b>${Math.round(a.stats[g.stat] || 0)} → ${Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v))}</b></div>`;
       const nth = n > 0 ? `같은 선물은 줄 때마다 절반이 됩니다 (이번이 ${n + 1}번째)` : '';   // 14:57 정해진 글 (바닥이 있어 값은 giftShown 그대로)
@@ -1930,6 +1938,52 @@
     }
     return h + '</div></div>';
   }
+  // ---------- 2026-12-01 화-30: 바꾸는 물건을 쓰는 창 · 고를 것 · 레어 장비 (62절 itemUse · s.picks · pickTake) ----------
+  const ITEM_WHY = { max: '이미 끝입니다', none: '버릇이 없습니다', fine: '사이가 이미 보통 이상입니다', has: '이미 익혔습니다', set: '이미 소개장이 걸려 있습니다', noitem: '창고에 없습니다', away: '길드에 있을 때만 쓸 수 있습니다', bad: '대상을 고르세요' };   // [임시 글]
+  const ITEM_FX = { x_star: '성급이 하나 오릅니다 (성장 배수 1 → 1.25 → 1.5)', x_brave: '성향을 한 칸 옮깁니다', x_social: '사교를 한 칸 옮깁니다', x_purse: '씀씀이를 한 칸 옮깁니다', x_quirk: '버릇을 지웁니다', x_peace: '사이가 나쁜 두 사람을 보통으로 되돌립니다', x_letter: '다음에 오는 신입의 직업을 정합니다', x_book_pierce: '더한 스킬 「꿰뚫기」를 익힙니다 (방어를 무시하는 일격)' };   // [임시 글]
+  const TRAIT = { risk: ['성향', Gm.RISK], social: ['사교', Gm.SOCIAL], spend: ['씀씀이', Gm.SPEND] };
+  let itDraft = { id: null, aid: null, dir: 0, bid: null, core: null, sure: false };
+  function itemPanel(a, g, n) {
+    if (itDraft.id !== g.id || itDraft.aid !== a.id) itDraft = { id: g.id, aid: a.id, dir: 0, bid: null, core: null, sure: false };
+    const D = itDraft; let pick = '', prev = '';
+    if (g.to === 'dir') { const T = TRAIT[g.key], v = a[g.key] || 0;
+      pick = `<div class="it-dir">${[-1, 1].map(d => { const nv = v + d, ok = nv >= 0 && nv <= 2; return `<button class="ux-btn sm ${D.dir === d ? 'primary' : ''}" data-itdir="${d}" ${ok ? '' : 'disabled'}>${esc(T[1][v])} → ${ok ? esc(T[1][nv]) : '끝'}</button>`; }).join('')}</div>`;
+      prev = D.dir ? `${T[0]}: ${T[1][v]} → ${T[1][v + D.dir]}` : `지금 ${T[0]}: ${T[1][v]} — 방향을 고르세요`; }
+    else if (g.to === 'two') { const L = s.advs.filter(b => b.alive && b.id !== a.id);
+      pick = `<div class="it-two">${L.map(b => { const r = Gm.relOf(s, a.id, b.id), tr = Gm.relTier(r); return `<button class="ux-btn sm ${D.bid === b.id ? 'primary' : ''}" data-itbid="${b.id}">${esc(b.name)} <small>${tr === 'bad' ? '사이 나쁨' : tr === 'good' ? '사이 좋음' : '보통'}</small></button>`; }).join('')}</div>`;
+      prev = D.bid != null ? `${a.name}와(과) ${(s.advs.find(b => b.id === D.bid) || {}).name}의 사이를 보통으로` : '같이 화해할 사람을 고르세요'; }
+    else if (g.to === 'core') { pick = `<div class="it-two">${Gm.CLASS1.map((c, i) => `<button class="ux-btn sm ${D.core === i ? 'primary' : ''}" data-itcore="${i}">${esc(c)}</button>`).join('')}</div>`; prev = D.core != null ? `다음 신입: ${Gm.CLASS1[D.core]}` : (s.nextCore != null ? `이미 걸려 있음: ${Gm.CLASS1[s.nextCore]}` : '직업을 고르세요'); }
+    else prev = g.id === 'x_star' ? `성급 ${a.star || 1} → ${(a.star || 1) + 1}` : g.id === 'x_quirk' ? (a.quirk ? '버릇을 지웁니다' : '버릇이 없습니다') : g.id === 'x_book_pierce' ? '꿰뚫기를 익힙니다' : '';
+    const tg = g.to === 'core' ? { core: D.core } : g.to === 'dir' ? { aid: a.id, dir: D.dir } : g.to === 'two' ? { aid: a.id, bid: D.bid } : { aid: a.id };
+    const ready = g.to === 'dir' ? !!D.dir : g.to === 'two' ? D.bid != null : g.to === 'core' ? D.core != null : true;
+    return `<div class="gf-det it-det"><div class="gf-dh"><img src="assets/${g.icon}" alt=""><b>${esc(g.name)} <em class="tmp">그림 [임시]</em></b><small>바꾸는 물건 · 창고 ${n}개</small></div><div class="it-fx">${esc(ITEM_FX[g.id] || '')} <em class="tmp">[임시 글]</em></div>${pick}<div class="it-prev">${esc(prev)}</div>
+      <button class="ux-btn primary gf-go ${D.sure ? 'warn' : ''}" data-ituse="1" ${ready ? '' : 'disabled'}>${D.sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 씁니다' : (g.to === 'core' ? '쓰기' : '건네기')}</button><div class="gf-why">${a.state !== 'town' && g.to !== 'core' ? esc(ITEM_WHY.away) : ''}</div></div>`;
+  }
+  function itemClick(e, a) {   // 참이면 처리함
+    const D = itDraft, dd = e.target.closest('[data-itdir]'), bb = e.target.closest('[data-itbid]'), cc = e.target.closest('[data-itcore]'), go = e.target.closest('[data-ituse]');
+    if (dd) { if (dd.disabled) return true; D.dir = +dd.dataset.itdir; D.sure = false; renderPopup(); return true; }
+    if (bb) { D.bid = +bb.dataset.itbid; D.sure = false; renderPopup(); return true; }
+    if (cc) { D.core = +cc.dataset.itcore; D.sure = false; renderPopup(); return true; }
+    if (!go || go.disabled) return !!go;
+    if (!D.sure) { D.sure = true; renderPopup(); return true; }
+    const g = (Gm.GIFTS || []).find(x => x.id === D.id), tg = g.to === 'core' ? { core: D.core } : g.to === 'dir' ? { aid: a.id, dir: D.dir } : g.to === 'two' ? { aid: a.id, bid: D.bid } : { aid: a.id };
+    const r = Gm.itemUse(s, D.id, tg); if (!r.ok) { toast(ITEM_WHY[r.why] || r.why, 'warn'); D.sure = false; renderPopup(); return true; }
+    toast(g.to === 'core' ? `${g.name}: ${r.txt}` : `${a.name}에게 ${josa(g.name, '을', '를')} 건넸습니다. (${r.txt})`, 'grow'); hooks.changed(); itDraft = { id: null }; renderPopup(); return true;
+  }
+  // 고를 것 (s.picks)
+  const PICK_FROM = { 5: '굼바의 둘째 보스', 6: '사냥꾼의 둘째 보스', 7: '헤르만의 둘째 보스', 8: '세실리아의 둘째 보스', 9: '탐험가의 둘째 보스' };   // [임시 글]
+  const WPN_NM = { sword: '레어 검 (전사)', bow: '레어 활 (궁수)', staff: '레어 지팡이 (마법사)', mace: '레어 철퇴 (성직자)', dagger: '레어 단검 (도적)' };   // [임시 이름]
+  const pickName = (p, v) => p.kind === 'rareW' ? WPN_NM[v] || v : p.kind === 'rareA' ? `레어 장신구 (${STAT_NM[v]})` : ((Gm.GIFTS || []).find(g => g.id === v) || {}).name || v;
+  const pickDesc = (p, v) => p.kind === 'rareW' ? 'F급 무기 · 공격력 +3의 덤' : p.kind === 'rareA' ? `${STAT_NM[v]} +5 (F급 +3 · 덤 +2)` : ITEM_FX[v] || '';
+  function picksHtml() {
+    const P = s.picks || [];
+    let L = `<div class="pk-box"><div class="ux-h">고를 보상 <small>${P.length}개</small></div>`;
+    if (!P.length) L += '<p class="muted">고를 보상이 없습니다.</p>';
+    P.forEach((p, i) => { L += `<div class="pk-row"><b>${esc(PICK_FROM[p.from] || '보스')}</b><div class="pk-opts">${p.opts.map(v => `<button class="pk-opt" data-pk="${i}:${v}"><b>${esc(pickName(p, v))}</b><small>${esc(pickDesc(p, v))}</small></button>`).join('')}</div></div>`; });
+    const R = `<div class="pk-side"><p>보스가 고마움의 뜻으로 보상을 고르라고 합니다. <em class="tmp">[임시 글]</em></p><p class="muted">고른 물건은 창고에 들어옵니다. 레어 장비는 대장간의 「선물」에서, 바꾸는 물건은 명부의 「선물」에서 건넵니다. 고르지 않고 두어도 사라지지 않습니다.</p><div class="pk-go"><button class="ux-btn" data-pklater="1">나중에</button></div></div>`;
+    return `<div class="bk2 bk-pk"><section class="bk-l">${L}</div></section><section class="bk-r">${R}</section></div>`;
+  }
+  UI.openPicks = () => UI.open('picks');
   function giftClick(v) {
     const [aid, id] = v.split(':'), a = s.advs.find(x => x.id === +aid), g = (Gm.GIFTS || []).find(x => x.id === id); if (!a || !g) return;
     const r = Gm.giftGive(s, a.id, id); if (!r.ok) { toast(r.why, 'warn'); return; }
@@ -2187,7 +2241,8 @@
     for (const [si, [nm, type]] of slots.entries()) {
       const gg = EQ[si], it = EI.length ? EI[si] : gg >= 0 ? gearItem(type, gg) : null;   // 화-10: 장신구는 accStat의 것 (전사에게 목걸이 → 반지)
       const tip = it ? `${nm} · ${Gm.gearName ? Gm.gearName(s, it.id) || it.name : it.name}\n${[it.atk && '공격 ' + it.atk, it.def && '방어 ' + it.def, it.mdef && '마방 ' + it.mdef, it.hp && '체력 ' + it.hp, it.mp && '마력 ' + it.mp].filter(Boolean).join(' · ')}` : nm + ': 없음';
-      eq += it ? `<span class="ux-slot" data-g="${gg}" data-gt="${it.id}"><img src="assets/${it.icon}" alt="">${enhBadge(Gm.enhLv ? Gm.enhLv(s, it.id) : ((a.enh || {})[type]) || 0)}</span>` : `<span class="ux-slot empty" data-ph="${nm}" title="${tip}"></span>`;
+      const rr = si === 0 && a.rareW ? `공격력 +${a.rareW.atk}` : si === 2 && a.rareA ? `${STAT_NM[a.rareA.stat]} +${a.rareA.v}` : '';   // 화-30: 레어의 덤
+      eq += it ? `<span class="ux-slot ${rr ? 'rare' : ''}" data-g="${gg}" data-gt="${it.id}"${rr ? ` data-rare="${rr}"` : ''}><img src="assets/${it.icon}" alt="">${enhBadge(Gm.enhLv ? Gm.enhLv(s, it.id) : ((a.enh || {})[type]) || 0)}${rr ? '<i class="rarebx">레어</i>' : ''}</span>` : `<span class="ux-slot empty" data-ph="${nm}" title="${tip}"></span>`;
     }
     // 물약 3칸: 가진 수만큼 채움, 소비 성향으로 못 드는 칸은 잠금 (절약 1 · 보통 2 · 낭비 3)
     const carry = (CB_ && CB_.C.potionCarry[a.spend]) || 3, pg = Math.min(1, s.grade), pot = ITEMS_.find(i => i.id === (pg ? 'pot_03' : 'pot_01'));
@@ -2533,7 +2588,7 @@
     if (!c) { if (mTipFor && !(e.target.closest && e.target.closest('#mTip'))) mTipHide(); return; }
     if (mTipFor === c) return; mTipFor = c;
     const pop = q('#pop'); if (!mTipEl || !pop.contains(mTipEl)) { mTipEl = document.createElement('div'); mTipEl.id = 'mTip'; pop.appendChild(mTipEl); }
-    const D = c.dataset; mTipEl.innerHTML = D.gt ? gTipHtml(D.gt) : D.pt ? pTipHtml(D.pt) : D.dt ? dTipHtml(D.dt) : D.nt ? nTipHtml(D.nt) : D.jt ? jTipHtml(D.jt) : mTipHtml(D.mt); mTipEl.classList.add('on');
+    const D = c.dataset; mTipEl.innerHTML = D.gt ? gTipHtml(D.gt) + (D.rare ? `<div class="rare-tip">레어 — 덤 <b>${esc(D.rare)}</b> (강화와 따로) <em class="tmp">[임시 글]</em></div>` : '') : D.pt ? pTipHtml(D.pt) : D.dt ? dTipHtml(D.dt) : D.nt ? nTipHtml(D.nt) : D.jt ? jTipHtml(D.jt) : mTipHtml(D.mt); mTipEl.classList.add('on');
     const pr = pop.getBoundingClientRect(), k = pr.width / pop.offsetWidth, r = c.getBoundingClientRect();   // 화면 배율·팝업 테두리 보정
     const x0 = (r.left - pr.left) / k - pop.clientLeft, y0 = (r.top - pr.top) / k - pop.clientTop, w = r.width / k, h = r.height / k;
     const tw = mTipEl.offsetWidth, th = mTipEl.offsetHeight, W = pop.clientWidth, H = pop.clientHeight;
@@ -2912,6 +2967,8 @@
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량
       { const c = e.target.closest('[data-ct]'); if (c && popup === 'advs') { if (!c.disabled) contractClick(c.dataset.ct); return; } }
       if (popup === 'advs' && advView === 'pts' && ptsClick(e)) return;   // 화-28
+      if (popup === 'advs' && advView === 'gift') { const a = s.advs.find(x => x.id === openAdv); if (a && itemClick(e, a)) return; if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return; } }   // 화-30
+      if (popup === 'picks') { const k = e.target.closest('[data-pk]'); if (k) { const [i, v] = k.dataset.pk.split(':'), p = (s.picks || [])[+i], val = p && (p.kind === 'rareA' ? +v : v), r = Gm.pickTake(s, +i, val); toast(r.ok ? `${pickName(p, val)}을(를) 받았습니다.${p.kind !== 'item' ? ' 대장간의 선물에서 건넬 수 있습니다.' : ' 명부의 선물에서 쓸 수 있습니다.'}` : '고르지 못했습니다.', r.ok ? 'unlock' : 'warn'); hooks.changed(); if (!(s.picks || []).length) UI.close(); else renderPopup(); return; } if (e.target.closest('[data-pklater]')) { UI.close(); return; } }   // 화-30
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }

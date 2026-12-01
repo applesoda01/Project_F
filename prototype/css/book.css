@@ -1474,3 +1474,20 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rq-trial{font-style:normal;font-size:11px;font-weight:800;background:#6a3fa0;color:#fff;border-radius:8px;padding:1px 6px;margin-right:5px;vertical-align:1px}
 .rq-card .rq-tf{display:inline-block;width:26px;height:26px;border-radius:50%;vertical-align:-7px;margin-right:5px;box-shadow:0 0 0 2px #6a3fa0}
 .rq-trialbox{margin:8px 0;padding:8px 10px;background:#f1eaf8;border:1px solid #b9a3d6;border-radius:6px;font-size:13px;line-height:1.6}
+/* 2026-12-01 화-30 둘째 보스의 보상 [임시] */
+.it-det .it-fx{font-size:13px;color:#5a4128;margin:6px 0}
+.it-dir,.it-two{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.it-two .ux-btn small{opacity:.7;margin-left:3px}
+.it-prev{margin:8px 0;padding:6px 10px;background:#f1eaf8;border:1px solid #b9a3d6;border-radius:6px;font-size:14px;font-weight:700;color:#4a2f6e}
+.gf-go.warn{background:#f8d9c6;border-color:#b0451f;color:#a63e14}
+.pk-note{display:flex;align-items:center;gap:8px;margin:4px 0 8px;padding:6px 10px;background:#fff3cf;border:1px solid #c9a24c;border-radius:6px;font-size:13px}
+.pk-box{padding:4px 8px}.pk-row{margin:10px 0}.pk-row>b{display:block;font-size:14px;margin-bottom:6px;color:#5a4128}
+.pk-opts{display:flex;flex-wrap:wrap;gap:8px}
+.pk-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:170px;padding:8px 10px;border:1px solid #c9b48a;border-radius:8px;background:#fff8ea;text-align:left;cursor:pointer}
+.pk-opt:hover{border-color:#a8741a;background:#ffe9b3}.pk-opt b{font-size:14px}.pk-opt small{font-size:12px;color:#7a5a36}
+.pk-go{display:flex;justify-content:flex-end;margin-top:12px}
+.ux-slot.rare{box-shadow:0 0 0 2px #b36ad6,0 0 8px rgba(179,106,214,.7)}
+.ux-slot .rarebx{position:absolute;left:-3px;bottom:-5px;font-style:normal;font-size:10px;font-weight:800;background:#8a3fb0;color:#fff;border-radius:6px;padding:0 4px}
+.rare-tip{margin-top:6px;padding:4px 8px;background:#f1eaf8;border-radius:6px;font-size:12px;color:#4a2f6e}
+.rq-prize{margin:6px 0;padding:6px 10px;background:#fff3cf;border:1px solid #c9a24c;border-radius:6px;font-size:13px}.rq-prize i{font-style:normal;color:#8a6a44;margin-right:8px}
+.pk-side{padding:40px 10px 0;font-size:14px;line-height:1.7}.bk-pk .pk-opt{min-width:150px}
