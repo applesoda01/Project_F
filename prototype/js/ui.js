@@ -1939,7 +1939,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   }
   const trSeen = new WeakSet();
   function trNotes() {   // 화-27 ④ ⑤: s.trainEnd · s.trainUp → 알림
-    for (const e of (s.trainEnd || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const a = s.advs.find(x => x.id === e.id), T = trList().find(x => x.k === e.k); if (a && T) toast(`${a.name} — ${STAT_NM[T.stat]} +${e.gain} (수행을 마침)`, 'grow'); }
+    for (const e of (s.trainEnd || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const a = s.advs.find(x => x.id === e.id), T = trList().find(x => x.k === e.k); if (a && T) toast(`${a.name} — ${STAT_NM[T.stat]} ${Gm.trainGainTxt ? Gm.trainGainTxt(e.gain, e.full != null ? e.full : e.gain) : '+' + Math.round(e.gain)} (수행을 마침)`, 'grow');   // 65절 나: 정수로 }
     for (const e of (s.trainUp || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const T = trList().find(x => x.k === e.k); if (T) toast(`${STAT_NM[T.stat]}의 수행이 「${T.names[(e.lv || 2) - 1]}」로 자랐습니다.`, 'unlock'); }
   }
   UI.trSeenAll = st => { for (const e of [...((st || {}).trainEnd || []), ...((st || {}).trainUp || [])]) trSeen.add(e); };
