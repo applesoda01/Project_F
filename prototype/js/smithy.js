@@ -128,7 +128,7 @@
   const face = a => `<span class="smF" style="${root.UI && root.UI.faceStyle ? root.UI.faceStyle(a, 42, 190, 28) : ''}"></span>`;
   function shopHtml(s) {
     const Gm = G(), cols = [0, 1, 2, 3, 4];
-    const cell = (type, g, who) => { const it = itemOf(type, g), price = s.cfg.gear.weaponPrice[g]; return it ? `<div class="shIt"><img src="assets/${it.icon}" alt="">${esc(it.name)}<b>${price}G</b><i>${who}</i></div>` : '<div class="shIt dup"></div>'; };
+    const cell = (type, g, who) => { const it = itemOf(type, g), price = s.cfg.gear.weaponPrice[g]; return it ? `<div class="shIt"><img src="assets/${it.icon}" alt="">${esc(gnm(s, it))}<b>${price}G</b><i>${who}</i></div>` : '<div class="shIt dup"></div>'; };
     let h = `<div class="smH">진열대 <small>길드 등급까지 · 하나씩 따로 팝니다 · 모험가가 매달 소지금으로 한 칸씩 사 갑니다</small></div>
 <div class="shHead"><span></span>${cols.map(c => `<span>${CLS[c]}</span>`).join('')}</div>`;
     const g = Math.min(s.grade, 1);   // F · E만 (D 이상은 프로토타입 뒤)
@@ -214,7 +214,7 @@
         const show = x ? x.item : cur, gg = x ? x.g : g;
         h += `<div class="gxS ${x ? 'up' : ''}" ${x ? `data-sg="${a.id}:${k}"` : ''} title="${KN[k]}${cur ? ' · 지금 ' + esc(cur.name) : ' · 없음'}">`
           + (show ? `<span class="ic"><img src="assets/${show.icon}" alt="">${gg >= 0 ? `<span class="gbx ${GR[gg]}">${GR[gg]}</span>` : ''}</span>` : `<span class="ic none">${KN[k][0]}</span>`)
-          + `<span class="tx"><small>${x ? KN[k] + ' · 눌러서 선물' : KN[k]}</small>${x ? `<b>▲ ${esc(x.item.name)}</b>` : `<b class="cur">${cur ? esc(cur.name) : '없음'}</b>`}</span></div>`;
+          + `<span class="tx"><small>${x ? KN[k] + ' · 눌러서 선물' : KN[k]}</small>${x ? `<b>▲ ${esc(gnm(s, x.item))}</b>` : `<b class="cur">${cur ? esc(spk ? cur.name : gnm(s, cur)) : '없음'}</b>`}</span></div>`;
       }
       h += '</div>';
     }
@@ -224,6 +224,7 @@
   //   규칙(개발 넘김 글 15-1): enhLv · enhWhy · smithEnhance · gearName · s.cfg.gear(enhStep · enhCost · enhStone · enhWeaponAtk · enhArmorHp)
   const GE_ = s => s.cfg.gear || {};
   const enhLv = (s, id) => G().enhLv(s, id);
+  const gnm = (s, it) => (it && it.id && G().gearName && G().gearName(s, it.id)) || (it ? it.name : '');   // 화-2 · 강-J: 강화된 물건은 「나무 검 +2」 (+0 · 장비가 아니면 이름 그대로)
   const stone = s => (s.mats || {}).mat_x001 || 0;
   let eKind = 0, eSel = null;
   function enhList(s, k) {   // F급 무기 다섯 · 방어구 셋 (강-B)
