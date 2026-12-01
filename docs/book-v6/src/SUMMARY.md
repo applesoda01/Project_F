@@ -2,6 +2,7 @@
 
 [들어가며](README.md)
 [이 책을 읽는 법](reading.md)
+[V6 진행판](progress.md)
 [새 설계 한눈에 (V6)](v6-overview.md)
 [버전 이력](versions.md)
 [변경 비교표: v1 → v2](changes.md)
