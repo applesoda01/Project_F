@@ -173,6 +173,7 @@ body:has(#townUi.on) #goalBox{display:none}
 .gcard .gx{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:#7a6a58}
 @keyframes gcIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}@keyframes gcOut{to{opacity:0;transform:translateX(30px)}}
 #toasts{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#toasts{top:126px}@media (max-width:1600px){#toasts{top:104px}}   /* 화-25 [임시]: 긴 알림이 윗줄(금고 · 명성) 밑으로 숨지 않게 — 윗줄 아래로 내림 */
 .toast{background:rgba(255,250,238,.96);border:3px solid var(--wood2);border-radius:16px;padding:8px 20px;font-size:21px;max-width:900px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:tin .3s ease-out;transition:opacity .4s,transform .4s}
 .toast.out{opacity:0;transform:translateY(-10px)}
 .toast.k-success{border-color:#3f8f4a}.toast.k-fail,.toast.k-warn{border-color:#c0392b}.toast.k-grow,.toast.k-unlock{border-color:#c8961e}
