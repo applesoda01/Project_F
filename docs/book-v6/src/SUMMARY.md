@@ -80,6 +80,7 @@
     - [알려진 문제와 열린 질문](ch09/issues.md)
     - [새 설계 18 · 모험가가 물건을 사는 판단](ch09/purchase-judgment.md)
     - [새 설계 · 돈의 설계](ch09/money-design.md)
+    - [새 설계 · 값의 합과 살림](ch09/item-sums-v6.md)
 - [화면](ch10/README.md)
     - [화면 흐름](ch10/flow.md)
     - [길드 업무 일지(책 UI)](ch10/book.md)
