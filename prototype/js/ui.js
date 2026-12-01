@@ -49,7 +49,7 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { s = st; UI.trSeenAll && UI.trSeenAll(st); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
+  UI.setState = st => { s = st; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
   UI.setSpeed = v => {
@@ -59,7 +59,7 @@
   };
 
   // ---------- 상태 표시 ----------
-  let rareSaid = null;
+  let rareSaid = null; const attSeen = new WeakSet();   // 화-26: 이미 알린 칸
   const rareHere = () => !!(s && s.rare && s.rare.here);   // 2026-12-01 화-5
   function carBadge() {   // 하단 경영 메뉴: 상단이 머무는 동안 '상단' 항목, 아직 안 열어 봤으면 빨간 점
     const b = document.getElementById('mCarBtn'), mg = document.getElementById('mgBtn'); if (!b || !s) return; const here = Gm.carOn(s) ? Gm.carHere(s) : [], rh = rareHere(), key = here.map(c => c.id + ':' + s.car[c.id].until).concat(rh ? ['rare:' + s.rare.until] : []).join(',');   // 화-5: 희귀 상단도 같은 길
@@ -347,6 +347,8 @@
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     trNotes();   // 화-27
+    for (const L of logs) if (/새 일을 맡깁니다/.test(L.text || '')) toast(L.text, 'unlock');   // 화-25: 둘째 묶음의 틀이 열림
+    for (const e of (s.attachUp || [])) { if (attSeen.has(e)) continue; attSeen.add(e); const a = s.advs.find(x => x.id === e.id), nm = (Gm.attachInfo && a) ? Gm.attachInfo(a).name : ''; if (a) toast(`${a.name} — 길드의 ${(['', '새내기', '단골', '바람', '정착'])[e.step] || nm}이(가) 되었습니다. (애착 ${(Gm.ASTEP ? Gm.ASTEP() : [20, 40, 60, 80])[e.step - 1]})`, 'grow'); }   // 화-26 [임시 글]
     if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => { if (!popup && (s.picks || []).length) UI.open('picks'); }, 1200); }   // 화-30 [임시 글]
     for (const L of logs) if (/승급 시험에 떨어졌습니다/.test(L.text || '')) toast(L.text, 'warn');   // 화-29 ③: 떨어지면 「한 주 뒤에 다시」 (붙으면 지금의 축하 창 — L.gup)
     for (const L of logs) if (L.kind === 'unlock' && (/ Lv \d.*받아도 됩니다/.test(L.text) || /되었습니다!$/.test(L.text) || /^한스가/.test(L.text))) toast(L.text, 'unlock');   // 화-20 시설이 오름(s.facUp) · 화-23 짝 · 한스
@@ -563,7 +565,7 @@
   // ---------- 책: 리퀘스트 장 (2026-11-16, docs/design/sub_quest_F_v1.md · nomination_v1.md) ----------
   // 왼쪽 = 받은 리퀘스트 목록 + 소문(힌트) / 오른쪽 = 고른 리퀘스트: 사연 · 요구 · 보상 · 돈 내기/납품 또는 지명 창
   let rqSel = null, rqMsg = '', rqNomMore = false;   // rqNomMore: 2026-11-24 개선 4 — 1명짜리 리퀘스트에서 조건에 못 미치는 모험가 펼침
-  const RQ_TYPE = { hunt: '전투', search: '탐색', deliver: '납품', donate: '돈 내기', install: '설치 요청', town: '마을 건물' }, RQ_GIVER = { adventurer: '모험가', resident: '마을 사람', outsider: '외지인' };
+  const RQ_TYPE = { hunt: '전투', search: '탐색', deliver: '납품', donate: '돈 내기', install: '설치 요청', town: '마을 건물', wish: '부탁' }, RQ_GIVER = { adventurer: '모험가', resident: '마을 사람', outsider: '외지인' };
   const RQ_STATE = { queued: '다음 주 출발', active: '원정 중' };   // queued인데 예약자가 아직 밖이면 '모이면 출발' (stTxt)
   const rqMat = (id, n, have) => { const m = MATS[id] || { name: id }; return `<span class="rq-chip ${have != null ? (have < n ? 'need no' : 'need ok') : ''}">${m.icon ? `<img src="assets/${m.icon}" alt="">` : ''}${esc(m.name)} ${have != null ? `<b>${Math.min(have, 999)}</b>/` : '×'}${n}</span>`; };
   function rqRewards(v) {
@@ -609,7 +611,7 @@
     let k = '다음 목표', t = '', bar = null, d = '', dc = '', main = false;
     if (m.state === 'done' || s.grade > 0) { k = '목표 달성'; t = `길드가 <b>${GR[s.grade]}급</b>이 되었어요`; d = '모험가 관리소를 지으면 2차 전직을 제안할 수 있어요.'; }
     else if (m.state === 'none') {
-      t = `리퀘스트 들어주기 <b>${m.doneN} / ${m.need}</b>`; bar = m.doneN / m.need;
+      { const N = Gm.mainNeed ? Gm.mainNeed(s) : { need: m.need, done: m.doneN, by: 'req' }; t = N.by === 'boss' ? `보스 해내기 <b>${N.done} / ${N.need}</b>` : `리퀘스트 들어주기 <b>${N.done} / ${N.need}</b>`; bar = N.done / N.need; }   // 화-25: mainNeed
       if (nNew) { d = `새 리퀘스트 ${nNew}건이 왔어요. 눌러서 확인해 보세요.`; dc = 'new'; }
       else if (nOpen) d = `고를 수 있는 리퀘스트 ${nOpen}건${nGo ? ` · 진행 중 ${nGo}건` : ''}`;
       else if (nGo) d = `리퀘스트 ${nGo}건을 들어주는 중이에요.`;
@@ -656,8 +658,9 @@
   function reqHtml() {
     const V = Gm.reqView(s), R = Gm.reqOf(s), hints = Gm.reqHints(s, 2);
     if (rqSel === 'dg' && !dgShown()) rqSel = null;
-    const bossOk = typeof rqSel === 'string' && rqSel[0] === 'b' && (s.boss || {})[rqSel.slice(1)] && s.boss[rqSel.slice(1)].state !== 'done';   // 2026-11-30 보스 자리 (넘김 글 30절 지시 1)
-    if (!bossOk && rqSel !== 'dg' && !V.some(v => v.r.id === rqSel)) { rqSel = bossFirst() || (V[0] ? V[0].r.id : dgShown() ? 'dg' : null); rqMsg = ''; }
+    const isBoss = () => typeof rqSel === 'string' && rqSel[0] === 'b' && (s.boss || {})[rqSel.slice(1)] && s.boss[rqSel.slice(1)].state !== 'done';   // 2026-11-30 보스 자리 (넘김 글 30절 지시 1)
+    if (!isBoss() && rqSel !== 'dg' && !V.some(v => v.r.id === rqSel)) { rqSel = bossFirst() || (V[0] ? V[0].r.id : dgShown() ? 'dg' : null); rqMsg = ''; }
+    const bossOk = isBoss();   // 화-25: 처음 열 때 고른 보스의 쪽이 바로 보이게
     for (const v of V) if (v.r.id === rqSel) v.r.isNew = false;
     const stTxt = v => v.lock ? `<i class="st lock">${v.d.season.length && !v.d.season.includes(Gm.seasonOf(s.week)) ? v.d.season.map(x => Gm.SEASON_NAME[x]).join(' · ') + '에 진행' : '집무실 필요'}</i>` : RQ_STATE[v.r.state] ? `<i class="st go">${v.r.state === 'queued' && Gm.reqWaitOf(s, v.r).length ? '모이면 출발' : RQ_STATE[v.r.state]}</i>` : v.r.isNew ? '<i class="st new">새 부탁</i>' : (v.nominated ? `<i class="st">${v.r.party.length ? '지명 중' : '지명 기다림'}</i>` : v.d.type === 'install' ? '<i class="st">설치 기다림</i>' : `<i class="st ${v.canPay ? 'ok' : ''}">${v.canPay ? '낼 수 있음' : '준비 부족'}</i>`);
     let L = mainCardHtml() + dgCardHtml() + bossListHtml() + `<div class="ux-h">받은 리퀘스트 <small>${V.length}건 · 들어준 리퀘스트 ${Object.values(R.done).reduce((t, x) => t + x.n, 0)}건</small></div><div class="rq-list">`;
@@ -671,6 +674,9 @@
     const d = v.d, r = v.r, ev = d.type === 'town' && r.stage === 2 ? 'req2' : 'req', lines = rqLinesOf(d.id, ev, r.who);
     let Rr = `<div class="rq-head gv-${d.giver}"><i class="gv">${RQ_GIVER[d.giver]}</i><div><b>${esc(v.name)}</b><span>${esc(v.giver)} · ${RQ_TYPE[d.type]}${d.type === 'town' ? ` (${r.stage} / 2단계)` : ''}${d.season.length ? ' · ' + d.season.map(x => Gm.SEASON_NAME[x]).join(' · ') + '에만' : ''}${d.repeat === 'yearly' ? ' · 매년' : ''}</span></div></div>`;
     Rr += `<div class="rq-say">${lines.map(l => `<p><b>${esc(l.name)}</b>${esc(l.text)}</p>`).join('')}</div>`;
+    if (r.wish && d.type === 'wish' && ['firstLv3', 'solo2', 'withBest', 'party3'].includes(d.goal)) { const ow = s.advs.find(x => x.id === r.who), mate = r.mate != null ? s.advs.find(x => x.id === r.mate) : null, tf = r.tid ? ((FRM().frames || []).find(f => f.id === r.tid) || {}).name : null;   // 화-26: 의뢰서로 이루는 부탁
+      const cond = { firstLv3: `${tf ? `「${tf}」` : '처음 해낸 일'}의 Lv 3 의뢰서를 ${ow ? ow.name : '그 사람'}이(가) 낀 파티가 해냄`, solo2: `${ow ? ow.name : '그 사람'} 혼자 Lv 2 이상의 의뢰서를 해냄`, withBest: `${ow ? ow.name : '그 사람'}과(와) ${mate ? mate.name : '가장 친한 동료'}가 함께 낀 의뢰서를 해냄`, party3: `${ow ? ow.name : '그 사람'}이(가) 낀 셋 이상의 파티가 의뢰서를 해냄` }[d.goal];
+      Rr += `<div class="rq-trialbox wish"><i class="rq-wish">바람</i> 조건에 맞는 의뢰서를 해내면 이루어집니다. <br><b>${esc(cond)}</b> <em class="tmp">[임시 글]</em></div>`; }
     if (isTrial(v)) { const a = trialWho(v), g = a && a.trial ? a.trial.g : a ? a.grade + 1 : 1; Rr += `<div class="rq-trialbox"><i class="rq-trial">승급 시험</i> ${a ? `<b>${esc(josa(a.name, '이', '가'))}</b> 혼자 갑니다. ` : ''}붙으면 <b>${GR[g] || ''}급</b>이 됩니다. 떨어져도 벌은 없고, 한 주 뒤에 다시 볼 수 있습니다. <em class="tmp">[임시 글]</em></div>`; }   // 화-29 ②: 예상은 아래의 보통 리퀘스트 것
     if (v.lock) Rr += `<div class="rq-lock">${esc(v.lock)}${/집무실/.test(v.lock) ? ` <button class="ux-btn sm" data-rqact="office" ${s.gold < Gm.facCost(s, '집무실') ? 'disabled' : ''}>집무실 짓기 <b>${fmt(Gm.facCost(s, '집무실'))}G</b></button>` : ''}</div>`;
     // 요구
@@ -680,13 +686,20 @@
     if (v.need.gold) need += `<span class="rq-chip gold ${nq(s.gold >= v.need.gold)}">${fmt(v.need.gold)}G <small>(금고 ${fmt(s.gold)}G)</small></span>`;
     for (const [m, k] of Object.entries(v.need.mats)) need += rqMat(m, k, s.mats[m] || 0);
     if (d.type === 'install') need += `<span class="rq-chip ${nq(v.goalOk)}">테이블 1세트 놓기 (시설 장 → 설비)</span>`;
+    const wishK = r.wish && d.type === 'wish' ? d.goal : null;   // 화-26: 바람의 요구 · 보상 · 하는 법 [임시 글]
+    if (wishK === 'treat5') { const nb = Object.values(s.bowls || {}).reduce((t2, L) => t2 + L.reduce((u, b) => u + (b.n || 0), 0), 0); need += `<span class="rq-chip ${nq(nb >= 5)}">창고의 요리 5그릇 <small>(지금 ${nb}그릇)</small></span>`; }
+    else if (wishK === 'gift') need += `<span class="rq-chip need no">그 사람에게 선물 하나 건네기</span>`;
+    else if (wishK === 'wishBuy') need += `<span class="rq-chip need no">그 사람이 바라는 물건을 사서 건네기</span>`;
+    else if (wishK) need += `<span class="rq-chip need no">위의 조건에 맞는 의뢰서 해내기</span>`;
     if (v.nominated) { const PR = Gm.reqPartyRange(s, r.id) || d.party, pt = PR[0] === PR[1] ? PR[0] + '명' : PR[0] + '~' + PR[1] + '명';
       const pp = Gm.reqPartyOf(s, r);
       need += `<span class="rq-chip ${nq(pp.length >= PR[0])}">지명 ${pt} · ${d.weeks}주</span>` + (d.req ? `<span class="rq-chip star ${nq(pp.some(a => Gm.reqMeets(s, r, a)))}">★ ${d.req[0] === -1 ? esc(v.giver) + ' 본인' : (d.req[0] === -2 ? '주력 능력치' : Gm.STATS[d.req[0]]) + ' ' + d.req[1] + ' 이상'} 1명</span>` : '') + d.foes.map(f => `<span class="rq-chip enemy">${esc(f.name)}${f.count > 1 ? ' ×' + f.count : ''}${f.boss ? ' (우두머리)' : ''}</span>`).join(''); }
-    Rr += `<div class="rq-sec"><i>요구</i><div>${need}</div></div><div class="rq-sec"><i>보상</i><div>${rqRewards(v)}</div></div>`;
+    const wishRw = wishK ? `<span class="rq-chip">능력치 선물 하나</span><span class="rq-chip">애착 +${((s.cfg && s.cfg.attach) || {}).wishAttach || 0}</span> <em class="tmp">[임시 글]</em>` : '';
+    Rr += `<div class="rq-sec"><i>요구</i><div>${need}</div></div><div class="rq-sec"><i>보상</i><div>${rqRewards(v)}${wishRw}</div></div>`;
     // 행동
-    if (!v.nominated) {
-      const lab = d.type === 'install' ? '' : v.need.gold ? `돈 내기 <b>${fmt(v.need.gold)}G</b>` : '납품하기';
+    if (wishK && wishK !== 'treat5') Rr += `<div class="rq-act"><span class="rq-note">${wishK === 'gift' || wishK === 'wishBuy' ? (wishK === 'gift' ? '선물을 그 사람에게 건네면' : '바라는 물건을 사서 그 사람에게 건네면') + ' 바로 이루어집니다.' : '의뢰 장에서 조건에 맞게 보내면 됩니다.'} <em class="tmp">[임시 글]</em></span></div>`;
+    else if (!v.nominated) {
+      const lab = d.type === 'install' ? '' : wishK ? '요리 5그릇 내기' : v.need.gold ? `돈 내기 <b>${fmt(v.need.gold)}G</b>` : '납품하기';
       Rr += `<div class="rq-act">${lab ? `<button class="ux-btn primary ${v.lock || !v.canPay ? 'soft-off' : ''}" data-rqact="give" ${v.lock ? 'disabled' : ''}>${lab}</button>` : '<span class="rq-note">설비를 놓으면 바로 완료됩니다.</span>'}<span class="rq-msg">${esc(rqMsg)}</span></div>`;
     } else {
       const party = Gm.reqPartyOf(s, r), P = Gm.reqPredict(s, r.id), why = r.state === 'open' ? Gm.reqSendWhy(s, r) : null, rows = Gm.reqNomList(s, r.id);
@@ -747,7 +760,7 @@
   let bossSel = [], bossMsg = '';
   const BOSS_ST = { open: ['보낼 수 있음', 'go'], wait: ['모이는 중', 'wait'], prep: ['모이는 중', 'wait'], away: ['원정 중', 'away'], done: ['해냄 ✓', 'ok'] };   // [임시 글] 33절 지시 1: 모이는 중
   const BORD = { open: 0, wait: 1, prep: 1, away: 2, done: 3 };
-  const bossList = () => Object.entries(s.boss || {}).map(([g, B]) => ({ g: +g, B })).sort((x, y) => ((BORD[x.B.state] || 0) - (BORD[y.B.state] || 0)) || x.g - y.g);
+  const bossList = () => Object.entries(s.boss || {}).map(([g, B]) => ({ g: +g, B })).sort((x, y) => ((BORD[x.B.state] || 0) - (BORD[y.B.state] || 0)) || (x.g % 5 - y.g % 5) || x.g - y.g);   // 화-25: 의뢰인마다 첫 보스 다음에 둘째 보스
   const bossFirst = () => { const L = bossList().filter(x => x.B.state !== 'done'); return L.length ? 'b' + L[0].g : null; };
   function bossThumb(q) {
     const c = q.nodes[q.nodes.length - 1] || {}, M = (FRM().monsters || {})[c.boss || c.mon] || {};
@@ -760,7 +773,7 @@
     if (!L.length) return h;
     h += '<div class="rq-bl">';
     for (const { g, B } of L) { const q = B.q, st = BOSS_ST[B.state] || ['', ''];
-      h += `<button class="rq-bs ${rqSel === 'b' + g ? 'on' : ''} s-${B.state}" data-rq="b${g}"><img src="${bossThumb(q)}" alt=""><b>${esc(q.name)}</b><span class="bs-mt">${q.nodes.length}곳 · ${q.lv}명</span><span class="bs-gold"><i></i>${fmt(q.reward)}G</span><i class="bs-st ${st[1]}">${st[0]}</i></button>`; }
+      h += `<button class="rq-bs ${rqSel === 'b' + g ? 'on' : ''} s-${B.state}" data-rq="b${g}"><img src="${bossThumb(q)}" alt=""><b>${g >= 5 ? '<i class="bs2">둘째</i>' : ''}${esc(q.name)}</b><span class="bs-mt">${q.nodes.length}곳 · ${q.lv}명</span><span class="bs-gold"><i></i>${fmt(q.reward)}G</span><i class="bs-st ${st[1]}">${st[0]}</i></button>`; }
     return h + '</div>';
   }
   function bossPageHtml(g) {
@@ -1598,10 +1611,10 @@
   function gradeBoxHtml() {   // 경영 장 오른쪽 아래: 길드 승급 조건 (2026-11-16)
     if (!Gm.mainView) return ''; const m = Gm.mainView(s);
     if (m.grade > 0) return `<div class="lg-grade"><div class="ux-h">길드 승급 <small>${GR[m.grade]}급</small></div><p class="gd-none">다음 승급 조건은 준비 중입니다.</p></div>`;
-    const ok1 = m.doneN >= m.need, ok2 = m.state === 'done';
+    const N = Gm.mainNeed ? Gm.mainNeed(s) : { need: m.need, done: m.doneN, by: 'req' }, ok1 = N.done >= N.need, ok2 = m.state === 'done';   // 화-25
     const st2 = m.state === 'none' ? '리퀘스트를 다 들어주면 메인 퀘스트가 옵니다' : m.state === 'offer' ? '<b class="go">리퀘스트 장에서 받을 수 있습니다</b>' : m.state === 'set' ? `<b class="go">침공까지 ${m.left}주</b>` : m.state === 'cool' ? `${m.cool}주 뒤 다시 도전` : '달성';
     return `<div class="lg-grade"><div class="ux-h">길드 승급 <small>${GR[m.grade]}급 → ${GR[m.grade + 1]}급</small></div>
-      <div class="gd-row ${ok1 ? 'ok' : ''}"><i>${ok1 ? '✔' : '1'}</i><span>리퀘스트 ${m.need}번 들어주기</span><b>${Math.min(m.doneN, m.need)} / ${m.need}</b><em class="gd-bar"><u style="width:${Math.min(100, Math.round(m.doneN / m.need * 100))}%"></u></em></div>
+      <div class="gd-row ${ok1 ? 'ok' : ''}"><i>${ok1 ? '✔' : '1'}</i><span>${N.by === 'boss' ? `보스 ${N.need}을 해내기` : `리퀘스트 ${N.need}번 들어주기`}</span><b>${Math.min(N.done, N.need)} / ${N.need}</b><em class="gd-bar"><u style="width:${Math.min(100, Math.round(N.done / N.need * 100))}%"></u></em></div>
       <div class="gd-row ${ok2 ? 'ok' : ''} ${ok1 ? '' : 'wait'}"><i>${ok2 ? '✔' : '2'}</i><span>메인 퀘스트 「다리를 지켜라」 달성</span><b></b><em class="gd-st">${st2}</em></div>
       <p class="gd-rw">승급하면: ${fmt(m.gold)}G · 명성 +${m.fame} · 모험가 관리소 해금 · ${GR[m.grade + 1]}급 의뢰</p></div>`;
   }
@@ -1829,8 +1842,12 @@
       tipEl.innerHTML = c.dataset.ctip; tipEl.hidden = false;
       const k = stage.ui.getBoundingClientRect().width / 1920 || 1, u = stage.ui.getBoundingClientRect(), r = c.getBoundingClientRect();
       tipEl.style.left = ((r.left + r.width / 2 - u.left) / k - tipEl.offsetWidth / 2) + 'px'; tipEl.style.top = ((r.bottom - u.top) / k + 8) + 'px'; }); }
-  const attMini = a => { const AT = [0, 30, 60, 90, 100], t = Gm.attachTier(a), lo = AT[t], hi = AT[t + 1] || 100, pct = t >= 3 ? 100 : Math.min(100, (a.attach - lo) / (hi - lo) * 100);
-    return `<span class="attm" title="애착 ${Math.round(a.attach)}"><em>${ATT_NAME[t]}</em><i class="trk"><i style="width:${pct}%"></i></i></span>`; };
+  const ATT_NEXT = ['', '경험치 +10%', '길드의 값을 1G 싸게 느낍니다', '부탁 하나를 꺼냅니다', '매주 소재 1개 · 후배를 따라갑니다'];   // 화-26 [임시 글]
+  const attNextTxt = a => { if (!Gm.attachInfo) return ''; const I = Gm.attachInfo(a); return I.next && I.nextAt != null ? `다음 칸: ${I.next}(${I.nextAt}) — ${ATT_NEXT[I.step + 1] || ''}` : '모든 칸을 넘었습니다'; };
+  const attMini = a => { if (!Gm.attachInfo) return '';   // 화-26: 다섯 칸의 눈금(20 · 40 · 60 · 80 · 100) · 넘은 칸의 이름
+    const I = Gm.attachInfo(a), T = Gm.ASTEP ? Gm.ASTEP() : [20, 40, 60, 80, 100], v = Math.max(0, Math.min(100, a.attach || 0));
+    return `<span class="attm a5" title="애착 ${Math.round(v)}${I.name ? ' · ' + I.name : ''}
+${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><i style="width:${v}%"></i>${T.slice(0, 4).map(x => `<b style="left:${x}%"></b>`).join('')}</i></span>`; };
   // 책 펼침 (2026-11-13 시안): 왼쪽 쪽 = 모험가 명부 / 오른쪽 쪽 = 고른 모험가 상세 (아래 스킬·전직·성향·경력·칭호 = 붙인 쪽지 묶음)
 
   // ---------- 계약 모험가 화면 (경제 개편 V2 E2-3 · E2-5, 시안 docs/design/mockups/economy_v2/ · 결정 14 · 16 · 17) ----------
@@ -2227,7 +2244,8 @@
     if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     if (BK && a.useN && Gm.PREP) { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}`);
-      if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }   // 화-22: 쓴 적이 있는 갈래만 · 다음에 몸에 남을 때까지
+      if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }
+    if (BK && Gm.attachInfo) { const I = Gm.attachInfo(a); h += `<div class="av-att5"><em>애착 ${Math.round(a.attach)}</em>${attMini(a)}<small>${esc(attNextTxt(a))} <em class="tmp">[임시 글]</em></small>${I.got.length ? `<small class="got">받은 것: ${I.got.map(esc).join(' · ')}</small>` : ''}</div>`; }   // 화-26   // 화-22: 쓴 적이 있는 갈래만 · 다음에 몸에 남을 때까지
     // 장비
     const CB_ = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, GE = s.cfg.gear;
     const slots = CB_ ? [['무기', CB_.WEAPON[a.core]], ['방어구', CB_.ARMOR[a.core]], ['장신구', Gm.gearType ? Gm.gearType(a.core, 2, a.accStat) : CB_.ACC[(a.core + 2) % 5]]] : [];   // 화-10: 장신구의 종류는 규칙(gearType)이 정함

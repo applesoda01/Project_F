@@ -99,7 +99,7 @@
       let ticks = ''; for (let w = 1; w < e.weeks; w++) ticks += `<b style="left:${w / e.weeks * 100}%"></b>`;
       if (x.nw) {   // 2026-11-27 6-나 ④-B: 새 의뢰 — 레벨 · 칸 진행 점 · 「N일 남음」 · 상태(7-2)
         const [sc, stx] = nwSt(s, e);
-        r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || '의뢰'}</span><span class="qlv">Lv${q.lv || 1}</span>${prepIcons(x)}</div>
+        r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || '의뢰'}</span><span class="qlv">Lv${q.lv || 1}</span>${x.escort != null ? '<span class="esc" title="애착 80인 선배가 함께 감">동행</span>' : ''}${prepIcons(x)}</div>
           <div class="l2"><div class="nwd">${nwDots(x, e.done)}</div><span class="left">${leftText(e)}</span><span class="risk ${sc}">${stx}</span></div>`;
       } else
       r.innerHTML = `<div class="badge">${GR[q.g]}</div><div class="l1"><span class="nm">${nm}</span><span class="qn">${q.name || GR[q.g] + '급 ' + QTYPE[q.type] + ' 의뢰'}</span></div>
@@ -109,7 +109,7 @@
         tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
         const en = x.fight ? groupName(x.fight.enemies) : null;
         if (x.nw) { const z = e.done ? null : Gm.nqStatus(getS(), x), dd = b => Math.ceil(b / DAYB(getS()));
-          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
+          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
           return; }
         tip.innerHTML = `<b>${q.name || QTYPE[q.type] + ' 의뢰'}</b> (${GR[q.g]}급 ${QTYPE[q.type]})<br>${q.tutorial ? '첫 의뢰 연습 · 무사히 돌아와요' : `예상 성공률 ${Math.min(100, rate)}%`}<br>${en ? '적: ' + en : '비전투 의뢰'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;
       };
@@ -423,7 +423,7 @@
   //   위 칸 띠(480 × 68: 이름 · 레벨 · 칸의 차례 · 남은 기한 네모 일곱 · 가져온 소재), 아래 무대 = 지금 칸. 몬스터 칸은 그 칸의 싸움(x.cs.st)을,
   //   일 · 함정 칸은 몬스터 자리에 대상 그림과 줄어드는 막대. 싸움 기록(log)을 두지 않으므로 박자마다 체력 · 게이지가 바뀐 것을 보고 효과를 냄
   const FRD_ = () => ((root.GAME_DATA || {}).frames || {});
-  const NW_SD = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07' };   // 움직이는 SD 시트가 맞는 몬스터만 (나머지는 정지 그림)
+  const NW_SD = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07', wolf: 'mon_04', goblin: 'mon_06', bandit: 'mon_08' };   // 화-25: 둘째 묶음의 늑대 · 고블린 · 산적은 있는 움직이는 시트를 이음   // 움직이는 SD 시트가 맞는 몬스터만 (나머지는 정지 그림)
   const nwFrame = q => (FRD_().frames || []).find(f => f.id === q.tid) || {};
   function nwMon(key) { const M = (FRD_().monsters || {})[key] || {}, k = M.img || 'mon_unknown'; return { name: M.name || '?', im: img('mon/' + k), sd: sdOn() && NW_SD[key] ? MONSD[NW_SD[key]] : null }; }
   function nwSync(v, e) {
