@@ -481,6 +481,7 @@
     if (rw.fame) got.push(`<span class="rq-chip">${ci('icon_star')}명성 +${rw.fame}</span>`); if (rw.trust) got.push(`<span class="rq-chip">${ci('trust/trust_3')}신뢰도 +${rw.trust}</span>`);
     if (rw.attach) got.push(`<span class="rq-chip">${ci('icon_adventurer')}${rw.attach[0] === 'all' ? '모든 모험가' : rw.attach[0] === 'party' ? '참가자' : esc(giver)} 애착 +${rw.attach[1]}</span>`);
     for (const [m, k] of Object.entries(rw.mats || {})) got.push(rqMat(m, k));
+    for (const g of (Gm.GIFTS || [])) if ((L.text || '').includes(g.name + ' 1')) got.push(`<span class="rq-chip"><img src="assets/${g.icon}" alt="">${esc(g.name)}</span>`);   // 2026-12-01 화-6: 보상으로 받은 선물 (규칙이 고른 것을 기록 줄의 글에서 찾음 — 표가 생기면 그쪽으로)
     const m = Gm.mainView ? Gm.mainView(s) : null, prog = m && m.state === 'none' && s.grade === 0 ? `<div class="rqd-prog"><span>메인 퀘스트까지 리퀘스트 <b>${m.doneN} / ${m.need}</b></span><i><u style="width:${Math.round(Math.min(1, m.doneN / m.need) * 100)}%"></u></i></div>` : m && m.state === 'offer' ? '<div class="rqd-prog"><span><b>메인 퀘스트가 도착했어요!</b> 리퀘스트 장 맨 위를 보세요</span></div>' : '';
     // 2026-11-23 3차 14번: 이 리퀘스트를 마쳐야 오는 다음 리퀘스트를 소문(hint)으로 알려 줌 (조건이 다 차면 「곧 찾아와요」, 아니면 남은 조건 수)
     const RQ0 = Gm.reqOf(s), nxt = (Gm.NQ || []).filter(x => (x.cond || []).some(c => c[0] === 'done' && c[2] === L.rq.key) && !RQ0.done[x.id] && !RQ0.open.some(r => r.key === x.id)).slice(0, 2)
@@ -1540,8 +1541,8 @@
   // ---------- 장부: 수입 · 지출 (지난달 | 이번 달) + 12개월 순이익 그래프 (docs/design/popup_ledger.md) ----------
   // 순이익 = 수입 − 지출(시설 건설비·기타). 관문 1의 "운영 순이익(m.net)"은 건설비를 빼고 계산하므로 따로 둠
   const LG_IN = [['fee', '의뢰 수수료'], ['resale', '소재 판매'], ['consign', '위탁 수수료'], ['car', '상단 판매'], ['meal', '식사 판매'], ['tavern', '놀 거리'], ['reqIn', '리퀘스트 보상'], ['subsidy', '왕국 보조금'], ['royal', '왕국 포상금']];
-  const LG_OUT = [['build', '시설 건설비'], ['enh', '강화'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
-  const LG_OPT = { enh: 1, royal: 1, carBuy: 1, car: 1, consign: 1, cpay: 1, csup: 1, order: 1, gq: 1, gift: 1, prep: 1 };   // shop: 식당이 잡화 상인에게서 산 양념 (2026-11-19 결정 38)   // order: 길드 발주 선지급 − 거둔 돈 (2026-11-18 E8-4)
+  const LG_OUT = [['build', '시설 건설비'], ['enh', '강화'], ['giftBuy', '선물'], ['matBuy', '소재 매입 (모험가)'], ['scout', '지명 섭외비'], ['cpay', '계약 보수'], ['csup', '계약 지원'], ['order', '길드 의뢰 소재'], ['gq', '길드 의뢰'], ['carBuy', '상단 매입'], ['shop', '음식 소재 (시장 매입)'], ['gift', '장비 선물'], ['prep', '침공 대비 물약'], ['other', '기타']];   // 2026-11-17 V2: 계약 보수 · 지원
+  const LG_OPT = { enh: 1, giftBuy: 1, royal: 1, carBuy: 1, car: 1, consign: 1, cpay: 1, csup: 1, order: 1, gq: 1, gift: 1, prep: 1 };   // shop: 식당이 잡화 상인에게서 산 양념 (2026-11-19 결정 38)   // order: 길드 발주 선지급 − 거둔 돈 (2026-11-18 E8-4)
   const LG_EOM = { subsidy: 1 };   // 월말 결산 때 한꺼번에 들어오는 항목 (주점 매출은 2026-11-12부터 매주 술 1잔 단위라 제외)
   const lgIn = m => LG_IN.reduce((t, [k]) => t + (m[k] || 0), 0), lgOut = m => LG_OUT.reduce((t, [k]) => t + (m[k] || 0), 0), lgNet = m => lgIn(m) + lgOut(m);
   const gG = v => `${v < 0 ? '−' : ''}${fmt(Math.abs(Math.round(v)))}G`;
@@ -1562,6 +1563,7 @@
     if (k === 'subsidy') { const g = cur ? s.grade : (m.grade != null ? m.grade : s.grade); return `${cur ? '월말 결산 때 들어옵니다 · ' : ''}${GR[g]}급 길드 월 <b>${fmt(E.subsidy[g])}G</b>`; }
     if (k === 'reqIn') { const b = m.reqs || []; return b.length ? b.map(x => `${esc(x.n)} <b>${gG(x.g)}</b>`).join('<br>') : '없음'; }
     if (k === 'enh') return m.enh ? '대장간에서 물건을 강화하는 데 쓴 돈입니다. 붙지 않은 것도 들어갑니다.' : '없음';   // 2026-12-01 화-2 · 강-D (글은 14:38 정해짐)
+    if (k === 'giftBuy') return m.giftBuy ? '떠돌이 상단과 먼 나라 상단에서 선물을 사는 데 쓴 돈입니다.' : '없음';   // 2026-12-01 화-6 (글은 16:37 정해짐)
     if (k === 'gift') return m.gift ? '대장간에서 모험가에게 장비를 선물한 값' : '없음';
     if (k === 'order') return m.order ? '길드 의뢰로 들어온 소재 값 (가져온 모험가에게 지급 · 리퀘스트 장 → 길드 의뢰)' : '없음';
     if (k === 'carBuy') return m.carBuy ? `떠돌이 상단에게서 <b>${m.carBuyN || 0}개</b> 삼 (경영 장 → 상단)` : '없음';   // 2026-11-20
@@ -2014,7 +2016,7 @@
       if (BK) return `<div class="hm"><div class="vb hp${iw ? ' inj' : ''}"><span class="k">체력</span><i class="trk"><i${iw ? ` style="width:${ipc}%"` : ''}></i><em class="bv">${iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`}</em></i></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i><em class="bv">${fmt(mp)}/${fmt(mp)}</em></i></div><div class="vb ex"><span class="k">경험치</span><i class="trk"><i style="width:${xp}%"></i><em class="bv">${a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need))}</em></i></div></div>`; return `<div class="hm"><div class="vb hp"><span class="k">체력</span><i class="trk"><i></i></i><b>${hp}</b></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i></i><b>${mp}</b></div></div>`; })()}
       ${BK ? '' : `<div class="lv"><b>Lv ${a.lv}</b><div class="ux-bar blue"><i style="width:${xp}%"></i></div><span>${a.lv >= cap ? '레벨 상한' : '다음 레벨까지 ' + fmt(need - a.xp)}</span></div>`}</div></div>`;
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
-    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
+    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     // 장비
     const CB_ = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, GE = s.cfg.gear;

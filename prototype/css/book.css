@@ -1400,3 +1400,4 @@ body.bookOn #foodChip,.dlgOn #foodChip{opacity:0;pointer-events:none}
 .av-acts .gf-off{font-size:12px;color:#8a7258;align-self:center}
 .gf-two .gf-list:only-child{grid-column:1/-1}.gf-pg{word-break:keep-all}
 .bk-car .gf-poor{color:#b0451f}.bk-car em.tmp{font-style:normal;font-size:12px;color:#b0451f;font-weight:700;margin-left:4px}
+.av-acts .av-like{font-size:13px;color:#7a5a3a;align-self:center;margin-left:6px}.av-acts .av-like b{color:#b0451f}.rq-chip img{width:22px;height:22px;vertical-align:middle;margin-right:3px}

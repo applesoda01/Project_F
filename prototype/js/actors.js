@@ -148,6 +148,12 @@
     }
     for (const w in D.winUse) D.winUse[w] = [];
   };
+  // 2026-12-01 화-6: 좋아하는 선물을 비치는 한마디 (게임_글_규칙 10절 「나」) — likeHint가 물건을 돌려주는 사람만 · [임시] 한 주에 한 사람 반쯤 · 한 주에 둘까지 · 말풍선이 있으면 건너뜀
+  const LIKE_SAY = { gift_honey: '의뢰 끝나면 단것부터 찾게 돼.', gift_flower: '창가에 꽃이라도 있으면 좋을 텐데.', gift_tea: '따뜻한 차 한 잔이면 하루가 풀리는데.', gift_flute: '조용하면 뭐라도 불고 싶어져.', gift_book: '긴 밤엔 읽을거리가 아쉬워.' };
+  D.likeHints = function (s) {
+    const G = root.GuildGame; if (!G || !G.likeHint) return; let n = 0;
+    for (const a of s.advs) { const id = a.alive && G.likeHint(s, a); if (!LIKE_SAY[id] || n >= 2 || Math.random() > 0.5) continue; const ac = D.actors.get(a.id); if (ac && !ac.bubble) { say(ac, LIKE_SAY[id], 2.6); n++; } }
+  };
   D.onWeek = function (before, s, Board) {
     const SV = Math.max(0.5, SERVE - (root.GuildGame && root.GuildGame.upg && root.GuildGame.upg(s, '접수대') ? 0.5 : 0));   // 접수대 업그레이드: 응대 −0.5초
     D.flush();
@@ -227,6 +233,7 @@
       if (L.kind === 'unlock') Lina.say(Speech.lina('lina_unlock'), 2.4);
       if (L.kind === 'quirk' && L.qev && L.who) { const a = s.advs.find(b => b.name === L.who[0]); const ac = a && D.actors.get(a.id); if (ac && !ac.bubble) say(ac, Speech.line(a, 'qk_' + L.qev), 2.6); }   // 2026-11-20 버릇이 터질 때 한마디 (사용자 결정: 말풍선 + 기록)
     }
+    D.likeHints(s);
     if (s.funSay && s.funSay.length) { for (const e of s.funSay) { const ac = D.actors.get(e.id); if (ac && !ac.bubble) say(ac, e.text, 2.4); } s.funSay.length = 0; }   // 2026-11-30 재미의 말 (글 규칙 9절) — 겹치면 건너뜀
   };
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
