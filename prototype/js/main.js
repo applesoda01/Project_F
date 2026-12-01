@@ -47,6 +47,9 @@
   }
   let lastSp = 1;   // 스페이스로 다시 재생할 때 돌아갈 배속
   function setSpeed(v) { speed = v; if (v > 0) lastSp = v; UI.setSpeed(v); }
+  // 2026-12-01 넘김 글 42절 [임시 글]: 돈의 눈금을 바꾸기 전(저장 판 6)의 저장은 열지 않고 까닭을 한 줄로 알림
+  const OLD_MONEY_MSG = '돈의 값이 바뀌기 전의 저장이라 이 판에서는 열 수 없습니다.';
+  const oldSaveMsg = e => e && e.oldSave ? (e.saveVer === 6 ? OLD_MONEY_MSG : '옛 판의 저장이라 이 판에서는 열 수 없습니다.') : '저장 데이터를 불러오지 못했습니다.';
   function save(quiet) { try { localStorage.setItem(SAVE_KEY_NOW(), Gm.serialize(s)); localStorage.setItem(stampKey(slot), String(Date.now())); } catch (e) { if (!quiet) UI.toast('이 환경에서는 저장할 수 없습니다.', 'warn'); } }
   function swap(ns, msg) { s = ns; UI.setState(s); Lobby.Board.reset(); Director.reset(s); Expedition.reset(); UI.hud(); UI.close(); UI.logClear(); if (msg) UI.say(msg); }
   function load() {
@@ -54,14 +57,14 @@
     if (n) useSlot(n);   // 불러온 슬롯이 이어서 자동 저장되는 슬롯이 된다
     if (!t) { UI.toast('저장된 게임이 없습니다.', 'warn'); return; }
     try { const ns = Gm.deserialize(t); ns.cfg = Object.assign(Sim.defaults(), ns.cfg); swap(ns, UI.lines('load', { date: Gm.dateLabel(ns.week) })); tutGo(); }
-    catch (e) { UI.toast(e && e.oldSave ? '옛 판의 저장이라 이 판에서는 열 수 없습니다.' : '저장 데이터를 불러오지 못했습니다.', 'warn'); }
+    catch (e) { UI.toast(oldSaveMsg(e), 'warn'); }
   }
   function saveTo(n) { useSlot(n); save(); }   // 이 칸에 저장 → 이후 자동 저장도 이 칸
   function loadSlot(n) {
     let t = null; try { t = localStorage.getItem(slotKey(n)); } catch (e) { /* 저장소 없음 */ }
     if (!t) { UI.toast('빈 슬롯입니다.', 'warn'); return; }
     try { const ns = Gm.deserialize(t); ns.cfg = Object.assign(Sim.defaults(), ns.cfg); useSlot(n); swap(ns, UI.lines('load', { date: Gm.dateLabel(ns.week) })); tutGo(); }
-    catch (e) { UI.toast(e && e.oldSave ? '옛 판의 저장이라 이 판에서는 열 수 없습니다.' : '저장 데이터를 불러오지 못했습니다.', 'warn'); }
+    catch (e) { UI.toast(oldSaveMsg(e), 'warn'); }
   }
   // 2026-11-18 튜토리얼: 새 게임은 모험가 0명으로 시작하고 튜토리얼이 첫 전사(FT0002) · 두 번째 모험가(FT0005)를 데려옴 (docs/design/튜토리얼.md)
   function freshGame() { const c = Sim.defaults(); c.adv.startCount = 0; const ns = Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); Gm.stepWeek(ns); return ns; }
@@ -121,7 +124,7 @@
     let t = null; try { t = localStorage.getItem(slotKey(n)); } catch (e) { /* 저장소 없음 */ }
     if (!t) return null;
     try { const x = Gm.deserialize(t), ts = +localStorage.getItem(stampKey(n)) || 0; return { raw: t, date: Gm.dateLabel(x.week), gold: Math.round(x.gold), advs: x.advs.filter(a => a.alive).length, grade: ['F', 'E', 'D', 'C', 'B', 'A', 'S'][x.grade] || 'F', playSec: x.playSec || 0, ts }; }
-    catch (e) { return { raw: t, bad: true }; }
+    catch (e) { return { raw: t, bad: true, why: e && e.oldSave && e.saveVer === 6 ? OLD_MONEY_MSG : null }; }
   }
   // mode: 'new'(새 게임: 빈 칸·덮어쓰기) · 'load'(이어하기: 저장된 칸만) · 없음(예전처럼 둘 다). back: 타이틀로 돌아가는 함수
   function slotPick(done, mode, back, pre) {   // pre(새로 시작?): 고른 뒤 게임으로 넘어가기 전에 할 일 (2026-11-24: 타이틀 위에 띄운 경우 타이틀 닫기)
@@ -141,7 +144,7 @@
         const head = `<h4>${n}번 슬롯${i && last === n ? '<em>최근</em>' : ''}</h4>`, del = `<button class="ux-btn sp-del ${arm['d' + n] ? 'arm' : ''}" data-sp="del" data-n="${n}">${arm['d' + n] ? '한 번 더 누르면 삭제' : '삭제'}</button>`;
         let info, bt;
         if (!i) { info = '<div class="emp">빈 칸</div>'; bt = mode === 'load' ? '' : `<button class="ux-btn primary" data-sp="new" data-n="${n}">새로 시작</button>`; }
-        else if (i.bad) { info = '<div class="emp">읽을 수 없는 저장</div>'; bt = (mode === 'load' ? '' : `<button class="ux-btn" data-sp="new" data-n="${n}">새로 시작</button>`) + del; }
+        else if (i.bad) { info = `<div class="emp">${i.why || '읽을 수 없는 저장'}</div>`; bt = (mode === 'load' ? '' : `<button class="ux-btn" data-sp="new" data-n="${n}">새로 시작</button>`) + del; }
         else {
           info = `<div class="i1">${i.date}<span>${i.grade}급 · ${i.gold.toLocaleString()}G · 모험가 ${i.advs}명</span></div><div class="i2">플레이 ${fmtPlay(i.playSec)}${when ? ' · ' + when + ' 저장' : ''}</div>`;
           if (mode === 'new') { info += arm['o' + n] ? '<div class="warn">이 칸의 기록이 지워집니다</div>' : ''; bt = `<button class="ux-btn ${arm['o' + n] ? 'arm' : ''}" data-sp="ovw" data-n="${n}">${arm['o' + n] ? '정말 지우고 새로 시작' : '덮어쓰고 새로 시작'}</button>`; }
@@ -161,7 +164,7 @@
       if (k === 'del') { if (!arm['d' + n]) { arm['d' + n] = 1; draw(); return; } try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(stampKey(n)); } catch (er) { /* 무시 */ } delete arm['d' + n]; draw(); return; }
       if (k === 'ovw' && !arm['o' + n]) { arm['o' + n] = 1; draw(); return; }   // 덮어쓰기 경고: 두 번 눌러야 시작
       useSlot(n);
-      if (k === 'load') { const i = slotInfo(n); try { const ns = Gm.deserialize(i.raw); ns.cfg = Object.assign(Sim.defaults(), ns.cfg); swap(ns, null); } catch (er) { UI.toast(er && er.oldSave ? '옛 판의 저장이라 이 판에서는 열 수 없습니다.' : '저장 데이터를 불러오지 못했습니다.', 'warn'); return; } close(false); return; }
+      if (k === 'load') { const i = slotInfo(n); try { const ns = Gm.deserialize(i.raw); ns.cfg = Object.assign(Sim.defaults(), ns.cfg); swap(ns, null); } catch (er) { UI.toast(oldSaveMsg(er), 'warn'); return; } close(false); return; }
       if (k === 'ovw') { try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(stampKey(n)); } catch (er) { /* 무시 */ } }
       if (k === 'new' || k === 'ovw') swap(freshGame(), null);   // 2026-11-18 튜토리얼: 새로 시작 = 모험가 0명 + 튜토리얼
       close(k === 'new' || k === 'ovw');   // 새로 시작: 프롤로그 영상 뒤 길드 (영상이 끝나거나 스킵하면 FT0001)

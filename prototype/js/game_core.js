@@ -27,9 +27,9 @@
     '리타', '사일러스', '테오', '우나', '빅터', '윌라', '엘런', '노아', '아이다', '벤', '실비아', '조엘', '헬가', '라이언', '소피', '토빈', '마야', '다넬', '에이미', '고든'];
 
   function attachRng(s) { s.R = function () { s.rngState = (s.rngState + 0x6D2B79F5) >>> 0; let t = s.rngState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return s; }
-  const SAVE_VER = 6;   // 2026-11-27 바닥 ① (①-I): 박자로 도는 판. 옛 판(주 단위)의 저장은 불러오지 않음
+  const SAVE_VER = 7;   // 2026-11-27 바닥 ① (①-I): 박자로 도는 판. 옛 판(주 단위)의 저장은 불러오지 않음 · 2026-12-01 넘김 글 42절: 7 = 돈의 눈금 1/10 뒤 — 6(옛 눈금)의 저장도 불러오지 않음 (옮겨 주는 코드는 없음)
   function serialize(s) { const o = Object.assign({}, s); delete o.R; return JSON.stringify(o); }
-  function deserialize(str) { const o = JSON.parse(str); if (o.saveVer !== SAVE_VER) { const e = new Error('이 판에서는 열 수 없습니다'); e.oldSave = true; throw e; } return migrate(attachRng(o)); }
+  function deserialize(str) { const o = JSON.parse(str); if (o.saveVer !== SAVE_VER) { const e = new Error('이 판에서는 열 수 없습니다'); e.oldSave = true; e.saveVer = o.saveVer; throw e; } return migrate(attachRng(o)); }
 
   function newGame(cfg, seed) {
     const s = {
