@@ -4,17 +4,17 @@
 
 | 게임 | 일본어 이름 | 처음 나온 해 | 상태 |
 | --- | --- | --- | --- |
-| Pool Slide Story | 常夏プールパレス | 2018 | 조사 전 |
-| Shiny Ski Resort | きらめきスキー白書 | — | 조사 전 |
-| Skating Rink Story | — | 2025 | 조사 전 |
-| Tropical Resort Story | — | — | 조사 전 |
-| Dream Park Story | — | — | 조사 전 |
-| Wild Park Manager | 発見どうぶつ公園 | — | 조사 전 |
-| Zoo Park Story | — | 2023 | 조사 전 |
-| Fish Pond Park | 大自然ものがたり | 2009 | 조사 전 |
-| Forest Camp Story | — | 2021 | 조사 전 |
-| Forest Golf Planner | — | 2022 | 조사 전 |
-| 8-Bit Farm | 開園ピクセル牧場 | 2016 | 조사 전 |
-| Pocket Harvest | 大空ヘクタール農園 | 2013 | 조사 전 |
-| Pocket Stables | G1牧場ステークス | 2012 | 조사 전 |
-| World Cruise Story | クルーズ大紀行 | 2010 | 조사 전 |
+| [Pool Slide Story](../games/pool-slide-story.md) | 常夏プールパレス | 2018 | 씀 (12-02) |
+| [Shiny Ski Resort](../games/shiny-ski-resort.md) | きらめきスキー白書 | 2016 | 씀 (12-02) |
+| [Skating Rink Story](../games/skating-rink-story.md) | 銀盤スケートリンク物語 | 2025 | 씀 (12-02) |
+| [Tropical Resort Story](../games/tropical-resort-story.md) | 南国バカンス島 | 2022 | 씀 (12-02) |
+| [Dream Park Story](../games/dream-park-story.md) | ゆうえんち夢物語 | 2021 | 씀 (12-02) |
+| [Wild Park Manager](../games/wild-park-manager.md) | 発見どうぶつ公園 | 2017 | 씀 (12-02) |
+| [Zoo Park Story](../games/zoo-park-story.md) | 探検わんぱく動物園 | 2023 | 씀 (12-02) |
+| [Fish Pond Park](../games/fish-pond-park.md) | 大自然ものがたり | 2009 | 씀 (12-02) |
+| [Forest Camp Story](../games/forest-camp-story.md) | 森林キャンプが丘 | 2021 | 씀 (12-02) |
+| [Forest Golf Planner](../games/forest-golf-planner.md) | つくろう！ゴルフの森 | 2022 | 씀 (12-02) |
+| [8-Bit Farm](../games/8-bit-farm.md) | 開園ピクセル牧場 | 2016 | 씀 (12-02) |
+| [Pocket Harvest](../games/pocket-harvest.md) | 大空ヘクタール農園 | 2013 | 씀 (12-02) |
+| [Pocket Stables](../games/pocket-stables.md) | G1牧場ステークス | 2012 | 씀 (12-02) |
+| [World Cruise Story](../games/world-cruise-story.md) | クルーズ大紀行 | 2010 | 씀 (12-02) |
