@@ -27,7 +27,7 @@ def frame(sheet, i, j, cell):   # 사람 그림 한 칸(idle 첫 칸) · 발밑 
     k = cell * CHAR_PER_CELL / 185
     return im.resize((max(1, int(160 * k)), max(1, int(200 * k))), Image.LANCZOS), k
 out = []
-for N in (8, 10, 14):
+for N in (8, 10, 12, 14):
     tile = FLOOR_W / N
     IR.render(scene(N), f'r/sz/room{N}.png', elev=30, tile=int(round(tile)), grid=True)
     img = Image.open(f'r/sz/room{N}.png').convert('RGBA')
