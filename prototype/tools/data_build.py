@@ -93,7 +93,7 @@ if dup: err('names.csv', '-', f'겹치는 이름: {", ".join(sorted(dup))}')
 
 # ---------- 요리·스킬 ----------
 meals = []
-for ln, r in read('meals.csv', ['등급', '요리', '재료', '효과', '그릇']):
+for ln, r in read('meals.csv', ['등급', '요리', '재료', '효과', '그릇', '계단']):   # 2026-12-03 5-25 계-A: 계단(비면 1 · 1 기본 · 3 고급 — 간판은 줄을 만들지 않음)
     if r['등급'] not in GRADES: err('meals.csv', ln, f"등급 '{r['등급']}' 은 F E D C B A S 중 하나여야 합니다")
     if not r['요리']: err('meals.csv', ln, '요리 이름이 비었습니다')
     serv = 2   # 2026-11-19 결정 37: 재료 1세트로 만드는 그릇 수 (요리마다, 비면 2) [임시]
@@ -101,7 +101,12 @@ for ln, r in read('meals.csv', ['등급', '요리', '재료', '효과', '그릇'
         try: serv = int(r['그릇'])
         except ValueError: err('meals.csv', ln, f"그릇 '{r['그릇']}' 은 1 이상의 정수여야 합니다")
         if serv < 1: err('meals.csv', ln, '그릇은 1 이상이어야 합니다')
-    meals.append({'grade': r['등급'], 'name': r['요리'], 'ingredient': r['재료'], 'effect': r['효과'], 'serv': serv})
+    tier = 1
+    if r['계단']:
+        try: tier = int(r['계단'])
+        except ValueError: err('meals.csv', ln, f"계단 '{r['계단']}' 은 1 · 2 · 3 가운데 하나여야 합니다")
+        if tier not in (1, 2, 3): err('meals.csv', ln, '계단은 1 · 2 · 3 가운데 하나여야 합니다')
+    meals.append({'grade': r['등급'], 'name': r['요리'], 'ingredient': r['재료'], 'effect': r['효과'], 'serv': serv, 'tier': tier})
 # 버릇 (2026-11-20 야간 · docs/design/proposal_quirks_v1.md): 글 · 아이콘 · 막는 성향. 수치는 balance.csv quirk 구분
 QUIRK_KEYS = ['hot', 'drunk', 'coward', 'bluff', 'devoted', 'selfish', 'glutton', 'omen', 'rival']   # 규칙 코드(combat.js QK)가 아는 키
 quirks = []

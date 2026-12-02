@@ -24,7 +24,7 @@
   ],
   "seq": {
     "x": 21,
-    "food": 16,
+    "food": 19,
     "gear": 26,
     "pot": 4,
     "q": 0,
@@ -1363,6 +1363,63 @@
         }
       ],
       "icon": "icons/food_16.png"
+    },
+    {
+      "id": "food_17",
+      "kind": "food",
+      "name": "등심 스테이크",
+      "grade": "F",
+      "desc": "힘·기교 +9",
+      "tip": "마르타가 가르쳐 준 대로 등심을 두껍게 썰어 향신료를 문질렀습니다. [임시 글]",
+      "recipe": [
+        {
+          "m": "mat_x024",
+          "n": 1
+        },
+        {
+          "m": "mat_x019",
+          "n": 1
+        }
+      ],
+      "icon": "icons/food_01.png"
+    },
+    {
+      "id": "food_18",
+      "kind": "food",
+      "name": "향버섯 볶음",
+      "grade": "F",
+      "desc": "지력·정신 +9",
+      "tip": "향버섯을 소금 한 꼬집으로만 볶아 향을 살렸습니다. [임시 글]",
+      "recipe": [
+        {
+          "m": "mat_x028",
+          "n": 1
+        },
+        {
+          "m": "mat_x018",
+          "n": 1
+        }
+      ],
+      "icon": "icons/food_02.png"
+    },
+    {
+      "id": "food_19",
+      "kind": "food",
+      "name": "잉어 찜",
+      "grade": "F",
+      "desc": "민첩 +9",
+      "tip": "큰 잉어를 맑은 물에 오래 쪄 살이 부드럽습니다. [임시 글]",
+      "recipe": [
+        {
+          "m": "mat_x032",
+          "n": 1
+        },
+        {
+          "m": "mat_x020",
+          "n": 1
+        }
+      ],
+      "icon": "icons/food_15.png"
     },
     {
       "id": "pot_03",
