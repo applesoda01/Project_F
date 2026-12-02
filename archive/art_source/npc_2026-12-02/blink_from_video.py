@@ -1,6 +1,6 @@
 # 사람 그림 넷 (12-02) — LTX 깜빡임 영상에서 눈 부분만 가져와 원래 그림에 붙임
 # 쓰는 법: python3 blink_from_video.py 원본.png 영상칸폴더 crop_x0 crop_y0 crop_w crop_h eyes.json half칸 closed칸 출력앞이름
-import sys, json, numpy as np, cv2
+import sys, os, json, numpy as np, cv2
 from PIL import Image
 
 src, fdir = sys.argv[1], sys.argv[2]
@@ -48,7 +48,13 @@ mask = ell(0.35, 6)[..., None]
 res = {}
 for name, i in (('half', half_i), ('closed', closed_i)):
     Fk = fix(sh(fr(i)))
-    comp = O * (1 - mask) + Fk * mask
+    mk = mask
+    if os.environ.get('MASK') == 'diff':
+        # 실제로 바뀐 픽셀만 붙임 (눈 둘레 살이 통째로 밝아지지 않게): 영상 첫 칸 대비 바뀐 곳 → 넓히고 부드럽게
+        ch_ = (np.abs(sh(fr(i)) - F0s).max(2) > 14).astype(np.uint8) * (ell(0.01, 8) > 0)
+        ch_ = cv2.dilate(ch_.astype(np.uint8), np.ones((5, 5), np.uint8))
+        mk = np.clip(cv2.GaussianBlur(ch_.astype(np.float32), (0, 0), 1.6) * 1.6, 0, 1)[..., None]
+    comp = O * (1 - mk) + Fk * mk
     out = full.copy(); out[cy0:cy0 + ch, cx0:cx0 + cw] = comp
     Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(f'{outp}_{name}_full.png')
 print('shift', round(dx, 2), round(dy, 2), 'color', [tuple(round(float(v), 3) for v in x) for x in ab])
