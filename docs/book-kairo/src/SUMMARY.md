@@ -114,6 +114,12 @@
 # 8부 · 일본에서만 나온 게임
 
 - [일본판 목록과 개요](parts/jp-only.md)
+  - [出港!!コンテナ丸](games/container-maru.md)
+  - [ロイヤル画廊アカデミー](games/royal-garo-academy.md)
+  - [ワイワイ！ゲーム販売店](games/waiwai-game-hanbaiten.md)
+  - [ワクワク！まんが道場](games/manga-dojo.md)
+  - [ともだち芸能舎](games/tomodachi-geinousha.md)
+  - [放課後ファイタークラブ](games/houkago-fighter-club.md)
 
 # 부록
 
