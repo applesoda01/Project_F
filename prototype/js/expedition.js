@@ -423,7 +423,7 @@
   //   위 칸 띠(480 × 68: 이름 · 레벨 · 칸의 차례 · 남은 기한 네모 일곱 · 가져온 소재), 아래 무대 = 지금 칸. 몬스터 칸은 그 칸의 싸움(x.cs.st)을,
   //   일 · 함정 칸은 몬스터 자리에 대상 그림과 줄어드는 막대. 싸움 기록(log)을 두지 않으므로 박자마다 체력 · 게이지가 바뀐 것을 보고 효과를 냄
   const FRD_ = () => ((root.GAME_DATA || {}).frames || {});
-  const NW_SD = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07', wolf: 'mon_04', goblin: 'mon_06', bandit: 'mon_08', magpie: 'magpie', rock: 'rock', dogBoss: 'dogboss', boarBoss: 'boarboss', gboss0: 'oneeye', gboss1: 'bear', gboss2: 'stoneslime', gboss3: 'shadowthief', gboss4: 'crow', boss2_0: 'tuskchief', boss2_2: 'oldturtle', boss2_3: 'banditboss', boss2_4: 'goblinboss' };   // 5-22: boss2_1(우두머리 늑대)은 wolf_alpha가 아직 이어지지 않음 — 넘김 글대로 손대지 않음   // 화-25: 둘째 묶음의 늑대 · 고블린 · 산적은 있는 움직이는 시트를 이음   // 움직이는 SD 시트가 맞는 몬스터만 (나머지는 정지 그림)
+  const NW_SD = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07', wolf: 'mon_04', goblin: 'mon_06', bandit: 'mon_08', magpie: 'magpie', rock: 'rock', dogBoss: 'dogboss', boarBoss: 'boarboss', gboss0: 'oneeye', gboss1: 'bear', gboss2: 'stoneslime', gboss3: 'shadowthief', gboss4: 'crow', boss2_0: 'tuskchief', boss2_2: 'oldturtle', boss2_3: 'banditboss', boss2_4: 'goblinboss', boss2_1: 'mon_05' };   // 5-22 바로잡음: 우두머리 늑대도 wolf_alpha 시트로(MONSD mon_05 · TH 64 그대로)   // 화-25: 둘째 묶음의 늑대 · 고블린 · 산적은 있는 움직이는 시트를 이음   // 움직이는 SD 시트가 맞는 몬스터만 (나머지는 정지 그림)
   const nwFrame = q => (FRD_().frames || []).find(f => f.id === q.tid) || {};
   function nwMon(key) { const M = (FRD_().monsters || {})[key] || {}, k = M.img || 'mon_unknown'; return { name: M.name || '?', im: img('mon/' + k), sd: sdOn() && NW_SD[key] ? MONSD[NW_SD[key]] : null }; }
   function nwSync(v, e) {
