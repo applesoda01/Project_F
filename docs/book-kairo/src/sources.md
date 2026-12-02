@@ -12,5 +12,4 @@
 
 - 웹 읽기 도구로는 막혀서(client_error) **앱 안 브라우저**로 읽음. 게임마다 「一括表示(/all)」 쪽 하나를 읽어 표의 머리와 앞 몇 줄만 뽑음.
 - 읽은 것: wakusei(Final Frontier Story) · wizardquest(Magician's Saga) · airship(Skyship Quest Story) · cave(Cavern Adventurers) · demoncastle(Demon Castle Story) · lobby(Quest Town Saga).
-- 그 밖의 모험 · 던전 게임의 쪽 이름: bouken · bouken2 · pirate · fight · ninja · astro · pyramid · starkairo · survival.
-
+- 더 읽은 것(12-02 21:34): bouken · bouken2 · pirate · fight · ninja · astro · pyramid · starkairo · survival · kingdom — **모험 · 던전 16개 모두 일본어 위키를 거침**.
