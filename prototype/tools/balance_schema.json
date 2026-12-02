@@ -71,7 +71,7 @@
 "town.startPop": 0,
 "town.baseAdd": 7,
 "town.perSuccess": 7,
-"town.residentAttach": 0,
+"town.custOn": 0, "town.custRate": 0, "town.custPurse": 0, "town.custKey": 0, "town.custReq": 0, "town.residentAttach": 0,
 "town.perResident": 0,
 "town.houseCap": 5,
 "town.upgradePerMonth": 0,
