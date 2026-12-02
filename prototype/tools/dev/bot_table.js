@@ -88,6 +88,10 @@ function run(seed, kind) {
     M.w = w; M.b = Math.floor(w / 12); const dn0 = g.stats.done, ad0 = g.advs.reduce((t, a) => t + (a.done || 0), 0);
     const y = Y[w < YW ? 0 : 1], done0 = g.stats.done + g.stats.fail, out0 = g.stats.funOut || 0, m0 = { fee: g.month.fee, meal: g.month.meal, play: g.month.tavern, sell: g.month.sell || 0 }, mo0 = g.week;
     Gm.botStep(g, kind);
+    if (process.env.BOSSRES && kind !== 'idle') for (const k in g.boss || {}) { const B = g.boss[k]; if (B.state !== 'open') continue;   // 12-02 재료 13장 견줌(도구 안에서만): 보스에 원정 중인 사람도 예약 — 레벨이 가장 높은 셋(다친 사람 · 다른 예약 빼고)
+      const RS = a => !!a.train || ((g.req && g.req.open) || []).some(r => r.state === 'queued' && r.party.includes(a.id)) || !!(g.dg && g.dg.plan && g.dg.plan.party.includes(a.id)) || Object.values(g.boss || {}).some(X => (X.state === 'wait' || X.state === 'prep') && (X.plan || []).includes(a.id));
+      const C = g.advs.filter(a => a.alive && !a.left && a.state !== 'injured' && !RS(a)).sort((x, y) => y.lv - x.lv).slice(0, 3);
+      if (C.length >= 3) Gm.bossSend(g, +k, C.map(a => a.id)); }
     const end = (Math.floor(g.tick / BW) + 1) * BW;
     while (g.tick < end) { if (g.main && g.main.state === 'live') break; Gm.stepBeat(g); if (!g.board.some(q => q.nw)) emptyBeats++; }
     if (kind !== 'idle') { Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); }
