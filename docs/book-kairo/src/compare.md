@@ -11,7 +11,7 @@
 | [Quest Town Saga](games/quest-town-saga.md) | 온라인 모험 마을 · 2018 | — | 직업 7 + 서브 · 스킬 점수 60 | 환경 28 · 시설 46 · 몬스터 집 7 | — | **장비 353 · 등급 F ~ S** | — | G · 하트 |
 | [Kingdom Adventurers](games/kingdom-adventurers.md) | 왕국 경영 · 2018 | — | 주민 · 직업 159줄 · 능력치 12 · 결혼 | 집 25 · 설비 · 영지 | 짝 시설(표 못 읽음) | 아이템 · 알 133 · 연구 ~250 | 국왕 등급 · 배틀 랭크 | 동전 · 다이아 · 자원 5 |
 | [Cavern Adventurers](games/cavern-adventurers.md) | 동굴 경영 · 2023 | 지하 15층을 다 지킴 | 모험가 140 · 개성 30 · 일꾼 | 세입자 44 · 짓기(연구 시간) | **궁합 174쌍** | 장비 F ~ S · Lv 99 | 동굴 등급 | G · 금화 · 보석 |
-| [High Sea Saga](games/high-sea-saga.md) | 해적 선단 · 2013 | 끝 없음 · 다음 판은 메달로 | 선원 · 직업 49 | 배 52 + 선실 49 · 섬 40 | **둘레 3칸 · 맞는 능력치에만** | 몬스터 195(알) · 유물 | 함대 등급 · Net 대전 | G · 메달 · 식량 |
+| [High Sea Saga](games/high-sea-saga.md) | 해적 선단 · 2013 | 다음 판 데이터는 랭크 50에 메달로 삼 | 선원 · 직업 49 | 배 52 + 선실 49 · 섬 40 | **둘레 3칸 · 맞는 능력치에만** | 몬스터 195(알) · 유물 | 함대 등급 · Net 대전 | G · 메달 · 식량 |
 | [Magician's Saga](games/magicians-saga.md) | 작은 RPG · 2017 | 단계 75 | 동료 37(크리스털로) | 9(크리스털로 지음) | 없음 | 장비 203(지팡이 · 모자 · 옷) | 점수 → 크리스털 | G · 크리스털 |
 | [Skyship Quest Story](games/skyship-quest-story.md) | 비행선 · 2025 | 마지막 던전 | 직업 47 · 능력 92 | 배 시설 85 · 섬 29 | 환경 2 ~ 3칸 | 장비 266(난이도마다 최대 Lv) | — | G · 오브 · 식량 · 연료 |
 | [Demon Castle Story](games/demon-castle-story.md) | 거꾸로 던전 · 2025 | 16년 4월 1주 | 몬스터 126 · 합성 · 진화 | 함정 19 · 작전 | **장식 범위 □ · ◇** | 선물 118 | 승급 시험 ☆1 ~ 5 | G · 몬스터 점수 |
