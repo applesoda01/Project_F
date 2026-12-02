@@ -13,10 +13,10 @@
 | [Magician's Saga](../games/magicians-saga.md) | 大魔法クエスト | 2017 | 씀 · 위키가 짧음 |
 | [Skyship Quest Story](../games/skyship-quest-story.md) | 飛空艇クエスト島 | 2026 | 씀 · 확인 전 값이 많음 |
 | [Demon Castle Story](../games/demon-castle-story.md) | 魔王城ものがたり | 2025 | 씀 (12-02) |
-| Beastie Bay | 開拓サバイバル島 | 2012 | 조사 전 |
-| Legends of Heropolis | 発進!!ヒーロー基地 | 2012 | 조사 전 |
-| Ninja Village | 合戦!!にんじゃ村 | 2011 | 조사 전 |
-| Epic Astro Story | アストロ探検隊 | 2009 | 조사 전 |
+| [Beastie Bay](../games/beastie-bay.md) | 開拓サバイバル島 | 2012 | 씀 (12-02) |
+| [Legends of Heropolis](../games/legends-of-heropolis.md) | 発進!!ヒーロー基地 | 2012 | 씀 (12-02) |
+| [Ninja Village](../games/ninja-village.md) | 合戦!!にんじゃ村 | 2011 | 씀 (12-02) |
+| [Epic Astro Story](../games/epic-astro-story.md) | アストロ探検隊 | 2009 | 씀 (12-02) |
 | The Pyraplex | 発掘☆ピラミッド王国 | 2011 | 조사 전 |
 | Kairobotica | 星になったカイロくん | 2010 | 조사 전 |
 | Final Frontier Story | — | 2025 | 조사 전 |
