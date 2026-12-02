@@ -14,7 +14,7 @@
 
 - [모험 · 던전 · 탐험 — 개요](parts/adventure.md)
   - [Dungeon Village](games/dungeon-village.md)
-  - [Dungeon Village 2]()
+  - [Dungeon Village 2](games/dungeon-village-2.md)
   - [Quest Town Saga]()
   - [Kingdom Adventurers]()
   - [Cavern Adventurers]()

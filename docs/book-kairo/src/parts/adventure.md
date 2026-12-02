@@ -5,7 +5,7 @@
 | 게임 | 일본어 이름 | 처음 나온 해 | 상태 |
 | --- | --- | --- | --- |
 | [Dungeon Village](../games/dungeon-village.md) | 冒険ダンジョン村 | 2011 | 씀 (12-02) |
-| Dungeon Village 2 | — | 2021 | 조사 전 |
+| [Dungeon Village 2](../games/dungeon-village-2.md) | 冒険ダンジョン村2 | 2021 | 씀 (12-02) |
 | Quest Town Saga | — | 2019 | 조사 전 |
 | Kingdom Adventurers | — | — | 조사 전 |
 | Cavern Adventurers | — | 2024 | 조사 전 |
