@@ -9,10 +9,10 @@
 | [Quest Town Saga](../games/quest-town-saga.md) | わいわいクエスト物語 | 2019 | 씀 · 위키가 거의 빔 |
 | [Kingdom Adventurers](../games/kingdom-adventurers.md) | 冒険キングダム島 | 2018 | 씀 (12-02) |
 | [Cavern Adventurers](../games/cavern-adventurers.md) | — | 2024 | 씀 · 위키가 거의 빔 |
-| High Sea Saga | 大海賊クエスト島 | 2013 | 조사 전 |
-| Magician's Saga | 大魔法クエスト | 2017 | 조사 전 |
-| Skyship Quest Story | 飛空艇クエスト島 | 2026 | 조사 전 |
-| Demon Castle Story | — | 2025 | 조사 전 |
+| [High Sea Saga](../games/high-sea-saga.md) | 大海賊クエスト島 | 2013 | 씀 (12-02) |
+| [Magician's Saga](../games/magicians-saga.md) | 大魔法クエスト | 2017 | 씀 · 위키가 짧음 |
+| [Skyship Quest Story](../games/skyship-quest-story.md) | 飛空艇クエスト島 | 2026 | 씀 · 확인 전 값이 많음 |
+| [Demon Castle Story](../games/demon-castle-story.md) | 魔王城ものがたり | 2025 | 씀 (12-02) |
 | Beastie Bay | 開拓サバイバル島 | 2012 | 조사 전 |
 | Legends of Heropolis | 発進!!ヒーロー基地 | 2012 | 조사 전 |
 | Ninja Village | 合戦!!にんじゃ村 | 2011 | 조사 전 |

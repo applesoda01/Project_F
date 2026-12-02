@@ -1,0 +1,287 @@
+<!DOCTYPE HTML>
+<html lang="ko" class="light" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Magician&#x27;s Saga - 카이로소프트 게임 조사</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="카이로소프트 게임들의 건물 · 장식 · 아이템 · 규칙을 같은 칸으로 모은 조사 책 (Project F 참고 자료)">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/custom.css">
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('light')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../index.html">이 책은</a></li><li class="chapter-item expanded "><a href="../format.html"><strong aria-hidden="true">1.</strong> 적는 법 — 게임마다 같은 칸</a></li><li class="chapter-item expanded "><a href="../compare.html"><strong aria-hidden="true">2.</strong> 한눈에 비교</a></li><li class="chapter-item expanded "><a href="../project-f.html"><strong aria-hidden="true">3.</strong> Project F에 닿는 것</a></li><li class="chapter-item expanded affix "><li class="part-title">1부 · 전체 목록</li><li class="chapter-item expanded "><a href="../list.html"><strong aria-hidden="true">4.</strong> 카이로소프트 게임 목록</a></li><li class="chapter-item expanded affix "><li class="part-title">2부 · 모험 · 던전 · 탐험</li><li class="chapter-item expanded "><a href="../parts/adventure.html"><strong aria-hidden="true">5.</strong> 모험 · 던전 · 탐험 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../games/dungeon-village.html"><strong aria-hidden="true">5.1.</strong> Dungeon Village</a></li><li class="chapter-item expanded "><a href="../games/dungeon-village-2.html"><strong aria-hidden="true">5.2.</strong> Dungeon Village 2</a></li><li class="chapter-item expanded "><a href="../games/quest-town-saga.html"><strong aria-hidden="true">5.3.</strong> Quest Town Saga</a></li><li class="chapter-item expanded "><a href="../games/kingdom-adventurers.html"><strong aria-hidden="true">5.4.</strong> Kingdom Adventurers</a></li><li class="chapter-item expanded "><a href="../games/cavern-adventurers.html"><strong aria-hidden="true">5.5.</strong> Cavern Adventurers</a></li><li class="chapter-item expanded "><a href="../games/high-sea-saga.html"><strong aria-hidden="true">5.6.</strong> High Sea Saga</a></li><li class="chapter-item expanded "><a href="../games/magicians-saga.html" class="active"><strong aria-hidden="true">5.7.</strong> Magician's Saga</a></li><li class="chapter-item expanded "><a href="../games/skyship-quest-story.html"><strong aria-hidden="true">5.8.</strong> Skyship Quest Story</a></li><li class="chapter-item expanded "><a href="../games/demon-castle-story.html"><strong aria-hidden="true">5.9.</strong> Demon Castle Story</a></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.10.</strong> Beastie Bay</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.11.</strong> Legends of Heropolis</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.12.</strong> Ninja Village</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.13.</strong> Epic Astro Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.14.</strong> The Pyraplex</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.15.</strong> Kairobotica</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">5.16.</strong> Final Frontier Story</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">3부 · 가게 · 식당 · 시설</li><li class="chapter-item expanded "><a href="../parts/shops.html"><strong aria-hidden="true">6.</strong> 가게 · 식당 · 시설 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">6.1.</strong> Cafeteria Nipponica</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.2.</strong> Cafe Master Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.3.</strong> Burger Bistro Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.4.</strong> The Ramen Sensei</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.5.</strong> The Ramen Sensei 2</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.6.</strong> The Sushi Spinnery</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.7.</strong> Bonbon Cakery</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.8.</strong> Hot Springs Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.9.</strong> Hot Springs Story 2</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.10.</strong> Mega Mall Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.11.</strong> Mega Mall Story 2</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.12.</strong> Fashion Mall Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.13.</strong> Convenience Stories</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.14.</strong> Pocket Clothier</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.15.</strong> Pocket Arcade Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.16.</strong> Thrift Store Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">6.17.</strong> Doraemon Dorayaki Shop Story</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">4부 · 공원 · 리조트 · 농장</li><li class="chapter-item expanded "><a href="../parts/parks.html"><strong aria-hidden="true">7.</strong> 공원 · 리조트 · 농장 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">7.1.</strong> Pool Slide Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.2.</strong> Shiny Ski Resort</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.3.</strong> Skating Rink Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.4.</strong> Tropical Resort Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.5.</strong> Dream Park Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.6.</strong> Wild Park Manager</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.7.</strong> Zoo Park Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.8.</strong> Fish Pond Park</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.9.</strong> Forest Camp Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.10.</strong> Forest Golf Planner</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.11.</strong> 8-Bit Farm</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.12.</strong> Pocket Harvest</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.13.</strong> Pocket Stables</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">7.14.</strong> World Cruise Story</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">5부 · 마을 · 도시 · 교통</li><li class="chapter-item expanded "><a href="../parts/towns.html"><strong aria-hidden="true">8.</strong> 마을 · 도시 · 교통 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">8.1.</strong> Venture Towns</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.2.</strong> Oh! Edo Towns</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.3.</strong> Heian City Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.4.</strong> Dream Town Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.5.</strong> Dream Town Island</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.6.</strong> Station Manager</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.7.</strong> Jumbo Airport Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.8.</strong> Biz Builder Delux</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">8.9.</strong> Dream House Days</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">6부 · 회사 · 제작 · 팀</li><li class="chapter-item expanded "><a href="../parts/studios.html"><strong aria-hidden="true">9.</strong> 회사 · 제작 · 팀 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">9.1.</strong> Game Dev Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.2.</strong> Social Dev Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.3.</strong> Anime Studio Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.4.</strong> Silver Screen Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.5.</strong> TV Studio Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.6.</strong> The Manga Works</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.7.</strong> Magazine Mogul</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.8.</strong> March to a Million</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.9.</strong> Grand Prix Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.10.</strong> Grand Prix Story 2</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">9.11.</strong> Skyforce Unite!</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">7부 · 학교 · 스포츠</li><li class="chapter-item expanded "><a href="../parts/sports.html"><strong aria-hidden="true">10.</strong> 학교 · 스포츠 — 개요</a></li><li><ol class="section"><li class="chapter-item expanded "><div><strong aria-hidden="true">10.1.</strong> Pocket Academy</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.2.</strong> Pocket Academy ZERO</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.3.</strong> Pocket Academy 3</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.4.</strong> Pocket League Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.5.</strong> Pocket League Story 2</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.6.</strong> Home Run High</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.7.</strong> Basketball Club Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.8.</strong> Tennis Club Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.9.</strong> Boxing Gym Story</div></li><li class="chapter-item expanded "><div><strong aria-hidden="true">10.10.</strong> Pro Wrestler Story</div></li></ol></li><li class="chapter-item expanded "><li class="part-title">8부 · 일본에서만 나온 게임</li><li class="chapter-item expanded "><a href="../parts/jp-only.html"><strong aria-hidden="true">11.</strong> 일본판 목록과 개요</a></li><li class="chapter-item expanded affix "><li class="part-title">부록</li><li class="chapter-item expanded "><a href="../sources.html"><strong aria-hidden="true">12.</strong> 출처</a></li><li class="chapter-item expanded "><a href="../changelog.html"><strong aria-hidden="true">13.</strong> 바뀐 곳</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">카이로소프트 게임 조사</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/applesoda01/Project_F" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="magicians-saga-大魔法クエスト"><a class="header" href="#magicians-saga-大魔法クエスト">Magician's Saga (大魔法クエスト)</a></h1>
+<blockquote>
+<p>조사한 때: 2026-12-02 18:43 · 아키(Opus) · 출처는 영어 Kairosoft Wiki(본 쪽 · 건물 쪽). 본 쪽이 짧음(stub). 장비 · 무대 · 동료 쪽은 아직 읽지 않음.</p>
+</blockquote>
+<h2 id="1-기본"><a class="header" href="#1-기본">1. 기본</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>칸</th><th>값</th></tr></thead><tbody>
+<tr><td>이름</td><td>Magician's Saga · 大魔法クエスト</td></tr>
+<tr><td>처음 나온 해</td><td>2017 · <strong>무료 · 앱 안 결제</strong></td></tr>
+<tr><td>갈래</td><td>작은 RPG — 돈을 벌고 레벨을 올리고 몬스터를 잡음</td></tr>
+<tr><td>한 줄</td><td>마을을 구할수록 건물이 열리고, 점수로 얻은 수정으로 건물을 짓고 능력치를 삼</td></tr>
+</tbody></table>
+</div>
+<h2 id="2-시간"><a class="header" href="#2-시간">2. 시간</a></h2>
+<ul>
+<li>빠른 모드 없음 · <strong>손으로 저장할 수 없음</strong>(다른 카이로소프트 게임과 다름) · 스태미나(기기 시계를 앞으로 돌리면 참 — 위키의 버그 항목).</li>
+</ul>
+<h2 id="3-사람"><a class="header" href="#3-사람">3. 사람</a></h2>
+<ul>
+<li>주인공(마법사)과 <strong>동료</strong>(여관에서 수정으로 고용 · 오두막에 묵음 — 9채까지). 자세한 것은 Allies 쪽(아직 읽지 않음).</li>
+</ul>
+<h2 id="4-건물--9개"><a class="header" href="#4-건물--9개">4. 건물 — 9개</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>건물</th><th style="text-align: right">값(수정)</th><th style="text-align: right">최대</th><th>하는 일</th></tr></thead><tbody>
+<tr><td>성</td><td style="text-align: right">—</td><td style="text-align: right">—</td><td>처음 건물 · 높은 점수에서 수정</td></tr>
+<tr><td>매지마트</td><td style="text-align: right">100</td><td style="text-align: right">1</td><td>주인공 능력치를 금으로 올림</td></tr>
+<tr><td>지팡이 가게</td><td style="text-align: right">800</td><td style="text-align: right">1</td><td>지팡이</td></tr>
+<tr><td>옷 가게</td><td style="text-align: right">500</td><td style="text-align: right">1</td><td>옷</td></tr>
+<tr><td>모자 가게</td><td style="text-align: right">300</td><td style="text-align: right">1</td><td>모자</td></tr>
+<tr><td>여관</td><td style="text-align: right">1,000</td><td style="text-align: right">1</td><td>동료를 수정으로 고용</td></tr>
+<tr><td>강화소</td><td style="text-align: right">350</td><td style="text-align: right">1</td><td>가게를 올림</td></tr>
+<tr><td>금 가게</td><td style="text-align: right">1,500</td><td style="text-align: right">1</td><td>수정 → 금</td></tr>
+<tr><td>오두막</td><td style="text-align: right">100(첫째) ~ 2,000(아홉째)</td><td style="text-align: right">9</td><td>동료의 집</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>매지마트의 능력치 올리기:</strong> HP +3 · MP +2 · 방어 +3 · 마법 공격 +1 · 회복 +1 · 불 · 물 · 번개 +2 — 하나를 올리면 <strong>짝 능력치</strong>의 값도 오름(예: HP와 MP가 함께).</li>
+<li>가게의 레벨: 지팡이 가게는 금(3,000G → 21,000G · 12레벨) · 옷 가게는 수정 · 모자 가게는 「보너스 보기」(광고) · 여관은 <strong>구한 마을의 수</strong>(44 → 863곳).</li>
+</ul>
+<h2 id="5-장식--콤보--없음배치-효과-없음"><a class="header" href="#5-장식--콤보--없음배치-효과-없음">5. 장식 · 콤보 — 없음(배치 효과 없음)</a></h2>
+<h2 id="6-아이템--지팡이--옷--모자가게에서-칸은-아직-읽지-않음"><a class="header" href="#6-아이템--지팡이--옷--모자가게에서-칸은-아직-읽지-않음">6. 아이템 — 지팡이 · 옷 · 모자(가게에서). 칸은 아직 읽지 않음</a></h2>
+<h2 id="7--8-성장--순위"><a class="header" href="#7--8-성장--순위">7 ~ 8. 성장 · 순위</a></h2>
+<ul>
+<li><strong>점수 문턱마다 수정</strong>(2,000마다 50 · 10,000마다 100 · 최대 100,000).</li>
+<li>가로 화면은 사막 7무대를 깨면.</li>
+</ul>
+<h2 id="9-돈--금g--수정유료"><a class="header" href="#9-돈--금g--수정유료">9. 돈 — 금(G) · 수정(유료)</a></h2>
+<h2 id="10--11-사건--화면--게임을-닫으면-적의-hp가-숨겨짐위키-그-밖은-자료-없음"><a class="header" href="#10--11-사건--화면--게임을-닫으면-적의-hp가-숨겨짐위키-그-밖은-자료-없음">10 ~ 11. 사건 · 화면 — 게임을 닫으면 적의 HP가 숨겨짐(위키). 그 밖은 자료 없음</a></h2>
+<h2 id="12-출처"><a class="header" href="#12-출처">12. 출처</a></h2>
+<ul>
+<li><a href="https://kairosoft.wiki.gg/wiki/Magician%27s_Saga">Magician's Saga</a> · <a href="https://kairosoft.wiki.gg/wiki/Structures_(Magician%27s_Saga)">Structures</a> — Kairosoft Wiki</li>
+<li>아직 읽지 않은 쪽: Equipment · Stages · Allies · Manual. 일본어 위키(wizardquest)에서 채울 것.</li>
+</ul>
+<h2 id="project-f와-견줄-때-눈에-띄는-것-정하지-않음"><a class="header" href="#project-f와-견줄-때-눈에-띄는-것-정하지-않음">Project F와 견줄 때 눈에 띄는 것 (정하지 않음)</a></h2>
+<ul>
+<li><strong>여관의 레벨을 「구한 마을의 수」로 올림</strong> — Project F의 시설 레벨(쌓인 손님 · 29-1)처럼 「한 일의 수」가 문턱.</li>
+<li><strong>능력치를 올리면 짝 능력치도 오름</strong> — 묶어 키우는 가벼운 장치.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../games/high-sea-saga.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../games/skyship-quest-story.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../games/high-sea-saga.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../games/skyship-quest-story.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>
