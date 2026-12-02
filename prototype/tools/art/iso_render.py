@@ -6,7 +6,7 @@ Kenney 3D 키트(OBJ · CC0)를 **정사영 카메라 하나**로 그려, 모든
 
   python3 prototype/tools/art/iso_render.py <장면.json> <나올 PNG> [--elev 30] [--tile 128] [--grid]
 
-장면 json: {"objs": [{"obj": "OBJ 경로", "x": 0, "z": 0, "y": 0, "rot": 0, "scale": 1}, ...], "grid": [w, d]}
+장면 json: {"objs": [{"obj": "OBJ 경로", "x": 0, "z": 0, "y": 0, "rot": 0, "scale": 1 또는 [sx, sy, sz]}, ...], "grid": [w, d]}
   - 1 단위 = 1 칸 (Kenney Fantasy Town Kit · Furniture Kit 둘 다 이 꼴)
   - rot = 위에서 본 시계 방향 회전(도 · 90의 배수)
   - --elev: 카메라 높이 각. 30 = 2 : 1(칸의 세로 = 가로 ÷ 2) · 35.26 = 정확한 아이소(0.577)
@@ -82,7 +82,7 @@ def render(scene, out, elev=30.0, tile=128, grid=False):
     allP, allF, allC = [], [], []
     for o in scene['objs']:
         V, F, C = load_obj(o['obj'])
-        r = math.radians(o.get('rot', 0)); s = o.get('scale', 1)
+        r = math.radians(o.get('rot', 0)); s = np.array(o.get('scale', 1), dtype=np.float64)   # 수 하나 또는 [가로, 높이, 깊이]
         R = np.array([[math.cos(r), 0, math.sin(r)], [0, 1, 0], [-math.sin(r), 0, math.cos(r)]])
         W = (V * s) @ R.T + np.array([o.get('x', 0), o.get('y', 0), o.get('z', 0)])
         allF.append(F + sum(len(p) for p in allP)); allP.append(W); allC.append(C)
@@ -140,6 +140,10 @@ def render(scene, out, elev=30.0, tile=128, grid=False):
         for j in range(gd + 1):
             d.line([pt(0, j), pt(gw, j)], fill=(255, 60, 60, 200), width=1)
     out_img.save(out)
+    def to_px(x, y, z):   # 월드 점 → 나온 그림의 픽셀 (사람 그림을 칸에 놓을 때)
+        q = np.array([x, y, z], dtype=np.float64) @ Ry.T @ Rx.T
+        return ((q[0] * unit * SS - x0) / SS, (-q[1] * unit * SS - y0) / SS)
+    render.to_px = to_px
     return out_img.size
 
 
