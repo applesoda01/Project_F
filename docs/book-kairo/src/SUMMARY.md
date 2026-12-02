@@ -72,15 +72,15 @@
 # 5부 · 마을 · 도시 · 교통
 
 - [마을 · 도시 · 교통 — 개요](parts/towns.md)
-  - [Venture Towns]()
-  - [Oh! Edo Towns]()
-  - [Heian City Story]()
-  - [Dream Town Story]()
-  - [Dream Town Island]()
-  - [Station Manager]()
-  - [Jumbo Airport Story]()
-  - [Biz Builder Delux]()
-  - [Dream House Days]()
+  - [Venture Towns](games/venture-towns.md)
+  - [Oh! Edo Towns](games/oh-edo-towns.md)
+  - [Heian City Story](games/heian-city-story.md)
+  - [Dream Town Story](games/dream-town-story.md)
+  - [Dream Town Island](games/dream-town-island.md)
+  - [Station Manager](games/station-manager.md)
+  - [Jumbo Airport Story](games/jumbo-airport-story.md)
+  - [Biz Builder Delux](games/biz-builder-delux.md)
+  - [Dream House Days](games/dream-house-days.md)
 
 # 6부 · 회사 · 제작 · 팀
 

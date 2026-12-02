@@ -4,12 +4,12 @@
 
 | 게임 | 일본어 이름 | 처음 나온 해 | 상태 |
 | --- | --- | --- | --- |
-| Venture Towns | 財閥タウンズV | 2011 | 조사 전 |
-| Oh! Edo Towns | 大江戸タウンズ | 2010 | 조사 전 |
-| Heian City Story | — | — | 조사 전 |
-| Dream Town Story | 箱庭タウンズ | 2017 | 조사 전 |
-| Dream Town Island | — | — | 조사 전 |
-| Station Manager | 箱庭シティ鉄道 | — | 조사 전 |
-| Jumbo Airport Story | — | — | 조사 전 |
-| Biz Builder Delux | 夢おこし商店街 | 2014 | 조사 전 |
-| Dream House Days | お住まい夢物語 | 2012 | 조사 전 |
+| [Venture Towns](../games/venture-towns.md) | 財閥タウンズV | 2011 | 씀 (12-02) |
+| [Oh! Edo Towns](../games/oh-edo-towns.md) | 大江戸タウンズ | 2010 | 씀 (12-02) |
+| [Heian City Story](../games/heian-city-story.md) | 平安京ものがたり | 2024 | 씀 (12-02) |
+| [Dream Town Story](../games/dream-town-story.md) | 箱庭タウンズ | 2017 | 씀 (12-02) |
+| [Dream Town Island](../games/dream-town-island.md) | 創造タウンズ島 | 2023 | 씀 (12-02) |
+| [Station Manager](../games/station-manager.md) | 箱庭シティ鉄道 | 2016 | 씀 (12-02) |
+| [Jumbo Airport Story](../games/jumbo-airport-story.md) | ジャンボ空港物語 | 2022 | 씀 (12-02) |
+| [Biz Builder Delux](../games/biz-builder-delux.md) | 夢おこし商店街 | 2014 | 씀 (12-02) |
+| [Dream House Days](../games/dream-house-days.md) | お住まい夢物語 | 2012 | 씀 (12-02) |
