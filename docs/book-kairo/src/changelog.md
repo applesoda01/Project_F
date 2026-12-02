@@ -13,3 +13,4 @@
 | 2026-12-02 21:13 | 하위 쪽 메우기 2: Cavern Adventurers · High Sea Saga · Magician's Saga · Skyship Quest Story · Demon Castle Story · Beastie Bay |
 | 2026-12-02 21:15 | 하위 쪽 메우기 3: Legends of Heropolis · Ninja Village · Epic Astro Story |
 | 2026-12-02 21:17 | 하위 쪽 메우기 4: Kairobotica · The Pyraplex · Final Frontier Story — 모험 · 던전 16개의 하위 쪽 메우기 끝 |
+| 2026-12-02 21:27 | 일본어 위키로 메움: Final Frontier Story · Magician's Saga · Skyship Quest Story · Cavern Adventurers(일본어 이름 · 해 바로잡음) · Demon Castle Story · Quest Town Saga |

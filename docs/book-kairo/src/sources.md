@@ -7,3 +7,10 @@
 | 카이로소프트 공식 | https://kairopark.jp/ | 공식 목록 |
 
 (게임 쪽마다 쓴 출처는 그 쪽의 12칸에 적습니다.)
+
+## 일본어 위키 (新・カイロパーク攻略 · wikiwiki.jp/kairoparknew) — 12-02 21:27
+
+- 웹 읽기 도구로는 막혀서(client_error) **앱 안 브라우저**로 읽음. 게임마다 「一括表示(/all)」 쪽 하나를 읽어 표의 머리와 앞 몇 줄만 뽑음.
+- 읽은 것: wakusei(Final Frontier Story) · wizardquest(Magician's Saga) · airship(Skyship Quest Story) · cave(Cavern Adventurers) · demoncastle(Demon Castle Story) · lobby(Quest Town Saga).
+- 그 밖의 모험 · 던전 게임의 쪽 이름: bouken · bouken2 · pirate · fight · ninja · astro · pyramid · starkairo · survival.
+

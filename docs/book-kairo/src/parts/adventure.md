@@ -8,7 +8,7 @@
 | [Dungeon Village 2](../games/dungeon-village-2.md) | 冒険ダンジョン村2 | 2021 | 씀 (12-02) |
 | [Quest Town Saga](../games/quest-town-saga.md) | わいわいクエスト物語 | 2019 | 씀 · 위키가 거의 빔 |
 | [Kingdom Adventurers](../games/kingdom-adventurers.md) | 冒険キングダム島 | 2018 | 씀 (12-02) |
-| [Cavern Adventurers](../games/cavern-adventurers.md) | — | 2024 | 씀 · 위키가 거의 빔 |
+| [Cavern Adventurers](../games/cavern-adventurers.md) | 洞窟ぼうけん団 | 2023 | 씀 (12-02) · 일본 위키로 메움 |
 | [High Sea Saga](../games/high-sea-saga.md) | 大海賊クエスト島 | 2013 | 씀 (12-02) |
 | [Magician's Saga](../games/magicians-saga.md) | 大魔法クエスト | 2017 | 씀 · 위키가 짧음 |
 | [Skyship Quest Story](../games/skyship-quest-story.md) | 飛空艇クエスト島 | 2026 | 씀 · 확인 전 값이 많음 |
