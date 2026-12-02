@@ -176,15 +176,18 @@
     const a = wall === 'L' ? I.P(0, i + .5) : I.P(i + .5, 0), w = it.img.width / 2, h = it.img.height / 2, lift = onFloor ? -6 : 70;
     return { z: a[1] - (onFloor ? 0 : 400), box: [a[0] - w / 2, a[1] - lift - h, w, h], f: () => { g.save(); g.translate(a[0], a[1] - lift); if (wall === 'R') g.scale(-1, 1); g.drawImage(it.img, -w / 2, -h, w, h); g.restore(); } };
   }
-  function placedDrawables(g, it) {
+  function placedDrawables(g, it, pairImg) {
     const d = (root.GuildGame.DECO_BY || {})[it.id]; if (!d) return [];
     if (d.kind === 'table') { const tb = floorImg(g, 'iso_table', it.gx, it.gy); tb.z += 0.5; return [floorImg(g, 'iso_chair_l', it.gx - 1, it.gy), floorImg(g, 'iso_chair_r', it.gx, it.gy - 1), tb]; }
     if (d.kind === 'wall' || d.kind === 'fire') return [wallImg(g, d.img, it.wall, it.i, d.kind === 'fire')];
     if (d.kind === 'fac') return [facBlock(g, d, it.gx, it.gy)];   // 2026-12-01 화-16: 시설 셋 — 그림이 없어 색이 다른 받침과 이름표 [임시]
     if (it.id === 'dummy') return [dummyBlock(g, it.gx, it.gy)];   // 2026-12-01 화-27: 훈련 허수아비 — 그림이 없어 말뚝과 이름표 [임시] · 수행 중인 사람의 이름을 그 옆에
-    return [floorImg(g, d.img, it.gx, it.gy)];
+    return [floorImg(g, pairImg || d.img, it.gx, it.gy)];   // 5-15: 짝이 된 장식은 짝의 그림
   }
+  function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
   function dummyBlock(g, gx, gy) {   // [임시] 한 칸 · 말뚝 + 가로대 + 짚 머리 · 수행 중인 사람 이름 (화-27 ③ 「허수아비 옆」)
+    const im = (A.items.deco_dummy || {}).img;
+    if (im) { const o = floorImg(g, 'deco_dummy', gx, gy), f0 = o.f, bx = o.box; o.f = () => { if (!g) return; f0(); const S = root.Director && root.Director.s, who = S ? S.advs.filter(a => a.alive && a.train).map(a => a.name) : []; tagAt(g, who.length ? `수행 중: ${who.join(' · ')} [임시]` : '훈련 허수아비 [임시]', bx[0] + bx[2] / 2, bx[1] - 12, 14); }; return o; }   // 5-15: 그림 · 이름표는 그대로
     const P = I.P(gx + 0.5, gy + 0.5), x = P[0], y = P[1], H = 92, box = [x - 30, y - H - 10, 60, H + 14];
     return { z: y, box, f: () => { if (!g) return; g.save();
       g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 2, 22, 8, 0, 0, Math.PI * 2); g.fill();
@@ -200,6 +203,9 @@
   function facBlock(g, d, gx, gy) {   // 2 × 2 칸의 마름모 받침 + 이름표 [임시]
     const P = [I.P(gx, gy), I.P(gx + 2, gy), I.P(gx + 2, gy + 2), I.P(gx, gy + 2)], H = 34, c = FAC_COL[d.id] || ['#6b5a44', '#b09a7a'];
     const xs = P.map(p => p[0]), ys = P.map(p => p[1]), box = [Math.min(...xs), Math.min(...ys) - H, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + H];
+    const fi = A.items[d.id], im = fi && fi.img;
+    if (im) { const w = im.width / 2, h = im.height / 2, cx = (P[0][0] + P[2][0]) / 2, by = P[2][1] + 4, bx = [cx - w / 2, by - h, w, h];   // 5-15: 그림 — 가운데 · 앞 꼭짓점에 바닥을 맞춤 · 이름표는 그대로(그림 위)
+      return { z: P[2][1], box: bx, f: () => { if (!g) return; g.drawImage(im, bx[0], bx[1], w, h); const Gm = root.GuildGame, S = root.Director && root.Director.s, lv = Gm && Gm.facLv && S ? Gm.facLv(S, d.id) : 1; tagAt(g, `${d.name} Lv ${lv} [임시]`, cx, bx[1] - 4, 16); } }; }
     return { z: P[2][1], box, f: () => { if (!g) return; g.save();
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] + 4) : g.moveTo(p[0], p[1] + 4)); g.closePath(); g.fill();
       g.fillStyle = c[0]; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0], P[1][1] - H); g.lineTo(P[2][0], P[2][1] - H); g.lineTo(P[3][0], P[3][1] - H); g.closePath(); g.fill();
@@ -233,6 +239,7 @@
   // 그림 모양을 따라 금빛 번짐. 강하게(기본, 2026-11-12 사용자 요청): 7겹(가는 테두리 3 → 넓은 번짐 40) + 그림 자체를 15% 밝힘. 약하게(주점): 예전 5겹
   const GLOW_STRONG = [3, 3, 6, 10, 16, 24, 40], GLOW_SOFT = [4, 4, 10, 18, 30];
   function pairOn(s, it) { const Gm = root.GuildGame; if (!Gm || !Gm.decoForm || !s.pairs) return false; const f = Gm.decoForm(s, it); return !!f && s.pairs[f] != null; }
+  function pairKey(s, it) { const Gm = root.GuildGame, f = Gm.decoForm(s, it), F = f && Gm.FORM && Gm.FORM[f], k = F && F.from === it.id ? 'deco_' + F.from + '_pair' : null; return k && A.items[k] && A.items[k].img ? k : (F && F.from !== it.id ? 'skip' : null); }   // 5-15: 짝을 이룬 쪽(from)은 짝의 그림 · 짝이 되어 준 쪽은 그대로
   function tintWrap(g, f) { return () => { g.save(); g.shadowColor = 'rgba(120,230,150,.95)'; for (const bl of [3, 6]) { g.shadowBlur = bl; f(); } g.restore(); }; }   // [임시] 짝의 테두리 색
   function glowWrap(g, t, f, soft) {
     return () => {
@@ -436,8 +443,8 @@
     for (const it of (s.place ? s.place.items : [])) {
       if (Lobby.ghostUid === it.uid) continue;   // 옮기는 중인 물건은 배치 모드가 따로 그림
       const hv = (Lobby.hover && Lobby.hover.kind === 'item' && Lobby.hover.uid === it.uid) || (Lobby.nearHi && Lobby.nearHi.has(it.uid));   // 화-23: 놓으려는 장식이 닿는 것도 빛
-      const pf = !hv && pairOn(s, it);   // 화-23: 찾은 짝 — 그림이 없어 테두리 색만 [임시]
-      for (const o of placedDrawables(g, it)) { if (hv) o.f = glowWrap(g, t, o.f); else if (pf) o.f = tintWrap(g, o.f); list.push(o); }
+      const pf = !hv && pairOn(s, it), pk = pf ? pairKey(s, it) : null;   // 화-23 · 5-15: 찾은 짝 — 짝을 이룬 장식은 짝의 그림 (그림이 없으면 테두리 색 [임시])
+      for (const o of placedDrawables(g, it, pk && pk !== 'skip' ? pk : null)) { if (hv) o.f = glowWrap(g, t, o.f); else if (pf && !pk) o.f = tintWrap(g, o.f); list.push(o); }
     }
     if (Lobby.overlay) Lobby.overlay(g, list);   // 배치 모드(격자·미리보기) — ui.js
         list.sort((a, b) => a.z - b.z).forEach(o => o.f());
