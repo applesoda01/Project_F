@@ -1,0 +1,257 @@
+{
+"grid": [
+5,
+5
+],
+"objs": [
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 0,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 0,
+"z": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 0,
+"z": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 0,
+"z": 3
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 0,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 1,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 1,
+"z": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 1,
+"z": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 1,
+"z": 3
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 1,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 2,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 2,
+"z": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 2,
+"z": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 2,
+"z": 3
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 2,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 3,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 3,
+"z": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 3,
+"z": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 3,
+"z": 3
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 3,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 4,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 4,
+"z": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 4,
+"z": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 4,
+"z": 3
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/ground.obj",
+"x": 4,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tower-square-base.obj",
+"x": 0,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tower-square-mid-windows.obj",
+"x": 0,
+"z": 0,
+"y": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tower-square-top-roof-high.obj",
+"x": 0,
+"z": 0,
+"y": 2
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/wall.obj",
+"x": 1,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/wall-doorway.obj",
+"x": 2,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/wall.obj",
+"x": 3,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tower-square-base.obj",
+"x": 4,
+"z": 0
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tower-square-top-roof.obj",
+"x": 4,
+"z": 0,
+"y": 1
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/flag-banner-long.obj",
+"x": 2,
+"z": 0.5,
+"y": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 0,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 1,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 2,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 3,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 4,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 3,
+"rot": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood-door.obj",
+"x": 1,
+"z": 3,
+"rot": 90
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 3,
+"rot": 180
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 3,
+"rot": 270
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/roof-high-point.obj",
+"x": 1,
+"z": 3,
+"y": 1
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/stall-red.obj",
+"x": 3,
+"z": 3
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/tree.obj",
+"x": 4,
+"z": 4
+},
+{
+"obj": "<Castle Kit>/Models/OBJ format/tree-small.obj",
+"x": 0,
+"z": 4
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/lantern.obj",
+"x": 2,
+"z": 3
+}
+]
+}
