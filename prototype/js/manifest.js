@@ -19,7 +19,7 @@
   add('iso_chair_l', ISO + 'chair_l.png', 138, 202, { color: '#a8784a' });
   add('iso_chair_r', ISO + 'chair_r.png', 138, 202, { color: '#a8784a' });
   // F급 장식 8종 (2026-11-12 자유 배치, 그림은 2배 크기 → 0.5배로 그림. docs/design/guild_interior.md 10-2)
-  for (const [k, w, h] of [['plant', 159, 220], ['crest', 122, 180], ['locker', 160, 264], ['banner', 169, 256], ['bench', 216, 193], ['map', 146, 196], ['fireplace', 183, 280], ['trophy', 167, 256]]) add('deco_' + k, 'deco/deco_' + k + '.png', w / 2, h / 2, { optional: true, color: '#8a6a46' });
+  for (const [k, w, h] of [['plant', 159, 220], ['crest', 122, 180], ['locker', 160, 264], ['banner', 169, 256], ['bench', 216, 193], ['map', 146, 196], ['fireplace', 183, 280], ['trophy', 167, 256], ['darts', 136, 190]]) add('deco_' + k, 'deco/deco_' + k + '.png', w / 2, h / 2, { optional: true, color: '#8a6a46' });
   for (const [k, w, h] of [['fac_forge', 420, 406], ['fac_herb', 420, 413], ['fac_seer', 420, 378], ['deco_dummy', 150, 257], ['deco_bench_pair', 216, 301], ['deco_locker_pair', 160, 286], ['deco_plant_pair', 159, 285]]) add(k, 'deco/' + k + '.png', w / 2, h / 2, { optional: true, color: '#8a6a46' });   // 5-15 (2026-12-02): 시설 셋 · 허수아비 · 짝 장식 셋 (2배 크기)
   add('ui_install', 'ui/deco_menu/deco_install.png', 96, 96, { optional: true, color: '#b06a3a' });   // 건설 연출의 망치 (2026-11-12)
   // 시설 조각 7장 (2026-11-12 롤오버 빛): 원본 배경에서 오려 낸 원래 크기 그림. 위치·윤곽선은 lobby.js FAC_HOT
