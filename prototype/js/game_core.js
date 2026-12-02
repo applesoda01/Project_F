@@ -2975,7 +2975,7 @@
     { id: 'fac_forge', name: '정비대', kind: 'fac', price: 0, max: 1, who: 'smith' },   // 56절 놓-A: 시설 셋 (2 × 2 · 값은 facPrice · 그림은 화면 줄)
     { id: 'fac_herb', name: '약초 시설', kind: 'fac', price: 0, max: 1, who: 'greta' },
     { id: 'fac_seer', name: '점술가의 자리', kind: 'fac', price: 0, max: 1, who: 'mira' },
-    { id: 'darts', name: '다트판', kind: 'wall', price: 125, max: 1, img: 'deco_crest', fx: '놀 거리: 한 판 2G', open: true },
+    { id: 'darts', name: '다트판', kind: 'wall', price: 125, max: 1, img: 'deco_darts', fx: '놀 거리: 한 판 2G', open: true },
     { id: 'dummy', name: '훈련 허수아비', kind: 'floor', price: 125, prices: [125, 200], max: 2, img: 'deco_dummy', fx: '모험가를 이레 동안 보내 능력치 하나를 올립니다', open: true, train: true }   // 2026-12-01 61절 허-A [임시 · 조정] · 그림은 화면 줄   // 2026-11-30 넘김 글 32절 지시 8 [임시 · 조정]: 놓는 값 2,500G · 하나까지 · 처음부터 · 그림은 임시(게시판 장식 그림)
   ];
   const DECO_BY = Object.fromEntries(DECO.map(d => [d.id, d]));
