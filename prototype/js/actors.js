@@ -165,7 +165,7 @@
   D.keepSeenAll = s => { for (const k of (s.keepUp || [])) keepSeen.add(k); };   // 불러온 판의 지난 것은 띄우지 않음
   D.onWeek = function (before, s, Board) {
     const SV = Math.max(0.5, SERVE - (root.GuildGame && root.GuildGame.upg && root.GuildGame.upg(s, '접수대') ? 0.5 : 0));   // 접수대 업그레이드: 응대 −0.5초
-    D.flush();
+    D.flush(); townVisit(s);   // 화-32
     for (const ac of D.actors.values()) ac.doze = false; D.timers.push({ t: D.t + 6 + Math.random() * 8, fn: dozeTick });   // 2026-11-23 로비 누르기: 주 중간에 졸음
     for (const q of [...D.pcol.keys()]) if (!before.active.has(q) && !s.active.some(x => x.q.id === q) && ![...D.actors.values()].some(o => o.pq === q)) D.pcol.delete(q);   // 끝난 파티 색 반납 (이번 주에 돌아오는 파티는 같은 색 유지)
     const after = D.snap(s), busy = new Set(), find = id => s.advs.find(a => a.id === id);
@@ -247,13 +247,27 @@
     if (s.funSay && s.funSay.length) { for (const e of s.funSay) { const ac = D.actors.get(e.id); if (ac && !ac.bubble) say(ac, e.text, 2.4); } s.funSay.length = 0; }   // 2026-11-30 재미의 말 (글 규칙 9절) — 겹치면 건너뜀
   };
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
-  D.init = function (s) { D.s = s; D.keepSeenAll(s);
+  D.init = function (s) { D.s = s; D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
     for (const a of s.advs) if (a.alive && a.state === 'town') {
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
     }
   };
 
+  // 화-32 마을 손님 [임시]: 이번 주에 식당에서 받은 마을 손님(s.stats.cust.by.kitchen이 는 만큼 · 넷까지)이 들어와 빈 자리에 앉아 먹고 돌아감 — 규칙과 상관없는 그림만
+  let vid = 0;
+  function townVisit(s) {
+    const k = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0, n = D.custK == null ? 0 : Math.min(4, k - D.custK); D.custK = k; if (!(n > 0)) return;
+    for (let i = 0; i < n; i++) {
+      const id = 9000 + (vid++ % 40); if (D.actors.has(id)) continue;
+      const ik = I.SITI[(id % 2) ? 'villager_m' : 'villager_f'] ? ((id % 2) ? 'villager_m' : 'villager_f') : 'cleric_f';
+      const ac = { a: null, id, key: 'chr_' + ik, ik, face: false, wf: 0, x: EXIT.x, y: EXIT.y, dir: 'back', pose: 'stand', tasks: [], ph: Math.random() * 6, bubble: null, chatAt: 1e12, idleAt: 1e12, seat: null, loiter: null, lab: '마을 손님', town: true };
+      D.actors.set(id, ac);
+      T(ac, 'wait', { t: 1.5 + i * 1.4 }); enter(ac);
+      T(ac, 'do', { fn: () => { const st = freeSeat(ac); if (!st) { ac.tasks.unshift({ k: 'walk', to: EXIT }, { k: 'remove' }); return; } ac.lab = '마을 손님 · 식사'; ac.tasks.unshift({ k: 'walk', to: st.ap }, ...(sheet(ac, 'sit') ? [{ k: 'walk', to: standPos(ac, st), zMin: st.z }] : []), { k: 'sit', seat: st }); } });
+      T(ac, 'wait', { t: 14 + i * 2 }); leave(ac, '돌아가는 중');
+    }
+  }
   // [개발] 걷기 시트 시연: 남녀 전사가 로비를 네모로 돌며 4방향을 모두 보여 줌 (한 번 더 누르면 사라짐)
   D.demoWalk = function () {
     if (D.actors.has(-1)) { D.actors.delete(-1); D.actors.delete(-2); return false; }
@@ -266,7 +280,7 @@
     return true;
   };
   D.celebrate = function (id) { const ac = D.actors.get(id); if (ac) { ac.fx = D.t + 2.4; say(ac, '힘이 넘친다…!', 2.4); } };
-  D.reset = function (s) { D.actors.clear(); D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
+  D.reset = function (s) { D.actors.clear(); D.custK = s ? ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0 : null; D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
   // ---------- 모험가끼리 대화 (2026-11-13 ② 로비 잡담, docs/design/character_talk_v1.md) ----------
   // 같은 테이블에 앉은 두 사람(식탁, 자리마다 1번) · 서성이는 두 사람(게시판·구경 25%) · 가까이 선 두 사람(잡담 30%).
   // 로비 전체에서 동시에 대화 1개, 끝난 뒤 20~40초 쉼, 한 사람은 60초 안에 다시 대화하지 않음. 줄 간격 1.2초, 말풍선 1.8초
