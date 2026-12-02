@@ -1529,3 +1529,17 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 /* 5-17 오르한의 얼굴 (초상에서 눈 둘레를 잘라 냄) */
 .car-say.car-orhan{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .car-say .car-of{flex:0 0 44px;height:44px;border-radius:50%;border:2px solid #c9b48a;background:#efe3c6 url(../assets/npc/npc_orhan_stand.webp) no-repeat;background-size:110px auto;background-position:-35px -9px}
+/* 화-33 식당 개편 [임시] */
+.kdish .ktier{display:inline-block;font-style:normal;font-size:11px;padding:0 5px;border-radius:3px;background:#e9d9a8;color:#6a4a12;margin-left:4px;vertical-align:1px}
+.kdish .ktier.sg{background:#f3c9a0;color:#7a3a10}
+.kmenuwrap .ks-r.kdim{opacity:.55}
+.kmenuwrap .ks-r .ks-st.out{color:#a33;font-weight:700}
+.kmenuwrap .ks-r>button.ks-spb,.kmenuwrap .ks-end>button.ks-sgn{width:auto;height:auto;padding:1px 6px;font-size:12px!important;white-space:nowrap}
+.kmenuwrap .ks-r.ks-sign{background:rgba(243,201,160,.25);border-radius:4px}
+.kspice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px;padding:4px 6px;background:rgba(0,0,0,.04);border-radius:6px}
+.kspice .lb{font-weight:700;color:#6a4a12}
+.kspice .ksp1{display:inline-flex;align-items:center;gap:3px}
+.kspice .ksp1 .ux-slot{width:30px;height:30px}
+.kspice button{min-width:24px;padding:1px 4px;font-size:12px;border:1px solid #c9b48a;background:#f4ead2;border-radius:3px;cursor:pointer}
+.mt-dots{font-style:normal;color:#b5761e;letter-spacing:1px;margin-left:4px}
+.kmenuwrap .ks-stw{display:inline-flex;align-items:center;gap:4px;justify-self:end;white-space:nowrap}

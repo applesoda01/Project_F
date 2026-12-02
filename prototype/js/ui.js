@@ -356,7 +356,7 @@
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     trNotes();   // 화-27
     for (const L of logs) if (/새 일을 맡깁니다/.test(L.text || '')) toast(L.text, 'unlock');   // 화-25: 둘째 묶음의 틀이 열림
-    for (const L of logs) if (/^바르톨 촌장: 이제 마을 사람들도|마을의 부탁을 맡겼습니다/.test(L.text || '')) toast(L.text, 'unlock');   // 화-32
+    for (const L of logs) if (/^바르톨 촌장: 이제 마을 사람들도|마을의 부탁을 맡겼습니다|^마르타: 이 집 요리|^마르타: 그 재료/.test(L.text || '')) toast(L.text, 'unlock');   // 화-32 · 화-33: 마르타의 2 · 3단계
     for (const L of logs) if (/한 주 동안 머뭅니다|찾아왔던 .+ 길드를 떠났습니다/.test(L.text || '')) toast(L.text, /머뭅니다/.test(L.text) ? 'unlock' : 'warn');   // 화-31: 손님이 옴 · 떠남 [임시 글]
     for (const e of (s.attachUp || [])) { if (attSeen.has(e)) continue; attSeen.add(e); const a = s.advs.find(x => x.id === e.id), nm = (Gm.attachInfo && a) ? Gm.attachInfo(a).name : ''; if (a) toast(`${a.name} — 길드의 ${(['', '새내기', '단골', '바람', '정착'])[e.step] || nm}이(가) 되었습니다. (애착 ${(Gm.ASTEP ? Gm.ASTEP() : [20, 40, 60, 80])[e.step - 1]})`, 'grow'); }   // 화-26 [임시 글]
     if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => { if (!popup && (s.picks || []).length) UI.open('picks'); }, 1200); }   // 화-30 [임시 글]
@@ -602,6 +602,7 @@
     const box = q('#blockBox'), gb = q('#goalBox'); if (!box) return;
     const W = (s.warn || []).filter(w => s.board.some(x => x.id === w.qid)), PM = Gm.prepMiss ? Gm.prepMiss(s) : [];   // 2026-12-01 화-12: 밥을 못 먹고 떠난 모험가 (prepMiss)
     const CM = ((s.month || {}).cust || {}).miss || {}, CW = [['full', '자리가 없어'], ['soldout', '재료가 없어']].filter(([k]) => CM[k] > 0).map(([k, w]) => [`${w} 돌아간 마을 손님 ${CM[k]}명 (이번 달)`, null]);   // 화-32 [임시 글]
+    { const KL = (s.month || {}).kLack, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0); if (KL && Gm.mealOrderOn && Gm.mealOrderOn(s)) { if (sum(KL.spice)) CW.unshift([`양념이 없어 못 판 그릇 ${sum(KL.spice)}`, null]); if (sum(KL.main)) CW.unshift([`재료가 없어 못 판 그릇 ${sum(KL.main)}`, null]); } }   // 화-33 [임시 글] · 누르면 메뉴판(양념 사기)
     if ((!W.length && !PM.length && !CW.length) || (root.Tutorial && root.Tutorial.active && root.Tutorial.active())) { box.hidden = true; return; }
     const F = (GD_.frames || {}).frames || [], line = w => { const f = F.find(z => z.id === w.tid) || {}; return w.why === 'time' && f.workName ? `${WORK_CALL[f.workName] || f.workName}할 줄 아는 분이 아직 안 오셨어요.` : '위험해서 아무도 안 가요'; };
     const G = {}; for (const w of W) { const t = line(w); (G[t] = G[t] || []).push(w); }
@@ -1403,10 +1404,12 @@
     let L = `<div class="od-h">떠돌이 상단 <details class="tr-help mt-q"><summary aria-label="도움말">?</summary><div class="tr-help-b">상단에 판 소재는 마을 밖으로 나가 우리 시세를 내리지 않습니다. 오는 시기는 ${nt}주 전에만 알 수 있고, 주문서는 와서 공개합니다. 관계 단계(거래 ${fmt(T[0])} · ${fmt(T[1])}G)마다 주문 종류 +1 · 개수 +5.</div></details> <small>${open.length} / ${Gm.CARS.length}곳</small></div>`;
     for (const c of Gm.CARS) {
       if (c.g > s.grade) { L += `<div class="od-card car-card lk"><span class="ic"><b class="gq-ki">🔒</b></span><div class="n"><b>${esc(c.name)}</b><div class="sub">${GR[c.g]}급 길드가 되면 들르기 시작합니다 · ${CAR_LIKE[c.id] || ''}</div></div></div>`; continue; }
-      const st = Gm.carState(s, c), lv = Gm.carRelLv(s, st), lo = lv === 1 ? 0 : T[lv - 2], hi = T[lv - 1], left = st.next - s.week;
+      const st = Gm.carState(s, c), lv = Gm.carRelLv(s, st), lo = lv === 1 ? 0 : T[lv - 2], hi = T[lv - 1], left = st.next - s.week, MT = c.id === 'farm' && Gm.mealOrderOn && Gm.mealOrderOn(s);   // 화-33: 마르타의 단계
       if (st.here) here.push([c, st]);
       const stt = st.here ? `<em class="od-on">마을에 머무는 중${st.until != null ? ` · ${st.until - s.week > 0 ? (st.until - s.week) + '주 뒤 떠남' : '이번 주에 떠남'}` : ''}</em>` : left <= nt ? `<em class="gq-hot">곧 옴 (${nt}주 안)</em>` : '<em class="od-off">언제 올지 모름</em>';
       const last = Object.keys(st.last || {}).filter(m => MATS[m]);
+      if (MT) { const M = Gm.martaOf(s), N = (s.cfg.agroup || {}).need || 12, cur = lv === 1 ? M.n1 : lv === 2 ? M.n2 : N;
+        L += `<div class="od-card car-card${st.here ? ' here' : ''}"><span class="ic"><b class="gq-ki">${esc(c.name.slice(0, 1))}</b></span><div class="n"><b>${esc(c.name)} <em class="mt-dots" title="마르타의 단계 — 주재료 ${N}개를 건네면 2단계(간판 메뉴) · 둘째 묶음 식재료 ${N}개를 더 건네면 3단계(고급 요리)">${'●'.repeat(lv)}${'○'.repeat(3 - lv)}</em></b><div class="sub">${stt}</div><div class="od-bar" title="${lv < 3 ? `건넨 재료 ${cur} / ${N}` : '3단계'}"><i style="width:${Math.min(100, cur / N * 100).toFixed(1)}%"></i></div></div></div>`; continue; }
       L += `<div class="od-card car-card${st.here ? ' here' : ''}"><span class="ic"><b class="gq-ki">${esc(c.name.slice(0, 1))}</b></span><div class="n"><b>${esc(c.name)} <em>관계 ${lv}단계</em></b><div class="sub">좋아하는 물건 · ${CAR_LIKE[c.id] || '여러 가지'} · ${stt}</div>`
         + `<div class="od-bar"><i style="width:${hi != null ? Math.min(100, (st.rel - lo) / (hi - lo) * 100).toFixed(1) : 100}%"></i></div><div class="sub">거래 ${fmt(st.rel)}G${hi != null ? ` · 다음 단계까지 ${fmt(hi - st.rel)}G` : ' · 최고 단계'}</div>`
         + (last.length ? `<div class="car-last">지난 주문 ${last.map(m => `<span>${esc(MATS[m].name)} ×${st.last[m]}</span>`).join('')}</div>` : '') + '</div></div>';
@@ -1421,6 +1424,12 @@
       { const o = st.escort; if (o) { const fee = Math.round(Gm.questFee(s, { g: o.g }) * 100), onB = o.qid != null && s.board.some(q => q.id === o.qid);   // 2026-11-20 상단 호위 의뢰
         R += o.state === 'offer' ? `<div class="es-box"><div class="es-h">🛡 ${esc(c.boss)}의 부탁 — 상단 호위<span class="lv">떠나기 전까지</span></div><div class="es-kv"><span>보상</span><b>${fmt(o.reward)}G (상단이 냄)</b><span>수수료</span><b>${fee}% · 길드 몫 ${fmt(Math.round(o.reward * fee / 100))}G</b><span>기간</span><b>${s.cfg.econ.escWeeks || 2}주 · 전투</b><span>인원</span><b>2~3명 권장</b></div><div class="es-two"><div class="ok"><b>성공</b> · 관계 +${s.cfg.econ.escRel || 100} · 다음 방문 1~2주 빨라짐 · 다음 주문서 값 +${s.cfg.econ.escBonus || 0.1}배</div><div class="ng"><b>실패</b> · 관계 −${s.cfg.econ.escRelFail || 50} · 다음 방문 늦어짐<br><b>거절</b> · 변화 없음</div></div><div class="es-btns"><button class="ux-btn primary" data-ces="${c.id}:post">게시판에 올리기</button><button class="ux-btn" data-ces="${c.id}:no">이번엔 거절</button></div></div>`
           : o.state === 'posted' ? `<div class="es-box st">🛡 ${esc(c.name)} 호위 — ${onB ? '게시판에서 맡을 모험가를 기다리는 중 (상단은 떠난 뒤에도 1주 더 기다려 줌, 그래도 없으면 거둠)' : '모험가가 호위하며 떠났습니다'}</div>` : o.state === 'refused' ? `<div class="es-box st off">이번 호위 부탁은 거절했습니다.</div>` : ''; } }
+      if (c.id === 'farm' && Gm.mealOrderOn && Gm.mealOrderOn(s)) {   // 화-33: 마르타에게 건네기 (온 주에만 · 「n / 12」)
+        const M = Gm.martaOf(s), N = (s.cfg.agroup || {}).need || 12, lv = Gm.martaLv(s), G = lv === 1 ? Gm.MARTA_G1 : lv === 2 ? Gm.MARTA_G2 : [], cur = lv === 1 ? M.n1 : M.n2;
+        if (G.length) { R += `<div class="od-h" title="값을 받지 않습니다 · ${N}개가 모이면 ${lv === 1 ? '간판 메뉴를 걸 수 있습니다' : '고급 요리의 조리법을 알려 줍니다'}">마르타에게 건네기 <small>${cur} / ${N}</small></div>`;
+          for (const m of G) { const have = (s.mats || {})[m] || 0, can = Math.min(have, N - cur), mm = MATS[m] || { name: m };
+            R += `<div class="car-row"><span class="ic sm">${matImg(mm)}</span><span class="mp-n"><b>${esc(mm.name)}</b><small>창고 ${have}</small></span><span class="car-btn"><button class="ux-btn sm" data-mg="${m}:1" ${can > 0 ? '' : 'disabled'}>1개</button><button class="ux-btn sm" data-mg="${m}:${Math.max(1, can)}" ${can > 0 ? '' : 'disabled'}>건네기${can > 0 ? ` ${can}` : ''}</button></span></div>`; } }
+      }
       R += `<div class="od-h">${esc(c.name)}에게서 사기 <small>우리 마을 시장에 없는 물건 · 한정</small></div>`;
       for (const w of (st.wares || [])) { const m = MATS[w.m] || { name: w.m }, p = Gm.carWarePrice(s, w), rest = w.max - w.sold, can = Math.min(rest, Math.floor(s.gold / p), (s.cfg.econ.storeCap || 30) - ((s.mats || {})[w.m] || 0));
         R += `<div class="car-row buy${w.rare ? ' rare' : ''}"><span class="ic sm">${matImg(m)}</span><span class="mp-n"><b>${esc(m.name)}${w.rare ? ' <em class="car-rare">희귀</em>' : ''} <em class="car-x">${GR[GR.indexOf(m.grade)] || ''}급</em></b><small>1개 <b>${fmt(p)}G</b> · 시세 ${fmt(Gm.matPrice(s, w.m))}G · 남은 수 ${rest} / ${w.max} · 창고 ${(s.mats || {})[w.m] || 0}</small></span><span class="car-btn"><button class="ux-btn sm" data-cb="${c.id}:${w.m}:1" ${can > 0 ? '' : 'disabled'}>1개</button><button class="ux-btn sm" data-cb="${c.id}:${w.m}:${Math.max(1, can)}" ${can > 0 ? '' : 'disabled'} title="${fmt(p * Math.max(0, can))}G">다 사기${can > 0 ? ` ${can}` : ''}</button></span></div>`; }
@@ -1449,6 +1458,7 @@
     return h;
   }
   function carClick(e) {
+    { const b = e.target.closest('[data-mg]'); if (b) { if (b.disabled) return true; const [m, n] = b.dataset.mg.split(':'), r = Gm.martaGive(s, m, +n); toast(r.ok ? `마르타에게 ${(MATS[m] || { name: m }).name} ${r.n}개를 건넸습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 화-33
     { const b = e.target.closest('[data-gb]'); if (b) { if (b.disabled) return true; const [cid, id] = b.dataset.gb.split(':'), g = (Gm.GIFTS || []).find(x => x.id === id), r = Gm.giftBuy(s, cid, id, 1); toast(r.ok ? `${josa(g ? g.name : id, '을', '를')} ${fmt(r.cost)}G에 샀습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 화-5
     { const b = e.target.closest('[data-ces]'); if (b) { const [cid, act] = b.dataset.ces.split(':'), r = Gm.carEscort(s, cid, act); toast(r.ok ? (act === 'no' ? '호위 부탁을 거절했습니다.' : '호위 의뢰를 게시판에 올렸습니다.') : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 2026-11-20 상단 호위
     { const b = e.target.closest('[data-cb]'); if (b) { if (b.disabled) return true; const [cid, m, n] = b.dataset.cb.split(':'), r = Gm.carBuy(s, cid, m, +n); toast(r.ok ? `${(MATS[m] || { name: m }).name} ${r.n}개를 ${fmt(r.g)}G에 샀습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return true; } }   // 2026-11-20 상단에게서 사기
@@ -1593,6 +1603,7 @@
     if (k === 'matBuy' && Gm.gqOn(s)) return m.matBuyN ? `모험가가 주워 온 소재 <b>${m.matBuyN}개</b>를 소재마다 정한 매입가로 매입${m.mktSellN ? ` · 시장으로 ${m.mktSellN}개` : ''}` : '없음';   // 2026-11-20 매입 개편
     if (k === 'matBuy') return m.matBuyN ? `모험가가 주워 온 소재 <b>${m.matBuyN}개</b>를 판매가의 ${Math.round((E.matBuyRate || 0.7) * 100)}%로 매입` : '없음';
     if (k === 'consign') return m.consignN ? `위탁 소재 <b>${m.consignN}개</b> 판매 · 수수료 ${Math.round((E.consignFee || 0.1) * 100)}%` : '없음';
+    if (k === 'meal' && m.kTier) { const d = m.dishes || {}, T = m.kTier, ks = Object.keys(d); return (ks.length ? ks.map(n => `${esc(n)} 판매 <b>${d[n]}그릇</b>`).join('<br>') + '<br>' : '') + `<small>기본 ${T[1] || 0} · 간판 ${T[2] || 0} · 고급 ${T[3] || 0}그릇</small>`; }   // 화-33: 계단마다 팔린 그릇 (마감 할인 · 무료 식사 · 버림은 없음)
     if (k === 'meal') { const d = m.dishes || {}, sa = m.dishSale || {}, fr = m.dishFree || {}, wa = m.dishWaste || {}, ks = [...new Set([...Object.keys(d), ...Object.keys(fr), ...Object.keys(wa)])];   // 2026-11-20 사용자: 마감 할인 · 무료 식사 · 버린 그릇도
       if (!ks.length) return m.dishes ? '판매 없음' : '내역 없음 (예전 기록)';
       const one = n => `${esc(n)} 판매 <b>${d[n] || 0}그릇</b>${sa[n] ? ` (마감 할인 ${sa[n]})` : ''}${fr[n] ? ` · 무료 식사 ${fr[n]}` : ''}${wa[n] ? ` · 버림 ${wa[n]}` : ''}`;
@@ -1609,7 +1620,7 @@
     if (k === 'carBuy') return m.carBuy ? `떠돌이 상단에게서 <b>${m.carBuyN || 0}개</b> 삼 (경영 장 → 상단)` : '없음';   // 2026-11-20
     if (k === 'car') return m.car ? `창고 소재 <b>${m.carN || 0}개</b>를 떠돌이 상단에 판매 (경영 장 → 상단)` : '없음';   // 2026-11-20
     if (k === 'gq') return m.gq ? `길드 의뢰로 들어온 소재 <b>${m.gqN || 0}개</b> 값 (맡아 둔 돈에서 가져온 모험가에게 지급 · 리퀘스트 장 → 길드 의뢰)` : '없음';   // 2026-11-20
-    if (k === 'shop') return m.shop ? '식당이 요리를 만들 때 창고에 없는 흔한 음식 소재를 시장에서 산 값' : '없음';
+    if (k === 'shop') return m.shop ? (m.spiceN != null || (Gm.mealOrderOn && Gm.mealOrderOn(s)) ? `식당에 쓸 양념 <b>${m.spiceN || 0}개</b>를 산 값` : '식당이 요리를 만들 때 창고에 없는 흔한 음식 소재를 시장에서 산 값') : '없음';   // 화-33
     if (k === 'cpay') return m.cpay ? '계약 모험가 월 보수 (근무한 주만큼, 월말 지급)' : '없음';
     if (k === 'csup') return m.csup ? '계약 모험가 식사 · 물약 지원 (약정 한도 안 실제 사용액)' : '없음';
     if (k === 'prep') return m.prepN ? `정비 때 물약 <b>${m.prepN}개</b>` : '없음';
@@ -1665,7 +1676,7 @@
     if ((prev && prev.cust) || cur.cust) { const cu = m => m && m.cust && m.cust.came ? `${m.cust.came} · ${m.cust.served} · ${fmt(Math.round(m.cust.gold))}G` : '—'; h += `<tr class="lg-inn"><td>마을 손님 (온 명 · 받은 명 · 낸 돈) <em class="tmp">[임시 글]</em></td><td class="n">${cu(prev)}</td><td class="n">${cu(cur)}</td></tr>`; }   // 화-32: 낸 돈은 식당 · 시설의 줄에 이미 들어 있어 합계에 넣지 않음
     h += `<tr class="sum in"><td>수입 합계</td><td class="n">${prev ? gG(lgIn(prev)) : '—'}</td><td class="n">${gG(lgIn(cur))}</td></tr>
       <tr class="sec out"><th colspan="3">지출</th></tr>`;
-    for (const [k, n] of LG_OUT) if (lgShow(k)) h += `<tr class="lg-k${lgSel === k ? ' on' : ''}" data-lgk="${k}"><td>${n}</td>${cell(k, prev, false)}${cell(k, cur, true)}</tr>`;
+    for (const [k, n0] of LG_OUT) { const n = k === 'shop' && Gm.mealOrderOn && Gm.mealOrderOn(s) ? '양념' : n0; if (lgShow(k)) h += `<tr class="lg-k${lgSel === k ? ' on' : ''}" data-lgk="${k}"><td>${n}</td>${cell(k, prev, false)}${cell(k, cur, true)}</tr>`; }   // 화-33: 식당 개편에서는 「양념」
     h += `<tr class="sum out"><td>지출 합계</td><td class="n neg">${prev ? gG(lgOut(prev)) : '—'}</td><td class="n neg">${gG(lgOut(cur))}</td></tr>
       <tr class="tot"><td>순이익</td><td class="n ${prev && lgNet(prev) < 0 ? 'neg' : 'pos'}">${prev ? gG(lgNet(prev)) : '—'}</td><td class="n ${lgNet(cur) < 0 ? 'neg' : 'pos'}">${gG(lgNet(cur))}</td></tr></table>`;
     if (prev && Gm.FAC) {   // 화-21: 지난달 시설마다 한 줄 (손님 수는 m.facN이 오면)
@@ -2614,6 +2625,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function cookMsg(r) {
     const nm = id => (MATS[id] || {}).name || '?';
     if (r.kind === 'ok') return { ok: true, text: `새 요리를 발견했어요! <b>${r.dish.name}</b>, 바로 메뉴에 올릴게요.` };
+    if (r.kind === 'unready') return { bad: true, text: '아직 다룰 줄 모르는 재료예요. <small>[임시 글]</small>' };   // 화-33 · 5-25 마-H
     if (r.kind === 'known') return { text: `<b>${r.dish.name}</b>${josa(r.dish.name, '은', '는').slice(r.dish.name.length)} 이미 메뉴에 있어요. 그릇 수는 메뉴판에서 정해요.` };   // 2026-11-24 제보(순서를 바꾸니 안 만들어짐 = 이미 아는 요리): 요리 이름 + 할 일
     if (r.kind === 'none') return { bad: true, text: '이건… 아무도 먹지 않을 거예요.' };
     if (r.kind === 'extra') return { bad: true, text: `${josa(nm(r.mat), '은', '는')} 빼 보면 어떨까요?` };
@@ -2725,8 +2737,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     kSel = kSel.filter(m => mats[m] > 0 || Gm.canMarket(s, m));
     // 소재 보관함: 음식 소재만
     const food = Object.values(MATS).filter(m => m.line === 'food' && GR.indexOf(m.grade) <= top).sort((a, b) => GR.indexOf(a.grade) - GR.indexOf(b.grade));
-    const pantry = food.map(m => { const k = !!known[m.id], n = mats[m.id] || 0, used = kSel.filter(x => x === m.id).length, mk = k && n <= 0 && Gm.canMarket(s, m.id), ok = k && (n - used > 0 || (mk && !used));   // 2026-11-20 결정 65: 창고에 없는 상시 재료는 시장에서 삼
-      return `<button class="kmat ${!k ? 'unk' : !ok && n - used <= 0 ? 'zero' : ''}" ${ok ? `data-kmat="${m.id}"` : 'aria-disabled="true"'} data-mt="${m.id}"${mk ? ` title="창고에 없음 — 요리하면 시장에서 ${Gm.shopPrice(s, m.id)}G에 삼"` : ''}><span class="ux-slot${k ? '' : ' unk'}" data-g="${GR.indexOf(m.grade)}">${k || m.icon ? matImg(m) : ''}${k && !mk ? cntBadge(n - used) : ''}</span><em>${k ? esc(m.name) : '???'}${mk ? `<small class="kmk">시장 ${Gm.shopPrice(s, m.id)}G</small>` : ''}</em></button>`; }).join('');
+    const MOn = !!(Gm.mealOrderOn && Gm.mealOrderOn(s)), unr = id => MOn && Gm.MARTA_G2.includes(id) && Gm.martaLv(s) < 3;   // 화-33: 3단계 전 둘째 묶음 식재료는 흐림
+    const pantry = food.map(m => { const k = !!known[m.id], n = mats[m.id] || 0, used = kSel.filter(x => x === m.id).length, mk = k && n <= 0 && Gm.canMarket(s, m.id), ok = k && !unr(m.id) && (n - used > 0 || (mk && !used));   // 2026-11-20 결정 65: 창고에 없는 상시 재료는 시장에서 삼
+      return `<button class="kmat ${!k ? 'unk' : (!ok && n - used <= 0) || unr(m.id) ? 'zero' : ''}" ${ok ? `data-kmat="${m.id}"` : 'aria-disabled="true"'} data-mt="${m.id}"${unr(m.id) && k ? ' title="아직 다룰 줄 모르는 재료 [임시 글]"' : ''}${mk ? ` title="창고에 없음 — 요리하면 시장에서 ${Gm.shopPrice(s, m.id)}G에 삼"` : ''}><span class="ux-slot${k ? '' : ' unk'}" data-g="${GR.indexOf(m.grade)}">${k || m.icon ? matImg(m) : ''}${k && !mk ? cntBadge(n - used) : ''}</span><em>${k ? esc(m.name) : '???'}${mk ? `<small class="kmk">시장 ${Gm.shopPrice(s, m.id)}G</small>` : ''}</em></button>`; }).join('');
     // 조리대
     let slots = '';
     const shown = kAnim ? kAnim.sel : kSel;
@@ -2738,19 +2751,30 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     let menu = '';
     for (let g = 0; g <= top; g++) {
       const hid = d => (kAnim && kAnim.r.dish && kAnim.r.dish.name === d.name) || kHide === d.name;   // 연출 중에는 새 요리를 아직 숨김
-      const ds = Gm.DISH.filter(d => d.g === g && (!d.dungeon || s.dishes[d.name])), got = ds.filter(d => s.dishes[d.name] && !hid(d)).length; if (!ds.length) continue;
+      const ds = Gm.DISH.filter(d => d.g === g && (!d.dungeon || s.dishes[d.name]) && ((d.tier || 1) < 3 || MOn)), got = ds.filter(d => s.dishes[d.name] && !hid(d)).length; if (!ds.length) continue;
       const bump = kFlip && ds.some(d => d.name === kFlip);
       menu += `<div class="kgrade">${badge(g)}<b>${GR[g]}급 요리</b><span class="ux-muted">${got} / ${ds.length} 발견</span>${got && !s.cfg.econ.mealMode ? `<span class="ux-tag town ${bump ? 'bump' : ''}">식사 효과 +${Math.round(perDish * got * 10) / 10}%</span>` : ''}</div><div class="kmenu">`;
       for (const d of ds) {
         const on = !!s.dishes[d.name] && !hid(d);
         const hs = (s.hints || {})[d.name] || 0, hl = hs ? (s.hintLog || []).find(h => h.dish === d.name && h.stage === hs) : null;   // 2026-11-20 식당 A안: 들은 소문 + 단계 점
-        const back = `<div class="kdish off"><span class="pic unk">${d.icon ? `<img src="assets/${d.icon}" alt="">` : ''}</span><div><b>???</b>${hl ? `<div class="rc rum" title="모험가들이 수다 중에 흘린 소문 (${hs}/3)"><em>소문</em>${esc(hl.text)} <u>${'●'.repeat(hs)}${'○'.repeat(3 - hs)}</u></div>` : `<div class="rc ux-muted">아직 모르는 요리</div>`}</div></div>`;
+        const t3 = (d.tier || 1) === 3, hint = t3 && (s.dishHint || {})[d.name];   // 화-33: 고급 요리는 마르타의 귀띔
+        const back = t3 ? `<div class="kdish off"><span class="pic unk">${d.icon ? `<img src="assets/${d.icon}" alt="">` : ''}</span><div><b>${hint ? esc(d.name) : '???'} <em class="ktier">고급</em></b>${hint ? `<div class="rc" title="마르타의 귀띔 — 조리대에서 그대로 만들어 보면 메뉴에 오릅니다">${d.mats.map(m => `<span class="ux-slot" data-mt="${m}" data-g="${GR.indexOf((MATS[m] || {}).grade)}">${matImg(MATS[m] || {})}</span>`).join('<span class="plus">+</span>')}</div>` : `<div class="rc ux-muted">마르타가 알려 줄 요리 <small>[임시 글]</small></div>`}</div></div>` : `<div class="kdish off"><span class="pic unk">${d.icon ? `<img src="assets/${d.icon}" alt="">` : ''}</span><div><b>???</b>${hl ? `<div class="rc rum" title="모험가들이 수다 중에 흘린 소문 (${hs}/3)"><em>소문</em>${esc(hl.text)} <u>${'●'.repeat(hs)}${'○'.repeat(3 - hs)}</u></div>` : `<div class="rc ux-muted">아직 모르는 요리</div>`}</div></div>`;
         if (on && kFlip === d.name) menu += `<div class="kflip"><div class="kin"><div class="kface">${dishFront(d)}</div><div class="kface bk">${back}</div></div></div>`;   // 뒤집히며 공개
         else menu += on ? dishFront(d) : back;
       }
       menu += '</div>';
     }
-    function dishFront(d) { return `<div class="kdish" data-dt="${esc(d.name)}"><span class="pic"><img src="assets/${d.icon}" alt=""></span><div><b>${d.name}</b><div class="rc">${d.mats.map(m => `<span class="ux-slot" data-mt="${m}" data-g="${GR.indexOf((MATS[m] || {}).grade)}">${matImg(MATS[m] || {})}</span>`).join('<span class="plus">+</span>')}<span class="kfx">${esc(d.effect)}</span></div>${s.cfg.econ.mealCook && s.dishes[d.name] ? kMenuRow(d) : ''}</div></div>`; }
+    function dishFront(d) { return `<div class="kdish" data-dt="${esc(d.name)}"><span class="pic"><img src="assets/${d.icon}" alt=""></span><div><b>${d.name}${(d.tier || 1) === 3 ? ' <em class="ktier" title="고급 요리">고급</em>' : ''}${s.sign && s.sign.dish === d.name && MOn ? ' <em class="ktier sg" title="간판 메뉴">간판</em>' : ''}</b><div class="rc">${d.mats.map(m => `<span class="ux-slot" data-mt="${m}" data-g="${GR.indexOf((MATS[m] || {}).grade)}">${matImg(MATS[m] || {})}</span>`).join('<span class="plus">+</span>')}<span class="kfx">${esc(d.effect)}</span></div>${s.cfg.econ.mealCook && s.dishes[d.name] ? (MOn ? kMenuRowMO(d) : kMenuRow(d)) : ''}</div></div>`; }
+    function kMenuRowMO(d) {   // 화-33: 이름 · ◀ 값 ▶ · 「n그릇분」 · 품절이면 까닭 한 낱말 (숫자 · 까닭은 마우스를 올렸을 때) [임시 글]
+      const mu = Gm.menuOf(s, d), st = Gm.stockOf(s, d), nm = esc(d.name), lk = st ? null : Gm.lackOf(s, d), SP = Gm.SPICE_IDS || [], sps = d.mats.filter(m => SP.includes(m)), mains = d.mats.filter(m => !SP.includes(m)), sg = s.sign && s.sign.dish === d.name, tier = (d.tier || 1);
+      const need = sps.filter(m => !((s.mats || {})[m] > 0)), src = mains.map(m => { const L = Gm.orderSources ? Gm.orderSources(s, m) : []; return `${(MATS[m] || {}).name || m}: ${L.length ? L.slice(0, 2).map(x => x.name).join(' · ') + '의 일에서 나와요' : '모험가가 잡아 오는 재료'}`; }).join(' / ');
+      const out = st ? `<span class="ks-st" title="재료 한 벌 = ${d.serv}그릇 · 양념은 한 그릇에 하나">${st}그릇분</span>` : lk === 'spice' ? `<span class="ks-stw"><span class="ks-st out" title="${esc(need.map(m => (MATS[m] || {}).name).join(' · '))}이(가) 떨어졌습니다">양념 없음</span>${need.length ? `<button class="ks-spb" data-ksp="${need[0]}:5" title="${esc((MATS[need[0]] || {}).name || '')} 5개 · ${5 * ((s.cfg.meal || {}).spicePrice || 1)}G">사기</button>` : ''}</span>` : `<span class="ks-st out" title="${esc(src)}">재료 없음</span>`;
+      const lv = Gm.martaLv(s), sgWhy = tier === 1 && !d.dungeon && lv >= 2 && !sg ? Gm.signWhy(s, d.name) : null, sgBtn = tier === 1 && !d.dungeon && lv >= 2 && !sg ? `<button class="ks-sgn" data-ksign="${nm}" ${sgWhy ? `disabled title="${esc(sgWhy)}"` : 'title="이 요리를 간판 메뉴로 겁니다 · 걸거나 바꾸는 것은 한 달에 한 번"'}>간판 걸기</button>` : '';
+      const tw = s.townOpen && Gm.dishTownSet ? (on => `<button class="ks-twn${on ? ' on' : ''}" data-ktown="${nm}" title="바르톨 촌장이 연 뒤 마을 사람도 식당에서 먹습니다. 모험가가 먼저 먹고 남은 자리 · 그릇만 씁니다.">마을 사람 ${on ? '○' : '✕'}</button>`)(Gm.dishTownOn(s, d)) : '';
+      let h = `<div class="ks-r${st ? '' : ' kdim'}"><span class="lb">값</span><button data-kpr="${nm}:-1" title="누르고 있으면 빨리 바뀝니다">−</button><b class="v" title="여관에서는 ${Gm.innPrice(s)}G">${mu.price}G</b><button data-kpr="${nm}:1" title="누르고 있으면 빨리 바뀝니다">+</button>${out}<span class="ks-end">${tw}${sgBtn}</span></div>`;
+      if (sg) { const p2 = Gm.candPrice(s, { d, sign: true }); h += `<div class="ks-r ks-sign"><span class="lb">간판</span><button data-kps="${nm}:-1">−</button><b class="v">${p2}G</b><button data-kps="${nm}:1">+</button><span class="mut" title="효과 +${d.val + ((s.cfg.meal || {}).signAdd != null ? s.cfg.meal.signAdd : 3)} · 그릇분은 기본 줄과 같이 씁니다">간판 메뉴</span></div>`; }
+      return h;
+    }
     // 2026-11-19 V4 1단계 (결정 37 · 39): 재고 그릇 · 1그릇 원가 · 가격(1G 단위) · 마진 · 한 주 준비량
     function kMenuRow(d) { const mu = Gm.menuOf(s, d), b = Gm.dishBase(s, d), cost = Gm.dishCost(s, d), st = Gm.stockOf(s, d), k = Gm.priceK(s, d, mu.price), costV = Math.max(1, Math.round(cost)), mg = mu.price - costV;   // 2026-12-01 넘김 글 42절: 보이는 원가는 반올림한 정수(최소 1G) · 이익 = 값 − 그 원가 (셈에 쓰는 원가는 소수 그대로)
       const shop = !!s.cfg.econ.shopRate, RS = Gm.reqReserve(s), kp = m => (RS[m] || 0) + (s.cfg.econ.mealKeep || 0), free = m => ((s.mats || {})[m] || 0) - kp(m), spice = shop ? d.mats.filter(m => Gm.isStaple(s, m) && free(m) < 1) : [], lack = d.mats.filter(m => (!shop || !Gm.isStaple(s, m)) && free(m) < 1), none = lack.filter(m => !((s.mats || {})[m] > 0)), held = lack.filter(m => (s.mats || {})[m] > 0);   // 2026-11-19: 정말 없음 / 납품용으로 남겨 둠 구분   // 결정 46: 잡화 상인이 없으면 양념도 '재료 없음' (상시 발주로)
@@ -2762,7 +2786,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     }
     return `<div class="kitchen"><div class="kpan"><div class="ux-h">소재 보관함 <small>음식 소재</small></div><div class="kpantry">${pantry}</div></div>
       <div class="kpan"><div class="ux-h">조리대</div><div class="kslots">${slots}</div>${pot}<button class="ux-btn kcook" data-kcook="1" ${kSel.length && !kAnim ? '' : 'disabled'}>만들어 보기</button>${msg}</div>
-      <div class="kpan wide"><div class="ux-h">메뉴판</div>${lvBar('kitchen')}<div class="kmenuwrap">${menu}</div></div></div>`;
+      <div class="kpan wide"><div class="ux-h">메뉴판</div>${lvBar('kitchen')}${MOn ? spiceBar() : ''}<div class="kmenuwrap">${menu}</div></div></div>`;
+    function spiceBar() {   // 화-33: 양념 셋의 지금 수와 1 · 5 · 10개 단추
+      const p = (s.cfg.meal || {}).spicePrice != null ? s.cfg.meal.spicePrice : 1, ids = (Gm.SPICE_IDS || []).filter(id => MATS[id] && GR.indexOf(MATS[id].grade) <= s.grade);
+      return `<div class="kspice"><span class="lb" title="양념 한 개 ${p}G · 한 그릇에 하나씩 씁니다">양념</span>${ids.map(id => `<span class="ksp1"><span class="ux-slot" data-mt="${id}" data-g="${GR.indexOf(MATS[id].grade)}">${matImg(MATS[id])}${cntBadge((s.mats || {})[id] || 0)}</span>${[1, 5, 10].map(k => `<button data-ksp="${id}:${k}" title="${esc(MATS[id].name)} ${k}개 · ${k * p}G">${k}</button>`).join('')}</span>`).join('')}</div>`;
+    }
   }
   // 길드 기록: 월 단위 카드(머리 = 그 달 결산) · 종류 아이콘 · 필터. 'sys'(버튼 반응)·'debug'는 기록에서 숨김
   const LK = {   // 종류 → [아이콘 글자, 이름, 필터 묶음]
@@ -3054,7 +3082,10 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
         const sv = e.target.closest('[data-fwst]'); if (sv) { if (!fwSure) { fwSure = true; renderPopup(); return; } const nm = ((Gm.FAC || []).find(f => f.id === facWin) || {}).name || '시설'; Gm.placeDestroy(s, +sv.dataset.fwst); fwSure = false; hooks.changed(); toast(`${josa(nm, '을', '를')} 창고에 두었습니다. 다시 놓는 데는 돈이 들지 않습니다.`, 'info'); renderPopup(); return; } }   // 2026-11-20 떠돌이 상단
       if (popup === 'meals') { const kl = e.target.closest('[data-kleft]'); if (kl) { const [n, v] = kl.dataset.kleft.split(':'), r = Gm.setMenuLeft(s, n, v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); return; }   // 결정 47
       { const kd = e.target.closest('[data-kdet]'); if (kd) { kDet = kDet === kd.dataset.kdet ? null : kd.dataset.kdet; renderPopup(); return; } }
-      { const kt = e.target.closest('[data-ktown]'); if (kt && Gm.dishTownSet) { const nm = kt.dataset.ktown; Gm.dishTownSet(s, nm, (s.dishTown || {})[nm] === false); renderPopup(); return; } }   // 화-32
+      { const ks = e.target.closest('[data-ksp]'); if (ks) { const [id, n] = ks.dataset.ksp.split(':'), r = Gm.spiceBuy(s, id, +n); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); return; } }   // 화-33
+      { const kg = e.target.closest('[data-ksign]'); if (kg) { if (kg.disabled) return; const r = Gm.signSet(s, kg.dataset.ksign); toast(r.ok ? `${josa(kg.dataset.ksign, '을', '를')} 간판 메뉴로 걸었습니다.` : r.why, r.ok ? 'grow' : 'warn'); hooks.changed(); renderPopup(); return; } }
+      { const kp = e.target.closest('[data-kps]'); if (kp) { const [n, v] = kp.dataset.kps.split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const r = Gm.setMenu(s, n, Math.max(1, Math.min(Gm.dishBase(s, d) * 3, Gm.candPrice(s, { d, sign: true }) + +v)), null, true); if (!r.ok) toast(r.why, 'warn'); } hooks.changed(); renderPopup(); return; } }
+      { const kt = e.target.closest('[data-ktown]'); if (kt && Gm.dishTownSet) { const nm = kt.dataset.ktown, d = Gm.DISH.find(x => x.name === nm); Gm.dishTownSet(s, nm, d && Gm.dishTownOn ? !Gm.dishTownOn(s, d) : (s.dishTown || {})[nm] === false); renderPopup(); return; } }   // 화-32
       const kb = e.target.closest('[data-kpr], [data-kpp]'); if (kb) { if (kb.disabled) return; const [n, v] = (kb.dataset.kpr || kb.dataset.kpp).split(':'), d = Gm.DISH.find(x => x.name === n); if (d) { const mu = Gm.menuOf(s, d), r = kb.dataset.kpr ? Gm.setMenu(s, n, v === 'base' ? Gm.dishBase(s, d) : Math.max(1, Math.min(Gm.dishBase(s, d) * 3, mu.price + +v)), null) : Gm.setMenu(s, n, null, mu.prep + +v); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); } return; } }   // 2026-11-19 결정 37 · 39: 메뉴 가격 · 준비량
       { const c = e.target.closest('[data-ct]'); if (c && popup === 'advs') { if (!c.disabled) contractClick(c.dataset.ct); return; } }
       if (popup === 'advs' && advView === 'pts' && ptsClick(e)) return;   // 화-28
@@ -3089,7 +3120,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (t.dataset.kcook) {   // 큰 솥 연출(약 1.6초) 뒤 결과. 연출 중 식당 아무 곳이나 누르면 바로 결과
         if (kAnim) return;
         const r = Gm.cook(s, kSel);
-        if (r.kind === 'known' || r.kind === 'invalid') { kMsg = cookMsg(r); renderPopup(); kToast(kMsg);
+        if (r.kind === 'known' || r.kind === 'invalid' || r.kind === 'unready') { kMsg = cookMsg(r); renderPopup(); kToast(kMsg);
           if (r.kind === 'known') { const c = [...document.querySelectorAll('#popBody .kdish[data-dt]')].find(x => x.dataset.dt === r.dish.name); if (c) { c.scrollIntoView({ block: 'nearest' }); c.classList.remove('kflash'); void c.offsetWidth; c.classList.add('kflash'); setTimeout(() => c.classList.remove('kflash'), 1900); } }   // 메뉴판의 그 요리 카드 반짝임
           return; }
         kAnim = { sel: kSel.slice(), r }; kSel = []; kMsg = null; kFx = ''; hooks.changed(); renderPopup();
