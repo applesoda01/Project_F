@@ -1526,3 +1526,6 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .kmenuwrap .ks-r .ks-end>button.ks-twn{width:auto;height:auto;margin:0;padding:1px 6px;font-size:13px!important;white-space:nowrap}
 /* 5-14 준비물 아이콘 */
 .fw-n b .fw-ic{width:26px;height:26px;vertical-align:-7px;margin-right:4px;object-fit:contain}
+/* 5-17 오르한의 얼굴 (초상에서 눈 둘레를 잘라 냄) */
+.car-say.car-orhan{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.car-say .car-of{flex:0 0 44px;height:44px;border-radius:50%;border:2px solid #c9b48a;background:#efe3c6 url(../assets/npc/npc_orhan_stand.webp) no-repeat;background-size:110px auto;background-position:-35px -9px}

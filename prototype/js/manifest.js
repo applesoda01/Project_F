@@ -71,7 +71,11 @@
     '헤르만': { key: 'npc_scholar', w: 499, h: 640, eye: [186, 101, 129, 65] },
     '대장장이': { key: 'npc_smith', w: 500, h: 640, eye: [186, 105, 130, 78] },
     '왕국 사자': { key: 'npc_envoy', w: 499, h: 640, eye: [171, 139, 113, 49] },   // 2026-11-20 던전 정복 왕국 포상
-    '마르타 (농산 상단)': { key: 'npc_marta', w: 499, h: 640, eye: [185, 96, 129, 48] }   // 2026-11-23 떠돌이 농산 상단 주인 (대사 화자 이름 그대로)
+    '마르타 (농산 상단)': { key: 'npc_marta', w: 499, h: 640, eye: [185, 96, 129, 48] },   // 2026-11-23 떠돌이 농산 상단 주인 (대사 화자 이름 그대로)
+    '미라': { key: 'npc_seer', w: 499, h: 640, eye: [200, 100, 100, 40] },   // 5-17 (2026-12-02) [임시]: 눈가리개라 눈 조각 3칸이 모두 같음(깜빡임 없음)
+    '오르한': { key: 'npc_orhan', w: 499, h: 640, eye: [207, 106, 105, 34] },   // 5-17: 먼 나라 상단 주인
+    '사냥꾼': { key: 'npc_hunter', w: 499, h: 640, eye: [235, 95, 97, 49] },   // 5-17: 의뢰인 (대사 화자 이름 그대로)
+    '탐험가': { key: 'npc_explorer', w: 499, h: 640, eye: [185, 96, 88, 51] }   // 5-17: 의뢰인 (대사 화자 이름 그대로)
   };
   for (const n in root.NPC_PORTRAITS) { const P = root.NPC_PORTRAITS[n]; add(P.key + '_stand', 'npc/' + P.key + '_stand.webp', P.w, P.h, { optional: true }); add(P.key + '_blink', 'npc/' + P.key + '_blink.webp', P.eye[2] * 3, P.eye[3], { optional: true }); }
 

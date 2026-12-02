@@ -469,7 +469,7 @@
     const d = Gm.NQ_BY[key]; if (!d) return '';
     const a = who != null ? s.advs.find(x => x.id === who) : null;
     if (d.npc === '{이름}') return a ? `<span class="rqd-face" style="${faceStyle(a, 104, 260, 60)}"></span>` : '';
-    const P = root.NPC_PORTRAITS && root.NPC_PORTRAITS[d.npc]; if (!P) return d.npc === '미라' ? '<span class="rqd-face fw-tmpf">미라<br><small>[임시]</small></span>' : '';   // 화-18: 미라의 초상이 없어 임시
+    const P = root.NPC_PORTRAITS && root.NPC_PORTRAITS[d.npc]; if (!P) return '';   // 5-17: 미라도 초상이 생김
     const [x, y, w, h] = P.eye, k = 104 / (w * 1.9), cx = (x + w / 2) * k, cy = (y + h / 2) * k;
     return `<span class="rqd-face" style="background-image:url(assets/npc/${P.key}_stand.webp);background-size:${Math.round(P.w * k)}px auto;background-position:${Math.round(52 - cx)}px ${Math.round(56 - cy)}px"></span>`;
   }
@@ -1431,8 +1431,8 @@
         R += `<div class="car-row"><span class="ic sm">${matImg(m)}</span><span class="mp-n"><b>${esc(m.name)} <em class="car-x">×${o.mult}</em></b><small>1개 <b>${fmt(p)}G</b> · 시세 ${fmt(Gm.matPrice(s, o.m))}G · 산 수 ${o.sold} / ${o.max} · 창고 ${have}</small></span><span class="car-btn"><button class="ux-btn sm" data-cs="${c.id}:${o.m}:1" ${can ? '' : 'disabled'}>1개</button><button class="ux-btn sm" data-cs="${c.id}:${o.m}:${can}" ${can ? '' : 'disabled'} title="주문 수량까지 · ${fmt(p * can)}G">다 팔기${can ? ` ${can}` : ''}</button></span></div>`; }
       if (!st.order.length) R += '<div class="od-empty">이번에는 살 물건이 없답니다.</div>';
     }
-    if (RA && RA.here) {    // 16:27 정해짐: 먼 나라 상단 · 주인 오르한 (그림은 아직 없음)
-      R += `<div class="car-say"><b>오르한 <em class="tmp">그림 [임시]</em></b> “먼 길을 온 물건입니다. 값은 깎지 않습니다.”</div><div class="od-h">오르한에게서 사기 <small>머무는 동안만</small></div>` + (giftRows('rare', RA.wares) || '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>') + (RA.wares.some(w => w.swap) ? '<div class="tr-note">바꾸는 물건은 한 번에 하나만 들여오고, 올 때마다 다른 것을 가져옵니다(여섯 가지를 차례로). 산 물건은 선물 창고에 들어가며, 쓰는 창에서 씁니다. <em class="tmp">[임시 글]</em></div>' : ''); }   // 65절 다
+    if (RA && RA.here) {    // 16:27 정해짐: 먼 나라 상단 · 주인 오르한 (5-17: 초상)
+      R += `<div class="car-say car-orhan"><span class="car-of"></span><b>오르한</b> “먼 길을 온 물건입니다. 값은 깎지 않습니다.”</div><div class="od-h">오르한에게서 사기 <small>머무는 동안만</small></div>` + (giftRows('rare', RA.wares) || '<div class="od-empty">이번에는 팔 물건이 없답니다.</div>') + (RA.wares.some(w => w.swap) ? '<div class="tr-note">바꾸는 물건은 한 번에 하나만 들여오고, 올 때마다 다른 것을 가져옵니다(여섯 가지를 차례로). 산 물건은 선물 창고에 들어가며, 쓰는 창에서 씁니다. <em class="tmp">[임시 글]</em></div>' : ''); }   // 65절 다
     const cons = s.cons || [], who = ids => ids.map(id => s.advs.find(a => a.id === id)).filter(Boolean), face = a => `<span class="tr-f" style="${faceStyle(a, 34, 180, 17)}"></span>`;
     L += `<div class="od-h od-h2">위탁 보관함 <small>모험가가 맡긴 소재 · 수수료 ${Math.round(cf * 100)}%</small></div>`;
     if (!cons.length) L += '<div class="od-log none">맡아 둔 소재가 없습니다. 지난 상단 값이 길드 매입 · 시장보다 훨씬 높으면 모험가가 소재를 맡깁니다.</div>';
@@ -2061,11 +2061,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   }
   const nearNm = id => id === 'table' ? '테이블' : ((Gm.DECO_BY || {})[id] || {}).name || id;   // 화-23
   const formNm = it => { const f = it && Gm.decoForm ? Gm.decoForm(s, it) : null; return f && (s.pairs || {})[f] != null ? Gm.FORM[f].name : ((Gm.DECO_BY || {})[it && it.id] || {}).name || ''; };   // 찾은 짝만 이름이 바뀜
-  const FAC_WHO_IMG = { smith: 'assets/npc/npc_smith_stand.webp', greta: 'assets/npc/npc_granny_stand.webp', mira: null };
+  const FAC_WHO_IMG = { smith: 'assets/npc/npc_smith_stand.webp', greta: 'assets/npc/npc_granny_stand.webp', mira: 'assets/npc/npc_seer_stand.webp' };   // 5-17: 미라의 초상
   function facWinHtml() {
     const F = (Gm.FAC || []).find(f => f.id === facWin); if (!F) return '';
     const S0 = (s.fac || {})[F.id] || { items: {} }, P = (Gm.PREP || []).filter(p => p.fac === F.id), mon = (s.month.fac || {})[F.id] || 0;
-    let L = `<div class="fw-who">${FAC_WHO_IMG[F.who] ? `<img src="${FAC_WHO_IMG[F.who]}" alt="">` : '<div class="fw-tmp">미라<br><small>초상 [임시]</small></div>'}<div><b>${esc(F.name)}</b><small>맡은 사람 · ${esc(AG_NAME[F.who] || '')}</small><div class="fw-mon">이번 달 손님 <b>${S0.monthN || 0}명</b> · 번 돈 <b>${fmt(mon)}G</b>${Gm.facLv ? ` · 달 끝 품삯 <b>${(((s.cfg.fac || {}).wage || [10, 15, 20])[Gm.facLv(s, F.id) - 1]) || 0}G</b>` : ''}</div></div></div>`;   // 화-21: 놓여 있으면 그 달 끝에 냄
+    let L = `<div class="fw-who">${FAC_WHO_IMG[F.who] ? `<img src="${FAC_WHO_IMG[F.who]}" alt="">` : ''}<div><b>${esc(F.name)}</b><small>맡은 사람 · ${esc(AG_NAME[F.who] || '')}</small><div class="fw-mon">이번 달 손님 <b>${S0.monthN || 0}명</b> · 번 돈 <b>${fmt(mon)}G</b>${Gm.facLv ? ` · 달 끝 품삯 <b>${(((s.cfg.fac || {}).wage || [10, 15, 20])[Gm.facLv(s, F.id) - 1]) || 0}G</b>` : ''}</div></div></div>`;   // 화-21: 놓여 있으면 그 달 끝에 냄
     { const H = Gm.facHelp ? Gm.facHelp(s, F.id) : []; if (H.length) L += `<div class="fw-help"><b>돕는 장식</b>${H.map(x => `<div>${esc(nearNm(x.id))} — ${esc(x.fx)}</div>`).join('')}</div>`; }   // 화-23
     const pit = s.place.items.find(o => o.id === F.id);
     let R = `<div class="fw-top"><div class="ux-h">${esc(F.name)} <small>모험가가 떠날 때 들러서 삽니다.</small></div>${pit ? `<span class="fw-bt"><button class="ux-btn sm" data-fwmv="${pit.uid}">옮기기</button><button class="ux-btn sm ${fwSure ? 'warn' : ''}" data-fwst="${pit.uid}" title="다시 놓는 데는 돈이 들지 않습니다.">${fwSure ? '한 번 더 누르면 창고에' : '창고에 두기'}</button></span>` : ''}</div>${lvBar(F.id)}`;   // 5-5: 옮기기 · 창고에 두기는 머리 오른쪽
@@ -2079,7 +2079,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   UI.openFac = function (fid) { facWin = fid; fwSure = false; UI.open('facw'); };
   // ---------- 화-15 · 화-18: 천막 창 (미라) ----------
   function tentHtml() {
-    const L = `<div class="fw-who"><div class="fw-tmp">미라<br><small>초상 [임시]</small></div><div><b>미라의 천막</b><small>눈을 가린 점술가</small></div></div><div class="car-say"><b>미라</b> “점은 떠나는 이에게만 봅니다. 여기서는 받기만 합니다.”</div>`;
+    const L = `<div class="fw-who"><img src="assets/npc/npc_seer_stand.webp" alt=""><div><b>미라의 천막</b><small>눈을 가린 점술가</small></div></div><div class="car-say"><b>미라</b> “점은 떠나는 이에게만 봅니다. 여기서는 받기만 합니다.”</div>`;
     return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${UI.agHtml(s, 'mira')}</section></div>`;
   }
   function contractPage(a) {

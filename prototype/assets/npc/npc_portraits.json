@@ -160,6 +160,66 @@
     158,
     59
    ]
+  },
+  "npc_seer": {
+   "name": "미라",
+   "stand": "npc/npc_seer_stand.webp",
+   "blink": "npc/npc_seer_blink.webp",
+   "size": [
+    499,
+    640
+   ],
+   "eye": [
+    200,
+    100,
+    100,
+    40
+   ]
+  },
+  "npc_orhan": {
+   "name": "오르한",
+   "stand": "npc/npc_orhan_stand.webp",
+   "blink": "npc/npc_orhan_blink.webp",
+   "size": [
+    499,
+    640
+   ],
+   "eye": [
+    207,
+    106,
+    105,
+    34
+   ]
+  },
+  "npc_hunter": {
+   "name": "사냥꾼",
+   "stand": "npc/npc_hunter_stand.webp",
+   "blink": "npc/npc_hunter_blink.webp",
+   "size": [
+    499,
+    640
+   ],
+   "eye": [
+    235,
+    95,
+    97,
+    49
+   ]
+  },
+  "npc_explorer": {
+   "name": "탐험가",
+   "stand": "npc/npc_explorer_stand.webp",
+   "blink": "npc/npc_explorer_blink.webp",
+   "size": [
+    499,
+    640
+   ],
+   "eye": [
+    185,
+    96,
+    88,
+    51
+   ]
   }
  }
 }
