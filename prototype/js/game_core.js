@@ -2411,7 +2411,7 @@
       for (const l of mine) {
         const I = st.items[l.item] = st.items[l.item] || { guild: 0, town: 0, nomat: 0, none: 0 };
         if (l.why) { st.why[l.why] = (st.why[l.why] || 0) + 1; prepMissAdd(s, l); if (l.why === 'nomat') I.nomat++; if (l.why === 'soldout' && l.lack) kLackAdd(s, l.lack, l.dname); }
-        if (l.upNomat && (l.n > 0 || l.need !== 'none')) { const U = st.upNomat = st.upNomat || {}; U[l.upNomat] = (U[l.upNomat] || 0) + 1; }   // 5-26 확-3
+        if (l.upNomat && (l.n > 0 || l.need !== 'none')) { const U = st.upNomat = st.upNomat || {}; U[l.upNomat] = (U[l.upNomat] || 0) + 1; if (s.month) s.month.upNomat = (s.month.upNomat || 0) + 1; }   // 5-26 확-3 · 화-34 경고 카드(이번 달)
         if (!l.n) { if (l.need !== 'none' && !l.toUp) I.none++; continue; }   // 5-26: 윗급으로 바꿔 산 기본의 줄은 못 산 것이 아님
         got++; I.guild += l.gn || 0; I.town += l.tn || 0;
         const gn = l.gn || 0, tn = l.tn || 0, gPrice = gn ? (l.item === 'meal' ? l.price : PREP_BY[l.item].fac ? facOf(s, PREP_BY[l.item].fac).items[l.item].price : 0) : 0, tPrice = tn ? townPrice(s, l.item) : 0;
