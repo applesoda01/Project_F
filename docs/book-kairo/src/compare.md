@@ -1,6 +1,6 @@
 # 한눈에 비교
 
-> 모험 · 던전 16개를 다 읽은 뒤(영어 위키 · 하위 쪽 · 일본어 위키) 다시 정리했습니다. 첫 표는 [적는 법](format.md)의 1 ~ 10을 줄인 것이고, 그 아래 표들은 **Project F와 견주기 좋은 주제**마다 16개를 한 줄씩 모은 것입니다. 숫자는 위키에서 옮긴 것이라 지금 판과 다를 수 있습니다. 어느 것도 Project F에 들이기로 정하지 않았습니다.
+> 모험 · 던전 16개를 다 읽은 뒤(영어 위키 · 하위 쪽 · 일본어 위키) 다시 정리했습니다. 첫 표는 [적는 법](format.md)의 1 ~ 10을 줄인 것이고, 그 아래 표들은 **Project F와 견주기 좋은 주제**마다 16개를 한 줄씩 모은 것입니다. **12-02 22시:** 다른 부(마을 · 가게 · 공원 · 제작 · 스포츠 · 일본판)에서 눈에 띈 것을 2 · 4 ~ 8번 표 아래에 덧붙였습니다(이름 뒤 괄호가 부). 그 부의 출처는 일본어 위키 하나뿐입니다. 숫자는 위키에서 옮긴 것이라 지금 판과 다를 수 있습니다. 어느 것도 Project F에 들이기로 정하지 않았습니다.
 
 ## 1. 기본 비교
 
@@ -104,6 +104,12 @@
 | Ninja Village | 다이묘를 꺾으면 나그네 · 사람 | 금 80 ~ 5,800관 | — |
 | Epic Astro Story | 외계 행성에서 RP로 · 적을 수트로 잡음 | — | 행성 관계율(침체 · 보통 · 친함) |
 | Beastie Bay | 섬에서 구함 · 미끼로 붙잡음 | — | — |
+| [Burger Bistro Story](games/burger-bistro-story.md) (가게) | 손님마다 좋아함 · 싫어함 식재 하나씩 · **특수 손님은 맛 축 아홉의 범위** | — | 손님 Lv 20 · 80에 점수 덤 · 시장 우호도 10 · 50 · 최대에 선물 |
+| [Mega Mall Story 2](games/mega-mall-story-2.md) (가게) | **가게 → 손님 → 가게 소개 사슬** | 단골 수가 랭크업 조건 | — |
+| [Hot Springs Story](games/hot-springs-story.md) (가게) | 손님층 50 · 인기 · 투자로 나옴 | — | **손님이 오면 효과를 줌**(시설 강화 · 선전 …) |
+| [The Sushi Spinnery](games/the-sushi-spinnery.md) (가게) | 취향 = **성별 × 나이대**(사람마다가 아님) | — | — |
+| [Bonbon Cakery](games/bonbon-cakery.md) (가게) | **달마다 유행** · 유행이 아니면 좋아하는 것도 안 삼 | — | — |
+| [Zoo Park Story](games/zoo-park-story.md) (공원) | 동물을 탐험지에서 교섭(먹이 값 · 난도) | 먹이 × 동물 궁합 표(◎ ~ ✕) | 우호도 20 · 100 · 400 · 700 · 1,000마다 입장료 +10엔 |
 
 ## 3. 장비 · 만들기 틀
 
@@ -134,6 +140,16 @@
 | Final Frontier Story (스폿) | 붙임 | 둘의 짝 35 | **모두 +2** |
 | Cavern Adventurers | 붙임 | 짝 174 | 인기 |
 | Beastie Bay (고쳐 짓기) | 옆에 둘 건물 | **배치가 새 건물을 여는 열쇠**(과수원 = 꽃밭 + 산 옆) | — |
+| [Hot Springs Story](games/hot-springs-story.md) (가게) | 둘레 2칸(5 × 5) | 시설 조합이 온천 효능을 만듦 · **두 배 두면 두 배** | 거리마다 100 · 50 · 25 · 12.5 · 10% |
+| [Hot Springs Story 2](games/hot-springs-story-2.md) (가게) | 0.5칸 멀어질 때마다 줆 | 범위 0.5칸짜리는 붙여야 함 | — |
+| [World Cruise Story](games/world-cruise-story.md) (공원) | 둘레 2칸 | 실내 · 실외에서 효과가 다른 것 | 100 · 50 · 25 · 12.5 · 10% |
+| [Pocket Harvest](games/pocket-harvest.md) (공원) | 둘레 1칸 · **대각선도 같음** | 허수아비 · 꽃밭 | 수확 +5% · 값 +10% / 넷 +1 |
+| [8-Bit Farm](games/8-bit-farm.md) (공원) | 둘레 | **주기만 하고 스스로는 안 받음** · 제철 작물도 둘레에 덤 | 하나마다 +1 · 요금 +10 |
+| [Tropical Resort Story](games/tropical-resort-story.md) (공원) | 둘레 | **모든 스폿이 겹침** | 야자 다섯 = +500엔 |
+| [Venture Towns](games/venture-towns.md) (마을) | 오피스 5 × 5(초고층 10 × 10) | 안에 가게를 두면 **새 직업 발견** | — |
+| [Oh! Edo Towns](games/oh-edo-towns.md) (마을) | 위아래좌우 · 도매상 5 × 5 | 둘레 건물이 **나올 공예품을 정함** | 발견 33%쯤 |
+| [Heian City Story](games/heian-city-story.md) (마을) | 도조신 둘레 3칸 | **요괴가 지나침**(배치 = 방어) | — |
+| [Pocket Clothier](games/pocket-clothier.md) (가게) | 창가 · 벽 · 가운데 | 「옆」이 아니라 **「자리」**에 덤 | — |
 
 ## 5. 남는 소재의 출구
 
@@ -147,6 +163,11 @@
 | The Pyraplex | 시설에 놓기 · 나라에 팔기 · 팔면 50% |
 | Epic Astro Story | 수출소 — 붙은 것을 **반값**에 |
 | Cavern Adventurers | 팔아 다이아나 돈 · 나르지 않으면 **도적이 훔쳐 감** |
+| [Station Manager](games/station-manager.md) (마을) | 필요 없는 아이템은 **연구원에게 먹여 경험치**(버릴 수 없음) |
+| [Social Dev Story](games/social-dev-story.md) (제작) | 좋아하는 것 먹이기: 1 ~ 2개 1.5배 · 3 ~ 4개 2배 · **5개 4배**(같은 것은 한 번만) |
+| [Hot Springs Story](games/hot-springs-story.md) (가게) | 소모품을 한 시설에 쓰면 **같은 종류 모두에** · 같은 곳에 되풀이하면 줆 |
+| [Thrift Store Story](games/thrift-store-story.md) (가게) | 되팔기 = 사는 값 · 파는 값 · **포장률**(일손을 끼움) |
+| [ともだち芸能舎](games/tomodachi-geinousha.md) (일본판) | **열쇠 5 → 윗급 열쇠 1** |
 
 ## 6. 되풀이 · 몰아주기를 막는 장치
 
@@ -160,6 +181,14 @@
 | Skyship Quest Story (하드) | 강적은 **싸울수록 셈** · 떠나면 안전이 떨어짐 |
 | Legends of Heropolis | 경험 · 떨굼 장비는 **마지막 일격한 사람 것만** |
 | Dungeon Village | **마스터 전에 전직하면 그 직업이 사라짐** |
+| [Anime Studio Story](games/anime-studio-story.md) (제작) | **같은 무대가 세 번 이어지면 시청자가 덜 붙음** |
+| [Magazine Mogul](games/magazine-mogul.md) (제작) | 같은 선전을 되풀이하면 효과가 없어짐 |
+| [Hot Springs Story](games/hot-springs-story.md) (가게) | 같은 아이템을 같은 시설에 되풀이하면 효과가 줆 |
+| [Venture Towns](games/venture-towns.md) (마을) | 마을 살리기는 **되풀이할수록 비용 ↑**(상한 있음) |
+| [Bonbon Cakery](games/bonbon-cakery.md) · [TV Studio Story](games/tv-studio-story.md) | 유행 · 붐(달마다 바뀜 · 붐이면 값 2배) |
+| [Social Dev Story](games/social-dev-story.md) (제작) | 같은 것은 한 번만 셈 → **다섯 가지를 모아 줌** |
+| (반대) [Tropical Resort Story](games/tropical-resort-story.md) · [ワイワイ！ゲーム販売店](games/waiwai-game-hanbaiten.md) | 겹쳐 쌓기를 허용 — 막는 장치가 없을 때 |
+| (반대) [The Ramen Sensei 2](games/the-ramen-sensei-2.md) | 다음 판마다 소재 상한 +100 — **되풀이할 이유**를 줌 |
 
 ## 7. 한 판의 끝 · 다음 판 · 점수
 
@@ -174,6 +203,21 @@
 | Epic Astro Story | 16년 4월 | **사람 하나를 복사** · 수트 | 돈 ÷ 10 + RP × 10 + 교류 행성 × 10,000 + … |
 | The Pyraplex | 16년 4월 | 직원 기본 능력치 · 스폿 도감 · 나라 인기 | — |
 | Skyship Quest Story | 마지막 던전 | 장비 · 시설 레벨 · 직업 · 동료 · 하드 모드 | — |
+| [Venture Towns](games/venture-towns.md) (마을) | 15년 4월 | **「주민 타로」 한 사람만** 전부 | 돈 ÷ 30 + 주민 × 1,000 + 자회사 × 500 + 산업 Lv 합 × 500 + 도시 규모 × 7,000 + … |
+| [Oh! Edo Towns](games/oh-edo-towns.md) (마을) | 16년 4월 | — | 돈 + 주민 × 1,000 + 건물 × 300 + 골목 × 1,000 + 여행자 × 1,000 + … |
+| [Heian City Story](games/heian-city-story.md) (마을) | 12년 3월 | 마스터한 직업 · 그 보너스 · 처음부터 지을 건물 | 돈 × 0.03 + 발전도 × 25 + 주민 × 250 + 행사 × 1,000 + … |
+| [Zoo Park Story](games/zoo-park-story.md) (공원) | 11년째 4월 | — | 인기 × 5 + 동물 × 20 + 손님 ÷ 2 + 좋아요 ÷ 20 + 특별 코너 × 100 |
+| [出港!!コンテナ丸](games/container-maru.md) (일본판) | 15년 | 만들 수 있게 된 상품 | 자금 + 거래국 × 10,000 + 퇴치 × 100 + 방문객 × 10 + 상품 × 500 + 연구 × 1,000 |
+| [Tropical Resort Story](games/tropical-resort-story.md) (공원) | — | **점수로 골라 삼**(돈 +500,000 = 25점 · 연구 +50 = 25점 …) | — |
+| [Dream Park Story](games/dream-park-story.md) (공원) | — | Lv 5 보상 하나를 고름 | — |
+| [Grand Prix Story](games/grand-prix-story.md) (제작) | — | 경험은 다 · **성능은 머신 1대 · 부품 1개만** | — |
+| [The Manga Works](games/the-manga-works.md) (제작) | — | 어시스턴트 **월급까지** 넘어감(벌) | — |
+| [The Ramen Sensei 2](games/the-ramen-sensei-2.md) (가게) | — | 소재 레벨 상한 +100 | — |
+| [Jumbo Airport Story](games/jumbo-airport-story.md) (마을) | — | 상품(음식 · 음료) 레벨만 | — |
+| [Pocket Arcade Story](games/pocket-arcade-story.md) (가게) | 16년 3월 · 그 뒤로도 계속 | 대회 랭크 · 손님 레벨 · 개발 점수 · 코너 사전 | — |
+| [Convenience Stories](games/convenience-stories.md) (가게) | 해마다 그랑프리(3,000 · 5,000 · 10,000 = 동 · 은 · 금) | 점원 능력치는 **안 넘김** | — |
+| [Thrift Store Story](games/thrift-store-story.md) (가게) | 10년째 엔딩 · 30년째까지 최고 자산 랭킹 | — | — |
+| [ロイヤル画廊アカデミー](games/royal-garo-academy.md) (일본판) | — | 화가 지망생 · 스승 · 화랑 터 · 아이템 이름 | — |
 
 ## 8. 진형 · 공격 빈도 (미니뷰와 견줄 것)
 
@@ -188,3 +232,8 @@
 | Legends of Heropolis | **빠르기 4 이상이면 콤보가 끝없이** |
 | Final Frontier Story | 자동 슈팅 · 손대는 것은 폭탄 · 작전 · 공격 간격만 |
 | Quest Town Saga | 속성 고리: 유리 125% · 같음 75% · 나머지 100% |
+| [Tennis Club Story](games/tennis-club-story.md) (스포츠) | **작전 = 기술 다섯의 비율 + 피로** — 자동 경기에 손잡이 하나 |
+| [Basketball Club Story](games/basketball-club-story.md) (스포츠) | 수비 전술 = 3점 라인 둘레 배치 · 경기마다 보너스 미션 다섯 |
+| [Pocket League Story 2](games/pocket-league-story-2.md) (스포츠) | 경기마다 「이기는 방법」 조건(9점 차 · 총득점 4 ~ 7) |
+| [Skyforce Unite!](games/skyforce-unite.md) (제작) | 같은 숫자 카드 콤보 2장 ×1.1 · 3장 ×1.15 · 4장 이상 ×1.2 |
+| [放課後ファイタークラブ](games/houkago-fighter-club.md) (일본판) | 빨강 > 초록 > 파랑 > 빨강 · 노랑 중립 · 3명 + 친구 1 |
