@@ -85,17 +85,17 @@
 # 6부 · 회사 · 제작 · 팀
 
 - [회사 · 제작 · 팀 — 개요](parts/studios.md)
-  - [Game Dev Story]()
-  - [Social Dev Story]()
-  - [Anime Studio Story]()
-  - [Silver Screen Story]()
-  - [TV Studio Story]()
-  - [The Manga Works]()
-  - [Magazine Mogul]()
-  - [March to a Million]()
-  - [Grand Prix Story]()
-  - [Grand Prix Story 2]()
-  - [Skyforce Unite!]()
+  - [Game Dev Story](games/game-dev-story.md)
+  - [Social Dev Story](games/social-dev-story.md)
+  - [Anime Studio Story](games/anime-studio-story.md)
+  - [Silver Screen Story](games/silver-screen-story.md)
+  - [TV Studio Story](games/tv-studio-story.md)
+  - [The Manga Works](games/the-manga-works.md)
+  - [Magazine Mogul](games/magazine-mogul.md)
+  - [March to a Million](games/march-to-a-million.md)
+  - [Grand Prix Story](games/grand-prix-story.md)
+  - [Grand Prix Story 2](games/grand-prix-story-2.md)
+  - [Skyforce Unite!](games/skyforce-unite.md)
 
 # 7부 · 학교 · 스포츠
 
