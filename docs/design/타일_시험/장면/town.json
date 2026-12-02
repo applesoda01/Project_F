@@ -1,0 +1,129 @@
+{
+"grid": [
+4,
+4
+],
+"objs": [
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 0,
+"z": 3
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 1,
+"z": 3
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 2,
+"z": 3
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/road.obj",
+"x": 3,
+"z": 3
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/fountain-square.obj",
+"x": 0.5,
+"z": 0.5
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/stall-red.obj",
+"x": 2,
+"z": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/stall-green.obj",
+"x": 3,
+"z": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/cart.obj",
+"x": 3,
+"z": 1,
+"rot": 90
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/lantern.obj",
+"x": 2,
+"z": 1
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/tree.obj",
+"x": 3,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 2,
+"rot": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood-door.obj",
+"x": 1,
+"z": 2,
+"rot": 90
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 2,
+"rot": 180
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-wood.obj",
+"x": 1,
+"z": 2,
+"rot": 270
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/roof-high-point.obj",
+"x": 1,
+"z": 2,
+"y": 1
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall-window-shutters.obj",
+"x": 0,
+"z": 2,
+"rot": 0
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall.obj",
+"x": 0,
+"z": 2,
+"rot": 90
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall.obj",
+"x": 0,
+"z": 2,
+"rot": 180
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/wall.obj",
+"x": 0,
+"z": 2,
+"rot": 270
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/roof-point.obj",
+"x": 0,
+"z": 2,
+"y": 1
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/hedge.obj",
+"x": 2,
+"z": 2
+},
+{
+"obj": "<Fantasy Town Kit>/Models/OBJ format/rock-small.obj",
+"x": 2,
+"z": 2
+}
+]
+}
