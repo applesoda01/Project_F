@@ -1,0 +1,14 @@
+# 회사 · 제작 · 팀
+
+> 이 부에 넣은 게임입니다. 갈래는 [기억]으로 나눈 것이라 조사하며 옮길 수 있습니다. 목차에서 흐리게 보이는 게임은 아직 쓰지 않은 쪽입니다.
+
+| 게임 | 일본어 이름 | 상태 |
+| --- | --- | --- |
+| Game Dev Story | ゲーム発展国++ | 조사 전 |
+| Anime Studio Story | アニメスタジオ物語 | 조사 전 |
+| The Manga Works | まんが一本道〆 | 조사 전 |
+| Magazine Mogul | ふれあい出版局 | 조사 전 |
+| March to a Million | ミリオン行進曲♪ | 조사 전 |
+| Grand Prix Story | 開幕!!パドックGP | 조사 전 |
+| Grand Prix Story 2 | 開幕!!パドックGP2 | 조사 전 |
+| Skyforce Unite! | あおぞら飛行隊 | 조사 전 |

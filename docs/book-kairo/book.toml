@@ -1,0 +1,20 @@
+[book]
+title = "카이로소프트 게임 조사"
+authors = ["Project_F"]
+language = "ko"
+src = "src"
+description = "카이로소프트 게임들의 건물 · 장식 · 아이템 · 규칙을 같은 칸으로 모은 조사 책 (Project F 참고 자료)"
+
+[build]
+build-dir = "../book/kairo"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/applesoda01/Project_F"
+additional-css = ["theme/custom.css"]
+no-section-label = false
+
+[output.html.search]
+enable = true

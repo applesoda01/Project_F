@@ -21,6 +21,8 @@
 
 ## 원고
 
+- `docs/book-kairo/`: **카이로소프트 게임 조사 책**(2026-12-02 · 기획 안내서의 판이 아님 · `build-books.mjs`와 따로 `mdbook build docs/book-kairo` → `docs/book/kairo/`).
+
 - `docs/book/`: 원본 v1. `6df6325` 기준 파일 보존.
 - `docs/book-v2/`: 안내서 v2 (처음 공유된 개선안, 보존). 기존 `docs/design/v2/` 재분류 기획서와 다른 버전 체계.
 - `docs/book-v3/`: 안내서 v3 (V2 이후 Claude 반영판 · 보존).
