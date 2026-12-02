@@ -11,3 +11,4 @@
 | 2026-12-02 18:49 | The Pyraplex · Kairobotica · Final Frontier Story 쪽 · 비교표 — 모험 · 던전 16 / 16 |
 | 2026-12-02 21:09 | 하위 쪽 메우기 1: Dungeon Village · Dungeon Village 2 · Quest Town Saga · Kingdom Adventurers |
 | 2026-12-02 21:13 | 하위 쪽 메우기 2: Cavern Adventurers · High Sea Saga · Magician's Saga · Skyship Quest Story · Demon Castle Story · Beastie Bay |
+| 2026-12-02 21:15 | 하위 쪽 메우기 3: Legends of Heropolis · Ninja Village · Epic Astro Story |
