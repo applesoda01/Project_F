@@ -1,6 +1,6 @@
 # Demon Castle Story (魔王城ものがたり)
 
-> 조사한 때: 2026-12-02 18:43 · 아키(Opus) · 출처는 영어 Kairosoft Wiki(본 쪽 · 장식 · 함정 · 합치기). 장식 쪽은 「초안」 표시 · 설명서 옮김은 비어 있음 · 몬스터 · 던전 · 선물 · 만족 쪽은 아직 읽지 않음.
+> 조사한 때: 2026-12-02 18:43 · 아키(Opus) · 출처는 영어 Kairosoft Wiki(본 쪽 · 장식 · 함정 · 합치기). 장식 쪽은 「초안」 표시 · 설명서 옮김은 비어 있음 · 몬스터 · 던전 · 선물 · 만족 쪽은 아직 읽지 않음. · **2026-12-02 21:13 하위 쪽을 더 읽음**
 
 ## 1. 기본
 
@@ -19,6 +19,12 @@
 
 - **합치기(3성 성에서 열림):** 몬스터 **셋을 하나로**(놓는 차례는 상관없음) · 재료의 레벨이 새 몬스터의 처음 레벨 · 능력치 · 값(몬스터 점수)을 정함. 위키에 레시피 6개(결과 4종 · 1,100 ~ 5,100점).
 - 능력치(장식이 올리는 것으로 보아): HP · 공격 · 방어 · 마법 · 회복 + 마왕의 **신비(Mystique)**.
+
+**더 읽은 것 (하위 쪽 · 12-02 21:13)**
+
+- **몬스터 도감 124** · 칸: 크기(S · M · L) · 등급(F ~ A · 몇은 S) · **본래 던전** · 여는 조건 · 진화(대개 **Lv 15**) · 소개.
+- 여는 길: 처음부터 · **던전의 몬스터로**(「Lv 1 던전 몬스터 ○○」) · **보스로**(「Lv 2 보스 ○○」) · **진화로**.
+- **만족:** 선물을 주면 오름 → 대개 **50에서 친구를 소개**(새 동료로 성에 옴) · 소개한 몬스터가 아이템이나 몬스터 점수도 줌. 표 100줄(예: Balbo → Babyshroom).
 
 ## 4. 건물 · 시설 (함정)
 
@@ -41,12 +47,20 @@
 
 ## 10. 사건 — 들어오는 모험가(자세한 것은 Dungeon 쪽 · 아직 읽지 않음)
 
+**더 읽은 것 (하위 쪽 · 12-02 21:13)**
+
+- **던전 15** · 칸: **보내는 값(금)** · 여는 조건 · 레벨 업 선물 · **모음 장식** · **환경 장식**.
+- 던전은 **그 던전의 몬스터를 처음 얻으면 열림**(모험가는 세지 않음) → 여는 차례가 판마다 다름. 깨면 레벨 +1 · Lv 2부터 보스가 자주.
+- **보스를 잡으면 동료로 들일 수 있음**(못 들이는 보스는 금괴나 분홍 다이아).
+- 보기: 축축한 동굴 800G · 7월 2주 · 버섯 · 거대 버섯 · 으스스한 묘비 / 가까운 숲 1,000G / 도장 1,600G / 우르릉 화산 5,300G · 삶은 문어 · 촛대 · 횃불 · 제단 / Wairobot의 성 9,600G · 자판기 · 마법진.
+
 ## 11. 화면 — 자료 없음
 
 ## 12. 출처
 
 - [Demon Castle Story](https://kairosoft.wiki.gg/wiki/Demon_Castle_Story) · [Decorations](https://kairosoft.wiki.gg/wiki/Decorations_(Demon_Castle_Story)) · [Traps](https://kairosoft.wiki.gg/wiki/Traps_(Demon_Castle_Story)) · [Merging](https://kairosoft.wiki.gg/wiki/Merging_(Demon_Castle_Story)) — Kairosoft Wiki
-- 아직 읽지 않은 쪽: Monsters · Dungeon · Gifts · Satisfaction · Tips. 일본어 위키(demoncastle).
+- 더 읽은 쪽(12-02 21:13): [Monsters](https://kairosoft.wiki.gg/wiki/Monsters_(Demon_Castle_Story)) · [Dungeon](https://kairosoft.wiki.gg/wiki/Dungeon_(Demon_Castle_Story)) · [Satisfaction](https://kairosoft.wiki.gg/wiki/Satisfaction_(Demon_Castle_Story))
+- 아직 읽지 않은 쪽: Gifts(사이트 오류로 못 읽음) · Tips · 일본어 위키(demoncastle)
 
 ## Project F와 견줄 때 눈에 띄는 것 (정하지 않음)
 
@@ -54,3 +68,5 @@
 - 장식에 **달마다 유지비**가 붙음 — Project F의 장식에는 유지비가 없음(견줄 것).
 - **자원 함정(침대 · 치유의 샘)은 모험가를 도와 돈을 받음** — 「적에게 파는 가게」라는 뒤집기.
 - **셋을 하나로 합치기** — 소재 · 장비의 등급을 올리는 다른 길.
+- **(더 읽음)** **던전을 깨면 그 던전의 장식이 열림** — 던전 진행이 마을 꾸미기로 이어짐. Project F 던전 보상의 보기.
+- **(더 읽음)** **만족 50에서 친구를 소개** — 손님 · 동료가 손님을 데려오는 고리.

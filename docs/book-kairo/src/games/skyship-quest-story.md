@@ -1,6 +1,6 @@
 # Skyship Quest Story (飛空艇クエスト島)
 
-> 조사한 때: 2026-12-02 18:43 · 아키(Opus) · 출처는 영어 Kairosoft Wiki(본 쪽 · 섬 건물 · 배 시설). **2026년에 나온 새 게임이라 위키도 「게임 안에서 아직 확인하지 않음」이라 적은 곳이 많음**(값의 화폐 · 여는 조건 · 둘레 효과). 직업 · 아이템 쪽은 아직 읽지 않음.
+> 조사한 때: 2026-12-02 18:43 · 아키(Opus) · 출처는 영어 Kairosoft Wiki(본 쪽 · 섬 건물 · 배 시설). **2026년에 나온 새 게임이라 위키도 「게임 안에서 아직 확인하지 않음」이라 적은 곳이 많음**(값의 화폐 · 여는 조건 · 둘레 효과). 직업 · 아이템 쪽은 아직 읽지 않음. · **2026-12-02 21:13 하위 쪽을 더 읽음**
 
 ## 1. 기본
 
@@ -12,6 +12,12 @@
 | 한 줄 | High Sea Saga의 하늘판으로 보임 [추정] — 섬 건물과 비행선의 시설을 함께 키움 |
 
 ## 2 ~ 3. 시간 · 사람 — 자료 없음(빠른 모드 「알 수 없음」)
+
+**더 읽은 것 (하위 쪽 · 12-02 21:13)**
+
+- **직업 47** · 최대 레벨 30(1 ~ 10번) · 50 · 70 · 80 · 100(Kairosoftie) · 12개는 상한 없음 · 성장 여섯(HP · SP · 공격 · 방어 · 빠르기 · 지능)을 F ~ S로.
+- 직업마다 **직업 능력** 하나: 선원 = 퀘스트 경험 ×2 / 마도사 = 지능만큼 피해 ↑ / **회장 = 퀘스트 금 +400%(한 명만)** / Kairosoftie = 오라일 때 공격 150% · 방어 25%.
+- 무기 일곱(검 · 지팡이 · 도끼 · 창 · 주먹 · 총 · 활) 가운데 직업마다 쓸 수 있는 것이 정해짐.
 
 ## 4. 건물 · 시설
 
@@ -48,13 +54,23 @@
 
 ## 6 ~ 11. 아이템 · 성장 · 순위 · 돈(금 G) · 사건 · 화면 — 자료 없음 또는 아직 읽지 않음
 
+**더 읽은 것 (하위 쪽 · 12-02 21:13)**
+
+- **장비 266:** 무기 146(검 29 · 지팡이 18 · 도끼 16 · 창 18 · 주먹 34 · 총 17 · 활 14) · 방어구 120(방패 28 · 머리 28 · 갑옷 28 · 장신구 36).
+- 칸: HP · SP · 공격 · 방어 · 빠르기 · 지능 · **최대 Lv(대장간에서 올리는 한도)** · 마이너스 값도 있음(무게).
+- 보기: 과일칼 공격 5 · 빠르기 2 · Lv 5 / 청동 도끼 HP 7 · 공격 55 · **빠르기 −10** · Lv 5 / Excalipur 공격 1,982 · Lv 50 / 카이로 문장(장신구) HP 1,874 · 공격 753 · Lv 50.
+- **몬스터 271**(ID 0 ~ 270) · 칸: 사는 섬 · 크기(0 ~ 2) · 속성(0 ~ 5) · **하늘을 나는지** · 기본 경험(16 ~ 5,039). 섬 이름 19곳.
+
 ## 12. 출처
 
 - [Skyship Quest Story](https://kairosoft.wiki.gg/wiki/Skyship_Quest_Story) · [Island structures](https://kairosoft.wiki.gg/wiki/Island_structures_(Skyship_Quest_Story)) · [Ship structures](https://kairosoft.wiki.gg/wiki/Ship_structures_(Skyship_Quest_Story)) — Kairosoft Wiki
-- 아직 읽지 않은 쪽: Jobs · Items and equipment · Monsters · Manual. 일본어 위키(airship).
+- 더 읽은 쪽(12-02 21:13): [Jobs](https://kairosoft.wiki.gg/wiki/Jobs_(Skyship_Quest_Story)) · [Items and equipment](https://kairosoft.wiki.gg/wiki/Items_and_equipment_(Skyship_Quest_Story)) · [Monsters](https://kairosoft.wiki.gg/wiki/Monsters_(Skyship_Quest_Story)) · [Manual](https://kairosoft.wiki.gg/wiki/Transcript:Manual_(Skyship_Quest_Story))(비어 있음)
+- 아직 읽지 않은 쪽: 일본어 위키(airship) — 시간 · 퀘스트 · 값
 
 ## Project F와 견줄 때 눈에 띄는 것 (정하지 않음)
 
 - **바닥이 선원의 걷는 빠르기를 올림** — 「바닥」도 장식의 하나로 쓰는 보기.
 - 시설이 **수입 값과 인구 값**을 둘 다 가짐 — Project F의 시설(돈)과 인구가 따로인 구조와 견줄 것.
 - 가게의 레벨이 **파는 물건의 가짓수**를 늘림 — Project F의 대장간(품목을 인구에 묶기)과 같은 모양.
+- **(더 읽음)** 무거운 무기에 **빠르기 마이너스** — 장비의 맞바꿈을 숫자 하나로 보여 줌. Project F의 장비 표에 쓸 만함.
+- **(더 읽음)** 직업 능력 「퀘스트 금 +400%(한 명만)」 — 강한 덤에 **인원 상한**을 거는 방식.
