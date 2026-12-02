@@ -17,6 +17,6 @@
 | [Legends of Heropolis](../games/legends-of-heropolis.md) | 発進!!ヒーロー基地 | 2012 | 씀 (12-02) |
 | [Ninja Village](../games/ninja-village.md) | 合戦!!にんじゃ村 | 2011 | 씀 (12-02) |
 | [Epic Astro Story](../games/epic-astro-story.md) | アストロ探検隊 | 2009 | 씀 (12-02) |
-| The Pyraplex | 発掘☆ピラミッド王国 | 2011 | 조사 전 |
-| Kairobotica | 星になったカイロくん | 2010 | 조사 전 |
-| Final Frontier Story | — | 2025 | 조사 전 |
+| [The Pyraplex](../games/the-pyraplex.md) | 発掘☆ピラミッド王国 | 2011 | 씀 (12-02) |
+| [Kairobotica](../games/kairobotica.md) | 星になったカイロくん | 2010 | 씀 (12-02) |
+| [Final Frontier Story](../games/final-frontier-story.md) | 探検パイロット惑星 | 2025 | 씀 (12-02) · 자료 적음 |

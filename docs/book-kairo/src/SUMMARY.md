@@ -26,9 +26,9 @@
   - [Legends of Heropolis](games/legends-of-heropolis.md)
   - [Ninja Village](games/ninja-village.md)
   - [Epic Astro Story](games/epic-astro-story.md)
-  - [The Pyraplex]()
-  - [Kairobotica]()
-  - [Final Frontier Story]()
+  - [The Pyraplex](games/the-pyraplex.md)
+  - [Kairobotica](games/kairobotica.md)
+  - [Final Frontier Story](games/final-frontier-story.md)
 
 # 3부 · 가게 · 식당 · 시설
 

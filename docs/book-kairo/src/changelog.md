@@ -8,3 +8,4 @@
 | 2026-12-02 18:38 | Quest Town Saga · Kingdom Adventurers · Cavern Adventurers 쪽 · 비교표 셋째 ~ 다섯째 줄 (앞 둘은 위키가 거의 비어 있음) |
 | 2026-12-02 18:43 | High Sea Saga · Magician's Saga · Skyship Quest Story · Demon Castle Story 쪽 · 비교표 (모험 · 던전 9 / 16) |
 | 2026-12-02 18:45 | Beastie Bay · Legends of Heropolis · Ninja Village · Epic Astro Story 쪽 · 비교표 (모험 · 던전 13 / 16) |
+| 2026-12-02 18:49 | The Pyraplex · Kairobotica · Final Frontier Story 쪽 · 비교표 — 모험 · 던전 16 / 16 |
