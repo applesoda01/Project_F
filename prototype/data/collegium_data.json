@@ -362,7 +362,7 @@
       "line": "restore",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x001.png"
+      "icon": "icons/mat_x022.png"
     },
     {
       "id": "mat_x023",
@@ -371,7 +371,7 @@
       "line": "slay",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_slay_F.png",
+      "icon": "icons/mat_x023.png",
       "set": 2
     },
     {
@@ -381,7 +381,7 @@
       "line": "food",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x003.png",
+      "icon": "icons/mat_x024.png",
       "set": 2
     },
     {
@@ -391,7 +391,7 @@
       "line": "hunt",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x015.png",
+      "icon": "icons/mat_x025.png",
       "set": 2
     },
     {
@@ -401,7 +401,7 @@
       "line": "hunt",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_hunt_F.png",
+      "icon": "icons/mat_x026.png",
       "set": 2
     },
     {
@@ -411,7 +411,7 @@
       "line": "study",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_study_F.png",
+      "icon": "icons/mat_x027.png",
       "set": 2
     },
     {
@@ -421,7 +421,7 @@
       "line": "food",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x004.png",
+      "icon": "icons/mat_x028.png",
       "set": 2
     },
     {
@@ -431,7 +431,7 @@
       "line": "guard",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_guard_F.png",
+      "icon": "icons/mat_x029.png",
       "set": 2
     },
     {
@@ -441,7 +441,7 @@
       "line": "hunt",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x016.png",
+      "icon": "icons/mat_x030.png",
       "set": 2
     },
     {
@@ -451,7 +451,7 @@
       "line": "mine",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_mine_F.png",
+      "icon": "icons/mat_x031.png",
       "set": 2
     },
     {
@@ -461,7 +461,7 @@
       "line": "food",
       "core": false,
       "desc": "",
-      "icon": "icons/mat_x017.png",
+      "icon": "icons/mat_x032.png",
       "set": 2
     },
     {

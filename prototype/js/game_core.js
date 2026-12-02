@@ -1294,17 +1294,17 @@
     { id: 'gift_tea', name: '향 좋은 차', kind: 'attach', tier: 0, icon: 'icons/pot_01.png' },
     { id: 'gift_flute', name: '나무 피리', kind: 'attach', tier: 1, icon: 'icons/gear_03.png' },
     { id: 'gift_book', name: '이야기책', kind: 'attach', tier: 1, icon: 'icons/skill_int_1.png' },
-    { id: 'gift_basket', name: '선물 바구니', kind: 'attach', tier: 2, icon: 'icons/food_15.png' },
+    { id: 'gift_basket', name: '선물 바구니', kind: 'attach', tier: 2, icon: 'icons/item_gift_basket.png' },
     { id: 'gift_str', name: '모래주머니', kind: 'stat', stat: 0, icon: 'icons/skill_str_0.png' },
     { id: 'gift_dex', name: '줄넘기', kind: 'stat', stat: 1, icon: 'icons/skill_agi_0.png' },
     { id: 'gift_int', name: '수수께끼 상자', kind: 'stat', stat: 2, icon: 'icons/skill_int_0.png' },
     { id: 'gift_wis', name: '명상 종', kind: 'stat', stat: 3, icon: 'icons/skill_spi_0.png' },
     { id: 'gift_tec', name: '자물쇠 연습판', kind: 'stat', stat: 4, icon: 'icons/skill_dex_0.png' },
     // 2026-12-01 62절 1장: 바꾸는 물건 · 비전서 (선물 창고에 id로 · itemUse로만 씀 · 그림은 화면 줄 [임시])
-    { id: 'x_star', name: '별의 조각', kind: 'item', to: 'one', icon: 'icons/food_15.png' }, { id: 'x_brave', name: '담력의 술', kind: 'item', to: 'dir', key: 'risk', icon: 'icons/food_15.png' },
-    { id: 'x_social', name: '어울림 술', kind: 'item', to: 'dir', key: 'social', icon: 'icons/food_15.png' }, { id: 'x_purse', name: '복주머니', kind: 'item', to: 'dir', key: 'spend', icon: 'icons/food_15.png' },
-    { id: 'x_quirk', name: '버릇 고침약', kind: 'item', to: 'one', icon: 'icons/food_15.png' }, { id: 'x_peace', name: '화해의 술', kind: 'item', to: 'two', icon: 'icons/food_15.png' },
-    { id: 'x_letter', name: '소개장', kind: 'item', to: 'core', icon: 'icons/food_15.png' }, { id: 'x_book_pierce', name: '비전서 「꿰뚫기」', kind: 'item', to: 'one', icon: 'icons/skill_int_1.png' }
+    { id: 'x_star', name: '별의 조각', kind: 'item', to: 'one', icon: 'icons/item_x_star.png' }, { id: 'x_brave', name: '담력의 술', kind: 'item', to: 'dir', key: 'risk', icon: 'icons/item_x_brave.png' },
+    { id: 'x_social', name: '어울림 술', kind: 'item', to: 'dir', key: 'social', icon: 'icons/item_x_social.png' }, { id: 'x_purse', name: '복주머니', kind: 'item', to: 'dir', key: 'spend', icon: 'icons/item_x_purse.png' },
+    { id: 'x_quirk', name: '버릇 고침약', kind: 'item', to: 'one', icon: 'icons/item_x_quirk.png' }, { id: 'x_peace', name: '화해의 술', kind: 'item', to: 'two', icon: 'icons/item_x_peace.png' },
+    { id: 'x_letter', name: '소개장', kind: 'item', to: 'core', icon: 'icons/item_x_letter.png' }, { id: 'x_book_pierce', name: '비전서 「꿰뚫기」', kind: 'item', to: 'one', icon: 'icons/item_x_book_pierce.png' }
   ];
   const GIFT_BY = Object.fromEntries(GIFTS.map(g => [g.id, g]));
   const GIFT_SMALL = GIFTS.filter(g => g.kind === 'attach' && g.tier === 0).map(g => g.id), GIFT_GOOD = GIFTS.filter(g => g.kind === 'attach' && g.tier === 1).map(g => g.id), GIFT_STAT = GIFTS.filter(g => g.kind === 'stat').map(g => g.id);
@@ -1926,13 +1926,13 @@
   const FAC_BY = Object.fromEntries(FAC.map(f => [f.id, f]));
   const PREP = [   // 3-1 · 4장: kind guard = 몸을 지키는 것 · power = 힘을 올리는 것 / fac · mat = 길드에서 팔 때 · town = 마을 쪽 가게 (always = 처음부터 · null = 없음)
     { id: 'potion', name: '회복 물약', kind: 'guard', fac: 'fac_herb', mat: 'mat_x016', town: 'always' },
-    { id: 'kit', name: '구급 주머니', kind: 'guard', fac: 'fac_herb', mat: 'mat_slay_F', town: null },
-    { id: 'mpotion', name: '마력 물약', kind: 'guard', fac: 'fac_herb', mat: 'mat_x016', town: 'potion' },
+    { id: 'kit', name: '구급 주머니', kind: 'guard', fac: 'fac_herb', mat: 'mat_slay_F', town: null, icon: 'icons/item_kit.png' },
+    { id: 'mpotion', name: '마력 물약', kind: 'guard', fac: 'fac_herb', mat: 'mat_x016', town: 'potion', icon: 'icons/item_mpotion.png' },
     { id: 'meal', name: '밥', kind: 'power', fac: null, mat: null, town: 'inn' },
-    { id: 'sharpen', name: '날 세우기', kind: 'power', fac: 'fac_forge', mat: 'mat_mine_F', town: 'smith' },
-    { id: 'pad', name: '덧대기', kind: 'power', fac: 'fac_forge', mat: 'mat_x015', town: 'smith' },
-    { id: 'seer1', name: '마석점', kind: 'power', fac: 'fac_seer', mat: 'mat_study_F', town: 'tent' },
-    { id: 'seer2', name: '동전점', kind: 'power', fac: 'fac_seer', mat: COIN, town: 'tent' } ];
+    { id: 'sharpen', name: '날 세우기', kind: 'power', fac: 'fac_forge', mat: 'mat_mine_F', town: 'smith', icon: 'icons/item_sharpen.png' },
+    { id: 'pad', name: '덧대기', kind: 'power', fac: 'fac_forge', mat: 'mat_x015', town: 'smith', icon: 'icons/item_pad.png' },
+    { id: 'seer1', name: '마석점', kind: 'power', fac: 'fac_seer', mat: 'mat_study_F', town: 'tent', icon: 'icons/item_seer1.png' },
+    { id: 'seer2', name: '동전점', kind: 'power', fac: 'fac_seer', mat: COIN, town: 'tent', icon: 'icons/item_seer2.png' } ];
   const PREP_BY = Object.fromEntries(PREP.map(p => [p.id, p]));
   const PREP_SAY = {   // 말-C: [마을에서 샀을 때 (여관 · 가게), 어디서도 못 샀을 때 (물약은 이쪽)] — ○○ = 모으는 물건
     pricey: ['여관보다 비싸요. 여관에서 먹을게요.', null],   // 밥에만
