@@ -310,10 +310,11 @@ out.push(`## 8. 경험치 (받은 값 · lvA ${LVA} · lvB ${LVB} · xpNode 3.2)
 //   이름 · 그림은 아직 없음 — 이름 자리는 「(의뢰인)의 보스」 [임시 글]
 const GIVER = ['굼바', '사냥꾼', '헤르만', '세실리아', '탐험가'];
 const MON_IMG = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07', magpie: 'mon_08', rock: 'mon_09', dogBoss: 'mon_10', boarBoss: 'mon_11' };   // assets/expedition/mon/ (리소스_진행_F급_10틀.md) · 보스 다섯 · 보통 몬스터는 그림이 없어 mon_unknown
-const GBOSS = {};
+const GBOSS = {}, BOSS1 = [['외눈 들개', 'mon_18'], ['숲의 흑곰', 'mon_19'], ['마석 슬라임', 'mon_20'], ['그림자 도적', 'mon_21'], ['큰부리까마귀', 'mon_22']];   // 5-13 (2026-12-02): 첫 보스 다섯의 이름 · 그림 [임시 이름]
 for (let gv = 0; gv < 5; gv++) {
   const ff = FR.find(f => f.side === 'fight' && GIVER.indexOf(f.giver) === gv), wf = FR.find(f => f.side === 'work' && GIVER.indexOf(f.giver) === gv);
-  const key = 'gboss' + gv, m = MON[key] = { key, name: GIVER[gv] + '의 보스', core: 0, st: [4, 8, 4, 6, 8], def: 10, spdBase: 0.5, pack: 1, boss: true, hpBase: 0, atkBase: 0 };
+  const key = 'gboss' + gv, m = MON[key] = { key, name: BOSS1[gv][0], core: 0, st: [4, 8, 4, 6, 8], def: 10, spdBase: 0.5, pack: 1, boss: true, hpBase: 0, atkBase: 0 };
+  MON_IMG[key] = BOSS1[gv][1];
   const fm = cellsOf(ff, 3).find(c => c.k === 'M'), ww = cellsOf(wf, 3).find(c => c.k === 'W');
   const nodes = [{ k: 'M', mon: fm.mon, waves: 2 }, ww, { k: 'M', mon: fm.mon, waves: 2 }, { k: 'M', mon: key, waves: 1, boss: key }];
   const d = duoOf(ff), P3 = d.concat(thirdOf(d)).map(c => person(c, 0));

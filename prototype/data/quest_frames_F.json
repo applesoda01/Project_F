@@ -189,8 +189,8 @@
       "skill": null
     },
     "gboss0": {
-      "name": "굼바의 보스",
-      "img": "mon_unknown",
+      "name": "외눈 들개",
+      "img": "mon_18",
       "core": 0,
       "st": [
         4,
@@ -209,8 +209,8 @@
       "skill": null
     },
     "gboss1": {
-      "name": "사냥꾼의 보스",
-      "img": "mon_unknown",
+      "name": "숲의 흑곰",
+      "img": "mon_19",
       "core": 0,
       "st": [
         4,
@@ -229,8 +229,8 @@
       "skill": null
     },
     "gboss2": {
-      "name": "헤르만의 보스",
-      "img": "mon_unknown",
+      "name": "마석 슬라임",
+      "img": "mon_20",
       "core": 0,
       "st": [
         4,
@@ -249,8 +249,8 @@
       "skill": null
     },
     "gboss3": {
-      "name": "세실리아의 보스",
-      "img": "mon_unknown",
+      "name": "그림자 도적",
+      "img": "mon_21",
       "core": 0,
       "st": [
         4,
@@ -269,8 +269,8 @@
       "skill": null
     },
     "gboss4": {
-      "name": "탐험가의 보스",
-      "img": "mon_unknown",
+      "name": "큰부리까마귀",
+      "img": "mon_22",
       "core": 0,
       "st": [
         4,
