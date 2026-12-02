@@ -31,6 +31,23 @@
 | [Jumbo Airport Story](games/jumbo-airport-story.md) | 공항 · 2022 | — | 도시 주민(팬 · 의뢰) · 시장 | 시설 · 가게 24 · 주기장(경치 3단) | 시설 52쌍 · **상품 150쌍** · 요리 × 가게 | 시설 용품 · 기체 | 랭크(인기 가게 수) | G · 메달 |
 | [Biz Builder Delux](games/biz-builder-delux.md) | 상점가 · 2014 | — | 점원 · 능력치 5 · 장비 | 가게 8갈래 · 규모 5(둘레로) | 파워업 조합 | 경영 굿즈 · 강화 아이템 57 | 콘테스트 · 라이벌 | G · 하트 · 코인 |
 | [Dream House Days](games/dream-house-days.md) | 아파트 · 2012 | 세대가 이어짐 | 주민 일생 · 직업 76 · 취미 · 상담 | 가구 Lv 10 · 집세 · 쾌적 | **전문 방 72(가구 둘 + 바닥)** | 외출 43 | 쾌적 랭킹 | 만 엔 |
+| [Cafeteria Nipponica](games/cafeteria-nipponica.md) | 식당 · 2010 | — | 점원(직업 · 월급 ↑) · 손님층 | 좌석 | — | **메뉴 5갈래 · 레시피 = 바탕 + 재료** | — | 엔 |
+| [Cafe Master Story](games/cafe-master-story.md) | 찻집 · 2023 | — | 점원 35 · 손님층(상담) | 좌석 · 설비 · 주방 카운터 | **음료 64(바탕 + 재료 + 토핑)** · 세트 궁합 | 요리 29(손님층 궁합) | 품평회(심사원 셋) | 엔 · 음표 |
+| [Burger Bistro Story](games/burger-bistro-story.md) | 버거 체인 · 2021 | — | 점원(성격) · **손님 61(좋아함 · 싫어함)** | 1 ~ 10호점 | 식재 상성(단가 ±%) | **조합 118(순서까지)** | 라이벌 | 엔 · 버거 · 하트 점수 |
+| [The Ramen Sensei](games/the-ramen-sensei.md) | 라멘 · 2015 | — | 손님 요망 | — | **국물 콤보 24(배율)** | 면 61 · 국물 · 토핑 | 콘테스트 · 대전 | G |
+| [The Ramen Sensei 2](games/the-ramen-sensei-2.md) | 라멘(무료) · 2015 | 해 제한 없음 | 지방 단골 | 지점 · 투자 | 국물 콤보 | 밀가루 19 · 간수 20 · 국물 재료 49(상한 판마다 +100) | 투기장 | G |
+| [The Sushi Spinnery](games/the-sushi-spinnery.md) | 회전초밥 · 2011 | — | 장인 11 · 손님(성별 × 나이대) | 레인 · 좌석 품질 · 시설(손님층 궁합) | 재료 × 토핑 ◎ ◯ | 재료 44(제철) · 토핑 22 | 콩쿠르(기준이 다름) | 엔 · 초밥 코인 |
+| [Bonbon Cakery](games/bonbon-cakery.md) | 케이크 · 2012 | 달마다 유행 | — | 선반(주목도) · 접시 11 | — | **바탕 27 · 데코 50 · 시럽 21(칸 여덟)** · 산지 12 | — | G · 메달 |
+| [Hot Springs Story](games/hot-springs-story.md) | 온천 여관 · 2009 | — | **손님층 50(효과가 있음)** · 특별 손님 | 객실 · 가게 · 온천(5 × 5) | **궁합 42 · 거리 감쇠 · 온천 효능(겹침)** | 소모품 15(같은 것 되풀이 ↓) | 가이드북 랭킹 | 엔 |
+| [Hot Springs Story 2](games/hot-springs-story-2.md) | 온천 여관 · 2020 | — | 종업원(스태미나 합) · 목수 | 시설 4갈래(지을수록 비쌈 · 짓는 시간) | 0.5칸 단위 거리 감쇠 | — | 여관 랭크 | 엔 · 메달 |
+| [Mega Mall Story](games/mega-mall-story.md) | 백화점 · 2009 | 16년 | 손님 · 점원 | 가게 53 · 특수 18 · Lv 10 | 전문 층 · 층 궁합 · 설비(같은 층) | — | 매출 랭킹 → 카지노 | 엔 · 하트 |
+| [Mega Mall Story 2](games/mega-mall-story-2.md) | 백화점 · 2019 | — | 손님 → 가게 소개 사슬 · 점원(편지) | 20층 · 층 궁합 | 전문 층 | 이벤트 상자 · 광고 | 랭크 ☆ · 전국 랭킹 | G · 하트 |
+| [Fashion Mall Story](games/fashion-mall-story.md) | 옷 가게 몰 · 2026 | — | 주민(거리마다 · 원하는 옷) | — | — | **옷 426 = 본 + 재료 + 옵션 + 색** | — | — |
+| [Convenience Stories](games/convenience-stories.md) | 편의점 · 2021 | — | 점원(넘기지 않음) · 손님 고집 | — | — | **상품 16갈래 × Lv 5(연구 점수 · 시간)** | 콘테스트(테마 · 빈칸) · 연간 그랑프리 | 엔 · 전구 |
+| [Pocket Clothier](games/pocket-clothier.md) | 옷 가게 · 2011 | — | 손님(성별 × 나이대 8칸) · 점원 37 · 스킬 20 | 선반 · 설비(**잘 맞는 자리 · 절묘한 자리**) · 층 증축 | 상품 궁합(인기 ↑ · 사입 ↓) | — | 월간 랭크 | 엔 · 메달 |
+| [Pocket Arcade Story](games/pocket-arcade-story.md) | 게임센터 · 2012 | 16년 3월 | 손님 45(친해진 수로 해금) | 게임기 32 · 설비 35 | **전용 코너 136(기계 셋)** | 개발 아이템 37(손님층 점수) | 대회(격투) | 엔 · 만족 점수 |
+| [Thrift Store Story](games/thrift-store-story.md) | 중고 가게 · 2009 | 10년 | 직원 19(개척 · 회수 · 포장) | 지도 10 · 선반 | — | 상품(사는 값 · 파는 값 · 포장률) · **재고 조합으로 해금** | 칭호 | 엔 |
+| [Doraemon Dorayaki Shop Story](games/doraemon-dorayaki-shop-story.md) | 화과자 가게(라이선스) · 2024 | — | 손님 87(먹고 싶은 것 · 선물) | — | — | — | 랭크 · 검정 | 미래 코인 · F 포인트 |
 
 ## 2. 손님 · 사람이 오는 조건, 호감 단계
 

@@ -17,3 +17,4 @@
 | 2026-12-02 21:34 | 일본어 위키로 메움 2: Dungeon Village · Dungeon Village 2 · High Sea Saga · Legends of Heropolis · Ninja Village · Epic Astro Story · The Pyraplex · Kairobotica · Beastie Bay · Kingdom Adventurers — 모험 · 던전 16개 끝 |
 | 2026-12-02 21:44 | 비교표 다시 짬: 기본 표를 고치고 주제 표 일곱(손님 조건 · 장비 틀 · 옆 규칙 · 소재 출구 · 되풀이 막기 · 다음 판 · 진형)을 더함 |
 | 2026-12-02 21:50 | 마을 · 도시 · 교통 9개 다 씀(일본어 위키 · 한 번에 보기) — 사용자 21:47 「아키가 조사해줘」 |
+| 2026-12-02 21:54 | 가게 · 식당 · 시설 17개 다 씀(일본어 위키) |

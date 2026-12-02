@@ -4,20 +4,20 @@
 
 | 게임 | 일본어 이름 | 처음 나온 해 | 상태 |
 | --- | --- | --- | --- |
-| Cafeteria Nipponica | 大盛りグルメ食堂 | 2010 | 조사 전 |
-| Cafe Master Story | 喫茶ブレンド物語 | 2023 | 조사 전 |
-| Burger Bistro Story | — | 2021 | 조사 전 |
-| The Ramen Sensei | こだわりラーメン館 | — | 조사 전 |
-| The Ramen Sensei 2 | こだわりラーメン館 ～全国編～ | — | 조사 전 |
-| The Sushi Spinnery | 海鮮!!すし街道 | 2011 | 조사 전 |
-| Bonbon Cakery | 創作♪パティシエ部 | 2012 | 조사 전 |
-| Hot Springs Story | ゆけむり温泉郷 | 2009 | 조사 전 |
-| Hot Springs Story 2 | — | — | 조사 전 |
-| Mega Mall Story | 開店デパート日記 | 2009 | 조사 전 |
-| Mega Mall Story 2 | — | 2019 | 조사 전 |
-| Fashion Mall Story | — | 2026 | 조사 전 |
-| Convenience Stories | — | 2022 | 조사 전 |
-| Pocket Clothier | アパレル洋品店 | 2012 | 조사 전 |
-| Pocket Arcade Story | ゲームセンター倶楽部 | 2011 | 조사 전 |
-| Thrift Store Story | 青空発掘カンパニー | 2009 | 조사 전 |
-| Doraemon Dorayaki Shop Story | ドラえもんのどら焼き屋さん物語 | 2024 | 조사 전 |
+| [Cafeteria Nipponica](../games/cafeteria-nipponica.md) | 大盛りグルメ食堂 | 2010 | 씀 (12-02) |
+| [Cafe Master Story](../games/cafe-master-story.md) | 喫茶ブレンド物語 | 2023 | 씀 (12-02) |
+| [Burger Bistro Story](../games/burger-bistro-story.md) | 創作ハンバーガー堂 | 2021 | 씀 (12-02) |
+| [The Ramen Sensei](../games/the-ramen-sensei.md) | こだわりラーメン館 | 2015 | 씀 (12-02) |
+| [The Ramen Sensei 2](../games/the-ramen-sensei-2.md) | こだわりラーメン館 ～全国編～ | 2015 | 씀 (12-02) |
+| [The Sushi Spinnery](../games/the-sushi-spinnery.md) | 海鮮!!すし街道 | 2011 | 씀 (12-02) |
+| [Bonbon Cakery](../games/bonbon-cakery.md) | 創作♪パティシエ部 | 2012 | 씀 (12-02) |
+| [Hot Springs Story](../games/hot-springs-story.md) | ゆけむり温泉郷 | 2009 | 씀 (12-02) |
+| [Hot Springs Story 2](../games/hot-springs-story-2.md) | ゆけむり温泉郷2 | 2020 | 씀 (12-02) |
+| [Mega Mall Story](../games/mega-mall-story.md) | 開店デパート日記 | 2009 | 씀 (12-02) |
+| [Mega Mall Story 2](../games/mega-mall-story-2.md) | 開店デパート日記2 | 2019 | 씀 (12-02) |
+| [Fashion Mall Story](../games/fashion-mall-story.md) | ファッションモール物語 | 2026 | 씀 (12-02) |
+| [Convenience Stories](../games/convenience-stories.md) | 開店コンビニ日記 | 2022 | 씀 (12-02) |
+| [Pocket Clothier](../games/pocket-clothier.md) | アパレル洋品店 | 2012 | 씀 (12-02) |
+| [Pocket Arcade Story](../games/pocket-arcade-story.md) | ゲームセンター倶楽部 | 2011 | 씀 (12-02) |
+| [Thrift Store Story](../games/thrift-store-story.md) | 青空発掘カンパニー | 2009 | 씀 (12-02) |
+| [Doraemon Dorayaki Shop Story](../games/doraemon-dorayaki-shop-story.md) | ドラえもんのどら焼き屋さん物語 | 2024 | 씀 (12-02) |
