@@ -5,3 +5,4 @@
 | 2026-12-02 18:28 | 책을 만듦 — 틀 · 적는 법 · Project F에 닿는 것 · 갈래별 부(2 ~ 8부)의 게임 이름. 조사 전 |
 | 2026-12-02 18:31 | 1부 전체 목록(영어판 77 · 일본판 28 · Gameography 두 번 읽음) · 부를 다시 나눔 · **Dungeon Village 쪽**(12칸) · 한눈에 비교 첫 줄 |
 | 2026-12-02 18:33 | **Dungeon Village 2 쪽** · 비교표 둘째 줄 |
+| 2026-12-02 18:43 | Quest Town Saga · Kingdom Adventurers · Cavern Adventurers 쪽 · 비교표 셋째 ~ 다섯째 줄 (앞 둘은 위키가 거의 비어 있음) |
