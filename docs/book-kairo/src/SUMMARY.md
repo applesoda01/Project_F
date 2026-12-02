@@ -100,16 +100,16 @@
 # 7부 · 학교 · 스포츠
 
 - [학교 · 스포츠 — 개요](parts/sports.md)
-  - [Pocket Academy]()
-  - [Pocket Academy ZERO]()
-  - [Pocket Academy 3]()
-  - [Pocket League Story]()
-  - [Pocket League Story 2]()
-  - [Home Run High]()
-  - [Basketball Club Story]()
-  - [Tennis Club Story]()
-  - [Boxing Gym Story]()
-  - [Pro Wrestler Story]()
+  - [Pocket Academy](games/pocket-academy.md)
+  - [Pocket Academy ZERO](games/pocket-academy-zero.md)
+  - [Pocket Academy 3](games/pocket-academy-3.md)
+  - [Pocket League Story](games/pocket-league-story.md)
+  - [Pocket League Story 2](games/pocket-league-story-2.md)
+  - [Home Run High](games/home-run-high.md)
+  - [Basketball Club Story](games/basketball-club-story.md)
+  - [Tennis Club Story](games/tennis-club-story.md)
+  - [Boxing Gym Story](games/boxing-gym-story.md)
+  - [Pro Wrestler Story](games/pro-wrestler-story.md)
 
 # 8부 · 일본에서만 나온 게임
 

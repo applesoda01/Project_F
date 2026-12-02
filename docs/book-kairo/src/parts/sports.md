@@ -4,13 +4,13 @@
 
 | 게임 | 일본어 이름 | 처음 나온 해 | 상태 |
 | --- | --- | --- | --- |
-| Pocket Academy | 名門ポケット学院2 | 2010 | 조사 전 |
-| Pocket Academy ZERO | — | — | 조사 전 |
-| Pocket Academy 3 | — | — | 조사 전 |
-| Pocket League Story | サッカークラブ物語 | 2010 | 조사 전 |
-| Pocket League Story 2 | サッカークラブ物語2 | 2012 | 조사 전 |
-| Home Run High | 野球部ものがたり | 2017 | 조사 전 |
-| Basketball Club Story | — | — | 조사 전 |
-| Tennis Club Story | テニスクラブ物語 | 2016 | 조사 전 |
-| Boxing Gym Story | — | 2021 | 조사 전 |
-| Pro Wrestler Story | — | 2024 | 조사 전 |
+| [Pocket Academy](../games/pocket-academy.md) | 名門ポケット学院2 | 2010 | 씀 (12-02) |
+| [Pocket Academy ZERO](../games/pocket-academy-zero.md) | 名門ポケット学院1 | 2009 | 씀 (12-02) |
+| [Pocket Academy 3](../games/pocket-academy-3.md) | 名門ポケット学院3 | 2022 | 씀 (12-02) |
+| [Pocket League Story](../games/pocket-league-story.md) | サッカークラブ物語 | 2010 | 씀 (12-02) |
+| [Pocket League Story 2](../games/pocket-league-story-2.md) | サッカークラブ物語2 | 2012 | 씀 (12-02) |
+| [Home Run High](../games/home-run-high.md) | 野球部ものがたり | 2017 | 씀 (12-02) |
+| [Basketball Club Story](../games/basketball-club-story.md) | バスケクラブ物語 | 2019 | 씀 (12-02) |
+| [Tennis Club Story](../games/tennis-club-story.md) | テニスクラブ物語 | 2016 | 씀 (12-02) |
+| [Boxing Gym Story](../games/boxing-gym-story.md) | 風雲☆ボクシング物語 | 2021 | 씀 (12-02) |
+| [Pro Wrestler Story](../games/pro-wrestler-story.md) | プロレスリング物語 | 2024 | 씀 (12-02) |

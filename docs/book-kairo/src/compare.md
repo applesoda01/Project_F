@@ -73,6 +73,16 @@
 | [Grand Prix Story](games/grand-prix-story.md) | 레이싱 팀 · 2010 | — | 메카닉 · 드라이버(금 오라) | — | — | **머신 · 부품(오라 개량 · 분해 = 연구)** | 레이스 · 그랑프리 | 엔 · 연구 · 스폰서 |
 | [Grand Prix Story 2](games/grand-prix-story-2.md) | 레이싱(무료) · 2017 | — | 드라이버 · 메카닉 | 시설(실험실 · 박물관) | — | 차 · 부품 진화 · 경험 소재(권장 쓸 곳) | 온라인 대전 | 엔 · 바나나 · GP 메달 |
 | [Skyforce Unite!](games/skyforce-unite.md) | 비행대(무료) · 2014 | 시간에 묶임(스태미나 · 연구) | 주인공(직업 고정) · 파일럿 | 기지 증축 · 격납고 | **같은 숫자 카드 콤보 ×1.1 ~ 1.2** | 기체 · 무기(뽑기) | 랭크(높으면 적 ↑) | G · 마일 · 메달 |
+| [Pocket Academy](games/pocket-academy.md) | 학교 · 2010 | 학년 · 졸업 | 학생(능력 → 시설 발견) · 교사 | 시설 Lv 5(연구 값 ×0.1씩 ↑) · 농장 · 사육장 | **인기 스폿(4 × 4 · 붙은 건물에 번짐)** | — | 학교 규모 | 만 엔 · 연구 3 |
+| [Pocket Academy 3](games/pocket-academy-3.md) | 학교 · 2022 | 학년 | **학생 48 · 교사(시설 레벨로 옴)** | 시설(능력 여덟 · 평판 갈래) · 농축산(품질 5단) | **스폿 66** | — | 랭크 5(인기 · 교육 수준) | 엔 · 연구 |
+| [Pocket League Story](games/pocket-league-story.md) | 축구 클럽 · 2010 | 리그 · 컵 일정 | **선수 93(재능값 = 부드러운 상한)** | 시설 17(영향 10단) | — | — | 리그 · 컵 36 | 만 엔 · ❤ 💪 💡 🏟️ |
+| [Pocket League Story 2](games/pocket-league-story-2.md) | 축구 클럽(무료) · 2012 | 날짜 세일 | 선수(상한 9,999) | — | — | — | **슈퍼매치(조건 패턴)** · 리그 | 만 엔 · 코인 · 하트 |
+| [Home Run High](games/home-run-high.md) | 고교 야구 · 2017 | 연간 달력 | 선수(이긴 학교에서 들어옴) | 학교 · 운동장 | — | — | 대회(현 → 지방 → 전국 → 세계) | 엔 · 응원 점수 |
+| [Pocket Academy ZERO](games/pocket-academy-zero.md) | 학교 · 2009 | 지도 5 | 학생(내신) · 교사(레벨 업 = 인건비) | 시설 Lv 5 | — | — | **과제(성공 = 수업료 ↑)** · 학교 평가 | 엔 |
+| [Basketball Club Story](games/basketball-club-story.md) | 농구 클럽 · 2019 | — | 선수 40(안 내면 급여 없음) | **시설 Lv 10(이용 50명마다)** | — | — | 팀 랭크 · **보너스 미션 다섯** | G |
+| [Tennis Club Story](games/tennis-club-story.md) | 테니스 클럽 · 2015 | 대회 일정 | 선수(주니어 · 시니어 · 남녀) | — | — | — | **대회 F ~ S(참가 조건 · 코트) · 작전(비율 + 피로)** | 만 엔 |
+| [Boxing Gym Story](games/boxing-gym-story.md) | 권투 체육관 · 2020 | 11년 4월 | 선수(체급 · 은퇴 나이) · 회원 | 설비 셋(체육관 · 목욕탕 · 식당) Lv 6 | — | 아이템(체중) | **솜씨 대회(한계 +50 · 은퇴 +1)** · 연간 점수 | 엔 |
+| [Pro Wrestler Story](games/pro-wrestler-story.md) | 프로레슬링 · 2024 | — | 선수(타입 조합 · 체중) | 설비(레벨 없음 · 세트) | 세트 시설 | — | 리그 · **빨리 끝나면 우호 ↓** | 엔 |
 
 ## 2. 손님 · 사람이 오는 조건, 호감 단계
 
