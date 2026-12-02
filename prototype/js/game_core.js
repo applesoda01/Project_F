@@ -2487,6 +2487,7 @@
       log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰에 실패했습니다.${passed ? ` (${passed}칸을 지남)` : ''}`, 'fail', { who: party.map(z => z.name) });   // [임시 글] 지난 칸의 수
     }
     for (const a of party) {
+      if (onTrip(s, a.id, x)) continue;   // B-10: 남은 다른 원정에 있는 사람은 town으로 되돌리지 않음
       a.state = 'town'; a.until = 0;
       if (x.down[a.id] && a.alive && prepGot(x, a.id, 'kit')) {   // 56절 구-B · 57절 구2-F: 그 원정에서 산(받은) 구급 주머니가 부상을 한 번 막음
         s.stats.kitSaved = (s.stats.kitSaved || 0) + 1; { const K2 = prepStats(s).kit = prepStats(s).kit || { n: 0, by: 0, saved: 0 }; K2.saved++; } log(s, `${J(a.name, '이', '가')} 쓰러졌지만 구급 주머니 덕에 걸어서 돌아왔습니다.`, 'injury', { who: [a.name] });   // [임시 글]
@@ -3078,7 +3079,8 @@
   function reqR(s) { const q = reqOf(s); q.rng = (q.rng + 0x6D2B79F5) >>> 0; let t = q.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }   // 게임 난수와 따로 굴림 (리퀘스트가 게시판 결과를 흔들지 않게)
   const aliveAdvs = s => s.advs.filter(a => a.alive);
   // 2026-11-16: 이번 주에 돌아오는 모험가(until <= 지금 주)는 지명할 수 있음 — 주 진행에서 귀환 → 지명 출발 → 게시판 출발 순서라, 막아 두면 의뢰를 이어 받는 모험가는 영영 지명할 수 없었음
-  const reqBusy = (s, a) => a.train ? '수행 중' : a.state === 'quest' && a.until > s.week ? '원정 중' : (a.state === 'injured' && s.week < a.until) ? '부상' : null;
+  const onTrip = (s, id, but) => (s.active || []).some(x => x !== but && (x.party || []).includes(id));   // B-10: 원정 중인가는 s.active로 봄 (until은 새 의뢰서의 실제 끝이 아님)
+  const reqBusy = (s, a) => a.train ? '수행 중' : (a.state === 'quest' && a.until > s.week) || onTrip(s, a.id) ? '원정 중' : (a.state === 'injured' && s.week < a.until) ? '부상' : null;
   const OWNER = {
     w_r0: a => a.wish60 === 'w_r0', w_r1: a => a.wish60 === 'w_r1', w_r2: a => a.wish60 === 'w_r2', w_s0: a => a.wish60 === 'w_s0', w_s1: a => a.wish60 === 'w_s1', w_s2: a => a.wish60 === 'w_s2', w_c0: a => a.wish60 === 'w_c0', w_c1: a => a.wish60 === 'w_c1', w_c2: a => a.wish60 === 'w_c2',   // 60절 바람
     any: a => true, social40: a => a.social === 2 && a.attach >= 40, calm65: a => a.attach >= 65 && a.risk !== 2 && a.social !== 0, wild8: a => (a.risk === 2 || a.social === 0) && a.lv >= 8 };
