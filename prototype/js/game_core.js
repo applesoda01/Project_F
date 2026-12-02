@@ -2426,6 +2426,9 @@
     for (const g in (s.boss || {})) { const B = s.boss[g]; if (B.state !== 'open') continue;
       const P = s.advs.filter(a => a.alive && a.state === 'town' && ['idle', 'rest', 'wait'].includes(a.sub || 'idle') && !reqReserved(s, a)).sort((x, y) => y.lv - x.lv || (y.hp / (y.hpMax || 1)) - (x.hp / (x.hpMax || 1))).slice(0, 3);
       if (P.length >= 3 && P.every(a => a.hp >= (a.hpMax || 0) * 0.9)) bossSend(s, +g, P.map(a => a.id)); }
+    for (const g in (s.boss || {})) { const B = s.boss[g]; if (B.state !== 'open') continue;   // 5-24 · 결정 38: 아직 열린 보스는 다치지 않은 사람 가운데 레벨이 높은 셋을 예약 (원정 중인 사람도 — 모이면 떠남)
+      const P = s.advs.filter(a => a.alive && !a.left && a.state !== 'injured' && !reqReserved(s, a)).sort((x, y) => y.lv - x.lv).slice(0, 3);
+      if (P.length >= 3) bossSend(s, +g, P.map(a => a.id)); }
   }
   // 6-7 「저녁은 내가 살게」: 남이 지난 칸이 있는 종이를 끝냈고, 앞서 간 사람과 끝낸 사람이 모두 길드에 있으면 — 끝낸 사람이 사교적이고 주머니가 되면 식당의 한 끼를 삼
   //   값은 끝낸 사람의 주머니에서 · 매출은 식당으로 · 얻어먹은 사람은 다음 원정에서 그 밥의 효과 · 둘의 친밀도 + (relAdd) · 대사 묶음은 글이 정해지면 (data/speech.js)
