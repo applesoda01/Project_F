@@ -1,5 +1,5 @@
 // 7번 봇 셋의 표 (2026-11-30 넘김 글 31절 지시 2 · 3 · 32절 지시 10-4 · 35절 · 명세 ⑤-A · ⑤-D)
-//   node prototype/tools/dev/bot_table.js [판 수=100] [주=72] [첫 씨앗=7000]
+//   node prototype/tools/dev/bot_table.js [판 수=100] [주=72] [첫 씨앗=7000]   (DUMP=1 이면 판마다 한 줄 JSON)
 //   새 눈금(36절~) · 43절 재기 묶음(장비 · 리퀘스트 · 보물상자 · 숫돌 · 애착 · 금고)을 함께 잼
 //   44절 애착 시험: ATT=ga (attachSuccess 1) · ATT=na (두 장마다 +1) — 도구 안에서만 바꿈 (예: ATT=ga node … bot_table.js 100 72)
 'use strict';
@@ -164,6 +164,7 @@ function run(seed, kind) {
   M.chest = g.stats.chest || null; M.enh = g.stats.enh || null; M.enhAt = Object.assign({}, g.enh || {}); M.stoneEnd = (g.mats || {}).mat_x001 || 0;   // 48절
   M.att72 = g.advs.filter(a => a.alive).map(a => a.attach); g.advs.forEach(a => { const r = M.adv[a.id]; if (r) { r.alive = a.alive; r.walletEnd = a.wallet || 0; } }); M.eqEnd = [0, 0, 0, 0]; g.advs.filter(a => a.alive).forEach(a => { M.eqEnd[Gm.eqOf(a).filter(e => e >= 0).length]++; });
   M.bossN = Object.values(g.boss || {}).filter(b => b.state === 'done').length; M.mainN = g.main && g.main.state === 'done' ? 1 : 0; M.advN = Object.keys(M.adv).length; M.aliveN = g.advs.filter(a => a.alive).length;
+  if (process.env.DUMP) { M.mainEnd = g.main ? { state: g.main.state, tries: g.main.tries || 0, offered: g.main.offered } : null; M.b2d = [5, 6, 7, 8, 9].map(k => { const B = (g.boss || {})[k]; return B ? [B.at, B.doneW == null ? null : B.doneW, B.state] : null; }); }   // 12-02 재료 12장: 판마다 끝 보스 · 둘째 보스 (읽기만 · 도구 안에서만)
   return { M, buyN, buyG, giftN, craftN, craftG, popW, smithW, popEnd: g.pop || 0, firstBoss, allBoss, lvAtAll, gold12, goldMin, emptyDays: emptyBeats / 10, left: leftSum / WEEKS, inj: g.stats.injuries, deaths: g.stats.deaths, wallet: g.advs.filter(a => a.alive).reduce((t, a) => t + (a.wallet || 0), 0) / Math.max(1, g.advs.filter(a => a.alive).length), Y, fr };
 }
 const r1 = x => x == null || isNaN(x) ? '—' : Math.round(x * 10) / 10, avg = (R, f) => { const v = R.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
@@ -171,6 +172,7 @@ const out = [`### 7번 봇 셋의 표 — **새 눈금(한 사람 몫 10G)** · 
 const t0 = Date.now(), ALL = {};
 for (const [k] of BOTS) { ALL[k] = []; for (let i = 0; i < N; i++) ALL[k].push(run(SEED0 + i, k)); }
 const sec = ((Date.now() - t0) / 1000).toFixed(1);
+if (process.env.DUMP) { for (const [k] of BOTS) ALL[k].forEach((r, i) => console.log(JSON.stringify({ bot: k, seed: SEED0 + i, gradeW: r.M.gradeW, b1W: r.M.b1W, b2First: r.M.b2First, b2W: r.M.b2W, b2N: r.M.b2N, mainOffered: r.M.mainW, main: r.M.mainEnd, lv72: r.M.lv72, b2d: r.M.b2d }))); process.exit(0); }   // DUMP=1: 표 대신 판마다 한 줄(JSON)
 out.push('| 봇 | 첫 보스의 주 | 첫 묶음을 마친 주 (다섯 모두 · 마친 판) | 그때 주력 Lv (위 셋) | 금고: 첫 석 달 평균 · 가장 낮은 값 | 남은 종이 · 게시판이 빈 날 (판 합) | 쓰러짐 · 죽음 | 주머니 (끝) |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
 for (const [k, nm] of BOTS) { const R = ALL[k];
   out.push(`| ${nm} | ${r1(avg(R, r => r.firstBoss))}주 | ${r1(avg(R, r => r.allBoss))}주 · ${R.filter(r => r.allBoss != null).length}/${N} | ${r1(avg(R, r => r.lvAtAll))} | ${Math.round(avg(R, r => r.gold12))} · ${Math.round(avg(R, r => r.goldMin))}G | ${r1(avg(R, r => r.left))}장 · ${r1(avg(R, r => r.emptyDays))}일 | ${r1(avg(R, r => r.inj))} · ${r1(avg(R, r => r.deaths))} | ${Math.round(avg(R, r => r.wallet))}G |`); }
