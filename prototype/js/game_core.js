@@ -2240,7 +2240,10 @@
     let seats = seatsOf(s) - (s.seatUsed || 0), stock = dish && MC ? stockOf(s, dish) : Infinity;
     const mo = MO(s); if (mo) potMig(s); const MSIM = mo ? Object.assign({}, s.mats) : null, PSIM = mo ? Object.assign({}, s.pot || {}) : null, stk = d => potStock(s, d, MSIM, PSIM), PK = {}, PEST = {};   // 5-25 식-A: 사람마다 계단을 고름 (MSIM · PSIM = 이 셈 안의 창고 · 세트 사본 · PK = 산 것 · PEST = 필요를 셀 때의 것)
     const cands = () => mo ? mealCands(s, q, stk) : [], basicC = () => cands().find(c => c.tier === 1) || null;
-    const pickM = (m, left, wal) => { if (seats <= 0) return null; for (const c of cands()) { const pz = candPrice(s, c); if (feltPrice(s, 'kitchen', pz, m) <= left * K && (m.wallet || 0) - wal >= pz) return c; } return null; };
+    const pickM = (m, left, wal) => { if (seats <= 0) return null;   // 결정 40-5 (5-25 덧붙임): 살 수 있는 가장 아래 계단에서 시작해, 윗 계단이 살 수 있고 지금 고른 것보다 「낫다」일 때만 바꿈
+      const ok = cands().filter(c => { const pz = candPrice(s, c); return feltPrice(s, 'kitchen', pz, m) <= left * K && (m.wallet || 0) - wal >= pz; }).sort((a, b) => a.tier - b.tier); if (!ok.length) return null;
+      let cur = ok[0]; for (const c of ok.slice(1)) if (c.tier > cur.tier && prepBetter(s, nqEstWith(s, q, party, withEff(m, { dish: { st: cur.st, val: cur.val }, inn: false })), nqEstWith(s, q, party, withEff(m, { dish: { st: c.st, val: c.val }, inn: false })))) cur = c;
+      return cur; };
     const matL = {}, matHave = id => matL[id] != null ? matL[id] : ((s.mats || {})[id] || 0);
     const add = {}, lines = [], spent = {}, inn = [], ate = new Set(), LEFT = {}, WAL = {}; let gp = 0, gfull = 0;
     if (dish) { gfull = MC ? menuOf(s, dish).price : Q.reward[dish.g] * E.mealPriceRate; gp = MC ? salePrice(s, dish) : gfull; }
@@ -2264,7 +2267,20 @@
         if (sp === 0) { const P1 = Object.assign({}, m, { spend: 1 }); if (prepBudget(s, P1, q, n, big) - spent[m.id] >= p / K) return 'thrift'; }
         return 'lowpay';
       };
+      const upPick = id => {   // 5-26 고-B (결정 40-5): ① 길드에 윗급 (3단계 · 놓임 · 켜짐 · 소재) ② 살 수 있음 ③ 윗급을 얹은 어림이 기본을 얹은 어림보다 「낫다」 → 윗급의 id · 아니면 null
+        const U = UP_OF[id], D = PREP_BY[id], F = U && s.fac && s.fac[D.fac], iu = F && F.placed ? F.items[U] : null; if (!iu || !iu.on) return null;
+        const uz = iu.price, ufz = feltPrice(s, D.fac, uz, m); if (ufz > left * K || (m.wallet || 0) - wal < uz) return null;
+        if (!prepBetter(s, nqEstWith(s, q, party, withEff(m, effOf(m, id))), nqEstWith(s, q, party, withEff(m, effOf(m, U))))) return null;
+        if (matHave(PREP_BY[U].mat) < 1) { line(id).upNomat = U; return null; }   // 확-3: 소재가 없어 못 판 윗급 (윗-E: 기본으로)
+        return U; };
+      const buyUp = U => {   // 5-26: 윗급은 길드에서만 · 못 사면 기본으로
+        const id = PREP_BY[U].up === 'seer1' ? seerId() : PREP_BY[U].up, D = PREP_BY[U], F = s.fac && s.fac[D.fac], iu = F && F.placed ? F.items[U] : null;
+        const uz = iu && iu.on && matHave(D.mat) >= 1 ? iu.price : 0, ufz = uz ? feltPrice(s, D.fac, uz, m) : 0;
+        if (!uz || ufz > left * K || (m.wallet || 0) - wal < uz) return tryBuy(id);
+        const l = line(id), lu = line(U); left -= ufz; spent[m.id] += ufz; wal += uz; lu.n++; lu.price += uz; lu.gn = (lu.gn || 0) + 1; lu.where = 'guild'; lu.base = id; if (lu.need === 'none') lu.need = l.need; l.toUp = true; if (likeUp(m, U)) lu.liked = true;
+        planUse(D, U); add[m.id] = Object.assign({}, add[m.id] || {}, effOf(m, U, 'guild')); return true; };
       const tryBuy = id => {   // 사-A ~ 사-C · 품-B · 품-E: 길드 → 마을
+        if (PREP_BY[id] && PREP_BY[id].up) return buyUp(id);
         const D = PREP_BY[id], l = line(id); let gwhy = null, gpz = null, gfz = null;
         if (id === 'meal' && mo) {   // 5-25 식-A · 식-B: 고급 → 간판 → 기본의 차례로 첫째로 살 수 있는 것 · 없으면 기본 요리로 까닭을 남김
           const c = pickM(m, left, wal);
@@ -2274,13 +2290,7 @@
           else if (seats <= 0) gwhy = 'full'; else { gwhy = 'pricey'; gpz = candPrice(s, b); gfz = feltPrice(s, 'kitchen', gpz, m); }
         }
         else if (id === 'meal') { if (!dish) gwhy = dishAny ? 'soldout' : 'nodish'; else if (seats <= 0) gwhy = 'full'; else if (stock <= 0) gwhy = 'soldout'; else gpz = gp; }
-        else {
-          const U = UP_OF[id], F = s.fac && s.fac[D.fac], iu = U && F && F.placed ? F.items[U] : null;   // 5-26 고-B: ① 길드에 윗급 (3단계 · 놓임 · 켜짐 · 소재) ② 살 수 있음 ③ 윗급을 얹은 어림이 기본을 얹은 어림보다 「낫다」 → 기본 대신 윗급
-          const uz = iu && iu.on ? iu.price : 0, ufz = uz ? feltPrice(s, D.fac, uz, m) : 0, upOk = !!uz && ufz <= left * K && (m.wallet || 0) - wal >= uz && prepBetter(s, nqEstWith(s, q, party, withEff(m, effOf(m, id))), nqEstWith(s, q, party, withEff(m, effOf(m, U))));
-          if (upOk && matHave(PREP_BY[U].mat) < 1) l.upNomat = U;   // 확-3: 소재가 없어 못 판 윗급 (윗-E: 기본으로 감)
-          else if (upOk) {
-              const lu = line(U); left -= ufz; spent[m.id] += ufz; wal += uz; lu.n++; lu.price += uz; lu.gn = (lu.gn || 0) + 1; lu.where = 'guild'; lu.base = id; if (lu.need === 'none') lu.need = l.need; l.toUp = true; if (likeUp(m, U)) lu.liked = true;
-              planUse(PREP_BY[U], U); add[m.id] = Object.assign({}, add[m.id] || {}, effOf(m, U, 'guild')); return true; }
+        else { const F = s.fac && s.fac[D.fac];
           if (!F || !F.placed) gwhy = 'nofac'; else if (!(F.items[id] || {}).on) gwhy = 'off'; else if (matHave(D.mat) < 1) gwhy = 'nomat'; else gpz = F.items[id].price; }
         if (gpz != null && !(mo && id === 'meal')) { gfz = feltPrice(s, id === 'meal' ? 'kitchen' : D.fac, gpz, m); if (gfz <= left * K && (m.wallet || 0) - wal >= gpz) {   // 57절 레-D: 쓸 돈에서는 느끼는 값 · 지갑에서는 실제 값
             left -= gfz; spent[m.id] += gfz; wal += gpz; l.n++; l.price += gpz; l.gn = (l.gn || 0) + 1; if (!l.where) l.where = 'guild'; if (likeUp(m, id)) l.liked = true;
@@ -2300,7 +2310,8 @@
         if (id === 'meal' && mo) PEST[m.id] = pickM(m, left, wal) || basicC();   // 5-25 식-B: 고른 밥(없으면 기본 요리)의 효과로 셈
         if ((id === 'sharpen' || id === 'pad') && !fight) return { lv: 0, e1: e0 };
         if (id === 'seer' && !work && !omen) return { lv: 0, e1: e0 };
-        const e1 = nqEstWith(s, q, party, withEff(m, effOf(m, id === 'seer' ? 'seer1' : id)));
+        const pid = id === 'seer' ? seerId() : id, ch = id === 'meal' ? null : upPick(pid); CH[id] = ch || pid;   // 5-26 고-A (결정 40-5): 기본 → 윗급을 먼저 고르고 그 효과로 셈
+        const e1 = nqEstWith(s, q, party, withEff(m, effOf(m, ch || (id === 'seer' ? 'seer1' : id))));
         let lv = prepLv(s, m, e0, e1);
         if (id === 'meal' && m.quirk === 'glutton') lv = Math.min(2, lv + 1);   // 필-F
         if (id === 'seer' && m.quirk === 'omen') lv = Math.min(2, lv + 1);   // 4-2: 미신가는 한 단계 무겁게
@@ -2309,16 +2320,16 @@
         if (id === 'seer' && omen) lv = 2;   // 미신-A: 빗속에 떠나는 원정의 점은 꼭
         return { lv, e1 };
       };
-      let potLv = 0;
-      if (fight && (m.pots || 0) + (m.pots2 || 0) < cap) { const e1 = nqEstWith(s, q, party, withEff(m, effOf(m, 'potion'))); potLv = Math.max(prepLv(s, m, e0, e1), 1); if (rows[m.id] === 0) potLv = Math.min(2, potLv + 1); if (likeUp(m, 'potion')) potLv = Math.min(2, potLv + 1); }   // 필-E
+      let potLv = 0; const CH = {};
+      if (fight && (m.pots || 0) + (m.pots2 || 0) < cap) { const e1 = nqEstWith(s, q, party, withEff(m, effOf(m, upPick('potion') || 'potion'))); potLv = Math.max(prepLv(s, m, e0, e1), 1); if (rows[m.id] === 0) potLv = Math.min(2, potLv + 1); if (likeUp(m, 'potion')) potLv = Math.min(2, potLv + 1); }   // 필-E   // 5-26 고-A · 고-D: 물약도 윗급을 먼저 고르고 셈
       line('potion').need = NEED_NAME[potLv];
-      const buyPot = () => { if (tryBuy('potion')) { e0 = nqEstWith(s, q, party, add); return true; } return false; };
+      const buyPot = () => { if (tryBuy(upPick('potion') || 'potion')) { e0 = nqEstWith(s, q, party, add); return true; } return false; };
       const powers = ['meal', 'sharpen', 'pad', 'seer'].filter(id => avail(id === 'seer' ? 'seer1' : id)), tried = new Set(), lvs = {};
       const powerPhase = minLv => {   // 4-5: 가장 많이 나아지는 것부터 (어림 박자가 가장 많이 주는 것) · 같으면 표의 차례 · 사면 다시 견줌
         for (;;) { let best = null;
           for (const id of powers) { if (tried.has(id)) continue; const r = powerLv(id); lvs[id] = r.lv; if (r.lv < minLv) continue; const gain = e0.beats - r.e1.beats; if (!best || gain > best.gain + 1e-9) best = { id, gain }; }
-          if (!best) return; tried.add(best.id); const pid = best.id === 'seer' ? seerId() : best.id; line(pid).need = NEED_NAME[lvs[best.id]];
-          if (tryBuy(pid)) e0 = nqEstWith(s, q, party, add); }
+          if (!best) return; tried.add(best.id); const pid = best.id === 'seer' ? seerId() : best.id; line(pid).need = NEED_NAME[lvs[best.id]]; if (CH[best.id] && CH[best.id] !== pid) line(CH[best.id]).need = NEED_NAME[lvs[best.id]];
+          if (tryBuy(CH[best.id] || pid)) e0 = nqEstWith(s, q, party, add); }
       };
       // 차례 1: 꼭 — 회복 물약 → 힘을 올리는 것
       if (potLv === 2) buyPot();
@@ -2331,7 +2342,7 @@
         powerPhase(1);
         // 차례 3: 회복 물약을 상한까지 (한 병이라도 샀을 때)
         const pl = line('potion'), pn = () => pl.n + (L.potion_up ? L.potion_up.n : 0);   // 5-26 고-D · 윗-H: 윗급 한 병도 상한의 한 병
-        while (potLv >= 1 && pn() > 0 && (m.pots || 0) + (m.pots2 || 0) + pn() < cap) { const n0 = pn(); tryBuy('potion'); if (pn() === n0) break; }
+        while (potLv >= 1 && pn() > 0 && (m.pots || 0) + (m.pots2 || 0) + pn() < cap) { const n0 = pn(); tryBuy(upPick('potion') || 'potion'); if (pn() === n0) break; }
         if (potLv >= 1 && !pn() && !pl.why && (m.pots || 0) + (m.pots2 || 0) < cap) pl.why = whyNo(townPrice(s, 'potion'));
       }
       // 사-E: 밥이 필요 없다이고 길드가 팔 수 있었을 때만 easy
@@ -2400,7 +2411,7 @@
       for (const l of mine) {
         const I = st.items[l.item] = st.items[l.item] || { guild: 0, town: 0, nomat: 0, none: 0 };
         if (l.why) { st.why[l.why] = (st.why[l.why] || 0) + 1; prepMissAdd(s, l); if (l.why === 'nomat') I.nomat++; if (l.why === 'soldout' && l.lack) kLackAdd(s, l.lack, l.dname); }
-        if (l.upNomat) { const U = st.upNomat = st.upNomat || {}; U[l.upNomat] = (U[l.upNomat] || 0) + 1; }   // 5-26 확-3
+        if (l.upNomat && (l.n > 0 || l.need !== 'none')) { const U = st.upNomat = st.upNomat || {}; U[l.upNomat] = (U[l.upNomat] || 0) + 1; }   // 5-26 확-3
         if (!l.n) { if (l.need !== 'none' && !l.toUp) I.none++; continue; }   // 5-26: 윗급으로 바꿔 산 기본의 줄은 못 산 것이 아님
         got++; I.guild += l.gn || 0; I.town += l.tn || 0;
         const gn = l.gn || 0, tn = l.tn || 0, gPrice = gn ? (l.item === 'meal' ? l.price : PREP_BY[l.item].fac ? facOf(s, PREP_BY[l.item].fac).items[l.item].price : 0) : 0, tPrice = tn ? townPrice(s, l.item) : 0;

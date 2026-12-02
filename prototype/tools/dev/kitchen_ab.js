@@ -1,5 +1,5 @@
 // 식당 개편 앞 · 뒤 (2026-12-03 · 유키 · 넘김 글 5-25 확-3 · 확-4): meal,order 0과 1을 나란히. 게임 파일은 고치지 않음
-//   ONLY=manage,heart node prototype/tools/dev/kitchen_ab.js 30 72 7000
+//   ONLY=manage,heart node prototype/tools/dev/kitchen_ab.js 30 72 7000   (STAGE3=0 = 가게의 3단계를 끄고 · 5-25 덧붙임의 견줌)
 const fs = require('fs'), vm = require('vm'), JS = require('path').join(__dirname, '..', '..', 'js');
 const ctx = { console, Math, JSON, Date }; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ['data_gen.js', 'combat.js', 'sim_engine.js', 'game_core.js']) vm.runInContext(fs.readFileSync(JS + '/' + f, 'utf8'), ctx, { filename: f });
@@ -9,7 +9,7 @@ const B = Math.ceil(WEEKS / 12), avg = L => L.length ? L.reduce((a, b) => a + b,
 function run(bot, order) {
   const R = { sold: Array(B).fill(0), t1: Array(B).fill(0), t2: Array(B).fill(0), t3: Array(B).fill(0), guild: 0, inn: 0, none: 0, lackMain: 0, lackSpice: 0, full: 0, pricey: 0, soldout: 0, meal: 0, spice: 0, shop: 0, gold: [], gradeW: [], fail: 0, att: [], res: [], m2: [], m3: [], sign: [], top: [], go: 0, prep: 0, topBig: 0, topPlain: 0, runs: N };
   for (let i = 0; i < N; i++) {
-    const D = Sim.defaults(); D.meal = Object.assign({}, D.meal, { order }); const g = Gm.newGame(D, SEED + i); Gm.autoPlace(g, true); const BW = Gm.BPW(g), seen = new Set();
+    const D = Sim.defaults(); D.meal = Object.assign({}, D.meal, { order }); if (process.env.STAGE3 != null) D.agroup = Object.assign({}, D.agroup, { stage3: +process.env.STAGE3 }); const g = Gm.newGame(D, SEED + i); Gm.autoPlace(g, true); const BW = Gm.BPW(g), seen = new Set();
     let sold0 = 0, t0 = { 1: 0, 2: 0, 3: 0 }, gw = null;
     for (let w = 0; w < WEEKS; w++) {
       Gm.botStep(g, bot); const end = (Math.floor(g.tick / BW) + 1) * BW; let k = 0; while (g.tick < end && k++ < BW * 3) { if (g.main && g.main.state === 'live') break; Gm.stepBeat(g); }
