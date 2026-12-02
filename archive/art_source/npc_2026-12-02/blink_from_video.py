@@ -37,6 +37,10 @@ ab = []
 for c in range(3):
     A = np.vstack([F0s[..., c][ring], np.ones(ring.sum())]).T
     ab.append(np.linalg.lstsq(A, O[..., c][ring], rcond=None)[0])
+# 기울기가 크게 어긋나면(수염 · 머리카락이 띠에 섞인 경우 — 오르한) 살색 픽셀의 평균 차이만 맞춤
+if min(x[0] for x in ab) < 0.8:
+    skin = ring & (O[..., 0] > O[..., 1]) & (O[..., 1] > O[..., 2]) & (O.mean(2) > 90) & (np.abs(O[..., 0] - O[..., 2]) > 25)
+    ab = [(1.0, float(np.median(O[..., c][skin] - F0s[..., c][skin]))) for c in range(3)]
 fix = lambda a: np.dstack([a[..., c] * ab[c][0] + ab[c][1] for c in range(3)])
 
 # 3) 붙이기: 눈 둘레 타원(가장자리 부드럽게)만 영상 칸으로
