@@ -1,6 +1,6 @@
 # Final Frontier Story (探検パイロット惑星)
 
-> 조사한 때: 2026-12-02 18:49 · 아키(Opus) · **자료가 아주 적음.** 영어 Kairosoft Wiki는 본 쪽 · 스폿 쪽 · 팁 한 줄뿐이고 설명서는 비어 있음. 나머지는 가게(앱 스토어 · 닌텐도 · 스팀)와 기사의 소개 글. 일본어 위키(wikiwiki)는 아직 읽지 않음.
+> 조사한 때: 2026-12-02 18:49 · 아키(Opus) · **자료가 아주 적음.** 영어 Kairosoft Wiki는 본 쪽 · 스폿 쪽 · 팁 한 줄뿐이고 설명서는 비어 있음. 나머지는 가게(앱 스토어 · 닌텐도 · 스팀)와 기사의 소개 글. 일본어 위키(wikiwiki)는 아직 읽지 않음. · **2026-12-02 21:17 하위 쪽을 더 읽음**
 
 ## 1. 기본
 
@@ -12,6 +12,10 @@
 | 한 줄 | 새 행성에 도시를 지어 「은하에서 가장 매력 있는 도시」를 노림 · 몬스터는 **전투기와 조종사**로 막음 · 외계인과 친해져 야외 행사 |
 
 ## 2. 시간 — 자료 없음 · 빠른 모드는 끝난 뒤
+
+**더 읽은 것 (하위 쪽 · 12-02 21:17)**
+
+- Endgame 쪽은 비어 있음(끝나는 해 · 이어지는 것 모두 빈칸).
 
 ## 3. 사람 — 주민 · **조종사**(훈련해 키움) · 외계인 친구 · 싸움에 **자동 조종**과 조종사에게 내리는 명령
 
@@ -40,6 +44,8 @@
 - [Final Frontier Story](https://kairosoft.wiki.gg/wiki/Final_Frontier_Story) · [Spots](https://kairosoft.wiki.gg/wiki/Spots_(Final_Frontier_Story)) · [Tips](https://kairosoft.wiki.gg/wiki/Tips_(Final_Frontier_Story)) — Kairosoft Wiki
 - [Nintendo eShop](https://ec.nintendo.com/NZ/en/titles/70010000105876) · [App Store](https://apps.apple.com/app/id6744878177) · [Pocket Gamer](https://www.pocketgamer.com/final-frontier-story/official-launch-android-ios/)
 - 더 읽을 곳: 일본어 위키(wikiwiki.jp/kairoparknew/wakusei) · Endgame 쪽
+- 더 읽은 쪽(12-02 21:17): [Endgame](https://kairosoft.wiki.gg/wiki/Endgame_(Final_Frontier_Story))(비어 있음)
+- 아직 읽지 않은 쪽: 일본어 위키(wikiwiki.jp/kairoparknew/wakusei) — 이번에는 열 수 없었음(허락이 필요한 주소)
 
 ## Project F와 견줄 때 눈에 띄는 것 (정하지 않음)
 
