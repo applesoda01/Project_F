@@ -116,10 +116,10 @@ out.push('', '- ✕ = 도구에서 물러남/전멸이 나온 판이 있음 · �
 }
 const md = out.join('\n');
 if (process.argv.includes('--guard')) {
-  // 59절: 한도는 첫 묶음(set 1)의 줄에만 — 둘째 묶음(set 2 · Lv 5의 사람)의 줄은 세어 알리기만 함 (아키가 한도를 정할 때까지)
+  // 59절: 한도는 첫 묶음(set 1)의 줄에만 걸었음 → 2026-12-02 65절 마: 둘째 묶음도 첫 묶음과 같은 한도(GUARD_MAX)로 되돌림 (무리로 오는 몬스터의 어림을 고친 뒤 7 → 1줄)
   const R1 = rows.filter(r => r.fr.set !== 2), R2 = rows.filter(r => r.fr.set === 2), n2 = R1.filter(r => r.bad2).length, m2 = R2.filter(r => r.bad2);
-  console.log(`어림셈 지킴이: 고친 어림셈이 15% 넘게 어긋난 줄 ${n2} / ${R1.length} (한도 ${GUARD_MAX})${n2 > GUARD_MAX ? ' — 늘었습니다: ' + R1.filter(r => r.bad2).map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}${R2.length ? ` · 둘째 묶음 ${m2.length} / ${R2.length} (알림만)${m2.length ? ': ' + m2.map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}` : ''}`);
-  process.exit(n2 > GUARD_MAX ? 1 : 0);
+  console.log(`어림셈 지킴이: 고친 어림셈이 15% 넘게 어긋난 줄 ${n2} / ${R1.length} (한도 ${GUARD_MAX})${n2 > GUARD_MAX ? ' — 늘었습니다: ' + R1.filter(r => r.bad2).map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}${R2.length ? ` · 둘째 묶음 ${m2.length} / ${R2.length} (한도 ${GUARD_MAX})${m2.length ? ': ' + m2.map(r => r.fr.name + ' Lv' + r.lv).join(' · ') : ''}` : ''}`);
+  process.exit(n2 > GUARD_MAX || m2.length > GUARD_MAX ? 1 : 0);
 }
 console.log(md);
 const mi = process.argv.indexOf('--md'); if (mi > 0 && process.argv[mi + 1]) fs.writeFileSync(process.argv[mi + 1], md + '\n');

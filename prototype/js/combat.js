@@ -306,9 +306,10 @@
                 const want = hits * extraRate() * (1 - (cost > 0 && u.core !== 3 ? sr : 0)), can = Math.floor(m1 / PIERCE.mp), pu = Math.min(want, can); if (pu < want - 1e-9) { pf[k] = want > 0 ? pu / want : 0; lim = true; } return [k, cu * cost + pu * PIERCE.mp]; });
               if (lim) t = tOf(pf);
               for (const [k, m] of use) mpL[k] = Math.max(0, mpL[k] - m); }
-            const win = fleeWin(live, vs[0], o.fleeBase); if (win && t > win) t = win;
+            const tFull = t, win = fleeWin(live, vs[0], o.fleeBase); if (win && t > win) t = win;   // 65절 마: tFull = 달아나지 않았을 때의 박자
             beats += t;
-            let take = vs.reduce((sum, v, i) => sum + Math.max(0, v.atk * X * (1 + v.crit * (cm - 1)) - P[0].def) * (P[0].dmgTaken || 1) * Math.max(0, t * (i + 1) / n * v.speed - 0.5), 0);
+            const spd = Math.max(...live.map(u => u.speed || 1));   // 65절 마: 사람이 몬스터보다 빠르면(같아도) 쓰러지는 박자에 몬스터는 치지 못함 — 그 박자를 뺌 (무리로 오면 앞의 몇 마리는 한 번도 못 침)
+            let take = vs.reduce((sum, v, i) => sum + Math.max(0, v.atk * X * (1 + v.crit * (cm - 1)) - P[0].def) * (P[0].dmgTaken || 1) * Math.max(0, (tFull * (i + 1) / n > t + 1e-9 ? t : tFull * (i + 1) / n - (v.speed <= spd ? 1 : 0)) * v.speed - 0.5), 0);   // 달아나 끝난 무리는 창이 닫힐 때까지 침
             for (let k = 0; k < P.length && take > 0; k++) { const d = Math.min(hp[k] - lost[k], take); lost[k] += d; take -= d; }
           }
         } else if (c.k === 'W') { const sum = P.reduce((t, u, k) => t + (up(k) ? (u.stat ? u.stat[c.stat] : 0) : 0), 0); beats += sum > 0 ? c.amt * X / sum : 999; }
