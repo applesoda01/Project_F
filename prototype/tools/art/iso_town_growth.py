@@ -6,10 +6,11 @@ F, C = T.F, T.C
 ROOT = '/home/claude/project_f/prototype/data/'
 ZB = [2, 8, 14]          # 구역의 첫 칸 (구역마다 4 × 4)
 def zone_of(v): return next((k for k, b in enumerate(ZB) if b <= v < b + 4), None)
-def build_growth(stage, nz):   # nz = 열린 구역 한 변 (2 또는 3)
+def build_growth(stage, nz, nzz=None):   # 열린 구역: 가로 nz × 깊이 nzz (nzz 없으면 정사각형)
+    nzz = nzz or nz
     rnd = random.Random(11); o = []
-    lim = ZB[nz - 1] + 4 + 2       # 열린 땅(바깥 길 포함)의 끝 칸 (2 → 14 · 3 → 20)
-    open_cell = lambda x, z: x < lim and z < lim
+    lim = ZB[nz - 1] + 4 + 2; limz = ZB[nzz - 1] + 4 + 2       # 열린 땅(바깥 길 포함)의 끝 칸 (2 → 14 · 3 → 20)
+    open_cell = lambda x, z: x < lim and z < limz
     slots = [r for r in T.rows(ROOT + 'town_slots.csv') if int(r[6]) <= max(0, stage - 1) and not r[8] and r[0] != 'watch']
     hs = [r for r in T.rows(ROOT + 'town_houses.csv') if int(r[5]) <= stage]
     occ = set(); items = []
@@ -26,7 +27,7 @@ def build_growth(stage, nz):   # nz = 열린 구역 한 변 (2 또는 3)
     for r in moved:   # 열린 구역의 빈 2 × 2 자리로 옮김
         w, d = int(r[4]), int(r[5]); done = False
         for zx in range(nz):
-            for zz in range(nz):
+            for zz in range(nzz):
                 for (dx, dz) in ((0, 0), (2, 0), (0, 2), (2, 2)):
                     x, z = ZB[zx] + dx, ZB[zz] + dz
                     if not done and fits(x, z, w, d): put(r[0], x, z, w, d, 'moved'); done = True
@@ -35,7 +36,7 @@ def build_growth(stage, nz):   # nz = 열린 구역 한 변 (2 또는 3)
         x, z = int(r[1]), int(r[2])
         if fits(x, z, 1, 1): put('house', x, z, 1, 1, int(r[6]))
         else:
-            free = [(ZB[a] + i, ZB[b] + j) for a in range(nz) for b in range(nz) for i in range(4) for j in range(4) if fits(ZB[a] + i, ZB[b] + j, 1, 1)]
+            free = [(ZB[a] + i, ZB[b] + j) for a in range(nz) for b in range(nzz) for i in range(4) for j in range(4) if fits(ZB[a] + i, ZB[b] + j, 1, 1)]
             if free: c = free[rnd.randrange(len(free))]; put('house', c[0], c[1], 1, 1, int(r[6])); hm += 1
     for i in range(20):
         for j in range(20):
@@ -60,5 +61,5 @@ def build_growth(stage, nz):   # nz = 열린 구역 한 변 (2 또는 3)
             if kind == 'guild': o.append({"obj": F + "banner-red.obj", "x": cx, "z": cz, "scale": 2.0})
     wx = lim - 1
     o += [{"obj": C + "tower-hexagon-base.obj", "x": wx, "z": 9}, {"obj": C + "tower-hexagon-top-wood.obj", "x": wx, "z": 9, "y": 1}]
-    info = {"건물": len([i for i in items if i[0] != 'house']), "옮긴 건물": [r[0] for r in moved], "민가": len([i for i in items if i[0] == 'house']), "옮긴 민가": hm, "열린 땅": lim}
+    info = {"건물": len([i for i in items if i[0] != 'house']), "옮긴 건물": [r[0] for r in moved], "민가": len([i for i in items if i[0] == 'house']), "옮긴 민가": hm, "열린 땅": (lim, limz)}
     return {"grid": [20, 20], "objs": o}, info
