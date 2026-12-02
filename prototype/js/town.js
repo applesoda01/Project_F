@@ -29,6 +29,7 @@
     ['dojo', '수련원', 4, 14, 2, 2, 1, '특별 퀘스트(C) 산중의 노사부', 1, 205, 158],
     ['hunter', '사냥꾼 조합', 2, 16, 2, 2, 0, '특별 퀘스트(D) 거대 짐승 사냥', 1, 205, 162],
     ['alchemy', '연금 공방', 14, 14, 2, 2, 2, '특별 퀘스트(B) 연금술사의 유산 (물약 상점 교체)', 1, 205, 183, 'potion'],
+    ['tent', '미라의 천막', 16, 12, 2, 2, 1, '리퀘스트로 열림 (점술가의 품목 town: tent)', 0, 160, 151],   // 5-16 (2026-12-02): 그림 · 자리 [임시]
     ['watch', '망루', 19, 9, 1, 1, 0, '특별 퀘스트(D) 산적 두목 추적', 1, 100, 249],
 ].map(r => ({ id: r[0], name: r[1], gx: r[2], gy: r[3], w: r[4], d: r[5], st: r[6], req: r[7], special: !!r[8], sw: r[9], sh: r[10], replaces: r[11] || null }));
   // 배치 툴(tools/town_editor.html)이 내보낸 js/town_layout.js 가 있으면 위치·크기를 덮어씀
@@ -87,7 +88,7 @@
   const popStage = s => { let k = 0; for (const t of s.cfg.town.stages) if (s.pop >= t) k++; return k; };
   const curStage = s => override >= 0 ? override : popStage(s);
   const unl = s => (s.townUnlock = s.townUnlock || {});
-  const REQ_BUILD = { smith: 1, potion: 1 };
+  const REQ_BUILD = { smith: 1, potion: 1, tent: 1 };   // 5-16: 미라의 천막도 townUnlock.tent로
 
   function status(b, s) {
     const st = curStage(s);
@@ -439,6 +440,7 @@
     cv.addEventListener('mouseleave', () => { hover = null; mouse = { x: -1, y: -1 }; });
     cv.addEventListener('click', e => { if (!Town.active) return; const p = stage.toGame(e.clientX, e.clientY); sel = pick(getS(), p.x, p.y);
       if (sel && sel.id === 'smith' && unl(getS()).smith && root.Smithy) { root.Smithy.getS = getS; root.Smithy.open(); sel = null; }   // 2026-11-18: 대장간(해금 뒤)을 누르면 대장간 창
+      if (sel && sel.id === 'tent' && unl(getS()).tent && root.UI && root.UI.open) { sel = null; Town.close(); root.UI.open('tent'); }   // 5-16: 천막을 누르면 미라의 천막 창
       if (sel && sel.id === 'potion' && unl(getS()).potion && root.PotShop) { root.PotShop.getS = getS; root.PotShop.open(); sel = null; }   // 2026-11-19: 물약 상점(해금 뒤)을 누르면 물약 상점 창
       refreshUi(); });
   }
