@@ -130,7 +130,7 @@
     return `<span class="pp">${g ? `<i class="d" title="길드의 밥">${dishIc(x)}</i>` : ''}${inn ? '<i title="여관의 밥">🍲</i>' : ''}${pot ? `<i title="물약">🧪${pot}</i>` : ''}${oth ? `<i title="그 밖의 준비물">＋${oth}</i>` : ''}</span>`;   // 여관의 밥 · 물약 그림 [임시]
   }
   function prepTip(x, party) {
-    if (!x.prep || !x.prep.length) return ''; const PN = Object.fromEntries((Gm.PREP || []).map(p => [p.id, p.name]));
+    if (!x.prep || !x.prep.length) return ''; const PN = Object.fromEntries((Gm.PREP || []).map(p => [p.id, (p.icon ? `<img class="ppi" src="assets/${p.icon}" alt="">` : '') + p.name]));   // 5-14: 준비물 그림
     return '<br>' + party.map(a => { const mine = x.prep.filter(l => l.id === a.id); if (!mine.length) return ''; const out = [];
       for (const l of mine) {
         if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`) : `밥: 안 먹음${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`);
