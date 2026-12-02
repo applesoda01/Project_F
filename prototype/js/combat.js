@@ -63,7 +63,7 @@
       let vs = null; if (set3) { vs = {}; for (const m in DGMON) if (DGMON[m] === DGI[SP.find(it => it.set === set3).key].dg) vs[m] = 1 + DB.set3Vs; }
       return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
         evade: 0, crit: st(1) * C.critPerDex, speed: 1 + st(4) * C.speedPerSkill, agi: st(1), skill: st(4), stat: [st(0), st(1), st(2), st(3), st(4)],   // stat: 일 칸 · 함정의 셈 (2026-11-27 바닥 5)
-        pierce: !!(a.skills && a.skills.some(k => k && k.id === 'pierce')), heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
+        pierce: !!(a.skills && a.skills.some(k => k && k.id === 'pierce')), heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, pots2: a.pots2 || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
     }
 
     // 전투. units: unit() 배열, enemies: [{hp, atk, def, boss, name}], g: 의뢰 등급, R: 0~1 난수 함수(없으면 고정 씨앗), wantLog: 미니 뷰 기록
@@ -134,7 +134,7 @@
               const dealt = Math.max(0, x.atk * vary() * (x.crit && rnd() < x.crit ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1); tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
               if (tgt.hp <= 0) { tgt.hp = 0; tgt.down = true; push({ t: 'hurt', to: tgt.id, hp: 0, d: Math.round(dealt) }); push({ t: 'down', to: tgt.id }); continue; }
               push({ t: 'hurt', to: tgt.id, hp: tgt.hp, d: Math.round(dealt) });
-              if (tgt.hp < tgt.maxHp * tgt.potLine && tgt.pots > 0) { tgt.pots--; tgt.used++; const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + tgt.maxHp * st.potHeal); push({ t: 'potion', to: tgt.id, hp: tgt.hp, d: Math.round(tgt.hp - before) }); }
+              if (tgt.hp < tgt.maxHp * tgt.potLine && (tgt.pots > 0 || tgt.pots2 > 0)) { const up = tgt.pots2 > 0; if (up) { tgt.pots2--; tgt.used2 = (tgt.used2 || 0) + 1; } else { tgt.pots--; tgt.used++; } const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + tgt.maxHp * st.potHeal * (up ? tgt.potUp || 1 : 1)); push(up ? { t: 'potion', to: tgt.id, hp: tgt.hp, d: Math.round(tgt.hp - before), up: true } : { t: 'potion', to: tgt.id, hp: tgt.hp, d: Math.round(tgt.hp - before) }); }   // 2026-12-03 5-26 윗-H: 윗급 물약(pots2)부터 · 회복 × potUp [임시] — 윗급이 0병이면 옛 줄 그대로
               if (tgt.flee && tgt.hp < tgt.maxHp * tgt.flee) { tgt.down = true; tgt.fled = 'coward'; push({ t: 'flee', to: tgt.id, why: 'coward' }); }   // 2026-11-20 겁쟁이: 「위험」 전투에서 체력이 낮으면 혼자 물러남 (쓰러짐과 달리 부상 없음)
             }
           }
@@ -317,7 +317,7 @@
       }
       const cl = P.findIndex(u => u.core === 3);
       if (cl >= 0) { let heals = Math.floor((P[cl].mp || 0) / C.healMp); while (heals > 0 && lost[0] > 0 && hp[0] - lost[0] < P[0].maxHp * 0.5) { lost[0] = Math.max(0, lost[0] - P[cl].heal); heals--; } }
-      P.forEach((u, k) => { if (u.pots > 0 && hp[k] - lost[k] < u.maxHp * u.potLine && hp[k] - lost[k] > 0) lost[k] = Math.max(0, lost[k] - u.maxHp * C.potionHeal[0] * Math.min(u.pots, 1)); });
+      P.forEach((u, k) => { if ((u.pots > 0 || u.pots2 > 0) && hp[k] - lost[k] < u.maxHp * u.potLine && hp[k] - lost[k] > 0) lost[k] = Math.max(0, lost[k] - u.maxHp * C.potionHeal[0] * (u.pots2 > 0 ? u.potUp || 1 : Math.min(u.pots, 1))); });   // 5-26 윗-H: 윗급이 있으면 그 회복량으로 한 병
       const left = P.map((u, k) => Math.max(0, hp[k] - lost[k]) / u.maxHp);
       return { beats, left, front: 1 - left[0], low: Math.min(...left), down: left.some(x => x <= 0) };
     }

@@ -28,11 +28,11 @@ const sum = a => a.reduce((t, x) => t + x, 0);
 const wallets = s => s.advs.map(a => a.wallet || 0);
 const step = g => { Gm.autoRequests(g); Gm.stepWeek(g); Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); };
 function newRun(seed, weeks) {   // 관문 1과 같은 진행으로 몇 주 돌린 판
-  const g = Gm.newGame((c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()), seed); Gm.autoPlace(g, true);
+  const g = Gm.newGame((c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.agroup = Object.assign({}, c.agroup, { stage3: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()), seed); Gm.autoPlace(g, true);
   for (let w = 0; w < weeks; w++) { Gm.autoRequests(g); Gm.stepWeek(g); Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); }
   return g;
 }
-const reload = s => { const t = Gm.deserialize(Gm.serialize(s)); t.cfg = Object.assign((c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()), t.cfg); return t; };
+const reload = s => { const t = Gm.deserialize(Gm.serialize(s)); t.cfg = Object.assign((c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.agroup = Object.assign({}, c.agroup, { stage3: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()), t.cfg); return t; };
 function returning(seed) {   // 다음 주에 성공해서 돌아오는 원정(번호 있음)이 있는 판과 그 원정
   const g = newRun(seed, 2);
   for (let w = 0; w < 40; w++) { const x = g.active.find(e => e.uid != null && e.back <= g.week + 1 && e.ok); if (x) return { pre: g, dup: JSON.parse(JSON.stringify(x)) }; step(g); }
@@ -53,7 +53,7 @@ function sign(g, a, terms) {   // 집무실을 짓고(검사용) 기본값 또�
 function gate(tweak) {
   let op = 0, d = 0, f = 0;
   for (let i = 0; i < 100; i++) {
-    const cfg = (c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()); tweak(cfg); const g = Gm.newGame(cfg, 7000 + i); Gm.autoPlace(g, true);
+    const cfg = (c => { c.train = Object.assign({}, c.train, { on: 0 }); c.trial = Object.assign({}, c.trial, { on: 0 }); c.growth.mileAuto = 1; c.town = Object.assign({}, c.town, { custOn: 0 }); c.meal = Object.assign({}, c.meal, { order: 0 }); c.agroup = Object.assign({}, c.agroup, { stage3: 0 }); c.adv.byPop = 0; return c; })(Sim.defaults()); tweak(cfg); const g = Gm.newGame(cfg, 7000 + i); Gm.autoPlace(g, true);
     for (let w = 0; w < 48; w++) step(g);
     op += g.history.reduce((t, m) => t + m.net, 0) / g.history.length; d += g.stats.done; f += g.stats.fail;
   }

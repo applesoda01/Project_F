@@ -17,7 +17,7 @@ const Sim = ctx.GuildSim, Gm = ctx.GuildGame;   // Sim은 설정표(balance.csv)
 const r3 = x => Math.round((x || 0) * 1000) / 1000;
 
 function run(seed) {
-  const D = Sim.defaults(); D.train = Object.assign({}, D.train, { on: 0 }); D.trial = Object.assign({}, D.trial, { on: 0 }); D.growth.mileAuto = 1; D.town.custOn = 0; D.meal = Object.assign({}, D.meal, { order: 0 });   /* 2026-12-03 5-25 확-1: 식당은 옛 식당으로 */   /* 2026-12-02 66절 확-1: 마을 손님은 끈 채로 (61절의 수행 · 시험과 같은 길) */   // 2026-12-02 64절 걸-D: byPop은 게임의 기본값(1)으로 — 씨앗 검사가 플레이어가 하는 길을 지키게 · 2026-12-01 61절 확-1: 수행 · 승급 시험을 끄고 고비는 주력에 저절로 (기준이 달라지지 않게)
+  const D = Sim.defaults(); D.train = Object.assign({}, D.train, { on: 0 }); D.trial = Object.assign({}, D.trial, { on: 0 }); D.growth.mileAuto = 1; D.town.custOn = 0; D.meal = Object.assign({}, D.meal, { order: 0 }); D.agroup = Object.assign({}, D.agroup, { stage3: 0 });   /* 2026-12-03 5-25 확-1: 식당은 옛 식당으로 */   /* 2026-12-02 66절 확-1: 마을 손님은 끈 채로 (61절의 수행 · 시험과 같은 길) */   // 2026-12-02 64절 걸-D: byPop은 게임의 기본값(1)으로 — 씨앗 검사가 플레이어가 하는 길을 지키게 · 2026-12-01 61절 확-1: 수행 · 승급 시험을 끄고 고비는 주력에 저절로 (기준이 달라지지 않게)
   const g = Gm.newGame(D, seed); Gm.autoPlace(g, true);
   for (let w = 0; w < WEEKS; w++) { Gm.autoRequests(g); Gm.stepWeek(g); Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); }
   return { seed, gold: r3(g.gold), done: g.stats.done, fail: g.stats.fail, alive: g.advs.filter(a => a.alive).length, fame: r3(g.fame), pop: r3(g.pop) };
