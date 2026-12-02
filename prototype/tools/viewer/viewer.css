@@ -1,0 +1,31 @@
+/* 항목 보기 툴 (tools/viewer) — 게임 화면 위에 얹는 왼쪽 판과 그림 모아 보기 */
+.vwSide { position: fixed; left: 0; top: 0; bottom: 0; width: 230px; z-index: 99990; overflow-y: auto; background: rgba(24, 22, 20, .93); color: #eee; font: 13px/1.35 sans-serif; padding: 8px 8px 16px; box-shadow: 2px 0 8px rgba(0,0,0,.4); transition: transform .15s; }
+body.vwFolded .vwSide { transform: translateX(-206px); }
+body.vwFolded .vwFold { transform: rotate(180deg); }
+.vwHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 15px; }
+.vwFold { background: #444; color: #fff; border: 0; border-radius: 4px; cursor: pointer; padding: 2px 7px; }
+.vwState label { display: flex; justify-content: space-between; align-items: center; margin: 3px 0; }
+.vwState .vwHold input { width: auto; }
+.vwState input, .vwState select { width: 96px; background: #333; color: #fff; border: 1px solid #555; border-radius: 3px; padding: 2px 4px; }
+.vwPre { display: flex; flex-wrap: wrap; gap: 3px; margin: 5px 0; }
+.vwPre button, .vwGo { background: #3b3833; color: #eee; border: 1px solid #5a554c; border-radius: 3px; cursor: pointer; padding: 2px 5px; font-size: 12px; }
+.vwGo { width: 100%; padding: 4px; background: #5b4a2c; }
+.vwInfo { margin: 6px 0 4px; color: #cbbf9f; font-size: 12px; }
+.vwInfo em { color: #f88; font-style: normal; }
+.vwG { margin: 10px 0 3px; color: #d9b46a; font-weight: 700; border-bottom: 1px solid #555; }
+.vwIt { display: block; width: 100%; text-align: left; background: none; color: #eee; border: 0; border-radius: 3px; padding: 3px 6px; cursor: pointer; font-size: 13px; }
+.vwIt:hover { background: #3a3631; }
+.vwIt.on { background: #6a5430; }
+.vwIt.no { color: #888; }
+.vwIt small { color: #c77; margin-left: 4px; }
+.vwFoot { color: #888; font-size: 11px; margin-top: 12px; }
+.vwNote { position: fixed; left: 250px; bottom: 20px; z-index: 99995; background: #222; color: #fff; padding: 8px 12px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .2s; font: 13px sans-serif; }
+.vwNote.on { opacity: .95; }
+.vwGal { position: fixed; left: 230px; right: 0; top: 0; bottom: 0; z-index: 99980; background: #2b2926; overflow-y: auto; display: none; flex-wrap: wrap; align-content: flex-start; gap: 10px; padding: 44px 14px 14px; }
+body.vwFolded .vwGal { left: 24px; }
+.vwGal.on { display: flex; }
+.vwGalX { position: fixed; right: 16px; top: 8px; z-index: 99981; background: #555; color: #fff; border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.vwCard { margin: 0; background: #3a3732; border-radius: 6px; padding: 6px; color: #eee; font: 12px sans-serif; }
+.vwCard canvas { display: block; background: repeating-conic-gradient(#4a4741 0 25%, #403d38 0 50%) 0 0 / 16px 16px; }
+.vwCard figcaption { margin-top: 4px; }
+.vwCard small { color: #aaa; }
