@@ -13,6 +13,8 @@ let wrapStep = null;
 for (const f of ['data_gen.js', 'combat.js', 'sim_engine.js', 'game_core.js']) { vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f });
   if (f === 'combat.js') { const make0 = ctx.GuildCombat.make; ctx.GuildCombat.make = function () { const C = make0.apply(this, arguments); if (C && C.step) { const s0 = C.step; C.step = function (st, R) { return wrapStep ? wrapStep(s0, this, st, R) : s0.call(this, st, R); }; } return C; }; } }
 const Gm = ctx.GuildGame, Sim = ctx.GuildSim, GD = ctx.GAME_DATA, MONS = GD.frames.monsters, CC = GD.balance.combat;
+const FSET = Object.fromEntries(GD.frames.frames.map(f => [f.id, f.set || 1])), TIERS = ['묶음 1 · Lv 1', '묶음 1 · Lv 2', '묶음 1 · Lv 3', '묶음 2 · Lv 1', '묶음 2 · Lv 2', '묶음 2 · Lv 3'];
+let curG = null;   // 지금 도는 판 — 싸움이 어느 종이의 것인지 찾을 때만 읽음 (2026-12-03 M-8: 계단마다의 표)
 const N = +(process.argv[2] || 30), WEEKS = +(process.argv[3] || 72), SEED0 = +(process.argv[4] || 7000), BW = 70;
 const BOTS = [['manage', '경영'], ['heart', '마음']].filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').includes(k));
 const CLS = ['전사', '궁수', '마법사', '성직자', '도적'], NB = Math.ceil(WEEKS / 12), bk = w => Math.min(NB - 1, Math.floor((w - 1) / 12)), bkName = b => `${b * 12 + 1} ~ ${Math.min(WEEKS, b * 12 + 12)}주`;
@@ -22,6 +24,7 @@ const pct = (L, p) => L.length ? L[Math.min(L.length - 1, Math.floor(L.length * 
 const OUT = { n: N, weeks: WEEKS, seed0: SEED0, sps: CC.speedPerSkill, bots: {} };
 for (const [kind, name] of BOTS) {
   let gi = 0, wk = 1;                       // 지금 도는 판 · 주
+  const TR = {}, trOf = (t, c, first) => { const o = TR[t] = TR[t] || { first: {}, all: [0, 1, 2, 3, 4].map(() => ({ n: 0, hist: {}, rem: 0, hit: 0, hp: 0 })), f: [0, 1, 2, 3, 4].map(() => ({ n: 0, hist: {}, rem: 0, hit: 0, hp: 0 })) }; return first ? o.f[c] : o.all[c]; };   // 계단(묶음 × Lv)마다 · 직업마다 — 보통의 적(보스 · 우두머리 아님)에게 기본 한 대로 몇 번
   const S = {};                             // S[몬스터] = 모은 것
   const monOf = k => S[k] = S[k] || { first: {}, pack: {}, wavesN: {}, hp: 0, def: 0, hpN: 0,
     pairF: CLS.map(() => ({ n: 0, hit: 0, cnt: 0, rem: 0, hist: {} })),                     // 처음 만난 주의 (사람 · 몬스터) 짝
@@ -41,11 +44,15 @@ for (const [kind, name] of BOTS) {
         const types = {}; for (const e of st.E) if (!types[e.mon]) types[e.mon] = e;
         for (const wv of st.waves) { const e0 = st.E[wv[0]]; if (e0 && !e0.boss) { const Mk = monOf(e0.mon); Mk.pack[wv.length] = (Mk.pack[wv.length] || 0) + 1; } }
         for (const mk in types) { const e = types[mk], Mk = monOf(mk); Mk.hp += e.maxHp; Mk.def += e.def; Mk.hpN++; if (mk !== key && Mk.first[gi] == null) Mk.first[gi] = wk;
-          const firstK = mk === key ? first : Mk.first[gi] === wk;
+          const firstK = mk === key ? first : Mk.first[gi] === wk; if (firstK) { Mk.hpF = (Mk.hpF || 0) + e.maxHp; Mk.hpFN = (Mk.hpFN || 0) + 1; }
           for (const u of st.P) { const hit = Math.max(0, u.atk - (u.core === 2 ? 0 : e.def)), cnt = hit > 0 ? Math.ceil(e.maxHp / hit - 1e-9) : Infinity, rem = Math.max(0, 1 - hit / e.maxHp);
             const q = Mk.pairQ[u.core][q4(wk)]; q.n++; if (hit >= e.maxHp) q.one++; if (hit * (1 - CC.dmgVar) >= e.maxHp) q.sure++;
             if (firstK) { const p = Mk.pairF[u.core]; p.n++; p.hit += hit; p.cnt += Math.min(cnt, 99); p.rem += rem; const h = Math.min(cnt, 5); p.hist[h] = (p.hist[h] || 0) + 1; } } }
-        for (const u of st.P) { const v = VAR[u.core][bk(wk)]; v.critP += u.crit; v.critN++; } } }
+        for (const u of st.P) { const v = VAR[u.core][bk(wk)]; v.critP += u.crit; v.critN++; }
+        const x = curG && curG.active.find(z => z.nw && z.cs && z.cs.st === st);   // 계단마다: 그 싸움의 종이를 찾아 (보스 종이는 뺌)
+        if (x && x.q.boss == null) { const t = `묶음 ${FSET[x.q.tid] || 1} · Lv ${x.q.lv || 1}`; trOf(t, 0, false); const T0 = TR[t], firstT = T0.first[gi] == null || T0.first[gi] === wk; if (T0.first[gi] == null) T0.first[gi] = wk;
+          for (const mk in types) { const e = types[mk]; if (e.boss) continue; for (const u of st.P) { const hit = Math.max(0, u.atk - (u.core === 2 ? 0 : e.def)), cnt = hit > 0 ? Math.min(4, Math.ceil(e.maxHp / hit - 1e-9)) : 4;
+            for (const o of firstT ? [trOf(t, u.core, false), trOf(t, u.core, true)] : [trOf(t, u.core, false)]) { o.n++; o.hist[cnt] = (o.hist[cnt] || 0) + 1; o.rem += Math.max(0, 1 - hit / e.maxHp); o.hit += hit; o.hp += e.maxHp; } } } } } }
     const had = !!st.log; if (!had) st.log = []; const n0 = st.log.length, wi0 = st.wi;
     const r = step0.call(self, st, R), L = st.log.slice(n0); if (!had) st.log = null;
     L0.beats++; L0.wBeats++;
@@ -58,7 +65,7 @@ for (const [kind, name] of BOTS) {
     if (st.wi !== wi0 || st.done) { const e0 = st.E[(st.waves[wi0] || [])[0]]; if (e0 && MONS[e0.mon] && st.waves[wi0].every(i => st.E[i].hp <= 0)) { const Wv = monOf(e0.mon).wave[bk(L0.w)]; Wv.n++; Wv.beats += L0.wBeats; } L0.wBeats = 0; }
     if (st.done) { if (L0.key && MONS[L0.key]) { const E = monOf(L0.key).end[bk(L0.w)], fr = st.P[0]; E.n++; E.party += st.P.length; E.beats += L0.beats; E.lens.push(L0.beats); const fv = fr.down ? 0 : fr.hp / fr.maxHp; E.front += fv; if (fv < 0.5) E.low++; if (st.P.some(p => p.down)) E.down++; } live.delete(st); }
     return r; };
-  for (let i = 0; i < N; i++) { gi = i; const D = Sim.defaults(); D.growth.mileAuto = 1; const g = Gm.newGame(D, SEED0 + i); Gm.autoPlace(g, true);
+  for (let i = 0; i < N; i++) { gi = i; const D = Sim.defaults(); D.growth.mileAuto = 1; const g = Gm.newGame(D, SEED0 + i); curG = g; Gm.autoPlace(g, true);
     for (let w = 0; w < WEEKS; w++) { wk = w + 1; Gm.botStep(g, kind); const end = (Math.floor(g.tick / BW) + 1) * BW;
       while (g.tick < end) { if (g.main && g.main.state === 'live') break; Gm.stepBeat(g); }
       Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false); } live.clear(); }
@@ -67,13 +74,13 @@ for (const [kind, name] of BOTS) {
   const keys = Object.keys(MONS).filter(k => S[k]), normal = keys.filter(k => !MONS[k].boss), heads = keys.filter(k => MONS[k].boss && /Boss$/.test(k));
   console.log(`\n# ${name} 봇 · ${N}판 · ${WEEKS}주 · 씨앗 ${SEED0} ~ ${SEED0 + N - 1} · combat,speedPerSkill ${CC.speedPerSkill}`);
   console.log(`\n### 가. 몬스터마다 — 처음 만난 주에 기본 한 대(공격 − 방어 · 마법사는 방어를 무시)로 몇 번 · 한 대 뒤 남는 몫 (${name})\n`);
-  console.log('| 몬스터 | 체력 · 방어 | 한 무리의 마릿수 · 한 칸의 무리 수 | 처음 만난 주 (평균 · 가장 이른 · 만난 판) | ' + CLS.map(c => c + ' (짝 수)').join(' | ') + ' |');
+  console.log('| 몬스터 | 체력 (처음 만난 주 · 모든 싸움의 평균) · 방어 | 한 무리의 마릿수 · 한 칸의 무리 수 | 처음 만난 주 (평균 · 가장 이른 · 만난 판) | ' + CLS.map(c => c + ' (짝 수)').join(' | ') + ' |');
   console.log('| --- | ---: | --- | ---: | ' + CLS.map(() => '---').join(' | ') + ' |');
   const O = OUT.bots[kind] = { mon: {}, vary: {}, two: [] };
   for (const k of [...normal, ...heads]) { const M = S[k], fw = Object.values(M.first), pk = Object.entries(M.pack).sort((a, b) => b[1] - a[1]).map(([n]) => n).join(' · ') || '1', wn = Object.entries(M.wavesN).map(([n, c]) => `${n}무리 ${c}`).join(' · ');
     const cells = M.pairF.map(p => p.n ? `${f1(p.hit / p.n)} · ${f1(p.cnt / p.n)}번 · ${pc(p.rem / p.n)} (${p.n})` : '—');
-    O.mon[k] = { name: MONS[k].name, hp: M.hp / M.hpN, def: M.def / M.hpN, pack: M.pack, wavesN: M.wavesN, firstAvg: fw.reduce((a, b) => a + b, 0) / fw.length, firstMin: Math.min(...fw), games: fw.length, pairF: M.pairF.map(p => p.n ? { n: p.n, hit: p.hit / p.n, cnt: p.cnt / p.n, rem: p.rem / p.n, hist: p.hist } : null) };
-    console.log(`| ${MONS[k].name}${MONS[k].boss ? ' (우두머리)' : ''} | ${f0(M.hp / M.hpN)} · ${f0(M.def / M.hpN)} | ${pk}마리 · ${MONS[k].boss ? '맨 끝 무리' : wn} | ${f1(O.mon[k].firstAvg)}주 · ${O.mon[k].firstMin}주 · ${fw.length}판 | ${cells.join(' | ')} |`); }
+    O.mon[k] = { name: MONS[k].name, hpFirst: M.hpFN ? M.hpF / M.hpFN : null, hp: M.hp / M.hpN, def: M.def / M.hpN, pack: M.pack, wavesN: M.wavesN, firstAvg: fw.reduce((a, b) => a + b, 0) / fw.length, firstMin: Math.min(...fw), games: fw.length, pairF: M.pairF.map(p => p.n ? { n: p.n, hit: p.hit / p.n, cnt: p.cnt / p.n, rem: p.rem / p.n, hist: p.hist } : null) };
+    console.log(`| ${MONS[k].name}${MONS[k].boss ? ' (우두머리)' : ''} | ${f0(M.hpFN ? M.hpF / M.hpFN : null)} · ${f0(M.hp / M.hpN)} · ${f0(M.def / M.hpN)} | ${pk}마리 · ${MONS[k].boss ? '맨 끝 무리' : wn} | ${f1(O.mon[k].firstAvg)}주 · ${O.mon[k].firstMin}주 · ${fw.length}판 | ${cells.join(' | ')} |`); }
   console.log(`\n### 가-2. 한 방이 되는 때 — 넉 주 묶음에서 그 몬스터를 만난 짝 가운데 「기본 한 대 ≥ 체력」이 절반을 넘는 첫 묶음 (짝이 10보다 적은 묶음은 건너뜀) · 괄호는 마지막 열두 주에 한 방인 몫 (${name})\n`);
   console.log('| 몬스터 | ' + CLS.join(' | ') + ' |'); console.log('| --- | ' + CLS.map(() => '---').join(' | ') + ' |');
   for (const k of [...normal, ...heads]) { const M = S[k]; O.mon[k].one = [];
@@ -81,6 +88,12 @@ for (const [kind, name] of BOTS) {
       O.mon[k].one.push({ first: b < 0 ? null : b * 4 + 1, lastN: last.n, lastOne: last.n ? last.one / last.n : null, lastSure: last.n ? last.sure / last.n : null });
       return (b < 0 ? '없음' : `${b * 4 + 1} ~ ${b * 4 + 4}주`) + (last.n ? ` (${pc(last.one / last.n)})` : ' (—)'); });
     console.log(`| ${MONS[k].name}${MONS[k].boss ? ' (우두머리)' : ''} | ${cells.join(' | ')} |`); }
+  console.log(`\n### 가-3. 계단마다 — 보통의 적(보스 · 우두머리 빼고)에게 기본 한 대로 몇 번 · 직업마다 (${name} · 「처음」 = 판마다 그 계단의 싸움을 처음 치른 주 · 「모든 주」 = 72주 모두)\n`);
+  console.log('| 계단 | 때 | 처음 들어선 주 (평균) | ' + CLS.map(c => c + ': 한 번 · 두 번 · 세 번 · 네 번 넘게 (짝 · 한 대 뒤 남는 몫)').join(' | ') + ' |'); console.log('| --- | --- | ---: | ' + CLS.map(() => '---').join(' | ') + ' |');
+  O.tier = {};
+  for (const t of TIERS) { const o = TR[t]; if (!o) continue; const fw = Object.values(o.first); O.tier[t] = { first: fw.reduce((a, b) => a + b, 0) / fw.length, games: fw.length, f: null, all: null };
+    for (const [lab, A, key] of [['처음', o.f, 'f'], ['모든 주', o.all, 'all']]) { O.tier[t][key] = A.map(c => c.n ? { n: c.n, hist: [1, 2, 3, 4].map(h => (c.hist[h] || 0) / c.n), rem: c.rem / c.n, hit: c.hit / c.n, hp: c.hp / c.n } : null);
+      console.log(`| ${t} | ${lab} | ${f1(O.tier[t].first)}주 | ${A.map(c => c.n ? `${[1, 2, 3, 4].map(h => pc((c.hist[h] || 0) / c.n)).join(' · ')} (${c.n} · ${pc(c.rem / c.n)})` : '—').join(' | ')} |`); } }
   console.log(`\n### 나. 한 대의 흔들림 — 실제 타격 ÷ 기본 한 대 (스킬도 치명타도 아닌 타격 · 마법사는 방어를 무시하므로 모두 앞 칸) · 치명타 · 스킬의 몫 (${name})\n`);
   console.log('| 직업 | 주 | 타격 수 | 방어 20 아래인 적: 가장 작은 · 5% · 가운데 · 95% · 가장 큰 | 방어 30인 적(돌슬라임 · 성난 멧돼지 · 수정 거북): 가장 작은 · 가운데 · 가장 큰 | 치명타 확률(능력치) · 실제 치명타의 몫 | 스킬의 몫 (종류마다) |'); console.log('| --- | --- | ---: | ---: | ---: | ---: | --- |');
   for (let c = 0; c < 5; c++) { O.vary[CLS[c]] = []; for (const b of [0, NB - 1]) { const v = VAR[c][b]; v.plain.sort((x, y) => x - y); v.hard.sort((x, y) => x - y); const sk = Object.entries(v.skill).map(([k, n]) => `${k} ${pc(n / v.hits)}`).join(' · ') || '없음';
