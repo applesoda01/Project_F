@@ -13,6 +13,7 @@
 //   M-9 (같은 날): ②-4 보스 종이마다 · ③ 구급 주머니와 떠날 때의 어림 위험 · BOSSFRAMES=파일 이면 그 틀 자료(na_dry.js의 BOSSLOSS=로 푼 것)에서 보스 열의 체력 · 공격만 가져와 이 도구 안에서 바꿔 끼움 (게임 파일은 그대로)
 //   M-10 (같은 날): BOSSATK=gboss3=86,boss2_3=128 이면 그 보스의 공격(바탕 + 능력치 몫)만 그 값이 되게 이 도구 안에서 바꿔 끼움 (체력 · 다른 보스는 그대로)
 //                  NOBOSSPREP=1 이면 보스 종이의 사는 판단만 끔 — game_core.js를 읽을 때 nqLaunch의 한 줄을 바꿔 끼워, 보스 종이는 밥 · 준비물을 아무것도 사지 않고 떠남 (한 번만 나오지 않으면 멈춤 · 들고 있던 물약은 그대로)
+//   M-12 (같은 날): 자료(JSON)에 fights(싸움 칸을 무리의 수 · 보스가 낀 칸으로 갈라 이긴 몫 · 걸음 · 쓰러짐) · waveSize(무리의 마릿수)를 더함 · 몬스터의 공격 타이머를 바꿔 끼우려면 alt_land.js로 감쌈
 //                  보스 표의 자료(JSON)에 healShare(성직자가 낀 원정의 몫) · healOk · noHealOk(낀 · 안 낀 원정의 해낸 몫) · pots(들고 간 물약)를 더함
 //   걸리는 시간: 한 봇 30판 72주에 2분쯤
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -53,18 +54,21 @@ for (const [kind, name] of BOTS) {
   const BOSS = {}, bOf = k => BOSS[k] = BOSS[k] || { n: 0, ok: 0, first: {}, steps: 0, pt: 0, down: 0, blow: 0, hits: 0, one: 0, hp0d: 0, dn: 0, enter: 0, enterN: 0, lv: 0, it: {}, retry: 0, bossSteps: 0, bossN: 0, pots: 0, potN: 0, bought: 0, heal: [0, 0], healOk: [0, 0] };   // heal: 성직자가 낀 원정 / 안 낀 원정 (M-10)   // 보스 종이마다 (M-9 ②)
   const BAND = ['5% 아래', '5 ~ 10%', '10% 넘게'], bandOf = r => r < 0.05 ? 0 : r < 0.10 ? 1 : 2, KT = ['모든 종이', '보스가 아닌 종이', '보스 종이'].map(() => BAND.map(() => ({ trips: 0, pt: 0, kit: 0, down: 0, saved: 0, bare: 0 }))), RH = {};   // 구급 주머니와 떠날 때의 어림 위험 (M-9 ③)
   const KS = { n: 0, by: 0, saved: 0, kitSaved: 0, inj: 0, injW: 0 };
+  const FT = {}, fOf = k => FT[k] = FT[k] || { n: 0, win: 0, steps: 0, pt: 0, down: 0, hurt: 0, res: {}, w1: {}, wn: {} }, WSZ = { first: {}, later: {} };   // 싸움 칸마다: 무리의 수 · 보스가 낀 칸 (M-12)
   const ITEM = {}, G = []; let PICK = { prep: 0, back: 0, ok: 0, fail: 0 };
   let g = null, curW = 1, gi = 0; const track = new Map(), live = new Map(), lastDown = {};
   wrapStep = function (step0, self, st, R) {
     let F = live.get(st);
-    if (F === undefined) { const x = g && g.active.find(z => z.nw && z.cs && z.cs.st === st); F = x && track.get(x) ? { x, r: track.get(x), hurt: {}, hp0: {}, foes: st.E.length, mon: st.E.length ? st.E[0].mon : null } : null; live.set(st, F);
+    if (F === undefined) { const x = g && g.active.find(z => z.nw && z.cs && z.cs.st === st); F = x && track.get(x) ? { x, r: track.get(x), hurt: {}, hp0: {}, foes: st.E.length, mon: st.E.length ? st.E[0].mon : null, dn: 0, hn: 0, pt: st.P.length } : null; live.set(st, F);
       if (F && F.r.boss && st.E.some(e => e.boss)) { const B = bOf(F.r.fk); for (const u of st.P) { B.enter += u.maxHp > 0 ? u.hp / u.maxHp : 0; B.enterN++; } F.bossFight = 1; }
       if (F) for (const u of st.P) { F.hp0[u.id] = u.maxHp > 0 ? u.hp / u.maxHp : 0;
         const e = st.E.find(z => !z.boss) || st.E[0], a = g.advs.find(z => z.id === (u.aid != null ? u.aid : u.id)); if (e && a) { const hit = Math.max(0, u.atk - (u.core === 2 ? 0 : e.def)), c = hit > 0 ? Math.min(4, Math.ceil(e.maxHp / hit - 1e-9)) : 4, K = RK[a.risk]; add(K.cnt, c); K.cntN++; } } }
     const had = !!st.log; if (!had) st.log = []; const n0 = st.log.length, r = step0.call(self, st, R), L = st.log.slice(n0); if (!had) st.log = null;
-    if (F) for (const l of L) { if (l.t === 'hurt') { add(F.hurt, l.to); F.last = F.last || {}; F.last[l.to] = l.d; } else if (l.t === 'down') { const u = st.P.find(p => p.id === l.to), aid = u ? (u.aid != null ? u.aid : u.id) : l.to; const foe = st.E.filter(e => e.hp > 0);
+    if (F) for (const l of L) { if (l.t === 'hurt') { add(F.hurt, l.to); F.hn++; F.last = F.last || {}; F.last[l.to] = l.d; } else if (l.t === 'down') { F.dn++; const u = st.P.find(p => p.id === l.to), aid = u ? (u.aid != null ? u.aid : u.id) : l.to; const foe = st.E.filter(e => e.hp > 0);
         lastDown[F.x.uid + ':' + aid] = { blow: u && u.maxHp > 0 ? ((F.last || {})[l.to] || 0) / u.maxHp : null, hits: F.hurt[l.to] || 0, hp0: F.hp0[l.to], round: st.round, mon: (foe[0] || st.E[st.E.length - 1] || {}).name, boss: foe.some(e => e.boss), foes: F.foes }; } }
     if (F && F.bossFight) { const B = bOf(F.r.fk); B.bossSteps++; if (st.done) B.bossN++; }
+    if (st.done && F) { const nw = st.waves.length, bossy = st.E.some(e => e.boss), o = fOf((nw >= 2 ? '무리 둘 이상' : '무리 하나') + (bossy ? ' · 보스가 낀 칸' : '')); o.n++; if (st.result === 'win') o.win++; add(o.res, st.result || '?'); o.steps += st.round; o.pt += F.pt; o.down += F.dn; o.hurt += F.hn; add(o.wn, nw);
+      st.waves.forEach((w, i) => add(i === 0 ? WSZ.first : WSZ.later, w.length)); add(o.w1, st.waves[0] ? st.waves[0].length : 0); }
     if (st.done) live.delete(st); return r; };
   for (let i = 0; i < N; i++) { gi = i; const D = Sim.defaults(); D.growth.mileAuto = 1; g = Gm.newGame(D, SEED0 + i); track.clear(); live.clear();
     const BPW = BW, SPW = Gm.SPW ? Gm.SPW(g) : BPW; let gradeW = null;
@@ -117,7 +121,7 @@ for (const [kind, name] of BOTS) {
   wrapStep = null;
   // ---------- 표 ----------
   const O = OUT.bots[kind] = {}; const A = k => G.reduce((t, r) => t + r[k], 0) / G.length, GW = G.filter(r => r.gradeW != null);
-  O.result = { gold: A('gold'), done: A('done'), fail: A('fail'), inj: A('inj'), kit: A('kit'), dead: A('dead'), gradeW: GW.length ? GW.reduce((t, r) => t + r.gradeW, 0) / GW.length : null, gradeN: GW.length };
+  O.result = { gold: A('gold'), done: A('done'), fail: A('fail'), inj: A('inj'), kit: A('kit'), dead: A('dead'), gradeW: GW.length ? GW.reduce((t, r) => t + r.gradeW, 0) / GW.length : null, gradeN: GW.length, golds: G.map(r => Math.round(r.gold)), injs: G.map(r => r.inj), fails: G.map(r => r.fail) };   // 판마다의 값 (M-12: 흔들림을 셈하려고)
   console.log(`\n# ${name} 봇 · ${N}판 · ${WEEKS}주 · 씨앗 ${SEED0} ~ ${SEED0 + N - 1} · 원정의 한 주 ${OUT.spw || '—'}걸음 · 이동 ${(GD.balance.quest || {}).moveFirst || 0} · ${(GD.balance.quest || {}).moveNext || 0}걸음${BOSSNOTE}`);
   console.log(`\n판의 결과(${WEEKS}주 끝): 금고 ${f0(O.result.gold)}G · 성공 ${f1(O.result.done)} · 실패 ${f1(O.result.fail)} · 쓰러져 다침 ${f1(O.result.inj)} · 구급 주머니가 막음 ${f1(O.result.kit)} · 죽음 ${f1(O.result.dead)} · 길드가 E급이 된 주 ${f1(O.result.gradeW)}주 (${O.result.gradeN}판)`);
   const sumT = (t, bs, k) => bs.map(b => (T[t] || [])[b]).filter(Boolean).reduce((s, o) => s + (typeof k === 'function' ? k(o) : o[k]), 0);
@@ -169,6 +173,7 @@ for (const [kind, name] of BOTS) {
     O.boss[k] = { n: B.n / N, retry: B.retry / N, first: fw.reduce((a, b2) => a + b2, 0) / fw.length, lv: B.lv / Math.max(1, B.pt), ok: B.ok / B.n, steps: B.steps / B.n, bossSteps: B.bossN ? B.bossSteps / B.bossN : null, enter: B.enterN ? B.enter / B.enterN : null, pt: B.pt / N, down: B.pt ? B.down / B.pt : null, blow: B.dn ? B.blow / B.dn : null, hits: B.dn ? B.hits / B.dn : null, one: B.dn ? B.one / B.dn : null, hp0d: B.dn ? B.hp0d / B.dn : null, healN: B.heal[0] / N, healShare: B.n ? B.heal[0] / B.n : null, healOk: B.heal[0] ? B.healOk[0] / B.heal[0] : null, noHealOk: B.heal[1] ? B.healOk[1] / B.heal[1] : null, pots: B.potN ? B.pots / B.potN : null, bought: (B.n + 0) ? B.bought / Math.max(1, Object.keys(B.first).length + B.retry) : null, items: Object.fromEntries(Object.entries(B.it).map(([i, v]) => [i, v / Math.max(1, B.pt)])) };
     for (const q of ['n', 'ok', 'pt', 'down', 'blow', 'dn', 'enter', 'enterN', 'pots', 'potN', 'retry']) BT[q] = (BT[q] || 0) + B[q];
     const o = O.boss[k]; console.log(`| ${k} | ${f1(o.n)} · ${f1(o.retry)} | ${f1(o.first)}주 | ${f1(o.lv)} | ${pc(o.ok)} | ${f1(o.steps)} · ${f1(o.bossSteps)} | ${pc(o.enter)} | ${pc1(o.down)} | ${pc(o.blow)} | ${B.dn ? `${f2(o.hits)}대 · ${pc(o.one)} · ${pc(o.hp0d)}` : '—'} | 물약 ${f1(o.pots)}병 · ${Object.entries(B.it).sort((a, b2) => b2[1] - a[1]).slice(0, 6).map(([i, v]) => `${iname(i)} ${pc(v / Math.max(1, B.pt))}`).join(' · ') || '—'} |`); }
+  O.fights = Object.fromEntries(Object.entries(FT).map(([k, o]) => [k, { n: o.n / N, win: o.win / o.n, steps: o.steps / o.n, downPer: o.down / o.pt, downN: o.down / N, hurt: o.hurt / o.pt, res: o.res, w1: o.w1, wn: o.wn }])); O.waveSize = { first: Object.fromEntries(Object.entries(WSZ.first).map(([k, v]) => [k, v / N])), later: Object.fromEntries(Object.entries(WSZ.later).map(([k, v]) => [k, v / N])) };
   O.bossAll = { n: BT.n / N, ok: BT.n ? BT.ok / BT.n : null, pt: BT.pt / N, down: BT.pt ? BT.down / BT.pt : null, downN: BT.down / N, blow: BT.dn ? BT.blow / BT.dn : null, enter: BT.enterN ? BT.enter / BT.enterN : null, pots: BT.potN ? BT.pots / BT.potN : null, retry: BT.retry / N };
   console.log(`| 보스 종이 모두 | ${f1(O.bossAll.n)} | — | — | ${pc(O.bossAll.ok)} | — | ${pc(O.bossAll.enter)} | ${pc1(O.bossAll.down)} (한 판 ${f1(O.bossAll.downN)}번) | ${pc(O.bossAll.blow)} | — | — |`);
   console.log(`\n### ③-K. 구급 주머니와 떠날 때의 어림 위험 (${name} · 「어림 위험」 = 떠나는 순간 게임이 그 원정에 적어 둔 쓰러질 위험(1 − x.p) · 「주머니를 든 몫」 = 그 원정에서 구급 주머니를 산(받은) 사람 ÷ 사람 · 원정)\n`);
