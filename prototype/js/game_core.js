@@ -1927,7 +1927,7 @@
   const nqLeft = q => q.nodes.filter(c => !c.done);
   const nqSm = (s, x) => { if (!x) return null; const DB = x.dishBy || null, hd = !!(x.dishSt && x.dishSt.length) || !!DB, inn = x.inn && x.inn.length ? new Set(x.inn) : null; if (!hd && !inn) return null; const ate = new Set(x.ateIds || []), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = (s.cfg.prep || {}).innVal || 0;
     return (a, k) => { let v = 0; if (DB) { const e = DB[a.id]; if (e && e.st.includes(+k)) v += e.val * gb(a); } else if (hd && ate.has(a.id) && x.dishSt.includes(+k)) v += x.dishVal * gb(a); if (inn && inn.has(a.id)) v += iv; return v ? 1 + v / Math.max(1, finalStat(s, a, +k)) : 1; }; };   // 55절 사-G: 여관의 밥 = 다섯 능力치 + prep,innVal   // 밥 = 이번 원정 동안 그 능력치 + (econ.mealMode 1 · 지금 규칙)
-  const nqUnits = (s, party, x) => { const sm = nqSm(s, x); return party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }); return x && x.prep ? prepFx(s, u, 0, prepGot(x, a.id, 'sharpen'), prepGot(x, a.id, 'pad'), prepGot(x, a.id, 'seer')) : u; }).sort((p, q) => (p.row - q.row) || (q.maxHp - p.maxHp)); };
+  const nqUnits = (s, party, x) => { const sm = nqSm(s, x); return party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }); if (x && x.prep) { const kk = prepGot(x, a.id, 'kit'); if (kk) { x.kitTok = x.kitTok || {}; u.kit = x.kitTok[a.id] = x.kitTok[a.id] || { left: 1, up: kk === 'up', used: 0, again: 0 }; } } return x && x.prep ? prepFx(s, u, 0, prepGot(x, a.id, 'sharpen'), prepGot(x, a.id, 'pad'), prepGot(x, a.id, 'seer')) : u; }).sort((p, q) => (p.row - q.row) || (q.maxHp - p.maxHp)); };
   const nqStat = (s, a, k, x) => { const sm = nqSm(s, x); return finalStat(s, a, k) * (sm ? sm(a, k) : 1) * (g => g ? 1 + (((s.cfg.prep || {})[g === 'up' ? 'seerUp' : 'seer']) || 0) : 1)(prepGot(x, a.id, 'seer')); };   // 56절 품-F: 점 = 일 칸 · 함정 · 상자를 깎는 몫
   // ③-E 쓰러질 위험 (adv.riskMap [조정]): 나쁜 쪽에서도 30% 넘게 남음 → 2% · 나쁜 쪽에서 0 ~ 30% 남음 → 5 ~ 15% · 나쁜 쪽에서는 쓰러지지만 적힌 양에서는 남음 → 15 ~ 35% · 적힌 양에서도 쓰러짐 → 60%
   function nqRisk(s, eN, eW) {
@@ -2529,7 +2529,7 @@
         if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; if (st.log) st.log.push({ r: st.round, t: 'flee', to: i, why: 'window' }); }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음) · 72절 D-10 가: 보스가 낀 무리는 달아나지 않음
         CB.step(st, s.R);
         if (st.done) {
-          for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
+          for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; if (u.kit && x.kitTok) x.kitTok[u.id] = u.kit;   /* 5-38: 저장 → 불러오기 뒤에도 원정의 주머니 표와 같게 */ a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
           if (st.result !== 'win') { x.last = { i: x.i, k: 'M', log: st.log, result: st.result }; x.cs = null; nqEnd(s, x, false, st.result); continue; }
           done = true; if (cs.fled < st.E.length) x.mats++;
         }
@@ -2656,7 +2656,7 @@
     for (const a of party) {
       if (onTrip(s, a.id, x)) continue;   // B-10: 남은 다른 원정에 있는 사람은 town으로 되돌리지 않음
       a.state = 'town'; a.until = 0;
-      if (x.down[a.id] && a.alive && prepGot(x, a.id, 'kit')) {   // 56절 구-B · 57절 구2-F: 그 원정에서 산(받은) 구급 주머니가 부상을 한 번 막음
+      if (false) {   // 결정 39-2 · 42-44 (5-38): 구급 주머니는 싸움 안에서 다시 일어나게 함(combat.js) — 돌아올 때 부상을 막는 줄은 끔 (옛: 56절 구-B · 57절 구2-F 그 원정에서 산(받은) 구급 주머니가 부상을 한 번 막음)
         s.stats.kitSaved = (s.stats.kitSaved || 0) + 1; { const K2 = prepStats(s).kit = prepStats(s).kit || { n: 0, by: 0, saved: 0 }; K2.saved++; } log(s, `${J(a.name, '이', '가')} 쓰러졌지만 구급 주머니 덕에 걸어서 돌아왔습니다.`, 'injury', { who: [a.name] });   // [임시 글]
       } else if (x.down[a.id] && a.alive) {   // 쓰러진 사람은 부상 (③-H)
         s.stats.injuries++;
@@ -2728,7 +2728,7 @@
           const C = CB.C, price = C.potionPrice[Math.min(q.g, s.grade)];
           for (const m of party) { const want = C.potionCarry[m.spend] - (s.R() < 0.5 ? 1 : 0), p0 = m.pots; while (m.pots < want && m.wallet >= price) { m.wallet -= price; m.pots++; } if (m.pots > p0 && (s.townUnlock || {}).potion) { (s.potLog = s.potLog || []).unshift({ w: s.week, id: m.id, n: m.pots - p0, price }); if (s.potLog.length > 30) s.potLog.length = 30; } }   // 2026-11-19 물약 상점 손님 기록 (상점이 생긴 뒤)
           kitOld = prepKitOld(s, q, party).filter(l => l.n).map(l => l.id);   // 58절: 밥 · 물약 뒤에 구급 주머니
-          const U = party.map(m => unitOf(s, m, mealB, sm));
+          const U = party.map(m => Object.assign(unitOf(s, m, mealB, sm), kitOld.includes(m.id) ? { kit: { left: 1, up: false, used: 0, again: 0, old: true } } : {}));   /* 5-38: 옛 길의 구급 주머니도 싸움 안에서 */
           const pr = QKr() ? QKr().prep(U, { Qc: QC, week: s.week, R: s.R, p: pp, risk: party[0].risk, ate: a => ate.has(a.id), dish: !!dish, bad: (a, b) => relTier(relOf(s, a.id, b.id)) === 'bad', pal: (a, b) => relTier(relOf(s, a.id, b.id)) === 'good' }) : { ev: [], risk: party[0].risk };
           qkEv.push(...pr.ev);
           const r = CB.fight(U, q.enemies, q.g, s.R, pr.risk, true);
@@ -2978,7 +2978,7 @@
         a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; s.stats.potions += u.used;
         hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down && !u.fled);   // 2026-11-27 ②-C: 싸움이 끝난 체력 · 마력 그대로 (혼자 물러난 사람은 남은 만큼)
         if (!u.down || u.fled) continue;   // 2026-11-20 버릇: 혼자 물러난 사람(겁쟁이 · 이기적)은 부상 없음
-        const kitOn = (x.kitOld || []).includes(a.id); if (!kitOn) s.stats.injuries++;   // 58절: 그 원정의 구급 주머니가 있으면 부상을 막음 (죽음의 판정은 그대로)
+        const kitOn = false;   /* 5-38: 옛 길도 돌아올 때 막지 않음 — 미리 셈하는 싸움 안에서 다시 일어남 */ if (!kitOn) s.stats.injuries++;   // 58절: 그 원정의 구급 주머니가 있으면 부상을 막음 (죽음의 판정은 그대로)
         const d = (q.death != null ? q.death : Q.deathBase[q.g]) * CB.C.deathRisk[a.risk] * (1 - 0.15 * Math.min(1, effN(s, '의무실')));
         if (s.R() < d) { a.alive = false; a.dead = true; a.state = 'dead'; s.stats.deaths++; log(s, `${J(a.name, '이', '가')} ${qn(q)} 의뢰에서 쓰러져 돌아오지 못했습니다.`, 'death', { who: [a.name] }); continue; }
         if (kitOn) { s.stats.kitSaved = (s.stats.kitSaved || 0) + 1; { const K2 = prepStats(s).kit = prepStats(s).kit || { n: 0, by: 0, saved: 0 }; K2.saved++; K2.oldSaved = (K2.oldSaved || 0) + 1; } log(s, `${J(a.name, '이', '가')} 쓰러졌지만 구급 주머니 덕에 걸어서 돌아왔습니다.`, 'injury', { who: [a.name] }); continue; }
