@@ -27,7 +27,27 @@
     desert: { top: ['sand_a', 'sand_b'], low: ['sand_c'], props: [['o_cactus', 30], ['o_drock', 150], ['o_cactus_s', 250], ['o_bones', 330], ['o_cactus', 420], ['o_drock', 510]] }
   };
   const BGQ = ['forest', 'grass', 'town', 'road', 'desert'];   // 의뢰 종류 번호(data/quest_types.csv) 순서
-  for (const k in BG) { BG[k].top.concat(BG[k].low, BG[k].props.map(p => p[0])).forEach(img); } img('town_to_grass');
+  // 2026-12-03 화-39 (5-35 · 결정 42-1 · 42-2): 새 의뢰서의 미니뷰는 틀마다 장소를 고름 [임시 — 아키가 의뢰의 이름으로 나눔] · 의뢰 자료는 그대로
+  BG.ruins = { top: ['ruins_a', 'ruins_b', 'ruins_c'], low: ['rdirt_a', 'rdirt_b'], props: [['o_r_pillar', 20], ['o_r_arch', 110], ['o_r_column', 230], ['o_r_head', 310], ['o_r_urn', 390], ['o_r_wall', 470]] };   // 유적 (12-03 14:18 그림)
+  BG.outskirts = Object.assign({}, BG.grass, { from: 'town' });   // 마을 변두리 · 풀밭 (앞쪽은 마을)
+  BG.trail = Object.assign({}, BG.road, { from: null });   // 길 — 새 의뢰서에는 「떠나는 장면」이 없으므로 마을 바닥 없이
+  const PLACE = { q_slay_F_2: 'forest', q_hunt_F: 'forest', q_study_F_2: 'forest', q_mine_F: 'forest', q2_slay_F_2: 'forest', q2_hunt_F: 'forest', q2_study_F_2: 'forest',
+    q_guard_F: 'trail', q_guard_F_2: 'trail', q2_slay_F: 'trail', q2_guard_F: 'trail', q2_guard_F_2: 'trail',
+    q_slay_F: 'outskirts', q_hunt_F_2: 'outskirts', q2_hunt_F_2: 'outskirts',
+    q_mine_F_2: 'water', q2_mine_F_2: 'water', q2_study_F: 'cave', q_study_F: 'ruins', q2_mine_F: 'ruins' };
+  const BOSS_PLACE = { gboss2: 'ruins', boss2_4: 'ruins', boss2_2: 'cave' };   // 보스 칸은 「깊은 곳」 (마석 슬라임 · 고블린 대장은 유적 · 천 년 거북은 동굴) [임시]
+  const PLACE_FB = { water: 'grass', cave: 'forest' };   // 그림이 올 때까지 [임시]
+  const PROP_POOL = { forest: ['o_pine', 'o_oak', 'o_pine', 'o_log', 'o_fern', 'o_mushrooms', 'o_pine', 'o_oak'], grass: ['o_oak', 'o_bush', 'o_flowers', 'o_rock', 'o_log', 'o_bush'], outskirts: ['o_oak', 'o_bush', 'o_flowers', 'o_rock', 'o_fence', 'o_bush'] };   // 지금 쓰지 않던 그림도 넣음
+  const hashS = str => { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function placeBG(key, seed) {   // 틀마다 늘 같은 차림: 자리는 그대로 · 지형지물의 차례만 틀의 번호로 섞음 (주사위 없음)
+    const B = BG[key], pool = (PROP_POOL[key] || B.props.map(p => p[0])).slice(); let h = hashS(seed) || 1;
+    for (let i = pool.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return Object.assign({}, B, { props: B.props.map((p, i) => [pool[i % pool.length], p[1]]) });
+  }
+  function nwPlace(x) {
+    const c = x.q.nodes && x.q.nodes[x.i]; let k = (c && BOSS_PLACE[c.mon]) || PLACE[x.q.tid] || (x.q.side === 'fight' ? 'forest' : 'outskirts');
+    for (let n = 0; n < 3 && !BG[k]; n++) k = PLACE_FB[k] || 'forest'; return k; }
+  for (const k in BG) { BG[k].top.concat(BG[k].low, BG[k].props.map(p => p[0])).forEach(img); } img('town_to_grass'); for (const k in PROP_POOL) PROP_POOL[k].forEach(img);
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
   function groupName(list) { const m = new Map(); for (const e of list) m.set(e.name, (m.get(e.name) || 0) + 1); return [...m].map(([n, c]) => c > 1 ? `${n} ${c}마리` : n).join(', '); }
   const risk = r => r >= 70 ? ['r-safe', '● 안전'] : r >= 40 ? ['r-warn', '◆ 주의'] : ['r-risk', '▲ 위험'];
@@ -325,7 +345,7 @@
     v.fresh = false;
     g.clearRect(0, 0, EVW, EVH);
     v.cam += (P === 'move' ? 1 : 0) * 48 * dt;
-    const bg = v.nw ? (x.q.side === 'fight' ? BG.forest : BG.grass) : BG[BGQ[x.q.type]] || BG.forest;
+    let bg; if (v.nw) { const pk = nwPlace(x); if (v.bgK !== pk) { v.bgK = pk; v.bgO = placeBG(pk, x.q.tid + ':' + pk); } bg = v.bgO; } else bg = BG[BGQ[x.q.type]] || BG.forest;   // 화-39
     for (const [k, x0] of bg.props) {
       const im = IM[k]; if (!im || !im.complete || !im.naturalWidth) continue; const xx = ((x0 - v.cam * 0.4) % 560 + 560) % 560 - 60;
       g.globalAlpha = .45; g.drawImage(im, xx, SURF + 2 - im.height * 0.8, im.width * 0.8, im.height * 0.8); g.globalAlpha = 1;
