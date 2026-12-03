@@ -28,6 +28,7 @@
       if (bot !== 'none' && bot !== 'idle') { G.autoCook(g); if (g.week % G.WPM === 0) G.autoPlace(g, false); }
     }
     VW.ms = Math.round(performance.now() - t0);
+    if (g._noLog) g._noLog = false;   // 2026-12-03 타격 연출 1차: 봇이 빠르기 때문에 꺼 둔 「걸음의 기록」(77절 타-규-D)을 다시 켬 — 툴의 미니뷰도 게임처럼 기록을 읽어 그림
     return g;
   };
   G.newGame0 = G.newGame;
