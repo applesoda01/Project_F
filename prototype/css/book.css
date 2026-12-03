@@ -1543,3 +1543,11 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .kspice button{min-width:24px;padding:1px 4px;font-size:12px;border:1px solid #c9b48a;background:#f4ead2;border-radius:3px;cursor:pointer}
 .mt-dots{font-style:normal;color:#b5761e;letter-spacing:1px;margin-left:4px}
 .kmenuwrap .ks-stw{display:inline-flex;align-items:center;gap:4px;justify-self:end;white-space:nowrap}
+/* 2026-12-03 화-34: 윗급 품목 — 기본 아이콘에 작은 표시 [임시] · 소재 건네기의 둘째 묶음 · 물약 칸 */
+.upic{position:relative;display:inline-block;line-height:0}
+.upic.up>i{position:absolute;right:-4px;bottom:-3px;width:13px;height:13px;border-radius:50%;background:#c0862a;color:#fff;font:700 11px/13px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1.5px #fff8e8;pointer-events:none}
+.fw-n b .upic{margin-right:4px}.fw-n b .upic .fw-ic{margin-right:0}
+.ux-slot.pot.upic.up>i{right:2px;bottom:2px}
+.ag-h.ag-h2{margin-top:10px}
+.ag-h .mt-dots{font-style:normal;color:#9a6a2a;letter-spacing:1px;margin-left:4px;font-size:.85em}
+.pot-up{margin-left:6px;color:#9a6a2a}
