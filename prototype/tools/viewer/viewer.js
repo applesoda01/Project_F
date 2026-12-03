@@ -26,6 +26,12 @@
     { g: '마을', id: 'pot_craft', name: '물약 상점 — 달이기', run: () => inTown(() => { PotShop.getS = S; PotShop.open('craft'); }) },
     { g: '미니뷰', id: 'mini', name: '원정 미니뷰 (떠나 있는 첫 원정)', run: openMini, need: s => (s.active || []).length },
     { g: '미니뷰', id: 'mini_fight', name: '원정 미니뷰 (싸움이 있는 원정)', run: () => openMini(true), need: s => (s.active || []).some(x => x.fight || (x.cs && x.cs.k === 'M') || (x.q && x.q.nodes && x.q.nodes.some(c => c.k === 'M'))) },
+    // 2026-12-03 유키 화-38 (5-34): 옛 길의 싸움 셋을 열어 「1초 묶음」을 켜고 끄며 봄 — 상태를 만드는 것은 게임의 함수(dgLaunch · mainStart) 그대로
+    { g: '미니뷰', id: 'mini_old', name: '원정 미니뷰 (옛 길의 싸움 — 리퀘스트 · 옛 게시판)', run: () => openMini(true, x => !!x.fight && !x.nw && !x.dgP), need: s => (s.active || []).some(x => x.fight && !x.nw && !x.dgP) },
+    { g: '미니뷰', id: 'mini_dg', name: '원정 미니뷰 (던전 — 없으면 센 셋을 보냄)', run: () => { const s = S(), G = GuildGame;
+      if (!(s.active || []).some(x => x.q && x.q.dg)) { const P = s.advs.filter(a => a.alive && a.state === 'town').sort((a, b) => b.lv - a.lv).slice(0, 3), r = G.dgLaunch ? G.dgLaunch(s, P, { live: true }) : { ok: false, why: '던전이 없습니다' }; if (!r || r.ok === false) return note('던전을 보내지 못했습니다 — ' + ((r && r.why) || '') + ' (주를 바꿔 보십시오)');  if (window.Expedition && Expedition.reset) Expedition.reset(); }
+      openMini(true, x => !!(x.q && x.q.dg)); } },
+    { g: '마을', id: 'invasion', name: '침공 (다리를 지켜라) — 바로 시작', run: () => inTown(() => { const s = S(); if (!(s.main && s.main.state === 'live')) GuildGame.mainStart(s); if (window.Invasion && Invasion.check) Invasion.check(s); }) },
     { g: '그림', id: 'g_portrait', name: '대화 초상 · 깜빡임', run: () => gallery('portrait') },
     { g: '그림', id: 'g_mon', name: '몬스터 움직임 시트', run: () => gallery('mon') },
     { g: '그림', id: 'g_vil', name: '마을 주민 (서 있기 · 걷기 · 앉기)', run: () => gallery('vil') }
@@ -35,19 +41,21 @@
   function play() { const pp = document.getElementById('ppBtn'); if (pp && !document.querySelector('[data-speed].on')) pp.click(); }   // 미니뷰는 흘러가야 보임
   function pause() { const pp = document.getElementById('ppBtn'); if (pp && document.querySelector('[data-speed].on')) pp.click(); }
   function skipTalk() { const d = document.querySelector('#dlg'); for (let i = 0; i < 12 && d && d.classList.contains('open'); i++) { try { UI.advance(); } catch (e) { break; } } }
-  function openMini(fight) {
+  function openMini(fight, pick) {
     play();
     const s = S(), hasM = x => x.fight || (x.cs && x.cs.k === 'M') || (x.q && x.q.nodes && x.q.nodes.some(c => c.k === 'M'));
-    const xs = (s.active || []).filter(x => !fight || hasM(x)).sort((a, b) => ((b.cs && b.cs.k === 'M') ? 1 : 0) - ((a.cs && a.cs.k === 'M') ? 1 : 0));   // 지금 싸우는 원정을 먼저
+    const xs = (s.active || []).filter(x => pick ? pick(x) : !fight || hasM(x)).sort((a, b) => ((b.cs && b.cs.k === 'M') ? 1 : 0) - ((a.cs && a.cs.k === 'M') ? 1 : 0));   // 지금 싸우는 원정을 먼저
     if (!xs.length) return note('떠나 있는 원정이 없습니다. 주를 바꿔 보십시오.');
     // 원정 현황 패널의 그 줄을 누름 (expedition.js의 open은 밖으로 나와 있지 않음)
     // 줄의 data-id = 종이 id (expedition.js의 entry) — 차례대로 찾음
-    setTimeout(() => {
+    let tries = pick ? 12 : 0;   // 화-38: 막 떠난 원정은 파티가 로비를 나간 뒤에 목록에 오름 — 1초마다 다시 찾음
+    const find = () => {
       const rows = [...document.querySelectorAll('#expList .row[data-id]')], ids = xs.map(x => [String(x.q && x.q.id), 'u' + x.uid, 'q' + (x.q && x.q.id)]);
       let row = null; for (const k of ids) { row = rows.find(r => k.includes(r.dataset.id)); if (row) break; }
       if (!row && !fight) row = rows[0];
-      if (row) row.click(); else note(fight ? '싸움이 있는 원정의 줄을 찾지 못했습니다 — 주를 바꿔 보십시오.' : '원정 현황 패널의 줄을 찾지 못했습니다 — 로비 오른쪽 아래 패널에서 직접 눌러 보십시오.');
-    }, 300);
+      if (row) row.click(); else if (tries-- > 0) setTimeout(find, 1000); else note(fight ? '싸움이 있는 원정의 줄을 찾지 못했습니다 — 주를 바꿔 보십시오.' : '원정 현황 패널의 줄을 찾지 못했습니다 — 로비 오른쪽 아래 패널에서 직접 눌러 보십시오.');
+    };
+    setTimeout(find, 300);
   }
 
   // ---------- 왼쪽 판 ----------

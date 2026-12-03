@@ -286,14 +286,28 @@
       else if (x.t === 'down') { a.hp = 0; a.down = true; a.anim = 'fall'; a.t = 0; }
       else if (x.t === 'flee') { a.down = true; a.anim = 'fall'; a.t = 0; if (fx) v.nums.push({ who: a, txt: x.why === 'selfish' ? '후퇴!' : '도망!', t: 0, k: numK(v, a), ox: 0 }); } }   // 2026-11-20 버릇(겁쟁이 · 이기적) 혼자 물러남 — [임시 표현] 쓰러짐 모션 + 글자, 아침 확인 대기
   }
+  // 2026-12-03 화-38 (5-34 · 2부 가 단계 · 결정 41-16 · 41-25): 「1초 묶음」 단추를 켜면 옛 원정(리퀘스트 · 옛 게시판 · 던전의 방)의 싸움을 한 라운드 = 한 걸음(70 ÷ 30박자 · 1배속 1초 · 배속을 따름)으로 보임 — 규칙은 그대로
+  function h1Plan(v, e, seg) {
+    const x = e.x, s = getS(), W = root.GuildGame && root.GuildGame.BPW ? root.GuildGame.BPW(s) : 70, R = Math.max(1, ...v.ev.map(z => z.r || 1));
+    const k = x.uid != null ? 'u' + x.uid : 'q' + x.q.id, r0 = seen0.has(k) && seen0.get(k) < 0.98 ? seen0.get(k) : 0;
+    const dur = (x.backT != null ? x.backT - x.startT : e.weeks * W) * (1 - r0) * (seg ? seg[1] - seg[0] : 1), stepP = (W / 30) / Math.max(1, dur);
+    let pf = MEET_END; if (R * stepP > 0.85 - pf) pf = Math.max(0.06, 0.85 - R * stepP);   // 가-C ①: 만남 앞의 걷기를 줄여 싸움 구간을 늘림 (결과 구간은 그대로)
+    const av = 0.85 - pf, C = av / stepP, n1 = 2 * C - R;   // 가-C ②: 그래도 넘치면 넘친 몫을 한 걸음에 두 라운드씩 · 더 넘치면 구간에 고르게
+    const map = u => R <= C ? u * stepP : n1 >= 0 ? (u <= n1 ? u : n1 + (u - n1) / 2) * stepP : u * av / R;
+    const pe = pf + map(R), meet = Math.min(0.3, pf - 0.04);
+    return { R, pf, pe, over: R > C,
+      phase: p => p < meet ? 'move' : p < pf ? 'meet' : p < pe ? 'fight' : 'result',   // 라운드를 다 보이면 결과로 (결과가 그림보다 먼저 나오지 않음)
+      fp: p => { if (p >= pe) return 1.01; const d = p - pf; let u; if (R <= C) u = d / stepP; else if (n1 >= 0) u = d / stepP <= n1 ? d / stepP : n1 + 2 * (d / stepP - n1); else u = d * R / av; return Math.max(0, Math.min(1, u / R)); } };
+  }
   function drawScene(dt) {
     const v = view, e = entries().find(o => o.id === v.id); if (!e) { close(); return; }
     // 2026-11-23 3차 16: 던전은 방마다 구간을 나눠(질문 지점 DG_AT 사이) 그 방 싸움을 구간 안에서 끝까지 보여 줌 → 「방 클리어!」 뒤에 선택지
     const x = e.x, seg = dgSeg(x); let p = seg ? Math.max(0, Math.min(1, (e.p - seg[0]) / (seg[1] - seg[0]))) : e.p;
-    if (v.replay) { v.replay.t += realDt; p = Math.min(1, 0.3 + 0.7 * v.replay.t / DG_REPLAY); if (v.replay.t > DG_REPLAY + 0.8) v.replay.done = true; }   // 미니 뷰를 늦게 열었으면 그 방 싸움을 처음부터 다시 보여 준 뒤 질문
+    const h1 = HIT1S && v.combat && !v.nw ? (v.h1 = v.h1 || h1Plan(v, e, seg)) : null;   // 화-38: 켜면 옛 길의 싸움을 한 라운드 = 한 걸음으로
+    if (v.replay) { const RP = h1 ? Math.max(DG_REPLAY, h1.R * 0.7 / (0.85 - MEET_END)) : DG_REPLAY; v.replay.t += realDt; p = Math.min(1, 0.3 + 0.7 * v.replay.t / RP); if (v.replay.t > RP + 0.8) v.replay.done = true; }   // 화-38 가-D: 다시 보기도 라운드마다 실제 1초   // 미니 뷰를 늦게 열었으면 그 방 싸움을 처음부터 다시 보여 준 뒤 질문
     if (v.nw) { nwSync(v, e); p = e.done ? 0.9 : 0.6; }   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
     if (v.dgLp0 == null && seg) v.dgLp0 = p;
-    const ok = v.nw ? x.ok !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = phaseOf(p, !!x.fight);
+    const ok = v.nw ? x.ok !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = h1 && !v.replay ? h1.phase(p) : phaseOf(p, !!x.fight);
     if (ph !== v.phase && v.phaseT >= 0.5 / Math.max(speed, 1) || v.phase === null) {
       const was = v.phase; v.phase = ph; v.phaseT = 0;
       if (was && v.combat && !v.fresh) { const up = upOf(v), a = up[Math.floor(Math.random() * up.length)];   // ③ 교전 시작 · 결과 한마디
@@ -305,6 +319,7 @@
     let fp = -1;
     if (v.combat) {
       fp = P === 'move' || P === 'meet' ? -1 : P === 'result' ? 1.01 : Math.max(0, Math.min(1, (p - MEET_END) / (0.85 - MEET_END)));
+      if (h1 && !v.replay && P === 'fight') fp = h1.fp(p);   // 화-38: 걸음으로 펼친 진행도
       while (v.applied < v.ev.length && v.ev[v.applied].at <= fp) { apply(v, v.ev[v.applied], !v.fresh && P === 'fight'); v.applied++; }
     }
     v.fresh = false;
@@ -561,5 +576,6 @@
     dgAsk(s);   // 2026-11-21 던전 갈림길 · 계속/귀환
   };
   X.prog = uid => { const s = getS(), x = s && s.active.find(e => e.uid === uid); return x ? entry(s, x, false).p : null; };   // 2026-11-24 개선 2: 책 의뢰 장의 진행 중인 의뢰 막대가 미니 뷰와 같은 값을 쓰게
+  X.hit1s = () => HIT1S; X.setHit1s = on => hbSet(on);   // 화-38: 침공 화면도 같은 단추 · 같은 기억값
   root.Expedition = X;
 })(this);

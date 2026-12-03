@@ -103,7 +103,8 @@
 
   // ---------- 구간 재생 ----------
   // 전투 구간: 기록(log)을 라운드마다 RD초로 펼쳐 재생
-  const RD = 0.42, PRE = { bridge: 2.3, castle: 1.8 };
+  const RD0 = 0.42, PRE = { bridge: 2.3, castle: 1.8 };
+  const h1On = () => !!(root.Expedition && root.Expedition.hit1s && root.Expedition.hit1s());   // 2026-12-03 화-38 가-E: 「1초 묶음」을 켜면 한 라운드 1초 (침공의 시계 · 앞 · 뒤 여유는 그대로)
   function startSeg() {
     const seg = st.q.shift(); st.seg = seg; st.segT0 = now(); st.events = []; st.ei = 0;
     if (!seg) { afterWave(); return; }
@@ -113,7 +114,7 @@
       if (seg.at === 'bridge' && st.waveFresh) { mkFoes(seg.foes, 'bridge', true); placeAdvs('bridge', 1.6); pre = PRE.bridge; st.waveFresh = false;
         banner(st.waveName, st.waveSub, 2.0); if (st.waveIdx > 0 || (st.lastRes && st.waveName === '보스 등장!')) say(st.waveName === '보스 등장!' ? 'iv_boss' : 'iv_wave', null, 1.2); }
       else if (seg.at === 'castle') { st.foes.filter(f => !f.dead).forEach((f, k) => { f.i = k; }); st.foes = st.foes.filter(f => !f.dead); placeAdvs('castle', 1.6); pre = PRE.castle; }
-      const byR = new Map(); for (const e of seg.log || []) { if (e.t === 'wave') continue; if (!byR.has(e.r)) byR.set(e.r, []); byR.get(e.r).push(e); }
+      const RD = h1On() ? 1 : RD0, byR = new Map(); for (const e of seg.log || []) { if (e.t === 'wave') continue; if (!byR.has(e.r)) byR.set(e.r, []); byR.get(e.r).push(e); }
       for (const [r, list] of byR) list.forEach((e, j) => st.events.push({ at: st.segT0 + pre + (r - 1) * RD + (j / list.length) * RD * 0.9, e }));
       st.events.sort((a, b) => a.at - b.at);
       st.segEnd = (st.events.length ? st.events[st.events.length - 1].at : st.segT0 + pre) + 1.0;
@@ -224,7 +225,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
   }
   function hud() {
     if (!ui || !st) return; const v = root.GuildGame.mainLiveView(st.s), w = st.waveIdx != null ? st.waveIdx : (v ? v.wave : 0), tot = root.GuildGame.MAIN_CFG.waves.length;
-    ui.querySelector('.iv-top').innerHTML = `메인 퀘스트 「다리를 지켜라」 <small>${Math.min(w + 1, tot)} / ${tot}차</small> <span><button data-iv="sp" data-v="1" class="${st.sp === 1 ? 'on' : ''}">×1</button> <button data-iv="sp" data-v="2" class="${st.sp === 2 ? 'on' : ''}">×2</button> <button data-iv="sp" data-v="4" class="${st.sp === 4 ? 'on' : ''}">×4</button></span>`;
+    ui.querySelector('.iv-top').innerHTML = `메인 퀘스트 「다리를 지켜라」 <small>${Math.min(w + 1, tot)} / ${tot}차</small> <span><button data-iv="sp" data-v="1" class="${st.sp === 1 ? 'on' : ''}">×1</button> <button data-iv="sp" data-v="2" class="${st.sp === 2 ? 'on' : ''}">×2</button> <button data-iv="sp" data-v="4" class="${st.sp === 4 ? 'on' : ''}">×4</button> <button data-iv="h1" class="${h1On() ? 'on' : ''}" title="싸움을 한 라운드에 1초로 보입니다 (느낌을 보는 임시 단추 · 다음 구간부터 · 규칙은 그대로)">1초 묶음</button></span>`;   // 화-38 [임시 글]
   }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
   function showPrep() {
@@ -253,6 +254,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     const b = e.target.closest('[data-iv]'); if (!b || !st) return;
     const k = b.dataset.iv;
     if (k === 'sp') { st.sp = +b.dataset.v; hud(); }
+    if (k === 'h1' && root.Expedition && root.Expedition.setHit1s) { root.Expedition.setHit1s(!h1On()); hud(); }   // 화-38
     else if (k === 'pot') { if (root.GuildGame.mainBuy(st.s, +b.dataset.id, +b.dataset.n) && root.UI && root.UI.hud) root.UI.hud(); showPrep(); }
     else if (k === 'go') { ui.querySelector('.iv-slot').innerHTML = ''; st.phase = 'play'; nextWave(); }
     else if (k === 'end') { const win = st.s.main && st.s.main.state === 'done'; finish(); if (win && root.UI && root.UI.gradeUp) root.UI.gradeUp(1); }
