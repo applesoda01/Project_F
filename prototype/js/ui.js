@@ -1167,7 +1167,7 @@
     if (c.k === 'W') return `<div class="nq-cell${c.done ? ' done' : ''}"><img src="assets/expedition/${F.workImg || 'o_barrels'}.png" alt=""><div><b>${n} ${esc(F.workName || '일')}</b><small>${NQ_ST[c.stat]} · 소재 1개</small></div></div>`;   // [임시 글] 「힘 · 소재 1개」
     const unknown = !seenMon(c.mon) || (c.boss && !seenMon(c.boss));
     if (unknown && !c.done) return `<div class="nq-cell unk"><img src="assets/expedition/mon/mon_unknown.png" alt=""><div><b>${n} ?</b><small>가 봐야 알아요</small></div></div>`;
-    const m = M[c.mon] || {}, cnt = c.waves * (m.pack || 1) - (c.boss ? (m.pack || 1) : 0), B = c.boss ? M[c.boss] || {} : null;
+    const m = M[c.mon] || {}, per = c.n != null ? c.n : (m.pack || 1), cnt = c.waves * per - (c.boss ? per : 0), B = c.boss ? M[c.boss] || {} : null;   // 2026-12-03 화-37: 한 무리의 마릿수는 칸의 n (없으면 몬스터의 pack — CB.wavesOf와 같은 법)
     const nm = B ? `${esc(m.name)}${cnt > 1 ? ' ×' + cnt : ''} · ${esc(B.name)}` : `${esc(m.name)}${cnt > 1 ? ' ×' + cnt : ''}`;
     return `<div class="nq-cell${c.done ? ' done' : ''}"><img src="assets/expedition/mon/${(B || m).img || 'mon_unknown'}.png" alt=""><div><b>${n} ${nm}</b><small>싸움 · 소재 1개</small></div></div>`;   // [임시 글] 「싸움 · 소재 1개」 (시안)
   }
