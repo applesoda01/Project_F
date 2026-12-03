@@ -41,10 +41,11 @@
     stage = st; getS = get; ui = stage.ui;
     const box = document.createElement('div');
     box.innerHTML = '<div id="hudExp"><div class="head"><span id="expHd">원정 중 (0)</span></div><div class="list" id="expList"></div></div>' +
-      '<div class="exTip" id="expTip"></div><div id="expView"><div class="nwStrip"></div><canvas width="480" height="203"></canvas><div class="msg" id="expMsg"></div></div>';
+      '<div class="exTip" id="expTip"></div><div id="expView"><div class="nwStrip"></div><button class="hb1s" type="button" title="싸움의 때리는 그림 · 피해 숫자를 1초에 한 번으로 묶어 보입니다 (느낌을 보는 임시 단추 · 규칙은 그대로)">1초 묶음</button><canvas width="480" height="203"></canvas><div class="msg" id="expMsg"></div></div>';
     while (box.firstChild) ui.appendChild(box.firstChild);
     list = ui.querySelector('#expList'); tip = ui.querySelector('#expTip'); ev = ui.querySelector('#expView');
     cv = ev.querySelector('canvas'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    { const hb = ev.querySelector('.hb1s'); hb.addEventListener('pointerdown', e => e.stopPropagation()); hb.addEventListener('pointerup', e => e.stopPropagation()); hb.addEventListener('click', e => { e.stopPropagation(); hbSet(!HIT1S); }); hbBtn(); }   // 화-36 [임시 글] 「1초 묶음」
     // 미니 뷰 끌어서 옮기기: 5px 이상 움직이면 이동, 아니면 클릭(닫기)
     let drag = null;
     ev.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { sx: e.clientX, sy: e.clientY, x0: ev.offsetLeft, y0: ev.offsetTop, moved: false }; ev.setPointerCapture(e.pointerId); });
@@ -428,7 +429,15 @@
   const nwFrame = q => (FRD_().frames || []).find(f => f.id === q.tid) || {};
   function nwMon(key) { const M = (FRD_().monsters || {})[key] || {}, k = M.img || 'mon_unknown'; return { name: M.name || '?', im: img('mon/' + k), sd: sdOn() && NW_SD[key] ? MONSD[NW_SD[key]] : null }; }
   // 2026-12-03 화-35 (5-30 · 결정 41-2 · 41-3): 주소에 hit1s=1이면 싸움의 때리는 그림 · 피해 숫자를 실제 시간 1초마다 한 번으로 묶음 [임시 · 조정] — 규칙은 그대로, 보여 주는 법만
-  const HIT1S = (() => { try { return /[?&]hit1s=1(&|$)/.test(root.location.search); } catch (e) { return false; } })(), HB_MS = 1000;
+  const HB_KEY = 'pf_hit1s';   // 화-36: 브라우저에만 기억 (저장 파일에는 넣지 않음)
+  let HIT1S = (() => { try { return /[?&]hit1s=1(&|$)/.test(root.location.search) || localStorage.getItem(HB_KEY) === '1'; } catch (e) { return false; } })();
+  const HB_MS = 1000;
+  function hbSet(on) {   // 화-36 (5-31): 화면의 단추로 바로 켜고 끔 · 끌 때 모아 둔 묶음은 바로 냄
+    if (!on && view && view.hb) hbFlush(view);
+    HIT1S = !!on; try { localStorage.setItem(HB_KEY, on ? '1' : '0'); } catch (e) { /* 저장소 없음 */ }
+    hbBtn();
+  }
+  function hbBtn() { const b = ev && ev.querySelector('.hb1s'); if (b) { b.classList.toggle('on', HIT1S); b.setAttribute('aria-pressed', HIT1S ? 'true' : 'false'); } }
   const hbNow = () => (root.performance && performance.now) ? performance.now() : Date.now();
   function hbFlush(v) {   // 묶음을 냄: 맞은 몸마다 숫자 하나 · 막대를 그때 줄임 · 움직인 사람은 공격 모션 한 번 · 맞은 사람이 있으면 몬스터 하나가 공격 모션
     const H = v.hb; if (!H) return; v.hb = null;
