@@ -21,3 +21,38 @@
 - 게임에 넣은 것: `prototype/assets/expedition/water_a · b · c · d` · `wdirt_a · b` · `o_w_birch · willow · post · boulder · reeds · boat`.
 - 약점: 바닥이 모래와 자갈이라 물이 보이지 않습니다 — 「물가」로 읽히는 것은 버드나무 · 갈대 · 배 쪽입니다.
 
+## 틀 2 · 동굴의 프롬프트 (12-03 16:11)
+
+- `장소_틀_2.png` — 표시(별)가 찍히는 **오른쪽 아래 구석을 비운** 틀. 윗줄 = 지형지물 여섯(밑동 띠 40px) · 아랫줄 = 위 타일 넷(안의 선 둘: 위 2칸 = 튀어나온 것만 · 가운데 6칸 = 걷는 면 · 아래 3칸 = 흙) + 채움 둘. 새 장소는 이 틀을 씁니다.
+- 붙이는 차례: `참고_숲_묶음.png`(그림체) → `장소_틀_2.png`(자리) → 아래 글.
+
+```
+Use the first image only as the art-style reference (pixel art: same pixel size, outline weight and palette feel).
+Use the second image as the exact layout template: draw one item inside each box, keep every box at the same position and size, keep the thin dark box outlines, and draw nothing outside the boxes.
+
+Theme: rocky cave / cavern, side view, for a fantasy guild game.
+
+TOP ROW - six background props, one per box, left to right:
+1. a tall stalagmite rock pillar
+2. a large rock arch (cave mouth) with a dark inside
+3. a cluster of teal-blue crystals growing from a rock
+4. a mossy boulder pile
+5. a small old lantern on a wooden stake
+6. a low, wide rubble pile with a broken wooden mine support beam
+Prop rules: each prop fills its box up to the top and stands on the bottom edge. The thin strip under the line at the bottom of each box is the part buried in the ground - continue the base of the prop straight down through that strip (plain rock or wood, no grass, no ground patch). No cast shadow, no ground, no glow outside the prop.
+
+BOTTOM ROW, first four boxes - ground top tiles (8 units wide x 11 units tall):
+- Above the upper line (top 2 units): empty magenta. Only a few small things may poke up here (pebbles, tiny rock nubs, a moss tuft), away from the left and right edges.
+- Between the two lines (6 units): the walking surface - flat grey-brown cave rock floor with small cracks and pebbles. It fills the full width, edge to edge.
+- Below the lower line (3 units): a dark packed rock layer with a few embedded stones.
+- The top of the walking surface is a perfectly straight horizontal line at the upper guide line. The border between the surface and the dark layer is a perfectly straight horizontal line at the lower guide line. Both lines are at the same height in all four tiles.
+- The four tiles must connect seamlessly left to right in any order: same base colors at the left and right edges, no object touching or crossing the left or right edge, no border, no frame, no vignette.
+- The four tiles differ only in small details (crack positions, pebbles, one moss patch).
+
+BOTTOM ROW, last two boxes - underground fill tiles (squares):
+- Dark cave rock with embedded stones, the same material and colors as the dark layer of the top tiles. Both squares use the same material; only the stone positions differ.
+- Seamless on all four sides, fills the whole square, no border.
+
+General: crisp pixel art, no blur, no text, no letters, no numbers, no labels. The background stays solid flat magenta #FF00FF everywhere outside the art. Do not use magenta, pink or purple inside the art (the crystals are teal-blue). Leave the bottom-right corner of the image completely empty magenta.
+```
+
