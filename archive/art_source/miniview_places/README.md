@@ -56,3 +56,10 @@ BOTTOM ROW, last two boxes - underground fill tiles (squares):
 General: crisp pixel art, no blur, no text, no letters, no numbers, no labels. The background stays solid flat magenta #FF00FF everywhere outside the art. Do not use magenta, pink or purple inside the art (the crystals are teal-blue). Leave the bottom-right corner of the image completely empty magenta.
 ```
 
+## 동굴 (12-03 16:17 · 사용자 「그렇게 하자」)
+
+- `cave/cave_sheet_원본.png` — 틀 2와 위의 글로 받은 것. **틀을 따르지 않았습니다**(바닥이 타일 넷이 아니라 긴 띠 하나 · 두 번 받아도 같음 · 지형지물 여섯은 모두 같은 높이 · 채움 네모 하나에 표시가 찍힘).
+- 그래도 층의 경계가 곧은 가로줄이라 잘라 썼습니다 — `cut_cave.py <받은 시트>`: 띠에서 좌우 끝이 민 자리 셋을 골라 위 타일 셋(걷는 면 114px = 24줄) · 띠의 흙 층에서 채움 둘(아래 절반은 뒤집어 이음 — 게임에서는 위 17줄만 보임) · 지형지물은 틀의 비율로 높이를 다시 매김(124 · 104 · 72 · 58 · 64 · 50) · 분홍 물듦과 등불의 빛무리를 걷음.
+- 게임에 넣은 것: `cave_a · b · c` · `cdirt_a · b` · `o_c_stalag · mouth · crystal · boulder · lantern · rubble`.
+- 배움: 한 장에 타일 상자 여럿을 주면 긴 띠로 합쳐 그리기 쉽습니다. 띠가 곧으면 잘라 쓰는 쪽이 다시 받기보다 빠릅니다. 타일을 따로따로 받으려면 물가처럼 타일만의 시트로.
+
