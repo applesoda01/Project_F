@@ -380,7 +380,7 @@
         { const Bf = root.GuildGame && GuildGame.mealBuffOf ? GuildGame.mealBuffOf(getS(), a.adv) : null;   // 2026-11-19 요리 버프: 막대 위 왼쪽 끝 작은 동그란 요리 그림 (이번 의뢰 동안)
           if (Bf && Bf.icon) { const im = buffImg(Bf.icon); if (im.complete && im.naturalWidth) { const r = 8, cx = bx + r, cy = SURF - 112 - r - 2; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#fff3cf'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = '#d9a64a'; g.stroke(); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(im, cx - r + 1, cy - r + 1, r * 2 - 2, r * 2 - 2); g.restore(); } } }
         bar(bx, SURF - 112, BW, 4, gv, () => '#ffd23a');
-        bar(bx, SURF - 106, BW, 4, a.hp / a.maxHp, () => '#e8443a');
+        bar(bx, SURF - 106, BW, 4, a.hp / a.maxHp, () => '#5fd16b');   // 2026-12-03 사용자: 모험가의 체력은 녹색
         if (a.maxMp > 0) bar(bx, SURF - 100, BW, 4, a.mp / a.maxMp, () => '#3a8ee8');
         g.globalAlpha = 1; } });
     drawSay(v, dt);

@@ -546,10 +546,10 @@
     const W = 60, x = cx - W / 2, one = (v, c, yy, hh) => {
       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - 1.5, yy - 1.5, W + 3, hh + 3, 3); g.fill();
       g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, yy, W, hh);
-      if (b.up && v < 1) { g.fillStyle = 'rgba(150,230,140,.55)'; g.fillRect(x + W * v, yy, W * Math.min(1 - v, b.up), hh); }
+      if (b.up && v < 1) { g.fillStyle = 'rgba(225,255,205,.6)'; g.fillRect(x + W * v, yy, W * Math.min(1 - v, b.up), hh); }
       g.fillStyle = c; g.fillRect(x, yy, W * v, hh);
     };
-    g.save(); one(b.hp, '#e0483a', y, 5); if (b.mp != null) one(b.mp, '#3f8be0', y + 7, 4);
+    g.save(); one(b.hp, '#5fd16b', y, 5);   /* 2026-12-03 사용자: 모험가의 체력은 녹색 (미니뷰와 같은 색) */ if (b.mp != null) one(b.mp, '#3f8be0', y + 7, 4);
     if (b.up) { g.font = '700 14px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
     g.restore();
   }
