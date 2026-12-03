@@ -3745,7 +3745,7 @@
     if (kind === 'heart') botGift(s);   // 50절 봇-A: 마음 봇만 선물을 사고 줌
     if (kind === 'heart') botBuyGive(s);   // 54절 봇-A: 마음 봇만 사서 건넴
     botAg(s); botFac(s);   // 56절 봇-A · 봇-B: 경영 · 마음 봇이 소재를 건네고 시설을 놓음 (57절: 한스에게도)
-    if (kind === 'manage') botDeco(s);   // 57절 봇-B
+    if (kind === 'manage' || kind === 'heart') botDeco(s);   // 57절 봇-B · 결정 40-8 (5-28): 마음 봇도 벤치를 놓음 — 봇의 손뿐
     botTrain(s, kind);   // 61절 봇-A · 봇-B
     botPrize(s);   // 62절 5장
     if (NWQ(s)) {
