@@ -2240,9 +2240,9 @@
     let seats = seatsOf(s) - (s.seatUsed || 0), stock = dish && MC ? stockOf(s, dish) : Infinity;
     const mo = MO(s); if (mo) potMig(s); const MSIM = mo ? Object.assign({}, s.mats) : null, PSIM = mo ? Object.assign({}, s.pot || {}) : null, stk = d => potStock(s, d, MSIM, PSIM), PK = {}, PEST = {};   // 5-25 식-A: 사람마다 계단을 고름 (MSIM · PSIM = 이 셈 안의 창고 · 세트 사본 · PK = 산 것 · PEST = 필요를 셀 때의 것)
     const cands = () => mo ? mealCands(s, q, stk) : [], basicC = () => cands().find(c => c.tier === 1) || null;
-    const pickM = (m, left, wal) => { if (seats <= 0) return null;   // 결정 40-5 (5-25 덧붙임): 살 수 있는 가장 아래 계단에서 시작해, 윗 계단이 살 수 있고 지금 고른 것보다 「낫다」일 때만 바꿈
+    const pickM = (m, left, wal) => { if (seats <= 0) return null;   // 결정 40-5 (5-25 덧붙임) · 40-6 (5-27): 살 수 있는 가장 아래 계단에서 시작해, 지금 고른 것을 얹은 어림이 그 사람의 기준(prepGood)에 못 미치고 윗 계단이 「낫다」일 때만 바꿈
       const ok = cands().filter(c => { const pz = candPrice(s, c); return feltPrice(s, 'kitchen', pz, m) <= left * K && (m.wallet || 0) - wal >= pz; }).sort((a, b) => a.tier - b.tier); if (!ok.length) return null;
-      let cur = ok[0]; for (const c of ok.slice(1)) if (c.tier > cur.tier && prepBetter(s, nqEstWith(s, q, party, withEff(m, { dish: { st: cur.st, val: cur.val }, inn: false })), nqEstWith(s, q, party, withEff(m, { dish: { st: c.st, val: c.val }, inn: false })))) cur = c;
+      let cur = ok[0]; for (const c of ok.slice(1)) if (c.tier > cur.tier) { const eA = nqEstWith(s, q, party, withEff(m, { dish: { st: cur.st, val: cur.val }, inn: false })); if (!prepGood(s, m, eA) && prepBetter(s, eA, nqEstWith(s, q, party, withEff(m, { dish: { st: c.st, val: c.val }, inn: false })))) cur = c; }
       return cur; };
     const matL = {}, matHave = id => matL[id] != null ? matL[id] : ((s.mats || {})[id] || 0);
     const add = {}, lines = [], spent = {}, inn = [], ate = new Set(), LEFT = {}, WAL = {}; let gp = 0, gfull = 0;
@@ -2270,7 +2270,7 @@
       const upPick = id => {   // 5-26 고-B (결정 40-5): ① 길드에 윗급 (3단계 · 놓임 · 켜짐 · 소재) ② 살 수 있음 ③ 윗급을 얹은 어림이 기본을 얹은 어림보다 「낫다」 → 윗급의 id · 아니면 null
         const U = UP_OF[id], D = PREP_BY[id], F = U && s.fac && s.fac[D.fac], iu = F && F.placed ? F.items[U] : null; if (!iu || !iu.on) return null;
         const uz = iu.price, ufz = feltPrice(s, D.fac, uz, m); if (ufz > left * K || (m.wallet || 0) - wal < uz) return null;
-        if (!prepBetter(s, nqEstWith(s, q, party, withEff(m, effOf(m, id))), nqEstWith(s, q, party, withEff(m, effOf(m, U))))) return null;
+        { const eA = nqEstWith(s, q, party, withEff(m, effOf(m, id))); if (prepGood(s, m, eA) || !prepBetter(s, eA, nqEstWith(s, q, party, withEff(m, effOf(m, U))))) return null; }   // 결정 40-6: 기본을 얹어도 기준에 못 미칠 때만
         if (matHave(PREP_BY[U].mat) < 1) { line(id).upNomat = U; return null; }   // 확-3: 소재가 없어 못 판 윗급 (윗-E: 기본으로)
         return U; };
       const buyUp = U => {   // 5-26: 윗급은 길드에서만 · 못 사면 기본으로
