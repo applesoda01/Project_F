@@ -198,6 +198,7 @@
   function open(id) {
     if (sel === id) { close(); return; }
     const s = getS(), e = entries().find(o => o.id === id); if (!e) return;
+    fxLoad();   // 타격 연출 2차의 그림을 미리 읽어 둠
     const x = e.x, F = x.fight, party = x.party.map(pid => advOf(s, pid)).filter(Boolean).sort((a, b) => ROW[a.core] - ROW[b.core]);
     sel = id;
     const unitOf = a => (F && F.units.find(u => u.id === a.id)) || null;
@@ -247,7 +248,7 @@
     tmp.width = w; tmp.height = h; tg.clearRect(0, 0, w, h); tg.imageSmoothingQuality = 'high';
     tg.drawImage(sh.im, (f % sh.cols) * sh.fw, Math.floor(f / sh.cols) * sh.fh, sh.fw, sh.fh, 0, 0, w, h);
     const tint = (c, k) => { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c.replace('A', k); tg.fillRect(0, 0, w, h); tg.globalCompositeOperation = 'source-over'; };
-    if (a.flash > 0) tint('rgba(255,40,30,A)', 0.65 * Math.min(1, a.flash * 4));
+    { const fl = Math.max(a.flash > 0 ? Math.min(1, a.flash * 4) : 0, a.rcA || 0); if (fl > 0) tint('rgba(255,40,30,A)', 0.65 * fl); }   // 타2-화-B: 맞은 번쩍임(a.rcA)도 같은 붉은색
     if (a.glow > 0) tint('rgba(120,255,140,A)', 0.55 * Math.min(1, a.glow * 3));
     if (a.anim === 'fall') tint('rgba(40,30,50,A)', 0.35);
     const ox = a.dodge > 0 ? -Math.sin((1 - a.dodge / 0.3) * Math.PI) * 10 * a.dir : 0, ax = sh.ax * s, ay = sh.ay * s;
@@ -261,7 +262,7 @@
     let f = a.anim === 'stand' ? 0 : Math.floor(a.t * 1000 / ms); f = loop ? f % n : Math.min(f, n - 1);
     tmp.width = cw; tmp.height = ch; tg.clearRect(0, 0, cw, ch); tg.drawImage(im, f * cw, 0, cw, ch, 0, 0, cw, ch);
     const tint = (c, k) => { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c.replace('A', k); tg.fillRect(0, 0, cw, ch); tg.globalCompositeOperation = 'source-over'; };
-    if (a.flash > 0) tint('rgba(255,40,30,A)', 0.65 * Math.min(1, a.flash * 4));      // 피격: 붉게
+    { const fl = Math.max(a.flash > 0 ? Math.min(1, a.flash * 4) : 0, a.rcA || 0); if (fl > 0) tint('rgba(255,40,30,A)', 0.65 * fl); }      // 피격: 붉게
     if (a.glow > 0) tint('rgba(120,255,140,A)', 0.55 * Math.min(1, a.glow * 3));      // 물약·회복: 초록
     const ox = a.dodge > 0 ? -Math.sin((1 - a.dodge / 0.3) * Math.PI) * 10 * a.dir : 0; // 회피: 살짝 뒤로 비킴
     g.save(); if (a.dir < 0) { g.translate(Math.round(x + ox), 0); g.scale(-1, 1); g.drawImage(tmp, -px, SURF - 92); } else g.drawImage(tmp, Math.round(x + ox) - px, SURF - 92); g.restore();
@@ -298,17 +299,17 @@
   const SKI = {}; const skImg = f => { if (!SKI[f]) { const im = new Image(); im.src = 'assets/icons/' + f + '.png'; SKI[f] = im; } return SKI[f]; };
   function skPop(v, a, k) { const core = a.adv ? a.adv.core : 0, key = k === 'double' ? 'double' + (core === 1 ? 1 : 0) : k; v.sks = (v.sks || []).filter(o => o.who !== a); v.sks.push({ who: a, f: SK_FILE[core], col: SK_COL[key] || '#fff', t: 0 }); return SK_COL[key] || null; }
   function apply(v, x, fx, late) {   // late(타-화-B): 휘두름은 걸음이 올 때 이미 시작함(fxStart) — 여기서는 닿는 때의 것(숫자 · 번쩍임 · 체력)만
-    const A = id => v.actors.find(a => a.id === id), E = i => v.nw ? v.enemies.find(m => m.idx === i && !m.work) : v.enemies[i];   // 게시판 원정의 무대는 지금 무리만 서므로 싸움의 순번(idx)으로 찾음
+    const A = id => v.actors.find(a => a.id === id), E = i => fxE(v, i);   // 게시판 원정의 무대는 지금 무리만 서므로 싸움의 순번(idx)으로 찾음
     if (x.t === 'wave' || x.t === 'cover') return;
     if (x.t === 'flee' && x.why === 'window') { const m = E(x.to); if (m) m.hp = 0; return; }   // 몬스터가 달아남 — to가 몬스터의 순번이라 모험가의 id와 헷갈리지 않게 먼저 가름
     if (x.t === 'mpotion') { const a = A(x.to); if (a && x.mp != null) a.mp = x.mp; return; }
     if (x.by && x.mp != null) { const b = A(x.by); if (b) b.mp = x.mp; }
     if (x.t === 'hit') { const m = E(x.to); if (!m) return; m.hp = x.hp; { const by = A(x.by); if (fx && !late && by && !by.down) { by.atk = ATK_T; by.t = 0.15; } }   // 2026-11-16: 실제로 공격할 때만 공격 모션 (앞 준비 동작 0.15초 건너뜀)
-      if (fx) { m.flash = 0.25; if (x.c) m.crit = 0.4; const by2 = A(x.by), sc = x.k && by2 ? skPop(v, by2, x.k) : null; if (x.d != null) v.nums.push({ who: m, e: 1, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, m), ox: Math.random() * 10 - 5, col: sc, big: !!sc }); } }
+      if (fx) { fxRecoil(v, m, !!x.c, true); if (x.c || x.hp <= 0) fxStop(v); const by2 = A(x.by), sc = x.k && by2 ? skPop(v, by2, x.k) : null; if (x.d != null) v.nums.push({ who: m, e: 1, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, m), ox: Math.random() * 10 - 5, col: sc, big: !!sc }); } }
     else { const a = A(x.to); if (!a) return;
-      if (x.t === 'hurt') { if (fx && !late) { const live = v.enemies.filter(m => m.hp > 0 && m.sd); if (live.length) { const m = live[Math.floor(Math.random() * live.length)]; m.act = 'attack'; m.mt = 0; } } a.hp = x.hp; if (fx && a.hp > 0) vTalk(v, 'battle_hit', other(v, a), a); if (fx) { a.flash = 0.3; if (x.d != null) v.nums.push({ who: a, txt: String(x.d), t: 0, k: numK(v, a), ox: Math.random() * 6 - 3 }); } }
+      if (x.t === 'hurt') { if (fx && !late) { const live = v.enemies.filter(m => m.hp > 0 && m.sd); if (live.length) { const m = live[Math.floor(Math.random() * live.length)]; m.act = 'attack'; m.mt = 0; } } a.hp = x.hp; if (fx && a.hp > 0) vTalk(v, 'battle_hit', other(v, a), a); if (fx) { fxRecoil(v, a, !!x.c, false); if (x.c || x.hp <= 0) fxStop(v); if (x.d != null) v.nums.push({ who: a, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, a), ox: Math.random() * 6 - 3 }); } }
       else if (x.t === 'miss') { if (fx) a.dodge = 0.3; }
-      else if (x.t === 'heal' || x.t === 'potion') { if (x.hp != null) a.hp = x.hp; if (fx && x.t === 'heal' && x.by) { const by = A(x.by); if (by && !by.down) { if (!late) { by.atk = ATK_T; by.t = 0.15; } skPop(v, by, 'heal'); } } if (fx && x.t === 'heal' && x.by && x.by !== x.to) vTalk(v, 'battle_heal', A(x.by), a); if (fx) { a.glow = 0.5; if (x.d != null && x.d > 0) v.nums.push({ who: a, txt: '+' + x.d, heal: true, t: 0, k: numK(v, a), ox: Math.random() * 6 - 3 }); for (let k = 0; k < 5; k++) v.sparks.push({ x: a.x + (Math.random() * 20 - 10), y: SURF - 40 - Math.random() * 20, vy: -20 - Math.random() * 20, life: 0.6, c: '#9dffb0' }); } }
+      else if (x.t === 'heal' || x.t === 'potion') { if (x.hp != null) a.hp = x.hp; if (fx && x.t === 'heal' && x.by) { const by = A(x.by); if (by && !by.down) { if (!late) { by.atk = ATK_T; by.t = 0.15; } skPop(v, by, 'heal'); } } if (fx && x.t === 'heal' && x.by && x.by !== x.to) vTalk(v, 'battle_heal', A(x.by), a); if (fx) { a.glow = 0.5; if (x.d != null && x.d > 0) v.nums.push({ who: a, txt: '+' + x.d, heal: true, t: 0, k: numK(v, a), ox: Math.random() * 6 - 3 }); if (!(late && x.t === 'heal' && x.by)) for (let k = 0; k < 5; k++) v.sparks.push({ x: a.x + (Math.random() * 20 - 10), y: SURF - 40 - Math.random() * 20, vy: -20 - Math.random() * 20, life: 0.6, c: '#9dffb0' }); } }
       else if (x.t === 'down') { a.hp = 0; a.down = true; a.anim = 'fall'; a.t = 0; }
       else if (x.t === 'flee') { a.down = true; a.anim = 'fall'; a.t = 0; if (fx) v.nums.push({ who: a, txt: x.why === 'selfish' ? '후퇴!' : '도망!', flat: true, t: 0, k: numK(v, a), ox: 0 }); } }   // 2026-11-20 버릇(겁쟁이 · 이기적) 혼자 물러남 — [임시 표현] 쓰러짐 모션 + 글자, 아침 확인 대기
   }
@@ -319,20 +320,25 @@
   const HITF = { warrior: 6, rogue: 4, archer: 7, mage: 8, cleric: 6 };   // 공격 동작(16칸 · 0부터)에서 무기가 닿는 칸 — 2차 명세의 표(남자 그림을 본 값 · 여자 그림은 같은 값으로 둠 [임시])
   const MON_HITF = 0.25;   // 몬스터의 공격 동작에서 닿는 자리(동작 길이의 몫 · 들개 4 / 16) [임시]
   let GDT = 0, STEP_S = 1;   // 이번 프레임의 게임 초(실제 초 × 빠르기) · 한 걸음의 게임 초 — drawScene이 프레임마다 채움
-  const swPos = (e, hf, n) => e <= FX.HIT ? hf * e / FX.HIT : hf + (n - 1 - hf) * Math.min(1, (e - FX.HIT) / (FX.SW_END - FX.HIT));   // 걸음의 몫 → 동작의 칸: 닿는 칸이 걸음의 0.30에 오고 0.85에 끝남(한 걸음 안)
-  function fxStart(v, z) {   // 타-화-B: 걸음이 오면 공격 동작만 시작 — 숫자 · 번쩍임 · 조각은 닿는 때(apply의 late)
-    if ((z.t === 'hit' || z.t === 'heal') && z.by != null) { const a = v.actors.find(o => o.id === z.by); if (a && !a.down) { a.sw = { e: 0 }; a.atk = 0; } }
-    else if (z.t === 'hurt') { const ok = o => o.hp > 0 && o.sd && !o.work, m = v.enemies.find(o => ok(o) && !o.sw) || v.enemies.find(ok); if (m) { m.act = 'attack'; m.mt = 0; m.sw = { e: 0 }; } }   // 기록에 「때린 몬스터」가 없음(hurt에 by가 없음) — 살아 있는 놈을 앞에서부터 하나씩 [임시]
+  const swPos = (e, hf, n, ht) => { ht = ht || FX.HIT; return e <= ht ? hf * e / ht : hf + (n - 1 - hf) * Math.min(1, (e - ht) / (FX.SW_END - ht)); };   // 걸음의 몫 → 동작의 칸: 닿는 칸이 걸음의 0.30에 오고 0.85에 끝남(한 걸음 안)
+  function fxStart(v, z) {   // 타-화-B: 걸음이 오면 공격 동작만 시작 — 숫자 · 번쩍임 · 조각은 닿는 때(apply의 late) · 타2: 달려감 · 닿는 자리의 그림 · 날아가는 것도 여기서 걺
+    const F = v.fxs || (v.fxs = []), add = (k, by, to, mon, c) => { const o = F.find(q => q.e < 0.05 && q.by === by && q.to === to && q.k === k); if (o) { if (c) o.c = true; } else F.push({ k, by, to, mon, c: !!c, e: 0 }); };   // 한 걸음에 같은 사람이 같은 상대를 두 번(두 번 치기) 때려도 그림은 하나
+    if ((z.t === 'hit' || z.t === 'heal') && z.by != null) { const a = v.actors.find(o => o.id === z.by); if (a && !a.down) { a.sw = { e: 0 }; a.atk = 0;
+        const cl = clsOf(a), tg = z.t === 'hit' ? fxE(v, z.to) : v.actors.find(o => o.id === z.to);
+        if (tg && z.t === 'hit') { if (MELEE[cl] && !(a.dash && a.dash.e < 0.05)) a.dash = { e: 0, to: tg }; add(cl, a, tg, true, z.c); }   // 한 걸음에 둘을 때리면(두 번 치기) 먼저 때린 쪽 앞으로 달려감
+        else if (tg && !tg.down) add('heal', a, tg, false, false); } }
+    else if (z.t === 'hurt') { const ok = o => o.hp > 0 && o.sd && !o.work, m = (z.by != null && fxE(v, z.by)) || v.enemies.find(o => ok(o) && !o.sw) || v.enemies.find(ok); if (m) { m.act = 'attack'; m.mt = 0; m.sw = { e: 0 }; }   // 기록에 「때린 몬스터」가 없음(hurt에 by가 없음) — 살아 있는 놈을 앞에서부터 하나씩 [임시] · 개발 1호 79절이 by(st.E의 자리) · c를 남기면 그 몬스터가 휘두르고 치명타는 밀려남 · X · 말풍선
+      const a = v.actors.find(o => o.id === z.to); if (a && !a.down) add('bite', m || null, a, false, z.c); }
   }
   function fxLater(v, z) { fxStart(v, z); (v.dq = v.dq || []).push({ z, t: FX.HIT * STEP_S }); }   // 옛 길(리퀘스트 · 던전): 기록의 때에 동작을 시작하고 0.30걸음 뒤에 닿음
-  function fxFlush(v) { if (v.dq) { for (const q of v.dq) apply(v, q.z, true, true); v.dq.length = 0; } }
+  function fxFlush(v) { if (v.dq) { const n0 = v.nums.length; for (const q of v.dq) apply(v, q.z, true, true); v.dq.length = 0; numSpread(v, n0); } }
   const nwHold = v => !!(v.ps && v.ps.hold && v.ps.e < FX.HOLD);   // 마친 칸의 마지막 장면(닿음 · 쓰러짐)이 도는 동안 — 무대를 바꾸지 않고 「의뢰 성공」도 그 뒤에
   function nwPlay(v, L, o) {   // 타-화-A: 이번 걸음의 기록으로 장면을 시작(게시판 원정)
     if (v.ps && !v.ps.hit) nwHit(v);   // 앞 걸음의 것이 아직 닿지 않았으면 바로 냄 — 다음 걸음을 밀지 않음
-    v.ps = Object.assign({ L: L || [], e: 0, hit: false, hold: false, k: 'M', gh: false, syn: false }, o);
+    v.ps = Object.assign({ L: L || [], e: GDT / STEP_S, hit: false, hold: false, k: 'M', gh: false, syn: false }, o);   // 동작은 이 프레임부터 돌므로 걸음의 시계도 한 프레임 앞에서 시작(닿는 때가 동작의 닿는 칸과 같은 프레임에 옴)
     for (const z of v.ps.L) fxStart(v, z);
   }
-  function nwHit(v) { const P = v.ps; if (!P || P.hit) return; P.hit = true; for (const m of v.enemies) m.ghost = false; for (const z of P.L) apply(v, z, true, true); }
+  function nwHit(v) { const P = v.ps; if (!P || P.hit) return; P.hit = true; for (const m of v.enemies) m.ghost = false; const n0 = v.nums.length; for (const z of P.L) apply(v, z, true, true); numSpread(v, n0); }
   function critBubble(cx, cy, txt, sc, al) {   // 타-화-E: 치명타의 말풍선 [임시 모양 · 뾰족하게 터진 꼴 · 옅은 노랑] — 사용자의 도트 말풍선 · 도트 숫자(결정 42-12)가 오면 이 함수만 갈아 끼움
     g.save(); g.globalAlpha = al; g.translate(Math.round(cx), Math.round(cy)); g.scale(sc, sc);
     g.font = 'bold 18px "MaruBuri",sans-serif'; const tw = g.measureText(txt).width, rx = Math.max(19, tw / 2 + 10), ry = 15, N = 11;
@@ -349,6 +355,73 @@
     for (const c of b.ch) { c.t += GDT; const x0 = x + Math.round(w * Math.max(0, c.a)), cw = Math.max(1, Math.round(w * Math.min(1, c.b)) - Math.round(w * Math.max(0, c.a))), u = Math.max(0, (c.t - FX.CHIP_HOLD) / FX.CHIP_FALL), dy = Math.round(FX.CHIP_DROP * u * u);
       g.globalAlpha = al0 * Math.max(0, 1 - u); g.fillStyle = cc; g.fillRect(x0, y + dy, cw, h); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x0, y + dy, cw, 1); }
     g.globalAlpha = al0; b.ch = b.ch.filter(c => c.t < FX.CHIP_HOLD + FX.CHIP_FALL);
+  }
+  // ---------- 2026-12-03 타격 연출 2차 (결정 42-13 ~ 42-24 · 명세 「미니뷰 타격 연출 2차」 3장 타2-화-A ~ F) — 값은 모두 [임시] ----------
+  //   근접(전사 · 도적)은 적 앞까지 달려가 때리고 돌아옴 · 원거리는 화살 · 파이어볼 · 내리는 빛 · 닿는 순간(걸음의 0.30) 맞은 쪽의 몸 가운데에 그림 · 맞은 쪽은 움찔 / 밀려남 · 치명타와 쓰러뜨리는 한 대는 멈칫
+  //   때는 모두 걸음에 대한 몫. RUN 달려가 멈추는 때 · STAY 머무는 끝 · BACK 돌아온 때 · GAPX 적의 왼쪽 끝과 벌리는 틈(px) · ROW 근접이 여럿일 때 뒷사람이 물러서는 폭 · RC 움찔(px) · RC_T 돌아오는 때 · RCC 밀려남(px) · RCC_IN 끝까지 밀리는 때 · RCC_T 돌아오는 때 · FL 보통의 붉은 번쩍임 · STOP 멈칫 · SPREAD 숫자를 벌리는 폭(px)
+  const FX2 = { RUN: 0.25, STAY: 0.42, BACK: 0.75, GAPX: 5, ROW: 28, RC: 4, RC_T: 0.15, RCC: 10, RCC_IN: 0.08, RCC_T: 0.50, FL: 0.20, STOP: 0.08, SPREAD: 10 };
+  const MELEE = { warrior: 1, rogue: 1 }, clsOf = a => String(a.k).split('_')[0];
+  const HIT_AT = { archer: 0.18, mage: 0.20, cleric: 0.22 };   // 원거리의 동작에서 「놓는 칸 · 내리치는 칸」이 오는 때 — 날아가는 것이 0.30에 닿음(근접은 FX.HIT)
+  const HITK = { warrior_m: 6, warrior_f: 6, rogue_m: 4, rogue_f: 4, archer_m: 7, archer_f: 7, mage_m: 8, mage_f: 6, cleric_m: 6, cleric_f: 7 };   // 그림마다의 닿는 칸(0부터) — 남자 넷 · 전사(여)는 명세의 표 · 도적 · 궁수 · 마법사 · 성직자(여)는 그림을 펼쳐 보고 고름
+  const MONHF = { dog: 4, bandit: 4, banditboss: 5, bear: 4, boar: 3, boarboss: 4, dogboss: 4, goblin: 2, goblinboss: 3, oldturtle: 5, shadowthief: 3, slime: 4, stoneslime: 4, tuskchief: 4, wolf_alpha: 3, wolf: 5 };   // 몬스터의 닿는 칸 — 들개는 명세 · 나머지는 「몸이 가장 앞으로 나가는 첫 칸」을 재서 [어림]. 표에 없으면(까치 · 까마귀 · 바위 · 외눈 · 도둑) 동작의 25%
+  const SLASH_ANG = { warrior_m: -8, warrior_f: -62 };   // 베기 호의 각도(도) — 가로 베기 · 내려 베기
+  const FXCOL = { cream: '#fff6d8', crit: '#ffd95a', fire: '#ff8c28', core: '#ffec96', gold: '#ffe28c', heal: '#9dffb0' };
+  const fxE = (v, i) => v.nw ? v.enemies.find(m => m.idx === i && !m.work) : v.enemies[i];   // 게시판 원정의 무대는 지금 무리만 서므로 싸움의 순번(idx)으로 찾음
+  const FXC = {};
+  function fxPic(name, col) {   // 닿는 자리 · 날아가는 것의 그림(assets/expedition/fx) — 큰 그림(512px)은 긴 변 128px로 부드럽게 줄여 한 번만 만들어 둠 · 흰 그림은 빛깔을 입힘(도트로 다듬지 않음 · 타2-화-D)
+    const key = name + '|' + (col || ''); if (FXC[key]) return FXC[key];
+    const im = sdi('assets/expedition/fx/' + name + '.png'); if (!ready(im)) return null;
+    const k = Math.min(1, 128 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, c.width, c.height);
+    if (col) { q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0, c.width, c.height); }   // 흰 그림은 가장자리가 「어두운 회색 + 옅은 알파」라, 빛깔만 입히면 가장자리가 두껍게 뜸 — 알파를 한 번 더 곱해 본디 밝기대로
+    return (FXC[key] = c);
+  }
+  const FXNAMES = ['slash_04', 'scratch_01', 'star_07', 'star_08', 'muzzle_02', 'trace_06', 'magic_05', 'whitePuff03', 'whitePuff08', 'whitePuff14', 'explosion00', 'explosion02', 'explosion04', 'arrow_streak', 'arrow_stuck'];
+  const fxLoad = () => FXNAMES.forEach(n => sdi('assets/expedition/fx/' + n + '.png'));   // 미니뷰를 열 때 미리 읽어 둠
+  function fxDraw(name, col, x, y, size, al, rot, px) {   // size = 그림의 긴 변(px) · px = 도트 그림(화살)은 부드럽게 하지 않음
+    const c = fxPic(name, col); if (!c || al <= 0) return; const s = size / Math.max(c.width, c.height);
+    g.save(); g.globalAlpha = Math.min(1, al); g.translate(x, y); if (rot) g.rotate(rot); g.imageSmoothingEnabled = !px; g.imageSmoothingQuality = 'high';
+    g.drawImage(c, -c.width * s / 2, -c.height * s / 2, c.width * s, c.height * s); g.restore();
+  }
+  function fxStop(v) { if (v.stopCd > 0) return; v.stop = { t: FX2.STOP, debt: FX2.STOP }; v.stopCd = 0.9; }   // 타2-화-C: 멈칫 — 한 걸음에 한 번만
+  function fxRecoil(v, o, crit, mon) {   // 타2-화-B: 맞은 쪽의 움찔 / 밀려남을 시작 · 치명타로 밀려나면 발밑에 먼지 둘
+    const keep = o.rc && o.rc.e < 0.02 && o.rc.c; o.rc = { e: 0, c: crit || keep };
+    if (crit && !keep) { const F = v.fxs || (v.fxs = []), x0 = mon ? (o.bx != null ? o.bx : o.x) : (o.px != null ? o.px : o.x), y0 = (mon && o.fy != null ? o.fy : SURF) - 5; F.push({ k: 'puff', e: 0, x: x0 - 9, y: y0 }, { k: 'puff', e: 0, x: x0 + 9, y: y0, d: 0.06 }); }
+  }
+  function rcStep(o, sgn) {   // 맞은 쪽: 보통 = 뒤로 RC px 젖혔다가 RC_T 안에 돌아옴 · 붉은 번쩍임 FL / 치명타 = RCC_IN에 RCC px까지 밀리고 RCC_T까지 제자리로 · 밀려나 있는 동안 내내 붉고 돌아오며 옅어짐
+    const R = o.rc; if (!R) { o.rx = 0; o.rcA = 0; return; } R.e += GDT / STEP_S; const e = R.e;
+    if (R.c) { const u = e < FX2.RCC_IN ? 1 - Math.pow(1 - e / FX2.RCC_IN, 2) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN))); o.rx = sgn * FX2.RCC * u; o.rcA = e < FX2.RCC_IN ? 1 : Math.max(0, 1 - (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN)); if (e >= FX2.RCC_T) o.rc = null; }
+    else { o.rx = sgn * FX2.RC * Math.max(0, 1 - e / FX2.RC_T); o.rcA = Math.max(0, Math.min(1, (FX2.FL - e) / (FX2.FL / 2))); if (e >= FX2.FL) o.rc = null; }
+  }
+  function numSpread(v, n0) {   // 타2-화-F: 같은 순간에 한 몸에 숫자가 둘 이상 뜨면 나오는 자리를 처음부터 좌우로 벌림(위로 쌓지 않음) — 숫자 하나에 SPREAD × 2(스킬의 큰 숫자 + 6 · 세 자리부터 글자마다 + 8) · 치명타의 말풍선은 제 폭(44px)만큼 자리를 잡아 옆 숫자를 가리지 않음
+    const G = new Map(); for (let i = n0; i < v.nums.length; i++) { const n = v.nums[i]; if (n.flat) continue; if (!G.has(n.who)) G.set(n.who, []); G.get(n.who).push(n); }
+    for (const L of G.values()) { if (L.length < 2) continue; const W = L.map(n => n.crit ? 44 : 2 * FX2.SPREAD + (n.big ? 6 : 0) + Math.max(0, String(n.txt).length - 2) * 8), tot = W.reduce((t, w) => t + w, 0), ci = L.findIndex(n => n.crit); let x = -tot / 2;
+      L.forEach((n, i) => { const o = x + W[i] / 2; x += W[i]; n.ox = o; n.k = 0; n.dir = ci >= 0 ? (i < ci ? -1 : 1) : o < 0 ? -1 : o > 0 ? 1 : n.dir; if (n.crit) n.lift = 6; }); }   // 옆으로 떨어지는 쪽: 말풍선이 있으면 말풍선에서 멀어지는 쪽 · 없으면 가운데에서 바깥쪽
+  }
+  function fxPlay(v) {   // 타2-화-D · E: 닿는 자리의 그림 · 날아가는 것 · 먼지 — 모험가와 막대 위 · 숫자 아래에 그림
+    const F = v.fxs || (v.fxs = []), d = GDT / STEP_S, H = FX.HIT, C = FXCOL, tail = (u) => u < 0.5 ? 1 : Math.max(0, 2 - 2 * u), lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+    for (const q of F) { q.e += d;
+      if (q.k === 'puff') { const u = (q.e - (q.d || 0)) / 0.35; if (u >= 0 && u < 1) fxDraw(u < 1 / 3 ? 'whitePuff03' : u < 2 / 3 ? 'whitePuff08' : 'whitePuff14', null, q.x, q.y - 8 * u, 20, 0.9 * (1 - u)); continue; }   // 발밑의 먼지: 석 장을 이어 0.35 · 위로 8px 오르며 흐려짐
+      const T = q.to, B = q.by, r = q.e - H; if (!T) continue;
+      const tx = q.mon ? (T.bx != null ? T.bx : T.cx) : (T.px != null ? T.px : T.x), th = q.mon ? (T.h || 46) : SDH, ty = q.mon ? (T.by != null ? T.by : SURF - th / 2) : SURF - 42, top = q.mon ? (T.fy != null ? T.fy : SURF) - th : SURF - SDH;
+      if (tx == null || isNaN(tx)) continue;
+      const sz = b => q.mon ? Math.max(Math.min(b, 24), Math.min(Math.max(b, 60), b * th / 46)) : b;   // 크기: 들개(키 46px)에 맞춘 값을 맞은 쪽의 키에 비례하게(24 ~ 60px 안에서)
+      const sx = B && B.px != null ? B.px : B ? B.x : tx - 100;
+      if (q.k === 'warrior' || !({ rogue: 1, archer: 1, mage: 1, cleric: 1, heal: 1, bite: 1 })[q.k]) { const u = (r + 0.03) / 0.24; if (u >= 0 && u < 1) fxDraw('slash_04', C.cream, tx - 7 + 14 * u, ty, sz(58), tail(u), (SLASH_ANG[B && B.k] != null ? SLASH_ANG[B.k] : -8) * Math.PI / 180); }   // 베기: 닿기 0.03 전에 나타나 왼쪽에서 오른쪽으로 14px 스치며 0.24
+      else if (q.k === 'rogue') { const u = (r + 0.04) / 0.24; if (u >= 0 && u < 1) fxDraw('scratch_01', C.cream, tx, ty, sz(38), tail(u)); }   // 찌르기: 닿기 0.04 전부터 0.24 동안 제자리
+      else if (q.k === 'bite') { const u = r / 0.22; if (u >= 0 && u < 1) fxDraw('star_07', C.cream, tx, ty, 26 * lerp(0.6, 1.2, u * 2), tail(u)); }   // 몬스터의 물기 · 치기: 톡 커지며 0.22
+      else if (q.k === 'archer') { const t0 = HIT_AT.archer, x0 = sx + 24, y0 = SURF - 46;   // 화살: 시위를 놓는 칸(0.18)에 활에서 나가 곧게 0.30에 닿음
+        if (q.e >= t0 && r < 0) { const u = (q.e - t0) / (H - t0), ang = Math.atan2(ty - y0, tx - x0), ax = lerp(x0, tx, u), ay = lerp(y0, ty, u); fxDraw('arrow_streak', null, ax - Math.cos(ang) * 24, ay - Math.sin(ang) * 24, 49, 1, ang, true); }
+        if (r >= 0) { const u = r / 0.20; if (u < 1) fxDraw('star_07', C.cream, tx, ty, sz(20) * lerp(0.6, 1.2, u * 2), tail(u)); if (r < 0.50) fxDraw('arrow_stuck', null, tx - 11, ty - 4, 28, r < 0.35 ? 1 : 1 - (r - 0.35) / 0.15, 0, true); } }   // 박힌 화살: 0.35 동안 남았다가 0.15에 걸쳐 흐려짐(밀려나는 몸을 따라감)
+      else if (q.k === 'mage') { const t0 = HIT_AT.mage, x0 = sx + 34, y0 = SURF - 34;   // 파이어볼: 지팡이를 내리치는 칸(0.20)에 나가 낮게 살짝 휘어(가운데가 14px 높음) 0.30에 닿음
+        if (q.e >= t0 && r < 0) { const u = (q.e - t0) / (H - t0), fx = lerp(x0, tx, u), fy = lerp(y0, ty, u) - 56 * u * (1 - u), ang = Math.atan2((ty - y0) - 56 * (1 - 2 * u), tx - x0) - Math.PI / 2; fxDraw('muzzle_02', C.fire, fx, fy, 30, 1, ang); fxDraw('muzzle_02', C.core, fx, fy, 18, 1, ang); }   // 둥근 쪽이 앞 · 안쪽에 60% 크기의 노란 심
+        if (r >= 0) { const u = r / 0.30; if (u < 1) fxDraw(u < 1 / 3 ? 'explosion00' : u < 2 / 3 ? 'explosion02' : 'explosion04', null, tx, ty, sz(lerp(26, 36, u)), tail(u)); } }   // 작은 불 터짐: 석 장을 이어 0.30 · 26 → 36px
+      else if (q.k === 'cleric' || q.k === 'heal') { const col = q.k === 'heal' ? C.heal : C.gold;   // 성직자: 닿기 0.08 전부터 머리 위에 줄기가 서서 0.12 뒤까지 · 몸 가운데에 빛(0.30 · 0.6배 → 1.1배) — 회복은 같은 것을 초록으로
+        if (r >= -0.08 && r < 0.12) fxDraw('trace_06', col, tx, top - 12, 70, Math.min(1, (r + 0.08) / 0.04, (0.12 - r) / 0.06));
+        if (r >= 0) { const u = r / 0.30; if (u < 1) fxDraw('magic_05', col, tx, ty, sz(40) * lerp(0.6, 1.1, u * 2), tail(u)); } }
+      if (q.c && r >= 0) { const u = r / 0.30; if (u < 1) fxDraw('star_08', C.crit, tx, ty, sz(52) * lerp(0.6, 1.2, u * 2), tail(u)); }   // 치명타: 위의 그림에 더해 노란 X — 멈칫이 시작되는 그 장에 떠 있음
+    }
+    v.fxs = F.filter(q => q.e < (q.k === 'puff' ? 0.35 + (q.d || 0) : H + 0.55));
   }
   // 2026-12-03 화-38 (5-34 · 2부 가 단계 · 결정 41-16 · 41-25): 「1초 묶음」 단추를 켜면 옛 원정(리퀘스트 · 옛 게시판 · 던전의 방)의 싸움을 한 라운드 = 한 걸음(70 ÷ 30박자 · 1배속 1초 · 배속을 따름)으로 보임 — 규칙은 그대로
   function h1Plan(v, e, seg) {
@@ -370,7 +443,11 @@
     const h1 = HIT1S && v.combat && !v.nw ? (v.h1 = v.h1 || h1Plan(v, e, seg)) : null;   // 화-38: 켜면 옛 길의 싸움을 한 라운드 = 한 걸음으로
     if (v.replay) { const RP = h1 ? Math.max(DG_REPLAY, h1.R * 0.7 / (0.85 - MEET_END)) : DG_REPLAY; v.replay.t += realDt; p = Math.min(1, 0.3 + 0.7 * v.replay.t / RP); if (v.replay.t > RP + 0.8) v.replay.done = true; }   // 화-38 가-D: 다시 보기도 라운드마다 실제 1초   // 미니 뷰를 늦게 열었으면 그 방 싸움을 처음부터 다시 보여 준 뒤 질문
     GDT = realDt * speed; STEP_S = GH_WEEK_S / ((Gm.SPW && Gm.SPW(getS())) || 30);   // 타격 연출 1차: 연출의 시계는 게임 초(빠르기를 따름 · 멈추면 멈춤) · 한 걸음 = 1초
-    if (v.nw) { nwSync(v, e); p = e.done && !nwHold(v) ? 0.9 : 0.6; }   // 10-2 · 타-화-B: 끝 칸의 마지막 걸음은 그 장면(닿음 · 쓰러짐)을 낸 뒤에 돌아감   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
+    if (v.nw) { nwSync(v, e); p = e.done && !nwHold(v) ? 0.9 : 0.6; }
+    { const d0 = GDT / STEP_S; let k = 1;   // 타2-화-C: 멈칫 — 닿는 순간 그림만 STOP 동안 멈추고, 멈춘 몫은 남은 걸음 동안 조금 빨리(15%) 틀어 따라잡음. 규칙의 시계 · 걸음의 길이는 그대로
+      if (v.stopCd > 0) v.stopCd -= d0;
+      if (v.stop && d0 > 0) { const S = v.stop; if (S.t > 0) { const u = Math.min(d0, S.t); S.t -= u; k = (d0 - u) / d0; } else { const ex = Math.min(S.debt, d0 * 0.15); S.debt -= ex; k = (d0 + ex) / d0; if (S.debt <= 1e-6) v.stop = null; } }
+      if (k !== 1) { dt *= k; GDT *= k; } }   // 10-2 · 타-화-B: 끝 칸의 마지막 걸음은 그 장면(닿음 · 쓰러짐)을 낸 뒤에 돌아감   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
     if (v.dgLp0 == null && seg) v.dgLp0 = p;
     const ok = v.nw ? x.ok !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = h1 && !v.replay ? h1.phase(p) : phaseOf(p, !!x.fight);
     if (ph !== v.phase && v.phaseT >= 0.5 / Math.max(speed, 1) || v.phase === null) {
@@ -387,7 +464,7 @@
       if (h1 && !v.replay && P === 'fight') fp = h1.fp(p);   // 화-38: 걸음으로 펼친 진행도
       while (v.applied < v.ev.length && v.ev[v.applied].at <= fp) { const z = v.ev[v.applied]; if (!v.fresh && P === 'fight') fxLater(v, z); else { fxFlush(v); apply(v, z, false); } v.applied++; }   // 타-화-B: 동작을 먼저 시작하고 0.30걸음 뒤에 닿음(미니뷰를 도중에 열었으면 효과 없이 상태만)
     }
-    if (v.dq && v.dq.length) { if (P !== 'fight') fxFlush(v); else { for (const q of v.dq) q.t -= GDT; while (v.dq.length && v.dq[0].t <= 0) apply(v, v.dq.shift().z, true, true); } }
+    if (v.dq && v.dq.length) { if (P !== 'fight') fxFlush(v); else { for (const q of v.dq) q.t -= GDT; const n0 = v.nums.length; while (v.dq.length && v.dq[0].t <= 0) apply(v, v.dq.shift().z, true, true); numSpread(v, n0); } }
     v.fresh = false;
     g.clearRect(0, 0, EVW, EVH);
     v.cam += (P === 'move' ? 1 : 0) * 48 * dt;
@@ -403,18 +480,26 @@
     // 배우
     const upA = v.actors.filter(o => !o.down);   // 2026-11-16: 앞열이 쓰러지면 뒤 사람이 한 칸씩 앞으로 (살아 있는 순서대로 자리)
     v.actors.forEach(a => {
-      const home = LEAD_X - a.i * GAP, rk = upA.indexOf(a), slot = LEAD_X - (rk < 0 ? a.i : rk) * GAP; a.t += dt;
-      if (a.down) { a.x = a.x || home; if (a.anim !== 'fall') { a.anim = 'fall'; a.t = 0; } }
+      const home = LEAD_X - a.i * GAP, rk = upA.indexOf(a), slot = LEAD_X - (rk < 0 ? a.i : rk) * GAP; a.t += dt; a.dx = 0;
+      if (a.down) { a.dash = null; a.x = a.x || home; if (a.anim !== 'fall') { a.anim = 'fall'; a.t = 0; } }
       else if (P === 'move' || P === 'meet') { a.anim = 'walk'; a.x = home; a.dir = 1; }
       else if (P === 'fight' && v.combat && a.x && Math.abs(slot - a.x) > 1.5) { const d = slot - a.x; a.x += Math.sign(d) * Math.min(Math.abs(d), 70 * dt); a.anim = 'walk'; a.dir = 1; }   // 빈자리로 걸어감
       else if (P === 'fight') { a.x = slot; if (a.atk > 0) a.atk -= dt; a.anim = v.combat ? (a.atk > 0 ? 'attack' : 'idle') : 'search';
-        if (a.sw && v.combat) { a.sw.e += GDT / STEP_S; const sh = sdSheet(a.k, 'attack'), n = sh && sh.n ? sh.n : 16, fps = sh && sh.fps ? sh.fps : 16, hf = Math.min(n - 1, HITF[String(a.k).split('_')[0]] != null ? HITF[String(a.k).split('_')[0]] : 6);   // 타-화-B: 닿는 칸이 걸음의 0.30에 오게 동작의 빠르기를 맞춤
-          a.anim = 'attack'; a.t = (swPos(a.sw.e, hf, n) + 0.01) / fps; if (a.sw.e >= FX.SW_END) { a.sw = null; a.anim = 'idle'; } }
+        if (a.sw && v.combat) { a.sw.e += GDT / STEP_S; const sh = sdSheet(a.k, 'attack'), n = sh && sh.n ? sh.n : 16, fps = sh && sh.fps ? sh.fps : 16, cl = clsOf(a), hf = Math.min(n - 1, HITK[a.k] != null ? HITK[a.k] : HITF[cl] != null ? HITF[cl] : 6);   // 타-화-B: 닿는 칸이 걸음의 0.30에 오게 동작의 빠르기를 맞춤 · 타2-화-A: 원거리는 놓는 칸 · 내리치는 칸이 0.18 ~ 0.22에
+          a.anim = 'attack'; a.t = (swPos(a.sw.e, hf, n, HIT_AT[cl]) + 0.01) / fps; if (a.sw.e >= FX.SW_END) { a.sw = null; a.anim = 'idle'; } }
         else if (a.sw) a.sw = null;
+        if (a.dash && v.combat) { const D = a.dash, T = D.to; D.e += GDT / STEP_S;   // 타2-화-A: 근접은 때리는 적의 바로 앞까지 달려가(0 → RUN) 머물다(STAY까지) 돌아옴(BACK까지) — 동작은 공격 동작 그대로 · 막대와 자리는 제자리에
+          const ord = v.actors.filter(o => o !== a && !o.down && o.dash && o.dash.to === T && o.x > a.x).length;   // 같은 걸음에 근접이 여럿이면 줄의 차례대로 ROW씩 뒤에 멈춤
+          const stop = (T.cx != null ? T.cx : T.x + 29) - (T.w || 58) / 2 - FX2.GAPX - FX2.ROW * ord, dist = Math.max(0, stop - a.x), e2 = D.e;
+          const f = e2 < FX2.RUN ? 1 - Math.pow(1 - e2 / FX2.RUN, 2) : e2 < FX2.STAY ? 1 : e2 < FX2.BACK ? 0.5 + 0.5 * Math.cos(Math.PI * (e2 - FX2.STAY) / (FX2.BACK - FX2.STAY)) : 0;
+          a.dx = dist * f; if (!D.puff && e2 >= FX2.RUN) { D.puff = true; (v.fxs || (v.fxs = [])).push({ k: 'puff', e: 0, x: a.x + a.dx - 6, y: SURF - 5 }); }   // 달려가 멈출 때 발밑의 먼지
+          if (e2 >= FX2.BACK) a.dash = null; }
+        else if (a.dash) a.dash = null;
         if (!v.combat && Math.random() < dt * 7) v.sparks.push({ x: slot + 12 + Math.random() * 30, y: SURF - 4 - Math.random() * 6, vy: -24 - Math.random() * 26, life: 0.8 + Math.random() * 0.6, c: Math.random() < 0.45 ? '#ffffff' : '#fff1a8', star: Math.random() < 0.45 }); }   // 2026-11-16: 탐색지 반짝임 강화 (1.5 → 7개/초, 별 모양 섞음)
       else { const walkBack = !v.combat && !ok;   // 결과: 성공 → 오른쪽으로 떠남, 실패 → 왼쪽으로 후퇴(비전투는 걸어서 돌아감)
         if (ok) { a.anim = 'run'; a.dir = 1; a.x = (a.x || home) + 150 * dt; } else { a.anim = walkBack ? 'walk' : 'run'; a.dir = -1; a.x = (a.x || home) - (walkBack ? 60 : 150) * dt; } }
-      a.flash = Math.max(0, a.flash - dt); a.glow = Math.max(0, a.glow - dt); a.dodge = Math.max(0, a.dodge - dt);
+      a.flash = Math.max(0, a.flash - dt); a.glow = Math.max(0, a.glow - dt); a.dodge = Math.max(0, a.dodge - dt); rcStep(a, -1);
+      a.px = a.x + (a.dx || 0) + (a.down ? 0 : a.rx || 0);   // 그리는 자리 = 제자리 + 달려감 + 움찔(뒤 = 왼쪽)
       a.show += (((P === 'fight' || P === 'result') ? 1 : 0) - a.show) * Math.min(1, dt * 6);   // 2026-11-17: 수행(비전투) 의뢰도 막대를 보임 — 전에는 전투에서만 보여 수행 게이지가 안 나왔음
     });
     // 적: x=316부터 오른쪽 끝(478)까지. 넘치면 겹쳐서 줄이고, 홀수 번째는 4px 뒤(위)에 서서 덜 겹쳐 보이게. 그림이 있으면 그림 크기 그대로(도트 1:1), 없으면 상자(보스 140%)
@@ -425,29 +510,29 @@
     const drawOrder = v.enemies.map((m, i) => i).sort((a, b) => (b % 2) - (a % 2) || a - b);   // 뒤(홀수) 먼저
     drawOrder.forEach(i => { const m = v.enemies[i];
       if (P === 'move') m.x = 540 + i * 56; else if (XS[i] != null) m.x += (XS[i] - m.x) * Math.min(1, dt * 2.5);
-      m.flash = Math.max(0, m.flash - dt); m.crit = Math.max(0, m.crit - dt); m.shown += (Math.max(0, m.hp - (m.pre || 0)) / m.maxHp - m.shown) * Math.min(1, dt * 8);   // 화-37: m.pre = 일 칸 막대가 걸음 사이에 미리 줄 몫 (nwSync)
+      m.flash = Math.max(0, m.flash - dt); m.crit = 0; rcStep(m, 1); m.shown += (Math.max(0, m.hp - (m.pre || 0)) / m.maxHp - m.shown) * Math.min(1, dt * 8);   // 화-37: m.pre = 일 칸 막대가 걸음 사이에 미리 줄 몫 (nwSync)
       m.mt += dt; if (m.hp <= 0 && m.sd && m.act !== 'fall') { m.act = 'fall'; m.mt = 0; m.sw = null; } if (m.act === 'attack' && m.mt > 1 && !m.sw) { m.act = 'idle'; m.mt = 0; }
-      if (m.sw && m.act === 'attack' && m.sd) { m.sw.e += GDT / STEP_S; const as = monSheet(m.sd[0], 'attack'), n = as.n || 16, fps = as.fps || 16; m.mt = (swPos(m.sw.e, Math.round((n - 1) * MON_HITF), n) + 0.01) / fps; if (m.sw.e >= FX.SW_END) { m.sw = null; m.act = 'idle'; m.mt = 0; } }   // 타-화-B: 몬스터의 공격 동작도 닿는 자리가 걸음의 0.30에
+      if (m.sw && m.act === 'attack' && m.sd) { m.sw.e += GDT / STEP_S; const as = monSheet(m.sd[0], 'attack'), n = as.n || 16, fps = as.fps || 16; m.mt = (swPos(m.sw.e, MONHF[m.sd[0]] != null ? Math.min(n - 1, MONHF[m.sd[0]]) : Math.round((n - 1) * MON_HITF), n) + 0.01) / fps; if (m.sw.e >= FX.SW_END) { m.sw = null; m.act = 'idle'; m.mt = 0; } }   // 타-화-B: 몬스터의 공격 동작도 닿는 자리가 걸음의 0.30에
       else if (m.sw && m.act !== 'attack') m.sw = null;
       if (m.hp <= 0 && !m.keep && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
-      const pic = ready(m.im), w = ws[i], h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - (i % 2 ? 4 : 0);
+      const pic = ready(m.im), w = ws[i], rxm = Math.round(m.rx || 0), h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - (i % 2 ? 4 : 0);
       g.globalAlpha = m.alpha;
       let ms = m.sd ? monSheet(m.sd[0], m.act) : null; if (ms && !ready(ms.im) && m.act !== 'idle') { const alt = monSheet(m.sd[0], 'idle'); if (ready(alt.im)) ms = alt; }   // 읽는 중이면 서 있기 시트로
       if (ms && ready(ms.im)) {   // 몬스터 SD: 발 기준으로 그림, 맞으면 붉게 · 치명타는 밝게
         const sc = m.sd[1] * (m.boss ? 1.25 : 1) / ms.st, fw = Math.ceil(ms.fw * sc), fh = Math.ceil(ms.fh * sc), f = m.act === 'fall' ? Math.min(ms.n - 1, Math.floor(m.mt * ms.fps)) : Math.floor(m.mt * ms.fps) % ms.n;
         tmp.width = fw; tmp.height = fh; tg.clearRect(0, 0, fw, fh); tg.imageSmoothingQuality = 'high'; tg.drawImage(ms.im, (f % ms.cols) * ms.fw, Math.floor(f / ms.cols) * ms.fh, ms.fw, ms.fh, 0, 0, fw, fh);
-        const c = m.crit > 0 ? 'rgba(255,244,194,' + (0.8 * Math.min(1, m.crit * 4)) + ')' : m.flash > 0 ? 'rgba(255,40,30,' + (0.65 * Math.min(1, m.flash * 4)) + ')' : null;
+        const fa = Math.max(m.flash > 0 ? Math.min(1, m.flash * 4) : 0, m.rcA || 0), c = fa > 0 ? 'rgba(255,40,30,' + (0.65 * fa) + ')' : null;   // 타2-화-B: 치명타의 옅은 노랑을 거둠 — 붉은색 하나
         if (c) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c; tg.fillRect(0, 0, fw, fh); tg.globalCompositeOperation = 'source-over'; }
-        const fx = Math.round(xx + w / 2), fy = Math.round(SURF + 1 - (i % 2 ? 4 : 0) - ms.ay * sc);
+        const fx = Math.round(xx + w / 2) + rxm, fy = Math.round(SURF + 1 - (i % 2 ? 4 : 0) - ms.ay * sc);
         if (m.sd[2]) { g.save(); g.translate(fx, 0); g.scale(-1, 1); g.drawImage(tmp, -Math.round(ms.ax * sc), fy); g.restore(); }   // 발 기준 좌우 뒤집기
         else g.drawImage(tmp, fx - Math.round(ms.ax * sc), fy);
       } else if (pic && !m.sd) {   // 그림(예전 도트, ?px=1일 때만): 맞으면 붉게, 치명타는 밝게 (모험가와 같은 방식)
         tmp.width = w; tmp.height = h; tg.clearRect(0, 0, w, h); tg.drawImage(m.im, 0, 0);
-        const c = m.crit > 0 ? 'rgba(255,244,194,' + (0.8 * Math.min(1, m.crit * 4)) + ')' : m.flash > 0 ? 'rgba(255,40,30,' + (0.65 * Math.min(1, m.flash * 4)) + ')' : null;
+        const fa = Math.max(m.flash > 0 ? Math.min(1, m.flash * 4) : 0, m.rcA || 0), c = fa > 0 ? 'rgba(255,40,30,' + (0.65 * fa) + ')' : null;   // 타2-화-B: 치명타의 옅은 노랑을 거둠 — 붉은색 하나
         if (c) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c; tg.fillRect(0, 0, w, h); tg.globalCompositeOperation = 'source-over'; }
-        g.drawImage(tmp, xx, y);
-      } else { g.fillStyle = m.crit > 0 ? '#fff4c2' : m.flash > 0 ? '#ff3b30' : m.boss ? '#7a2f3b' : '#5a3b6b'; g.fillRect(xx, y, w, h); g.strokeStyle = '#1b0f1f'; g.lineWidth = 2; g.strokeRect(xx + 1, y + 1, w - 2, h - 2); }
-      m.cx = xx + w / 2; m.top = y - 22;
+        g.drawImage(tmp, xx + rxm, y);
+      } else { g.fillStyle = m.flash > 0 || m.rcA > 0 ? '#ff3b30' : m.boss ? '#7a2f3b' : '#5a3b6b'; g.fillRect(xx + rxm, y, w, h); g.strokeStyle = '#1b0f1f'; g.lineWidth = 2; g.strokeRect(xx + rxm + 1, y + 1, w - 2, h - 2); }
+      m.cx = xx + w / 2; m.top = y - 22; m.w = w; m.h = h; m.fy = SURF + 1 - (i % 2 ? 4 : 0); m.bx = m.cx + rxm; m.by = m.fy - h / 2;   // 타2: 몸의 폭 · 키 · 발밑 · 몸 가운데(밀려나는 몸을 따라감)
       if (P !== 'move') { const big = v.nw && !m.work, bw = big && lw.length === 1 ? Math.max(w, 64) : w, bh = big ? 6 : 4;   // 화-37 [임시]: 새 의뢰서의 몬스터 막대는 두께 4 → 6 · 한 마리와 마주 볼 때는 폭을 64까지 — 「한 대 뒤에 아슬아슬하게 남는다」가 보이게
         if (m.work) bar(Math.round(xx + w / 2 - bw / 2), y - 5 - bh, bw, bh, m.shown, enCol);
         else barC(m, 'hp', Math.round(xx + w / 2 - bw / 2), y - 5 - bh, bw, bh, Math.max(0, m.hp) / m.maxHp, enCol, '#ff9a8c'); }   // 타-화-C: 몬스터의 막대는 이미 붉어서 조각은 밝은 붉은색 [임시]
@@ -456,7 +541,7 @@
     });
     // 모험가 막대: 위 노랑 = 다음 행동까지 게이지 / 가운데 빨강 = 체력 / 아래 파랑 = 마력. 길이는 몬스터 막대와 같게
     const BW0 = v.enemies.length ? Math.max(24, Math.round((ws.find((w, i) => !v.enemies[i].boss) || ws[0]))) : 28, BW = v.actors.length > 1 ? Math.min(BW0, GAP - 6) : BW0;   // 화-37: 보스만 서는 칸(1부의 보스 종이 끝 칸)에서는 막대가 보스 폭이 되어 옆 사람의 막대와 겹침 → 여럿이면 사람 사이(GAP)를 넘지 않게
-    v.actors.slice().reverse().forEach(a => { drawActor(a, a.x);
+    v.actors.slice().reverse().forEach(a => { drawActor(a, a.px != null ? a.px : a.x);
       if (!x.nw && !v.combat && P === 'fight' && !a.down && WORK_ICON[x.q.type]) { const bob = Math.sin(v.t * 3 + a.i) * 2, ix = Math.round(a.x), iy = SURF - 128 + bob;   // 머리 위 의뢰 종류 아이콘 — 옛 종이의 원정만 (2026-11-30 넘김 글 30절 지시 2: 새 원정은 그리지 않음)
         g.fillStyle = 'rgba(255,250,240,.92)'; g.strokeStyle = '#7a5032'; g.lineWidth = 1.5; g.beginPath(); g.arc(ix, iy, 10, 0, Math.PI * 2); g.fill(); g.stroke();
         g.font = '13px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(WORK_ICON[x.q.type], ix, iy + 1); }
@@ -472,6 +557,7 @@
         barC(a, 'hp', bx, SURF - 106, BW, 4, a.hp / a.maxHp, () => '#5fd16b', '#e8443a');   // 2026-12-03 사용자: 모험가의 체력은 녹색 · 타-화-C: 잃은 몫은 붉은 조각
         if (a.maxMp > 0) barC(a, 'mp', bx, SURF - 100, BW, 4, a.mp / a.maxMp, () => '#3a8ee8', '#9aa0a8');   // 마나의 조각은 회색
         g.globalAlpha = 1; } });
+    fxPlay(v);
     drawSay(v, dt);
     { const SKT = 1.0; v.sks = (v.sks || []).filter(o => (o.t += dt) < SKT);   // 스킬 아이콘: 0.15초에 1.15배로 톡 → 0.25초에 1배, 끝 0.25초에 흐려짐
       for (const o of v.sks) { const a = o.who; if (a.x == null || a.down) continue; const im = skImg(o.f); if (!im.complete || !im.naturalWidth) continue;
@@ -484,7 +570,7 @@
     const crits = [];
     for (const n of v.nums) { const tx0 = n.e ? n.who.cx : n.who.x + 24, ty0 = (n.e ? n.who.top - 14 : SURF - 58) - (n.k || 0) * 13; if (tx0 == null || ty0 == null || isNaN(tx0) || isNaN(ty0)) continue;
       if (n.flat) { g.globalAlpha = Math.max(0, Math.min(1, (NUM_T - n.t) * 2.5)); g.font = 'bold 14px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a06'; const fy = ty0 - n.t * (n.e ? 18 : 12); g.strokeText(n.txt, tx0 + n.ox, fy); g.fillStyle = n.e ? '#fff1c2' : '#ff6b5b'; g.fillText(n.txt, tx0 + n.ox, fy); continue; }
-      if (n.crit) { const u = n.t / CL, sc = u < 0.15 ? 0.6 + 0.6 * (u / 0.15) : u < 0.3 ? 1.2 - 0.2 * ((u - 0.15) / 0.15) : 1; crits.push([tx0 + n.ox, ty0 - 8, n.txt, sc, u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3)]); continue; }   // 말풍선은 다른 숫자 위에 — 아래에서 한꺼번에 그림
+      if (n.crit) { const u = n.t / CL, sc = u < 0.15 ? 0.6 + 0.6 * (u / 0.15) : u < 0.3 ? 1.2 - 0.2 * ((u - 0.15) / 0.15) : 1; crits.push([tx0 + n.ox, ty0 - 8 - (n.lift || 0), n.txt, sc, u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3)]); continue; }   // 말풍선은 다른 숫자 위에 — 아래에서 한꺼번에 그림
       if (n.dir == null) n.dir = Math.random() < 0.5 ? -1 : 1;
       const u = n.t / NL, pop = u < 0.12 ? 0.6 + 0.55 * (u / 0.12) : u < 0.2 ? 1.15 - 0.15 * ((u - 0.12) / 0.08) : 1, up = u < 0.3 ? 1 - Math.pow((u - 0.3) / 0.3, 2) : 1 - 1.6 * Math.pow((u - 0.3) / 0.7, 2);   // up: 0 → 1(0.3에서 꼭대기) → −0.6(처음 자리보다 아래)
       const tx = tx0 + n.ox + n.dir * FX.NUM_SIDE * u, ty = ty0 - FX.NUM_UP * up;
