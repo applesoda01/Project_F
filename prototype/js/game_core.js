@@ -2504,6 +2504,7 @@
       const opening = !!(x.cs && x.cs.k === 'C');   // 48절 상-E · 상-F: 상자를 여는 중 — 기한이 와도 성공 (아래의 「기한이 지나면 실패」보다 먼저)
       if (!opening && s.tick >= x.deadT) { nqEnd(s, x, false, 'time'); continue; }   // 70절 시-D: 기한은 마을 박자로 · 박자마다 봄
       x.acc = (x.acc != null ? x.acc : BPW(s) - SPW(s)) + SPW(s); if (x.acc < BPW(s)) continue; x.acc -= BPW(s);   // 70절 시-B · 시-C: 원정의 걸음 — 마을 박자마다 30을 쌓아 70이 차면 한 걸음 (정수로 · 옛 저장은 40에서)
+      if (x.last) delete x.last;   /* 77절 타-규-C: 지난 걸음에 마친 칸의 기록은 다음 걸음이 오면 지움 */
       if (opening) { nqChestBeat(s, x, up); continue; }
       while (x.i < x.q.nodes.length && x.q.nodes[x.i].done) x.i++;
       if (x.i >= x.q.nodes.length) { nqAllDone(s, x, up); continue; }
@@ -2513,7 +2514,7 @@
         if (c.k === 'M') {
           const MON = MONfor(s, x.q.lv), enemies = [], waves = [];
           for (const wv of CB.wavesOf(c, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(CB.monUnit(MON[k], k)); sn.mon[k] = true; } waves.push(ids); }   // 15-3: 그 몬스터를 만남
-          const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, {});
+          const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, { log: !s._noLog });   /* 77절 타-규-A: 걸음의 기록을 켬 (기록은 주사위를 쓰지 않음 — 결과는 그대로) */
           st.waves = waves; st.done = !waves.length;
           const m0 = CB.monUnit(MON[c.mon], c.mon);
           x.cs = { k: 'M', st, win: CB.fleeWin(U, m0, FRD.fleeBase), w0: 0, wi: -1, fled: 0 };
@@ -2523,17 +2524,19 @@
       const cs = x.cs; let done = false;
       if (cs.k === 'M') {
         const st = cs.st;
+        if (st.log) st.log.length = 0; else if (!s._noLog) st.log = [];   /* 77절 타-규-B: 기록은 지난 한 걸음 것만 (옛 저장의 싸움도 여기서 켬 · 봇 판은 끔) */
         if (st.wi !== cs.wi) { cs.wi = st.wi; cs.w0 = st.round; }
-        if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음) · 72절 D-10 가: 보스가 낀 무리는 달아나지 않음
+        if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; if (st.log) st.log.push({ r: st.round, t: 'flee', to: i, why: 'window' }); }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음) · 72절 D-10 가: 보스가 낀 무리는 달아나지 않음
         CB.step(st, s.R);
         if (st.done) {
           for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
-          if (st.result !== 'win') { x.cs = null; nqEnd(s, x, false, st.result); continue; }
+          if (st.result !== 'win') { x.last = { i: x.i, k: 'M', log: st.log, result: st.result }; x.cs = null; nqEnd(s, x, false, st.result); continue; }
           done = true; if (cs.fled < st.E.length) x.mats++;
         }
-      } else if (cs.k === 'W') { cs.left -= cs.sum; if (cs.left <= 1e-9) { done = true; x.mats++; } }
-      else { cs.t++; cs.left -= cs.sum; if (cs.left <= 1e-9) done = true; else if (cs.t >= (s.cfg.quest.trapSteps || 5)) { for (const a of up) { maxOf(s, a); a.hp = Math.max(0, a.hp - a.hpMax * 0.3); if (a.hp <= 0) x.down[a.id] = true; } done = true; } }
-      if (done) { c.done = true; x.cs = null; x.i++; if (x.i >= x.q.nodes.length) nqAllDone(s, x, up); else x.mv = s.cfg.quest.moveNext || 0; }   /* 75절 조-A: 다음 칸까지 이동 · 마지막 칸 뒤에는 두지 않음 */
+      } else if (cs.k === 'W') { cs.prev = cs.left; cs.left -= cs.sum; if (cs.left <= 1e-9) { done = true; x.mats++; } }
+      else { cs.prev = cs.left; cs.t++; cs.left -= cs.sum; if (cs.left <= 1e-9) done = true; else if (cs.t >= (s.cfg.quest.trapSteps || 5)) { for (const a of up) { maxOf(s, a); a.hp = Math.max(0, a.hp - a.hpMax * 0.3); if (a.hp <= 0) x.down[a.id] = true; } done = true; } }
+      if (done) { x.last = cs.k === 'M' ? { i: x.i, k: 'M', log: cs.st.log } : { i: x.i, k: cs.k, left0: c.amt, prev: cs.prev, sum: cs.sum, t: cs.t };   /* 77절 타-규-C: 마친 칸의 마지막 걸음 (x.cs가 비므로 화면은 이것을 읽음) */
+        c.done = true; x.cs = null; x.i++; if (x.i >= x.q.nodes.length) nqAllDone(s, x, up); else x.mv = s.cfg.quest.moveNext || 0; }   /* 75절 조-A: 다음 칸까지 이동 · 마지막 칸 뒤에는 두지 않음 */
     }
   }
   // ③-J 보스 (6-8): 한 의뢰인의 두 틀을 모두 Lv 3까지 해내면 그 사람의 보스 종이가 나옴 — s.boss[의뢰인] = { state: 'open' | 'away' | 'done', q }
@@ -3755,6 +3758,7 @@
   //   manage 경영: 지금의 자동 플레이 + 경고 카드의 Lv 2 이상 종이를 뗌 + 열린 가장 높은 레벨의 종이가 2주째 안 붙은 틀을 금고가 그 값의 3배 넘을 때 주문
   //   heart 마음: 경영 + 계약할 수 있으면 기본 조건으로 계약 + 계약한 사람을 열린 가장 높은 레벨의 종이에 지명(q.only — 봇만 씀, 게임 화면에는 아직 없는 길)
   function botStep(s, kind) {
+    if (!s._noLog) Object.defineProperty(s, '_noLog', { value: true, writable: true, enumerable: false });   // 77절 타-규-D: 봇 판은 걸음의 기록을 켜지 않음(빠르기 · 저장에 실리지 않는 표지)
     if (kind === 'idle') { autoMain(s); autoBoss(s); return; }
     botGuest(s);   // 63절 5장
     autoRequests(s);
