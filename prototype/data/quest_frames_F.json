@@ -17,13 +17,13 @@
       "atk": {
         "herd": [
           1,
-          0.42,
+          0.43,
           0.36
         ],
         "norm": [
           1,
-          0.42,
-          0.36
+          0.35,
+          0.3
         ],
         "big": [
           1,
@@ -46,13 +46,13 @@
         ],
         "norm": [
           1,
-          0.4,
-          0.34
+          0.14,
+          0.12
         ],
         "big": [
           1,
           1.32,
-          1.18
+          1.17
         ]
       }
     }
@@ -82,7 +82,7 @@
         10
       ],
       "hpBase": 48,
-      "atkBase": 53.2,
+      "atkBase": 33.8,
       "def": 2,
       "spdBase": 0.6,
       "pack": 2,
@@ -103,7 +103,7 @@
         4
       ],
       "hpBase": 84,
-      "atkBase": 37.3,
+      "atkBase": 22.4,
       "def": 3,
       "spdBase": 0.58,
       "pack": 1,
@@ -124,7 +124,7 @@
         2
       ],
       "hpBase": 54,
-      "atkBase": 40.9,
+      "atkBase": 25.7,
       "def": 25,
       "spdBase": 0.58,
       "pack": 1,
@@ -145,7 +145,7 @@
         16
       ],
       "hpBase": 15,
-      "atkBase": 54.5,
+      "atkBase": 34.7,
       "def": 3,
       "spdBase": 0.72,
       "pack": 1,
@@ -166,7 +166,7 @@
         30
       ],
       "hpBase": 51,
-      "atkBase": 49.2,
+      "atkBase": 31.2,
       "def": 0,
       "spdBase": 0.3,
       "pack": 1,
@@ -187,7 +187,7 @@
         4
       ],
       "hpBase": 47,
-      "atkBase": 54.5,
+      "atkBase": 34.7,
       "def": 3,
       "spdBase": 0.73,
       "pack": 1,
@@ -208,7 +208,7 @@
         8
       ],
       "hpBase": 47,
-      "atkBase": 54,
+      "atkBase": 34.4,
       "def": 3,
       "spdBase": 0.76,
       "pack": 1,
@@ -229,7 +229,7 @@
         4
       ],
       "hpBase": 90,
-      "atkBase": 82.4,
+      "atkBase": 52,
       "def": 43,
       "spdBase": 0.58,
       "pack": 1,
@@ -251,7 +251,7 @@
         4
       ],
       "hpBase": 77,
-      "atkBase": 110.6,
+      "atkBase": 70.5,
       "def": 5,
       "spdBase": 0.58,
       "pack": 2,
@@ -273,7 +273,7 @@
         2
       ],
       "hpBase": 184,
-      "atkBase": 86.6,
+      "atkBase": 55.8,
       "def": 5,
       "spdBase": 0.58,
       "pack": 1,
@@ -295,7 +295,7 @@
         16
       ],
       "hpBase": 61,
-      "atkBase": 114.5,
+      "atkBase": 74.1,
       "def": 5,
       "spdBase": 0.72,
       "pack": 2,
@@ -317,7 +317,7 @@
         30
       ],
       "hpBase": 99,
-      "atkBase": 103.8,
+      "atkBase": 67.1,
       "def": 0,
       "spdBase": 0.3,
       "pack": 1,
@@ -339,7 +339,7 @@
         14
       ],
       "hpBase": 167,
-      "atkBase": 0.6,
+      "atkBase": 0.5,
       "def": 4,
       "spdBase": 0.58,
       "pack": 1,
@@ -381,7 +381,7 @@
         8
       ],
       "hpBase": 1930,
-      "atkBase": 33.5,
+      "atkBase": 32.1,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -402,7 +402,7 @@
         8
       ],
       "hpBase": 1899,
-      "atkBase": 37.3,
+      "atkBase": 34.5,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -423,7 +423,7 @@
         8
       ],
       "hpBase": 1880,
-      "atkBase": 38,
+      "atkBase": 35.2,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -443,8 +443,8 @@
         6,
         8
       ],
-      "hpBase": 1525,
-      "atkBase": 114.2,
+      "hpBase": 1535,
+      "atkBase": 103.9,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -465,7 +465,7 @@
         8
       ],
       "hpBase": 1914,
-      "atkBase": 37.2,
+      "atkBase": 34.5,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -486,7 +486,7 @@
         8
       ],
       "hpBase": 3021,
-      "atkBase": 100.4,
+      "atkBase": 93.6,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -508,7 +508,7 @@
         8
       ],
       "hpBase": 2884,
-      "atkBase": 96.1,
+      "atkBase": 91.2,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -530,7 +530,7 @@
         8
       ],
       "hpBase": 2854,
-      "atkBase": 96.1,
+      "atkBase": 89.6,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -551,8 +551,8 @@
         6,
         8
       ],
-      "hpBase": 2295,
-      "atkBase": 221.6,
+      "hpBase": 2399,
+      "atkBase": 210.9,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,
@@ -574,7 +574,7 @@
         8
       ],
       "hpBase": 3163,
-      "atkBase": 89.8,
+      "atkBase": 83.7,
       "def": 10,
       "spdBase": 0.52,
       "pack": 1,

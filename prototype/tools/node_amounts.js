@@ -21,13 +21,15 @@ const CL = ['전사', '궁수', '마법사', '성직자', '도적'], ST = ['힘'
 const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100, r0 = Math.round, pct = x => r0(x * 100) + '%';
 const SEEDS = 40, RISK = 1;   // 고정 씨앗 40번 · 무릅쓰기 「보통」(체력 합이 30% 아래면 물러남)
 const TRAP_STEPS = (B.quest && B.quest.trapSteps) || 5, TRAP_LOSS = 0.3;
+// 75절 조-A · 조-B: 이동의 걸음 (첫 칸 · 다음 칸) — 종이의 걸음에 더함. MOVE=1,1 은 도구 안에서만(「이 값이면 풀림」을 내려고)
+const MOVE = process.env.MOVE ? process.env.MOVE.split(',').map(Number) : [(B.quest && B.quest.moveFirst) || 0, (B.quest && B.quest.moveNext) || 0];
 function mulberry(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const bisect = (f, lo, hi, n) => { for (let i = 0; i < (n || 30); i++) { const mid = (lo + hi) / 2; if (f(mid)) hi = mid; else lo = mid; } return (lo + hi) / 2; };
 
 // ---------- 2장 · 도-A: 기준 전사와 여섯 계단 (41-7 · 41-9 · 41-15) ----------
 //   계단 r = 0 ~ 5: 첫째 묶음 Lv 1 · 2 · 3 → 둘째 묶음 Lv 1 · 2 · 3. 기준 한 대 B(r) = 55.5 × 1.2^r · 체력 · 레벨은 명세 2장의 표 [임시]
 //   기준 전사 = 그 레벨의 전사에 한 대와 체력을 표의 값으로 덮어쓴 사람 (방어 · 기교 · 스킬은 그 레벨의 것). 다른 직업은 그 레벨의 사람 그대로
-const HIT0 = 55.5, STEP_X = 1.2, H_TAB = [172, 220, 283, 351, 439, 565], LV_TAB = [1, 2, 3, 5, 6, 8];
+const HIT0 = 55.5, STEP_X = 1.2, H0 = [172, 220, 283, 351, 439, 565], HREAL = 161, H_TAB = H0.map((h, r) => r === 0 ? HREAL : Math.round(h * HREAL / H0[0])), LV_TAB = [1, 2, 3, 5, 6, 8];   // 75절 조-E: 계단 0 = 맨몸 Lv 1 전사의 실제 체력 161 · 나머지는 2장의 표 × 161 ÷ 172 [임시]
 const Bof = r => HIT0 * Math.pow(STEP_X, r), R0 = { 1: 0, 2: 3 }, bOf = r => r >= 3 ? 1 : 0;
 const STEP_NAME = ['첫째 Lv 1', '첫째 Lv 2', '첫째 Lv 3', '둘째 Lv 1', '둘째 Lv 2', '둘째 Lv 3'];
 function refStats(core, lv, grade, b) {   // 별 하나 · 처음 능력치의 가운데(주력 17 · 나머지 7.5) · 레벨업 몫 · 고비 보너스는 주력에 · 묶음마다 처음 해낸 의뢰 +6
@@ -127,6 +129,7 @@ function paper(party, cells, opt) {
   for (let s = 0; s < SEEDS; s++) {
     const R = mulberry(4400 + s * 977), hp = party.map(u => u.maxHp), mp = party.map(u => u.maxMp); let b = 0, ok = true;
     for (let i = 0; i < cells.length; i++) { const c = cells[i]; let d = 0;
+      if (!opt.fightOnly) b += i === 0 ? MOVE[0] : MOVE[1];   // 75절 조-B: 칸에 들어서기 전의 이동 (칸의 걸음 per에는 넣지 않음)
       if (c.k === 'M') { const r = fightCell(party, hp, mp, c, R, lv); d = r.beats; fled += r.fled; if (!r.ok) { ok = false; b += d; per[i] += d; break; } }
       else if (c.k === 'W') { if (opt.fightOnly) continue; const sum = party.reduce((t, u, k) => t + (hp[k] > 0 ? u.stats[c.w] : 0), 0); d = Math.ceil(c.amt / sum - 1e-9); }
       else if (c.k === 'T') { if (opt.fightOnly) continue; const n = Math.ceil(c.amt / party.reduce((t, u) => t + u.stats[4], 0) - 1e-9); if (n > TRAP_STEPS) { d = TRAP_STEPS; party.forEach((u, k) => { hp[k] = Math.max(0, hp[k] - u.maxHp * TRAP_LOSS); }); } else d = n; }
@@ -134,14 +137,15 @@ function paper(party, cells, opt) {
     }
     beats += b; front += 1 - hp[0] / party[0].maxHp; if (!ok) fail++;
   }
-  return { beats: beats / SEEDS, front: front / SEEDS, fail: fail / SEEDS, fled: fled / SEEDS, per: per.map(v => v / SEEDS) };
+  const mv = opt.fightOnly ? 0 : cells.reduce((t, c, i) => t + (i === 0 ? MOVE[0] : MOVE[1]), 0);   // 이 종이의 이동 (다 갔을 때)
+  return { beats: beats / SEEDS, front: front / SEEDS, fail: fail / SEEDS, fled: fled / SEEDS, per: per.map(v => v / SEEDS), mv };
 }
 const tag = e => `${r1(e.beats)}걸음 · ${pct(e.front)}${e.fail ? ` ✕${pct(e.fail)}` : ''}`;
-const EXTRA = 3;   // 종이 전체의 걸음 = 칸의 걸음 + 떠남 1 + 상자 2 (명세 3-2의 셈)
+const EXTRA = 3;   // 종이 전체의 걸음 = 칸의 걸음 + 이동(75절 · paper가 더함) + 떠남 1 + 상자 2 (명세 3-2의 셈)
 
 // ---------- 도-B · 도-C: 몬스터를 놓고 풂 ----------
 const TWO = k => [mcell(k, 1), mcell(k, 1)];   // 묶음의 Lv 1 계단 · 싸움 칸 둘 (Lv 1 싸움 틀의 모양)
-const LOSS = 0.5, LOSS_BOSS = 0.8, BOSS_STEPS = 10;
+const LOSS = process.env.LOSS ? +process.env.LOSS : 0.35, LOSS_BOSS = 0.8, BOSS_STEPS = 10;   // 75절 조-D: 잃는 몫 0.5 → 0.35 [조정] (「마치면 3분의 2쯤 남음」) · 보스 0.8 그대로
 function atkFloor(m) {   // atkBase ≥ 0: 주력이 커서 atkBase가 음수로 풀리면 주력을 낮춤(공격은 그대로 · 주력이 힘이면 낮춘 만큼 hpBase에 더해 체력도 그대로)
   if (m.atkBase >= 0) return; const apc = C.atkPerCore[m.core], A = m.atkBase + m.st[m.core] * apc, keep = m.st[m.core];
   const v = Math.max(0, Math.floor(A / apc)); m.st = m.st.slice(); m.st[m.core] = v; m.atkBase = r1(A - v * apc);
@@ -259,18 +263,18 @@ out.push('', '- 한 계단 위의 전사는 한 대가 1.2배 — 보통 적(1.2
 // 도-G: 종이의 걸음
 const BAND = { 1: [6, 9], 2: [11, 16], 3: [15, 21] }, BAND_FLEE = { 1: [6, 9], 2: [11, 18], 3: [15, 22] }, BOSS_BAND = [15, 20];   // 73절 · D-11 = 1: 달아나는 놈의 틀은 Lv 2 ≤ 18 · Lv 3 ≤ 22 [조정]
 const soloOf = fr => fr.side === 'fight' ? 0 : fr.work;
-out.push('## 5. 종이의 걸음 (도-G · 확-3) — 그 틀의 맞는 사람이 혼자 · 그 계단의 기준 (종이 전체 = 칸 + 떠남 1 + 상자 2)', '', `선: Lv 1 ${BAND[1].join(' ~ ')} · Lv 2 ${BAND[2].join(' ~ ')} · Lv 3 ${BAND[3].join(' ~ ')}걸음 (달아나는 놈의 틀은 Lv 2 ${BAND_FLEE[2].join(' ~ ')} · Lv 3 ${BAND_FLEE[3].join(' ~ ')} · 73절 D-11) · 칸마다 「걸음 · 맨 앞이 잃음」`, '',
+out.push('## 5. 종이의 걸음 (도-G · 확-3) — 그 틀의 맞는 사람이 혼자 · 그 계단의 기준 (종이 전체 = 칸 + 떠남 1 + 상자 2)', '', `선: Lv 1 ${BAND[1].join(' ~ ')} · Lv 2 ${BAND[2].join(' ~ ')} · Lv 3 ${BAND[3].join(' ~ ')}걸음 (달아나는 놈의 틀은 Lv 2 ${BAND_FLEE[2].join(' ~ ')} · Lv 3 ${BAND_FLEE[3].join(' ~ ')} · 73절 D-11) · **75절: 표의 걸음은 이동(첫 칸 ${MOVE[0]} · 다음 칸 ${MOVE[1]})을 넣은 값 · 선은 그 종이의 이동만큼 옮겨 봄(칸 셋이면 +${MOVE[0] + 2 * MOVE[1]})** · 칸마다 「걸음 · 맨 앞이 잃음」`, '',
   '| 틀 | 묶음 · 쪽 (가는 사람) | Lv 1 | Lv 2 | Lv 3 | Lv 3을 한 계단 위의 사람으로 (확-3 · 남은 체력) |', '| --- | --- | :---: | :---: | :---: | :---: |');
 const chkG = [], chkFail = [];
 for (const fr of FR) { const set = setOf(fr), cells = [], banded = fr.side === 'fight' && kindOf(fr.mon) !== 'big';   // 72절 D-9 가: 선은 싸움 틀의 보통 적(떼 · 보통)에만 · 일 틀 · 큰 놈 틀은 적어 두기만
-  for (let lv = 1; lv <= 3; lv++) { const e = paper([person(soloOf(fr), R0[set] + lv - 1)], cellsOf(fr, lv), { lv }), tot = e.beats + EXTRA; const BD = (MON[fr.mon] || {}).flee ? BAND_FLEE : BAND, inB = tot >= BD[lv][0] - 1e-9 && tot <= BD[lv][1] + 1e-9; cells.push({ e, tot, ok: !banded || inB, inB }); if (banded) chkG.push(inB); if (fr.side === 'fight') chkFail.push(e.fail <= 0.05); }
+  for (let lv = 1; lv <= 3; lv++) { const e = paper([person(soloOf(fr), R0[set] + lv - 1)], cellsOf(fr, lv), { lv }), tot = e.beats + EXTRA; const BD = (MON[fr.mon] || {}).flee ? BAND_FLEE : BAND, inB = tot - e.mv >= BD[lv][0] - 1e-9 && tot - e.mv <= BD[lv][1] + 1e-9;   /* 75절: 선은 「그 종이의 선 + 그 종이의 이동」(이동 2 · 2를 그대로 두고 선을 이동만큼 옮김 — 보고 「이 값으로 했음」) */ cells.push({ e, tot, ok: !banded || inB, inB }); if (banded) chkG.push(inB); if (fr.side === 'fight') chkFail.push(e.fail <= 0.05); }
   const up = R0[set] + 3 <= 5 ? paper([person(soloOf(fr), R0[set] + 3)], cellsOf(fr, 3), { lv: 3 }) : null;
   out.push(`| ${fr.name} | ${set === 1 ? '첫째' : '둘째'} · ${fr.side === 'fight' ? '싸움 (전사)' : '일 · ' + ST[fr.work] + ' (' + CL[fr.work] + ')'} | ${cells.map(c => `${c.ok ? '' : '**'}${r1(c.tot)}${c.ok ? '' : '**'}${banded || c.inB ? '' : '′'} · ${pct(c.e.front)}${c.e.fail ? ` ✕${pct(c.e.fail)}` : ''}`).join(' | ')} | ${up ? `${r1(up.beats + EXTRA)} · ${pct(1 - up.front)}` : '—'} |`); }
 out.push('', '- 굵은 수 = 선 밖(싸움 틀의 떼 · 보통 적만 판정). ′ = 선 밖이나 판정하지 않음(일 틀 · 큰 놈 틀 — 적어 두기만 · D-9 가). 일 쪽 틀의 몬스터 칸도 그 일의 직업이 혼자 싸움.', '');
 
-out.push(`## 6. 보스 (도-F · 3-5) — 그 묶음 Lv 3 계단의 기준 셋 · 보스 칸 ${BOSS_STEPS}걸음 · 맨 앞이 ${pct(LOSS_BOSS)}를 잃음 · 종이 ${BOSS_BAND.join(' ~ ')}걸음`, '', '| 보스 | 칸 | 셋 | 체력 · 한 대 | 보스 칸의 걸음 | 종이 전체 · 맨 앞 |', '| --- | --- | --- | --- | :---: | :---: |');
+out.push(`## 6. 보스 (도-F · 3-5) — 그 묶음 Lv 3 계단의 기준 셋 · 보스 칸 ${BOSS_STEPS}걸음 · 맨 앞이 ${pct(LOSS_BOSS)}를 잃음 · 종이 ${BOSS_BAND.join(' ~ ')}걸음`, '', '| 보스 | 칸 | 셋 | 체력 · 한 대 | 보스 칸의 걸음 | 종이 전체(이동을 넣음 · 선은 + 이동) · 맨 앞 |', '| --- | --- | --- | --- | :---: | :---: |');
 const chkB = [];
-for (const key in GBOSS) { const b = GBOSS[key], v = combatVals(MON[key]), tot = b.e.beats + EXTRA, ok = Math.abs(b.e.per[3] - BOSS_STEPS) <= 2 && tot >= BOSS_BAND[0] - 1e-9 && tot <= BOSS_BAND[1] + 1e-9; chkB.push(ok);
+for (const key in GBOSS) { const b = GBOSS[key], v = combatVals(MON[key]), tot = b.e.beats + EXTRA, ok = Math.abs(b.e.per[3] - BOSS_STEPS) <= 2 && tot - b.e.mv >= BOSS_BAND[0] - 1e-9 && tot - b.e.mv <= BOSS_BAND[1] + 1e-9; chkB.push(ok);
   out.push(`| ${MON[key].name} (${GIVER[b.gv]}) | ${b.nodes.map(c => c.k === 'W' ? '일 ' + c.amt : c.boss ? (c.mon === c.boss ? '보스' : MON[c.mon].name + ' ' + c.n + ' → 보스') : MON[c.mon].name + ' ' + c.n + '×' + c.waves).join(' → ')} | ${b.party.join(' + ')} | ${r0(v.hp)} · ${r1(v.atk)} | ${r1(b.e.per[3])} | ${ok ? '' : '**'}${r1(tot)}${ok ? '' : '**'} · ${pct(b.e.front)}${b.e.fail ? ` ✕${pct(b.e.fail)}` : ''} |`); }
 out.push('');
 

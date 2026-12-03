@@ -293,14 +293,15 @@
     function estSeed(P, cells, o) {
       const ps = P.map(u => [u.id != null ? u.id : u.aid, u.core, r1e(u.hp), r1e(u.maxHp), r1e(u.atk), r1e(u.mp), u.pots || 0, u.pots2 || 0].join(',')).join(';');
       const cs = cells.map(c => c.done ? '-' : [c.k, c.mon, c.n, c.waves, c.boss, c.amt, c.stat].join(',')).join(';');
-      return hashStr(ps + '|' + cs + '|' + (o.seenTrap === false ? 0 : 1));
+      return hashStr(ps + '|' + cs + '|' + (o.seenTrap === false ? 0 : 1) + '|' + (o.move || []).join(','));
     }
     function estRun(P, cells, o, R) {
       const MON = o.MON, TS = o.trapSteps != null ? o.trapSteps : 5;
       const hp = P.map(u => u.hp), mp = P.map(u => u.mp || 0), pots = P.map(u => u.pots || 0), pots2 = P.map(u => u.pots2 || 0), mpots = P.map(u => u.mpots || 0), dn = P.map(u => !!u.down || u.hp <= 0);
-      let beats = 0, lostFight = false;
+      let beats = 0, lostFight = false, ci = 0; const MV = o.move || [0, 0];   /* 75절 조-B: 칸에 들어서기 전의 이동 [첫 칸 · 다음 칸] */
       for (const c of cells) {
         if (c.done) continue;
+        beats += ci++ === 0 ? (MV[0] || 0) : (MV[1] || 0);
         const live = P.map((u, k) => k).filter(k => !dn[k] && hp[k] > 0); if (!live.length) { lostFight = true; break; }
         if (c.k === 'M') {
           const unknown = o.seenMon && !o.seenMon(c.mon) && o.plain, cc = unknown ? { mon: o.plain, waves: c.waves, n: c.n } : c;
@@ -327,8 +328,8 @@
     let estMemo = null;
     function estimate(P, cells, o) {
       o = o || {};
-      let runs = estMemo && estMemo.P === P && estMemo.cells === cells && estMemo.MON === o.MON && estMemo.seen === (o.seenTrap === false) ? estMemo.runs : null;   // 「보통」과 「나쁜 쪽」은 같은 두 번을 씀
-      if (!runs) { const sd = estSeed(P, cells, o); runs = []; for (let i = 0; i < EST_SEEDS; i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); estMemo = { P, cells, MON: o.MON, seen: o.seenTrap === false, runs }; }
+      let runs = estMemo && estMemo.P === P && estMemo.cells === cells && estMemo.MON === o.MON && estMemo.seen === (o.seenTrap === false) && estMemo.mv === String(o.move) ? estMemo.runs : null;   // 「보통」과 「나쁜 쪽」은 같은 두 번을 씀
+      if (!runs) { const sd = estSeed(P, cells, o); runs = []; for (let i = 0; i < EST_SEEDS; i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); estMemo = { P, cells, MON: o.MON, seen: o.seenTrap === false, mv: String(o.move), runs }; }
       let beats, left, down;
       if (o.worse) { beats = Math.max(...runs.map(r => r.beats)); left = P.map((u, k) => Math.min(...runs.map(r => r.left[k]))); down = runs.some(r => r.down); }
       else { beats = runs.reduce((t, r) => t + r.beats, 0) / runs.length; left = P.map((u, k) => runs.reduce((t, r) => t + r.left[k], 0) / runs.length); down = runs.every(r => r.down); }

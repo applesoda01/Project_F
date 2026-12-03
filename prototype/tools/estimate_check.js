@@ -26,7 +26,7 @@ function person(core, set) {
   const a = { core, lv: 1, risk: RISK, spend: 1, social: 1, stage: 1, line: [core], stats: st, sp: null, quirk: null, pots: 0 };
   const u = CB.unit(a, i => st[i], -1, 0); delete u.a; return Object.assign(u, { stats: st, core, name: CL[core] });
 }
-const MON0 = FD.monsters, TS = (B.quest && B.quest.trapSteps) || 5;   // 70절 · 72절: 함정의 걸음은 설정(quest,trapSteps)
+const MON0 = FD.monsters, TS = (B.quest && B.quest.trapSteps) || 5, MOVE = [(B.quest && B.quest.moveFirst) || 0, (B.quest && B.quest.moveNext) || 0];   // 75절 조-B: 이동의 걸음   // 70절 · 72절: 함정의 걸음은 설정(quest,trapSteps)
 // 70절 3-3 · 72절 D-9 나: 종이의 Lv의 배수 (게임의 MONfor와 같은 식 — 체력 · 공격(갈래마다) · 보스(lvFix)는 곱하지 않음)
 const MONLV = {};
 function monAt(lv) {
@@ -52,8 +52,9 @@ function fightCell(party, hp, mp, c, R) {
   return { beats: st.round, ok: st.result === 'win' };
 }
 function simOnce(party, cells, seed) {
-  const R = mulberry(seed), hp = party.map(u => u.maxHp), mp = party.map(u => u.maxMp); let b = 0, ok = true;
+  const R = mulberry(seed), hp = party.map(u => u.maxHp), mp = party.map(u => u.maxMp); let b = 0, ok = true, ci = 0;
   for (const c of cells) {
+    b += ci++ === 0 ? MOVE[0] : MOVE[1];
     if (c.k === 'M') { const r = fightCell(party, hp, mp, c, R); b += r.beats; if (!r.ok) { ok = false; break; } }
     else if (c.k === 'W') b += Math.ceil(c.amt / party.reduce((t, u, k) => t + (hp[k] > 0 ? u.stats[c.stat] : 0), 0) - 1e-9);   // 70절: 걸음마다 깎으므로 올림 (게임과 같음)
     else { const t = Math.ceil(c.amt / party.reduce((t, u) => t + u.stats[4], 0) - 1e-9); if (t > TS) { b += TS; party.forEach((u, k) => { hp[k] = Math.max(0, hp[k] - u.maxHp * 0.3); }); } else b += t; }
@@ -86,7 +87,7 @@ function estimate(party, cells, worse) {
 
 
 // ---------- 고친 어림셈 = 게임의 estimate (combat.js · 결정 20-1) ----------
-const estimate2 = (P, cells) => CB.estimate(P.map(u => Object.assign({}, u, { hp: u.maxHp, mp: u.maxMp })), cells, { MON, fleeBase: FD.fleeBase, trapSteps: TS });
+const estimate2 = (P, cells) => CB.estimate(P.map(u => Object.assign({}, u, { hp: u.maxHp, mp: u.maxMp })), cells, { MON, fleeBase: FD.fleeBase, trapSteps: TS, move: MOVE });
 
 // ---------- 견줄 사람들 (node_amounts.js와 같은 「알맞은 인원」) ----------
 const duoOf = fr => [0, fr.work === 0 ? 4 : fr.work], thirdOf = d => [4, 1, 2].find(c => !d.includes(c));

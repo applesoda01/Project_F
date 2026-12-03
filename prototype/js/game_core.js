@@ -1937,9 +1937,9 @@
     if (eW.low < 0.3) return M[2] - (M[2] - M[1]) * (eW.low / 0.3);
     return M[0];
   }
-  function nqEst(s, q, party) {   // 이 종이를 이 사람들과 가면 (남은 칸만 · 모르는 몬스터는 기준 양 · 모르는 함정은 셈하지 않음)
-    const P = nqUnits(s, party), cells = nqLeft(q), sn = seenOf(s);
-    const o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+  function nqEst(s, q, party, mv0) {   // 75절 조-B: mv0 = 첫 칸까지 남은 이동(가는 중이면 그 원정의 x.mv · 칸 안이면 0 · 없으면 quest,moveFirst)   // 이 종이를 이 사람들과 가면 (남은 칸만 · 모르는 몬스터는 기준 양 · 모르는 함정은 셈하지 않음)
+    const P = nqUnits(s, party), cells = nqLeft(q), sn = seenOf(s), QM = s.cfg.quest;
+    const o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [mv0 != null ? mv0 : (QM.moveFirst || 0), QM.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -1951,7 +1951,7 @@
     let lo = 1;
     const inF = x.cs && x.cs.k === 'M' && x.cs.st ? x.cs.st.P : null;
     for (const a of party) { const u = inF && inF.find(z => z.id === a.id); const r = u ? u.hp / Math.max(1, u.maxHp) : (a.hpMax ? a.hp / a.hpMax : 1); if (r < lo) lo = r; }
-    const left = Math.max(0, x.deadT - s.tick), est = party.length ? stepsToBeats(s, nqEst(s, x.q, party).beats) : Infinity;   // 70절 시-E: 남은 기한(박자)과 어림(걸음 → 박자)
+    const left = Math.max(0, x.deadT - s.tick), est = party.length ? stepsToBeats(s, nqEst(s, x.q, party, x.cs ? 0 : (x.mv || 0)).beats) : Infinity;   // 70절 시-E: 남은 기한(박자)과 어림(걸음 → 박자)
     const hp = lo < 0.3 ? 2 : lo < 0.5 ? 1 : 0, tm = est > left ? 2 : est >= left * 0.8 ? 1 : 0;
     const st = !party.length ? 'crit' : Math.max(hp, tm) === 0 ? 'ok' : hp >= tm ? (hp === 2 ? 'crit' : 'hard') : (tm === 2 ? 'late' : 'tight');
     x._stT = s.tick; x._st = { st, lo, est, left };
@@ -2221,7 +2221,7 @@
     const P0 = PC(s), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = P0.innVal || 0;
     const sm = (a, k) => { const d = add[a.id]; if (!d) return 1; let v = 0; if (d.dish && d.dish.st.includes(+k)) v += d.dish.val * gb(a); if (d.inn) v += iv; return v ? 1 + v / Math.max(1, finalStat(s, a, +k)) : 1; };
     const P = party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }), d = add[a.id]; if (d) prepFx(s, u, d.pots || 0, d.sharpen, d.pad, d.seer, d.pots2 || 0); return u; }).sort((p, r) => (p.row - r.row) || (r.maxHp - p.maxHp));
-    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [s.cfg.quest.moveFirst || 0, s.cfg.quest.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -2464,7 +2464,7 @@
     for (const m of party) { m.state = 'quest'; m.sub = 'idle'; m.until = s.week + 1; }
     const e = nqEst(s, q, party), dead = s.tick + nqDead(s), QC = s.cfg.quest;
     const cb = chestBase(s, q), chest = q.boss == null && QC.chestRate && s.R() < QC.chestRate ? { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
-    s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, acc: BPW(s) - SPW(s), i: 0, cs: null, mats: 0, ev: [], down: {},
+    s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, acc: BPW(s) - SPW(s), mv: s.cfg.quest.moveFirst || 0, i: 0, cs: null, mats: 0, ev: [], down: {},
       start: s.week, weeks: 1, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
     if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
     log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
@@ -2507,6 +2507,7 @@
       if (opening) { nqChestBeat(s, x, up); continue; }
       while (x.i < x.q.nodes.length && x.q.nodes[x.i].done) x.i++;
       if (x.i >= x.q.nodes.length) { nqAllDone(s, x, up); continue; }
+      if (!x.cs && (x.mv || 0) > 0) { x.mv--; continue; }   /* 75절 조-A: 칸에 들어서기 전의 이동 — 걸음마다 하나 (옛 저장은 x.mv 없음 = 0) */
       const c = x.q.nodes[x.i], sn = seenOf(s);
       if (!x.cs) {   // 칸에 들어섬
         if (c.k === 'M') {
@@ -2532,7 +2533,7 @@
         }
       } else if (cs.k === 'W') { cs.left -= cs.sum; if (cs.left <= 1e-9) { done = true; x.mats++; } }
       else { cs.t++; cs.left -= cs.sum; if (cs.left <= 1e-9) done = true; else if (cs.t >= (s.cfg.quest.trapSteps || 5)) { for (const a of up) { maxOf(s, a); a.hp = Math.max(0, a.hp - a.hpMax * 0.3); if (a.hp <= 0) x.down[a.id] = true; } done = true; } }
-      if (done) { c.done = true; x.cs = null; x.i++; if (x.i >= x.q.nodes.length) nqAllDone(s, x, up); }
+      if (done) { c.done = true; x.cs = null; x.i++; if (x.i >= x.q.nodes.length) nqAllDone(s, x, up); else x.mv = s.cfg.quest.moveNext || 0; }   /* 75절 조-A: 다음 칸까지 이동 · 마지막 칸 뒤에는 두지 않음 */
     }
   }
   // ③-J 보스 (6-8): 한 의뢰인의 두 틀을 모두 Lv 3까지 해내면 그 사람의 보스 종이가 나옴 — s.boss[의뢰인] = { state: 'open' | 'away' | 'done', q }
