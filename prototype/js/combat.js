@@ -101,12 +101,13 @@
       const front = list => list.find(e => e.hp > 0);
       const behind = (list, e) => { const k = list.indexOf(e); return list.slice(k + 1).find(x => x.hp > 0); };
       const alive = () => P.reduce((t, u) => t + (u.down ? 0 : u.hp), 0);
-      if (!st.open) { st.open = true; push({ t: 'wave', n: st.wi + 1 }); }
+      if (!st.open) { st.open = true; push({ t: 'wave', n: st.wi + 1 });   // 결정 42-36 · 42-40 (5-37): 몬스터의 공격 타이머는 내려앉은 뒤부터 — 무리의 k째(0부터)는 d_k = 0.12 × (k+1) + 0.42걸음 늦게 시작 · 첫 무리는 걷는 걸음에 이미 나왔으므로 − 1걸음(0 아래면 0) [임시]
+        W.forEach((e, k) => { const d = Math.max(0, 0.12 * (k + 1) + 0.42 - (st.wi === 0 ? 1 : 0)); e.gauge = -100 * (e.speed || 1) * d; }); }
       if (W.some(e => e.hp > 0)) {
         st.round++;
         const actors = [...P.filter(u => !u.down), ...W.filter(e => e.hp > 0)];
         const evs = [];   // 72절 · 41-26 · 명세 1-2 차-A ~ 차-C: 한 걸음 안에서 게이지가 100에 닿는 때가 이른 행동부터 · 같은 때면 모험가 먼저 · 그다음은 줄 차례 [임시]
-        actors.forEach((x, ix) => { const sp = x.speed || 1, g0 = x.gauge; x.gauge += 100 * sp; const n = Math.floor(x.gauge / 100); x.gauge -= n * 100; for (let k = 1; k <= n; k++) evs.push({ x, ix, t: (100 * k - g0) / (100 * sp) }); });
+        actors.forEach((x, ix) => { const sp = x.speed || 1, g0 = x.gauge; x.gauge += 100 * sp; const n = Math.max(0, Math.floor(x.gauge / 100)); x.gauge -= n * 100; for (let k = 1; k <= n; k++) evs.push({ x, ix, t: (100 * k - g0) / (100 * sp) }); });
         evs.sort((a, b) => (a.t - b.t) || ((b.x.ally ? 1 : 0) - (a.x.ally ? 1 : 0)) || (a.ix - b.ix));
         {
           for (const { x } of evs) {
