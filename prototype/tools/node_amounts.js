@@ -210,7 +210,7 @@ const fledFrac = (c, fb) => { const keep = FLEE_BASE; FLEE_BASE = fb; const f = 
   MON.magpie.fleeNote = { catchAll, half, at: CL.map((_, c) => fledFrac(c, FLEE_BASE)) }; }
 
 // ---------- 3-5 · 도-F: 보스 (41-17) — 그 묶음 Lv 3 계단의 기준 셋 · 보스 칸의 싸움 10걸음 · 맨 앞이 8할을 잃음 ----------
-const duoOf = fr => [0, fr.work === 0 ? 4 : fr.work], thirdOf = d => [4, 1, 2].find(c => !d.includes(c));
+const duoOf = fr => [0, fr.work === 0 ? 4 : fr.work === 3 ? 1 : fr.work], thirdOf = d => [4, 1, 2].find(c => !d.includes(c));   // 78절 · 결정 41-29: 보스의 기준 셋에는 성직자를 넣지 않음 — 일이 정신(성직자)인 틀은 그 자리에 궁수 (보스가 아닌 종이의 기준은 그대로)
 const BOSS_NAME = { 1: [['외눈 들개', 'mon_18'], ['숲의 흑곰', 'mon_19'], ['마석 슬라임', 'mon_20'], ['그림자 도적', 'mon_21'], ['큰부리까마귀', 'mon_22']], 2: [['엄니 대장', 'mon_13'], ['우두머리 늑대', 'mon_05'], ['천 년 거북', 'mon_14'], ['산적 두목', 'mon_15'], ['고블린 대장', 'mon_17']] };
 const GBOSS = {};
 for (const set of [1, 2]) for (let gv = 0; gv < 5; gv++) {
