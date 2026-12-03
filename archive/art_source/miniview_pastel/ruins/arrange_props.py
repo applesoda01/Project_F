@@ -1,6 +1,6 @@
 from PIL import Image
 C='/tmp/ruins/props/cut/'; KT=1.03; KS=0.85; TREES={0,13}
-TILES=[[1,5,12],[0,18,3],[2,10,19],[4,13,17],[6,8,16,11],[15,9,7],[14,18,13]]
+TILES=[[1,5,12],[2,18,3],[0,10,19],[4,17,7],[6,8,16,11],[15,9,14],[13,17,6]]
 def load(k):
     im=Image.open(C+f'p{k:02d}.png'); K=KT if k in TREES else KS
     return im.resize((round(im.width*K),round(im.height*K)),Image.LANCZOS)
