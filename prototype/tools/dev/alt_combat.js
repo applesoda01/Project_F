@@ -19,6 +19,8 @@ const REP = [
 ];
 // MON=0 이면 몬스터 쪽 두 줄(몬스터의 첫 게이지 · 몬스터가 주는 피해)은 바꾸지 않음 — 「모험가만 1초에 한 번」. 몬스터의 걸음도 그대로 두려고 게이지 줄을 아군에게만 걺
 if (process.env.MON === '0') { REP.splice(4, 1); REP.splice(2, 1); REP[0] = ["x.gauge += 100 * (x.speed || 1);", `x.gauge += 100 * (x.speed || 1) * (x.ally ? ${KF} : 1);`]; }
+// MON=hp 이면 「모험가만 1초에 한 번 · 한 번의 피해는 그대로 · 몬스터의 체력을 30 / 70으로」 — 숫자를 키우지 않는 풀이 (사용자 12-03 11:25)
+if (process.env.MON === 'hp') { REP.splice(4, 1); REP.splice(3, 1); REP[2] = ["({ i, name: e.name, mon: e.mon, hp: e.hp, maxHp: e.hp,", `({ i, name: e.name, mon: e.mon, hp: e.hp * ${KF}, maxHp: e.hp * ${KF},`]; REP[0] = ["x.gauge += 100 * (x.speed || 1);", `x.gauge += 100 * (x.speed || 1) * (x.ally ? ${KF} : 1);`]; }
 fs.readFileSync = function (p, ...a) { let t = rf.call(fs, p, ...a);
   if (typeof t === 'string' && /[\\/]js[\\/]combat\.js$/.test(String(p))) { for (const [x, y] of REP) { const n = t.split(x).length - 1; if (n !== 1) throw new Error('patch miss (' + n + '): ' + x.slice(0, 50)); t = t.replace(x, y); } }
   return t; };
