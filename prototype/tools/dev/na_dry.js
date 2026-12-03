@@ -4,6 +4,7 @@
 //   MON=hp node prototype/tools/dev/alt_combat.js prototype/tools/dev/na_dry.js          (「모험가만 1초에 한 번」의 걸음을 얹어 풀어 견줌 · 2분쯤)
 //   무엇을 하나: 도구에 --write를 넘기되, 틀 자료(prototype/data/quest_frames_F.json)에 쓰는 것을 가로채 임시 폴더의 파일로 돌림 → 게임의 틀 자료는 그대로
 //               그 파일과 지금 틀 자료를 줄마다 견줘 다른 곳을 적음 (도구의 표는 TABLE=1일 때만 내보냄 · 풀린 파일의 자리는 맨 끝 줄)
+//   BOSSLOSS=0.7 node prototype/tools/dev/na_dry.js                                      (2026-12-03 M-9: 보스의 「맨 앞이 잃는 몫」 LOSS_BOSS 0.8을 이 값으로 바꿔 끼워 풀어 봄 — 도구의 글 한 곳 · 한 번만 나오지 않으면 멈춤 · OUT=파일 로 풀린 틀 자료의 자리)
 //   가로채지 못하면(쓰는 자리가 quest_frames_F.json이 아니면) 쓰지 않고 멈춤
 const fs = require('fs'), path = require('path'), os = require('os');
 const REAL = path.resolve(__dirname, '..', '..', 'data', 'quest_frames_F.json'), DRY = process.env.OUT || path.join(os.tmpdir(), 'quest_frames_F.dry.json');
@@ -20,4 +21,9 @@ process.on('exit', code => { console.log = log0; console.error = err0;
   if (diff.length > +(process.env.MAX || 80)) console.log(`  … 그 밖 ${diff.length - +(process.env.MAX || 80)}곳`);
   console.log('풀린 파일: ' + DRY); });
 process.argv = [process.argv[0], path.resolve(__dirname, '..', 'node_amounts.js'), '--write'];
-require(process.argv[1]);
+if (process.env.BOSSLOSS) {   // 도구의 글을 읽어 한 곳만 바꾼 뒤 같은 자리의 파일인 것처럼 돌림 (도구 파일은 그대로)
+  const P = process.argv[1], Module = require('module'), A = 'LOSS_BOSS = 0.8,'; let src = fs.readFileSync(P, 'utf8');
+  if (src.split(A).length - 1 !== 1) throw new Error('patch miss: ' + A);
+  src = src.replace(A, `LOSS_BOSS = ${+process.env.BOSSLOSS},`);
+  const m = new Module(P, null); m.filename = P; m.paths = Module._nodeModulePaths(path.dirname(P)); m._compile(src, P);
+} else require(process.argv[1]);
