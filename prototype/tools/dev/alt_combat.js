@@ -17,6 +17,8 @@ const REP = [
   ["              const cost = skillMp(x.core);", `              const cost = skillMp(x.core) / ${KF};`],
   ["else if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp;", `else if (x.pierce && x.mp >= PIERCE.mp / ${KF} && rnd() < extraRate()) { x.mp -= PIERCE.mp / ${KF};`],
 ];
+// MON=0 이면 몬스터 쪽 두 줄(몬스터의 첫 게이지 · 몬스터가 주는 피해)은 바꾸지 않음 — 「모험가만 1초에 한 번」. 몬스터의 걸음도 그대로 두려고 게이지 줄을 아군에게만 걺
+if (process.env.MON === '0') { REP.splice(4, 1); REP.splice(2, 1); REP[0] = ["x.gauge += 100 * (x.speed || 1);", `x.gauge += 100 * (x.speed || 1) * (x.ally ? ${KF} : 1);`]; }
 fs.readFileSync = function (p, ...a) { let t = rf.call(fs, p, ...a);
   if (typeof t === 'string' && /[\\/]js[\\/]combat\.js$/.test(String(p))) { for (const [x, y] of REP) { const n = t.split(x).length - 1; if (n !== 1) throw new Error('patch miss (' + n + '): ' + x.slice(0, 50)); t = t.replace(x, y); } }
   return t; };
