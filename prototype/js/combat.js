@@ -131,9 +131,10 @@
               const live = P.filter(q => !q.down); if (!live.length) break;
               let tgt = live[0];
               if (tgt.hp < tgt.maxHp * 0.3) { const cv = live.find(q => q !== tgt && q.cover && q.hp >= q.maxHp * q.cover); if (cv) { if (!cv.covered) push({ t: 'cover', by: cv.id, to: tgt.id }); cv.covered = (cv.covered || 0) + 1; tgt = cv; } }   // 2026-11-20 헌신: 위기(체력 30% 아래)의 동료 대신 맞음
-              const dealt = Math.max(0, x.atk * vary() * (x.crit && rnd() < x.crit ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1); tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
-              if (tgt.hp <= 0) { tgt.hp = 0; tgt.down = true; push({ t: 'hurt', to: tgt.id, hp: 0, d: Math.round(dealt) }); push({ t: 'down', to: tgt.id }); continue; }
-              push({ t: 'hurt', to: tgt.id, hp: tgt.hp, d: Math.round(dealt) });
+              const vr = vary(), cr = !!(x.crit && rnd() < x.crit);   // 79절 (2026-12-03 유키 · 결정 42-30): 굴림의 차례(빠르기 → 치명타)와 횟수는 옛 줄 그대로 — 결과만 이름에 담음
+              const dealt = Math.max(0, x.atk * vr * (cr ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1); tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
+              if (tgt.hp <= 0) { tgt.hp = 0; tgt.down = true; if (st.log) push(cr ? { t: 'hurt', to: tgt.id, by: x.i, c: 1, hp: 0, d: Math.round(dealt) } : { t: 'hurt', to: tgt.id, by: x.i, hp: 0, d: Math.round(dealt) }); push({ t: 'down', to: tgt.id }); continue; }   // 79절: by = 때린 몬스터의 자리(st.E · hit의 to와 같은 번호) · c = 치명타면 1 · 감싸 맞음이면 tgt가 이미 감싼 사람
+              if (st.log) push(cr ? { t: 'hurt', to: tgt.id, by: x.i, c: 1, hp: tgt.hp, d: Math.round(dealt) } : { t: 'hurt', to: tgt.id, by: x.i, hp: tgt.hp, d: Math.round(dealt) });
               if (tgt.hp < tgt.maxHp * tgt.potLine && (tgt.pots > 0 || tgt.pots2 > 0)) { const up = tgt.pots2 > 0; if (up) { tgt.pots2--; tgt.used2 = (tgt.used2 || 0) + 1; } else { tgt.pots--; tgt.used++; } const before = tgt.hp; tgt.hp = Math.min(tgt.maxHp, tgt.hp + tgt.maxHp * st.potHeal * (up ? tgt.potUp || 1 : 1)); push(up ? { t: 'potion', to: tgt.id, hp: tgt.hp, d: Math.round(tgt.hp - before), up: true } : { t: 'potion', to: tgt.id, hp: tgt.hp, d: Math.round(tgt.hp - before) }); }   // 2026-12-03 5-26 윗-H: 윗급 물약(pots2)부터 · 회복 × potUp [임시] — 윗급이 0병이면 옛 줄 그대로
               if (tgt.flee && tgt.hp < tgt.maxHp * tgt.flee) { tgt.down = true; tgt.fled = 'coward'; push({ t: 'flee', to: tgt.id, why: 'coward' }); }   // 2026-11-20 겁쟁이: 「위험」 전투에서 체력이 낮으면 혼자 물러남 (쓰러짐과 달리 부상 없음)
             }
