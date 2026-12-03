@@ -1890,6 +1890,17 @@
     const C = CB.C, M = {}; for (const k in FRD.monsters) { const m = FRD.monsters[k]; if (m.set !== 2) { M[k] = m; continue; } const hp0 = m.st[0] * C.hpPerStr; M[k] = Object.assign({}, m, { hpBase: (m.hpBase + hp0) * f - hp0 }); }
     return (MON2C[f] = M);
   }
+  // 70절 3-3: 종이의 Lv의 배수 — 틀 자료 monLv[묶음] = { hp: [Lv1, Lv2, Lv3], atk: { herd · norm · big: [...] } } (72절 D-9 나: 공격은 갈래마다 · 몬스터의 kind) · 보스 종이의 보스(lvFix)는 곱하지 않음. 어림셈도 같은 표를 받음
+  const MONLV = {};
+  function MONfor(s, lv) {
+    const base = MONof(s), L = FRD && FRD.monLv; lv = lv || 1; if (!L || lv <= 1) return base;
+    const key = set2Amt(s) + ':' + lv; if (MONLV[key]) return MONLV[key];
+    const C = CB.C, M = {}; for (const k in base) { const m = base[k], T = L[m.set || 1]; if (m.lvFix || !T) { M[k] = m; continue; }
+      const A = Array.isArray(T.atk) ? T.atk : (T.atk[m.kind || 'norm'] || T.atk.norm || []), h = T.hp[lv - 1] || 1, a = A[lv - 1] || 1, hp0 = m.st[0] * C.hpPerStr, a0 = m.st[m.core] * C.atkPerCore[m.core];
+      M[k] = Object.assign({}, m, { hpBase: (m.hpBase + hp0) * h - hp0, atkBase: (m.atkBase + a0) * a - a0 }); }
+    return (MONLV[key] = M);
+  }
+  const chestBase = (s, q) => { const f = q && FRB[q.tid], T = FRD && FRD.chest && f ? FRD.chest[f.set || 1] : null; return T && T[(q.lv || 1) - 1] ? T[(q.lv || 1) - 1] : (s.cfg.quest.chestAmt || 80); };
   const amt2 = (s, c) => (c.k === 'W' || c.k === 'T') && c.amt != null ? Object.assign({}, c, { amt: Math.round(c.amt * set2Amt(s)) }) : Object.assign({}, c);
   function set2Open(s, g) {   // 열-A · 열-C: 그 의뢰인의 첫 보스를 해내면 둘째 두 틀이 게시판에
     s.set2 = s.set2 || {}; if (s.set2[g] != null) return; s.set2[g] = s.week;
@@ -1928,7 +1939,7 @@
   }
   function nqEst(s, q, party) {   // 이 종이를 이 사람들과 가면 (남은 칸만 · 모르는 몬스터는 기준 양 · 모르는 함정은 셈하지 않음)
     const P = nqUnits(s, party), cells = nqLeft(q), sn = seenOf(s);
-    const o = { MON: MONof(s), fleeBase: FRD.fleeBase, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+    const o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -1940,7 +1951,7 @@
     let lo = 1;
     const inF = x.cs && x.cs.k === 'M' && x.cs.st ? x.cs.st.P : null;
     for (const a of party) { const u = inF && inF.find(z => z.id === a.id); const r = u ? u.hp / Math.max(1, u.maxHp) : (a.hpMax ? a.hp / a.hpMax : 1); if (r < lo) lo = r; }
-    const left = Math.max(0, x.deadT - s.tick), est = party.length ? nqEst(s, x.q, party).beats : Infinity;
+    const left = Math.max(0, x.deadT - s.tick), est = party.length ? stepsToBeats(s, nqEst(s, x.q, party).beats) : Infinity;   // 70절 시-E: 남은 기한(박자)과 어림(걸음 → 박자)
     const hp = lo < 0.3 ? 2 : lo < 0.5 ? 1 : 0, tm = est > left ? 2 : est >= left * 0.8 ? 1 : 0;
     const st = !party.length ? 'crit' : Math.max(hp, tm) === 0 ? 'ok' : hp >= tm ? (hp === 2 ? 'crit' : 'hard') : (tm === 2 ? 'late' : 'tight');
     x._stT = s.tick; x._st = { st, lo, est, left };
@@ -1959,7 +1970,7 @@
     if (RP > 0 && mates.length > 1) mates = mates.map(b => ({ b, k: relOf(s, a.id, b.id) + (s.R() - 0.5) * RP })).sort((x, y) => y.k - x.k).map(x => x.b);
     for (const q of papers) {
       const cap = q.lv + over, party = [a]; let e = nqEst(s, q, party), why = null;
-      const good = e => e.risk < th && e.beats <= dead;
+      const good = e => e.risk < th && stepsToBeats(s, e.beats) <= dead;   // 70절 시-E
       for (const m of mates) { if (good(e) || party.length >= cap) break; party.push(m); e = nqEst(s, q, party); }
       let esc = null;
       if (!good(e) && AC(s).escort !== 0) for (const sr of seniorsFor(s, a, pool, party)) { const e2 = nqEst(s, q, party.concat([sr])); if (good(e2)) { party.push(sr); e = e2; esc = sr.id; break; } }   // 60절 동-B: 상한 밖 한 자리 (준비보다 먼저)
@@ -1967,7 +1978,7 @@
       if (!good(e) && prepOn(s) && !(q.noPrep && q.noPrep[a.id] === s.week)) {   // 55절 준-A: 「꼭」인 것을 산다고 치면 갈 만한가 (먼저 모두가 다 산다고 친 어림셈으로 거름)
         const all = {}, dA = dishAnyFor(s, q); for (const m of party) all[m.id] = Object.assign({ pots: 1, inn: true, sharpen: true, pad: true, seer: true }, dA ? { dish: { st: dA.stats, val: dA.val } } : {});
         if (good(nqEstWith(s, q, party, all))) { const r = prepOk(s, q, party, a); if (r.ok && good(r.e)) pr = r; } }
-      if (!good(e) && !pr) { why = e.beats > dead ? 'time' : 'risk'; (q.why = q.why || {})[why] = (q.why[why] || 0) + 1; continue; }
+      if (!good(e) && !pr) { why = stepsToBeats(s, e.beats) > dead ? 'time' : 'risk'; (q.why = q.why || {})[why] = (q.why[why] || 0) + 1; continue; }
       if (pr) e = pr.e;
       const val = q.reward * (q.x2 ? 2 : 1) * (1 - questFee(s, q)) / party.length - (pr ? pr.cost : 0);   // 준-B
       if (!best || val > best.val + 1e-9 || (Math.abs(val - best.val) < 1e-9 && (q.lv > best.q.lv || (q.lv === best.q.lv && e.beats < best.e.beats)))) best = Object.assign({ q, party: party.slice(), e, val, prep: !!pr }, esc != null ? { escort: esc } : {});
@@ -2210,7 +2221,7 @@
     const P0 = PC(s), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = P0.innVal || 0;
     const sm = (a, k) => { const d = add[a.id]; if (!d) return 1; let v = 0; if (d.dish && d.dish.st.includes(+k)) v += d.dish.val * gb(a); if (d.inn) v += iv; return v ? 1 + v / Math.max(1, finalStat(s, a, +k)) : 1; };
     const P = party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }), d = add[a.id]; if (d) prepFx(s, u, d.pots || 0, d.sharpen, d.pad, d.seer, d.pots2 || 0); return u; }).sort((p, r) => (p.row - r.row) || (r.maxHp - p.maxHp));
-    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONof(s), fleeBase: FRD.fleeBase, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -2224,7 +2235,7 @@
   const prepGot = (x, aid, it) => { if (!x || !x.prep) return false; let r = false;   // 그 원정에서 그 사람이 산 것 · 5-26: 윗급이면 'up'
     for (const l of x.prep) { if (l.id !== aid || !(l.n > 0)) continue; if (upCat(l.item) === it) return 'up'; if (l.item === it || (it === 'seer' && (l.item === 'seer1' || l.item === 'seer2'))) r = true; }
     return r; };
-  const prepGood = (s, a, e) => e.risk < (s.cfg.adv.riskTh || [0.05, 0.15, 0.35])[a.risk] && e.beats <= nqDead(s);   // 필-B: 그 사람 자신의 기준
+  const prepGood = (s, a, e) => e.risk < (s.cfg.adv.riskTh || [0.05, 0.15, 0.35])[a.risk] && stepsToBeats(s, e.beats) <= nqDead(s);   /* 70절 시-E */   // 필-B: 그 사람 자신의 기준
   const prepBetter = (s, e0, e1) => { const P = PC(s), lo = e => e.eW && e.eW.low != null ? e.eW.low : 0; return e0.beats - e1.beats > (P.needBeats != null ? P.needBeats : 1) || e1.risk < e0.risk - 1e-9 || lo(e1) - lo(e0) > (P.needHp != null ? P.needHp : 0.05); };   // 필-D
   const prepLv = (s, a, e0, e1) => !prepBetter(s, e0, e1) ? 0 : prepGood(s, a, e0) ? 1 : 2;   // 필-C: 0 필요 없다 · 1 있으면 좋다 · 2 꼭
   const NEED_NAME = ['none', 'nice', 'must'];
@@ -2452,8 +2463,8 @@
     party.forEach((m, i) => { const c = m.contract; if (!c || s.week < c.start || s.week > c.end) return; const used = Math.max(0, Math.floor(w0[i] - m.wallet)), back = Math.min(used, Math.max(0, c.sup - (c.supMonth || 0))); if (back > 0) { m.wallet += back; s.gold -= back; c.supMonth = (c.supMonth || 0) + back; ctLog(c, 'sup', back); s.month.csup = (s.month.csup || 0) - back; } });
     for (const m of party) { m.state = 'quest'; m.sub = 'idle'; m.until = s.week + 1; }
     const e = nqEst(s, q, party), dead = s.tick + nqDead(s), QC = s.cfg.quest;
-    const chest = q.boss == null && QC.chestRate && s.R() < QC.chestRate ? { amt: Math.round((QC.chestAmt || 80) * (0.85 + 0.3 * s.R())) } : null;   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
-    s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, i: 0, cs: null, mats: 0, ev: [], down: {},
+    const cb = chestBase(s, q), chest = q.boss == null && QC.chestRate && s.R() < QC.chestRate ? { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
+    s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, acc: BPW(s) - SPW(s), i: 0, cs: null, mats: 0, ev: [], down: {},
       start: s.week, weeks: 1, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
     if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
     log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
@@ -2464,8 +2475,8 @@
   function nqAllDone(s, x, up) {   // 모든 칸을 지남 → 상자가 있으면 열지 말지(상-D) → 성공
     const ch = x.chest; if (!ch || ch.state) { nqEnd(s, x, true); return; }
     const QC = s.cfg.quest, st = chestStats(s), lead = s.advs.find(a => a.id === x.party[0]) || up[0]; st.met++;
-    const sum = up.reduce((t, a) => t + nqStat(s, a, 4, x), 0), K = (QC.chestOpenK || [2, 1.5, 1])[lead ? lead.risk : 1], need = sum > 0 ? Math.ceil((QC.chestAmt || 80) / sum) : Infinity;
-    if (x.deadT - s.tick >= need * K) { ch.state = 'opening'; x.cs = { k: 'C', left: ch.amt, sum }; }
+    const sum = up.reduce((t, a) => t + nqStat(s, a, 4, x), 0), K = (QC.chestOpenK || [2, 1.5, 1])[lead ? lead.risk : 1], need = sum > 0 ? Math.ceil((ch.base || QC.chestAmt || 80) / sum) : Infinity;
+    if (x.deadT - s.tick >= stepsToBeats(s, need * K)) {   /* 70절 시-E · 5장: 상자의 양은 그 종이의 것(ch.base · 옛 저장은 설정값) */ ch.state = 'opening'; x.cs = { k: 'C', left: ch.amt, sum }; }
     else { ch.state = 'skip'; st.skip++; nqEnd(s, x, true); }
   }
   function nqChestBeat(s, x, up) {
@@ -2490,14 +2501,16 @@
       if (!x.nw || x.end) continue;
       const party = x.party.map(id => s.advs.find(a => a.id === id)), up = party.filter(a => a && a.alive && !x.down[a.id]);
       if (!up.length) { nqEnd(s, x, false, 'wipe'); continue; }
-      if (x.cs && x.cs.k === 'C') { nqChestBeat(s, x, up); continue; }   // 48절 상-E · 상-F: 상자를 여는 중 — 기한이 와도 성공 (아래의 「기한이 지나면 실패」보다 먼저)
-      if (s.tick >= x.deadT) { nqEnd(s, x, false, 'time'); continue; }
+      const opening = !!(x.cs && x.cs.k === 'C');   // 48절 상-E · 상-F: 상자를 여는 중 — 기한이 와도 성공 (아래의 「기한이 지나면 실패」보다 먼저)
+      if (!opening && s.tick >= x.deadT) { nqEnd(s, x, false, 'time'); continue; }   // 70절 시-D: 기한은 마을 박자로 · 박자마다 봄
+      x.acc = (x.acc != null ? x.acc : BPW(s) - SPW(s)) + SPW(s); if (x.acc < BPW(s)) continue; x.acc -= BPW(s);   // 70절 시-B · 시-C: 원정의 걸음 — 마을 박자마다 30을 쌓아 70이 차면 한 걸음 (정수로 · 옛 저장은 40에서)
+      if (opening) { nqChestBeat(s, x, up); continue; }
       while (x.i < x.q.nodes.length && x.q.nodes[x.i].done) x.i++;
       if (x.i >= x.q.nodes.length) { nqAllDone(s, x, up); continue; }
       const c = x.q.nodes[x.i], sn = seenOf(s);
       if (!x.cs) {   // 칸에 들어섬
         if (c.k === 'M') {
-          const MON = MONof(s), enemies = [], waves = [];
+          const MON = MONfor(s, x.q.lv), enemies = [], waves = [];
           for (const wv of CB.wavesOf(c, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(CB.monUnit(MON[k], k)); sn.mon[k] = true; } waves.push(ids); }   // 15-3: 그 몬스터를 만남
           const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, {});
           st.waves = waves; st.done = !waves.length;
@@ -2510,7 +2523,7 @@
       if (cs.k === 'M') {
         const st = cs.st;
         if (st.wi !== cs.wi) { cs.wi = st.wi; cs.w0 = st.round; }
-        if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi]) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음)
+        if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음) · 72절 D-10 가: 보스가 낀 무리는 달아나지 않음
         CB.step(st, s.R);
         if (st.done) {
           for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
@@ -2518,7 +2531,7 @@
           done = true; if (cs.fled < st.E.length) x.mats++;
         }
       } else if (cs.k === 'W') { cs.left -= cs.sum; if (cs.left <= 1e-9) { done = true; x.mats++; } }
-      else { cs.t++; cs.left -= cs.sum; if (cs.left <= 1e-9) done = true; else if (cs.t >= 5) { for (const a of up) { maxOf(s, a); a.hp = Math.max(0, a.hp - a.hpMax * 0.3); if (a.hp <= 0) x.down[a.id] = true; } done = true; } }
+      else { cs.t++; cs.left -= cs.sum; if (cs.left <= 1e-9) done = true; else if (cs.t >= (s.cfg.quest.trapSteps || 5)) { for (const a of up) { maxOf(s, a); a.hp = Math.max(0, a.hp - a.hpMax * 0.3); if (a.hp <= 0) x.down[a.id] = true; } done = true; } }
       if (done) { c.done = true; x.cs = null; x.i++; if (x.i >= x.q.nodes.length) nqAllDone(s, x, up); }
     }
   }
@@ -3629,6 +3642,9 @@
 
   // ---------- 2026-11-27 바닥 ① 엔진과 시간 (명세 1장): 규칙이 박자마다 나아감. 한 주 = time.beatsPerDay × daysPerWeek = 70박자 ----------
   const BPW = s => { const T = s.cfg.time || {}; return (T.beatsPerDay || 10) * (T.daysPerWeek || 7); };
+  // 2026-12-03 70절 1장 · 결정 41-11: 원정의 시계 — 「걸음」(한 주 time,tripStepsPerWeek 30 · 1배속 1초) · 마을의 시계는 「박자」(한 주 70) 그대로. 설정이 없으면 걸음 = 박자(옛 판)
+  const SPW = s => { const T = s.cfg.time || {}; return T.tripStepsPerWeek || BPW(s); };
+  const stepsToBeats = (s, n) => n * BPW(s) / SPW(s);   // 시-E: 어림의 걸음을 마을 박자로 바꿔 기한과 견줌 (이 한 곳에서만)
   function stepBeat(s) {
     if (s.main && s.main.state === 'live') return;   // 침공을 보는 동안 시간은 멈춤
     const W = BPW(s); if (s.tick == null) s.tick = s.week * W;
@@ -3980,6 +3996,7 @@
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP: PREP.filter(p => !p.up), PREP_ALL: PREP, UP_OF, upCat, ag3On, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
+  Object.assign(api, { SPW, stepsToBeats, MONfor });   // 70절: 화면이 읽을 것 — 한 주의 걸음 · 걸음 → 박자 · 종이 Lv의 몬스터 표(Lv 배수 · 갈래마다의 공격)
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장

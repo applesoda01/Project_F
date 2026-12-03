@@ -32,7 +32,7 @@
         subGrowth: 0.2,                            // 성공 시 유형 능력치 성장
         diff: [1, 1, 1, 1, 1, 1, 1],                // 의뢰 난이도 배수 (등급별): 판정 기준치와 적 체력 · 공격력에 곱함 (2026-11-16)
         bossMult: 1.15,                            // 보스급 기준치 배수
-        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0, trapSteps: 2   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       },
       growth: {
         xpBase: 80, xpGradeMult: 2.0,              // 성공 경험치 = xpBase × mult^등급
@@ -45,7 +45,7 @@
         gradeStat: [0, 3, 4, 5, 6, 8, 10],         // 2026-11-12 승급 시 능력치 5개에 각각 (balance.csv와 같게)
         gradeLv: [0, 4, 10, 18, 26, 35, 45], gradeAch: [0, 4, 5, 7, 7, 10, 10]   // 2026-11-20 사용자 결정 B: 승급 조건을 balance.csv로 (E급 Lv5 · 실적 5 → Lv4 · 실적 4)
       },
-      time: { beatsPerDay: 10, daysPerWeek: 7 },   // 2026-11-27 바닥 ①: 박자 (게임 쪽만 씀 · 설정을 읽으려고 기본값만 둠)
+      time: { beatsPerDay: 10, daysPerWeek: 7, tripStepsPerWeek: 30 },   // 2026-11-27 바닥 ①: 박자 (게임 쪽만 씀 · 설정을 읽으려고 기본값만 둠)
       adv: {
         newXp: [[4, 3], [8, 2], [12, 1.5]], catchUp: 0.5, byPop: 0, popStep: 25, popFirstN: 6, popRate: 0.2, bannerStep: 0.8, lvGap: 2, fameRef: 664, dismissFame: 0.1,   /* 2026-12-01 63절: 설정표(adv,…)가 덮어씀 */   // 2026-11-27 바닥 ②: 설정표에서 읽게 (게임 · 시뮬레이터 모두 cfg.adv.newXp를 읽음)
         restBase: 0.5, restRisk: [0.2, 0, -0.2], restSpend: [-0.1, 0, 0.1], restSocial: [-0.1, 0, 0.1], restMin: 0.1, restMax: 0.9, restHurt: 0.5,   // 2026-11-27 바닥 ① (게임 쪽만 씀)

@@ -1,12 +1,74 @@
 {
-  "note": "새 의뢰의 틀 · 몬스터 표 (바닥 공사 4 · 명세 ③-A · 덧붙임 16-1 ~ 16-18). prototype/tools/node_amounts.js --write 로 만듦 — 직접 고치지 말고 도구를 고쳐 다시 만드세요. 옛 몬스터 표(collegium_data.json의 monsters)는 리퀘스트 · 던전이 그대로 씀",
-  "made": "2026-11-27",
-  "fleeBase": 19,
+  "note": "새 의뢰의 틀 · 몬스터 표 (바닥 공사 4 → 개발 70절 · 명세 「원정의 걸음과 몬스터 다시 짜기 · 1부」). prototype/tools/node_amounts.js --write 로 만듦 — 직접 고치지 말고 도구를 고쳐 다시 만드세요. 옛 몬스터 표(collegium_data.json의 monsters)는 리퀘스트 · 던전 · 침공이 씀",
+  "made": "2026-12-03",
+  "fleeBase": 4,
   "lvMul": [
     1,
-    1.5,
-    2
+    1.2,
+    1.44
   ],
+  "monLv": {
+    "1": {
+      "hp": [
+        1,
+        1.2,
+        1.44
+      ],
+      "atk": {
+        "herd": [
+          1,
+          0.42,
+          0.36
+        ],
+        "norm": [
+          1,
+          0.42,
+          0.36
+        ],
+        "big": [
+          1,
+          1.35,
+          1.2
+        ]
+      }
+    },
+    "2": {
+      "hp": [
+        1,
+        1.2,
+        1.44
+      ],
+      "atk": {
+        "herd": [
+          1,
+          0.36,
+          0.31
+        ],
+        "norm": [
+          1,
+          0.4,
+          0.34
+        ],
+        "big": [
+          1,
+          1.32,
+          1.18
+        ]
+      }
+    }
+  },
+  "chest": {
+    "1": [
+      20,
+      24,
+      29
+    ],
+    "2": [
+      37,
+      45,
+      54
+    ]
+  },
   "monsters": {
     "dog": {
       "name": "들개",
@@ -19,34 +81,15 @@
         4,
         10
       ],
-      "hpBase": 91,
-      "atkBase": 0.3,
+      "hpBase": 48,
+      "atkBase": 53.2,
       "def": 2,
-      "spdBase": 0.65,
-      "pack": 4,
+      "spdBase": 0.6,
+      "pack": 2,
       "flee": false,
       "boss": false,
-      "skill": null
-    },
-    "dogBoss": {
-      "name": "우두머리 들개",
-      "img": "mon_10",
-      "core": 0,
-      "st": [
-        4,
-        16,
-        3,
-        6,
-        14
-      ],
-      "hpBase": 482,
-      "atkBase": 0.6,
-      "def": 6,
-      "spdBase": 0.65,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
+      "skill": null,
+      "kind": "herd"
     },
     "boar": {
       "name": "멧돼지",
@@ -59,34 +102,15 @@
         6,
         4
       ],
-      "hpBase": 526,
-      "atkBase": 1.1,
-      "def": 8,
-      "spdBase": 0.6,
+      "hpBase": 84,
+      "atkBase": 37.3,
+      "def": 3,
+      "spdBase": 0.58,
       "pack": 1,
       "flee": false,
       "boss": false,
-      "skill": null
-    },
-    "boarBoss": {
-      "name": "순돌이",
-      "img": "mon_11",
-      "core": 0,
-      "st": [
-        6,
-        5,
-        2,
-        8,
-        4
-      ],
-      "hpBase": 733,
-      "atkBase": 0.2,
-      "def": 10,
-      "spdBase": 0.6,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
+      "skill": null,
+      "kind": "big"
     },
     "rock": {
       "name": "돌슬라임",
@@ -99,14 +123,15 @@
         10,
         2
       ],
-      "hpBase": 144,
-      "atkBase": 0,
-      "def": 30,
-      "spdBase": 0.55,
-      "pack": 2,
+      "hpBase": 54,
+      "atkBase": 40.9,
+      "def": 25,
+      "spdBase": 0.58,
+      "pack": 1,
       "flee": false,
       "boss": false,
-      "skill": null
+      "skill": null,
+      "kind": "big"
     },
     "thief": {
       "name": "도적",
@@ -119,14 +144,15 @@
         6,
         16
       ],
-      "hpBase": 187,
-      "atkBase": 1.4,
-      "def": 5,
-      "spdBase": 0.8,
-      "pack": 2,
+      "hpBase": 15,
+      "atkBase": 54.5,
+      "def": 3,
+      "spdBase": 0.72,
+      "pack": 1,
       "flee": false,
       "boss": false,
-      "skill": null
+      "skill": null,
+      "kind": "norm"
     },
     "magpie": {
       "name": "까치",
@@ -139,14 +165,15 @@
         4,
         30
       ],
-      "hpBase": 154,
-      "atkBase": 0,
+      "hpBase": 51,
+      "atkBase": 49.2,
       "def": 0,
-      "spdBase": 0.35,
-      "pack": 3,
+      "spdBase": 0.3,
+      "pack": 1,
       "flee": true,
       "boss": false,
-      "skill": null
+      "skill": null,
+      "kind": "norm"
     },
     "slime": {
       "name": "슬라임",
@@ -159,14 +186,15 @@
         4,
         4
       ],
-      "hpBase": 204,
-      "atkBase": 0.1,
-      "def": 12,
-      "spdBase": 0.75,
-      "pack": 2,
+      "hpBase": 47,
+      "atkBase": 54.5,
+      "def": 3,
+      "spdBase": 0.73,
+      "pack": 1,
       "flee": false,
       "boss": false,
-      "skill": null
+      "skill": null,
+      "kind": "norm"
     },
     "plain": {
       "name": "보통 몬스터",
@@ -179,114 +207,15 @@
         6,
         8
       ],
-      "hpBase": 223,
-      "atkBase": 0.2,
-      "def": 8,
-      "spdBase": 0.8,
-      "pack": 2,
+      "hpBase": 47,
+      "atkBase": 54,
+      "def": 3,
+      "spdBase": 0.76,
+      "pack": 1,
       "flee": false,
       "boss": false,
-      "skill": null
-    },
-    "gboss0": {
-      "name": "외눈 들개",
-      "img": "mon_18",
-      "core": 0,
-      "st": [
-        4,
-        8,
-        4,
-        6,
-        8
-      ],
-      "hpBase": 3181,
-      "atkBase": 0,
-      "def": 10,
-      "spdBase": 0.5,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
-    },
-    "gboss1": {
-      "name": "숲의 흑곰",
-      "img": "mon_19",
-      "core": 0,
-      "st": [
-        4,
-        8,
-        4,
-        6,
-        8
-      ],
-      "hpBase": 2863,
-      "atkBase": 0,
-      "def": 10,
-      "spdBase": 0.5,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
-    },
-    "gboss2": {
-      "name": "마석 슬라임",
-      "img": "mon_20",
-      "core": 0,
-      "st": [
-        4,
-        8,
-        4,
-        6,
-        8
-      ],
-      "hpBase": 3348,
-      "atkBase": 0.1,
-      "def": 10,
-      "spdBase": 0.5,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
-    },
-    "gboss3": {
-      "name": "그림자 도적",
-      "img": "mon_21",
-      "core": 0,
-      "st": [
-        4,
-        8,
-        4,
-        6,
-        8
-      ],
-      "hpBase": 2668,
-      "atkBase": 29.6,
-      "def": 10,
-      "spdBase": 0.5,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
-    },
-    "gboss4": {
-      "name": "큰부리까마귀",
-      "img": "mon_22",
-      "core": 0,
-      "st": [
-        4,
-        8,
-        4,
-        6,
-        8
-      ],
-      "hpBase": 3126,
-      "atkBase": 0,
-      "def": 10,
-      "spdBase": 0.5,
-      "pack": 1,
-      "flee": false,
-      "boss": true,
-      "skill": null
+      "skill": null,
+      "kind": "norm"
     },
     "boar2": {
       "name": "성난 멧돼지",
@@ -299,14 +228,15 @@
         6,
         4
       ],
-      "hpBase": 114,
-      "atkBase": 0,
-      "def": 30,
-      "spdBase": 0.6,
-      "pack": 3,
+      "hpBase": 90,
+      "atkBase": 82.4,
+      "def": 43,
+      "spdBase": 0.58,
+      "pack": 1,
       "flee": false,
       "boss": false,
       "skill": null,
+      "kind": "big",
       "set": 2
     },
     "wolf": {
@@ -320,14 +250,15 @@
         6,
         4
       ],
-      "hpBase": 180,
-      "atkBase": 0,
-      "def": 8,
-      "spdBase": 0.6,
-      "pack": 3,
+      "hpBase": 77,
+      "atkBase": 110.6,
+      "def": 5,
+      "spdBase": 0.58,
+      "pack": 2,
       "flee": false,
       "boss": false,
       "skill": null,
+      "kind": "herd",
       "set": 2
     },
     "turtle": {
@@ -341,14 +272,15 @@
         10,
         2
       ],
-      "hpBase": 478,
-      "atkBase": 8.7,
-      "def": 30,
-      "spdBase": 0.55,
+      "hpBase": 184,
+      "atkBase": 86.6,
+      "def": 5,
+      "spdBase": 0.58,
       "pack": 1,
       "flee": false,
       "boss": false,
       "skill": null,
+      "kind": "big",
       "set": 2
     },
     "bandit": {
@@ -362,14 +294,15 @@
         6,
         16
       ],
-      "hpBase": 171,
-      "atkBase": 1.2,
+      "hpBase": 61,
+      "atkBase": 114.5,
       "def": 5,
-      "spdBase": 0.8,
-      "pack": 3,
+      "spdBase": 0.72,
+      "pack": 2,
       "flee": false,
       "boss": false,
       "skill": null,
+      "kind": "herd",
       "set": 2
     },
     "goblin": {
@@ -383,15 +316,163 @@
         4,
         30
       ],
-      "hpBase": 218,
-      "atkBase": 3.7,
+      "hpBase": 99,
+      "atkBase": 103.8,
       "def": 0,
-      "spdBase": 0.35,
-      "pack": 3,
+      "spdBase": 0.3,
+      "pack": 1,
       "flee": true,
       "boss": false,
       "skill": null,
+      "kind": "norm",
       "set": 2
+    },
+    "dogBoss": {
+      "name": "우두머리 들개",
+      "img": "mon_10",
+      "core": 0,
+      "st": [
+        0,
+        16,
+        3,
+        6,
+        14
+      ],
+      "hpBase": 167,
+      "atkBase": 0.6,
+      "def": 4,
+      "spdBase": 0.58,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "boarBoss": {
+      "name": "순돌이",
+      "img": "mon_11",
+      "core": 0,
+      "st": [
+        0,
+        5,
+        2,
+        8,
+        4
+      ],
+      "hpBase": 167,
+      "atkBase": 0.1,
+      "def": 4,
+      "spdBase": 0.58,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "gboss0": {
+      "name": "외눈 들개",
+      "img": "mon_18",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 1930,
+      "atkBase": 33.5,
+      "def": 10,
+      "spdBase": 0.52,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "gboss1": {
+      "name": "숲의 흑곰",
+      "img": "mon_19",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 1899,
+      "atkBase": 37.3,
+      "def": 10,
+      "spdBase": 0.52,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "gboss2": {
+      "name": "마석 슬라임",
+      "img": "mon_20",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 1880,
+      "atkBase": 38,
+      "def": 10,
+      "spdBase": 0.52,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "gboss3": {
+      "name": "그림자 도적",
+      "img": "mon_21",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 1525,
+      "atkBase": 114.2,
+      "def": 10,
+      "spdBase": 0.52,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
+    },
+    "gboss4": {
+      "name": "큰부리까마귀",
+      "img": "mon_22",
+      "core": 0,
+      "st": [
+        4,
+        8,
+        4,
+        6,
+        8
+      ],
+      "hpBase": 1914,
+      "atkBase": 37.2,
+      "def": 10,
+      "spdBase": 0.52,
+      "pack": 1,
+      "flee": false,
+      "boss": true,
+      "skill": null,
+      "lvFix": true
     },
     "boss2_0": {
       "name": "엄니 대장",
@@ -404,15 +485,16 @@
         6,
         8
       ],
-      "hpBase": 3990,
-      "atkBase": 4.4,
+      "hpBase": 3021,
+      "atkBase": 100.4,
       "def": 10,
-      "spdBase": 0.5,
+      "spdBase": 0.52,
       "pack": 1,
       "flee": false,
       "boss": true,
       "skill": null,
-      "set": 2
+      "set": 2,
+      "lvFix": true
     },
     "boss2_1": {
       "name": "우두머리 늑대",
@@ -425,15 +507,16 @@
         6,
         8
       ],
-      "hpBase": 3996,
-      "atkBase": 4.5,
+      "hpBase": 2884,
+      "atkBase": 96.1,
       "def": 10,
-      "spdBase": 0.5,
+      "spdBase": 0.52,
       "pack": 1,
       "flee": false,
       "boss": true,
       "skill": null,
-      "set": 2
+      "set": 2,
+      "lvFix": true
     },
     "boss2_2": {
       "name": "천 년 거북",
@@ -446,15 +529,16 @@
         6,
         8
       ],
-      "hpBase": 4181,
-      "atkBase": 3,
+      "hpBase": 2854,
+      "atkBase": 96.1,
       "def": 10,
-      "spdBase": 0.5,
+      "spdBase": 0.52,
       "pack": 1,
       "flee": false,
       "boss": true,
       "skill": null,
-      "set": 2
+      "set": 2,
+      "lvFix": true
     },
     "boss2_3": {
       "name": "산적 두목",
@@ -467,15 +551,16 @@
         6,
         8
       ],
-      "hpBase": 3054,
-      "atkBase": 74.9,
+      "hpBase": 2295,
+      "atkBase": 221.6,
       "def": 10,
-      "spdBase": 0.5,
+      "spdBase": 0.52,
       "pack": 1,
       "flee": false,
       "boss": true,
       "skill": null,
-      "set": 2
+      "set": 2,
+      "lvFix": true
     },
     "boss2_4": {
       "name": "고블린 대장",
@@ -488,15 +573,16 @@
         6,
         8
       ],
-      "hpBase": 3996,
-      "atkBase": 3.6,
+      "hpBase": 3163,
+      "atkBase": 89.8,
       "def": 10,
-      "spdBase": 0.5,
+      "spdBase": 0.52,
       "pack": 1,
       "flee": false,
       "boss": true,
       "skill": null,
-      "set": 2
+      "set": 2,
+      "lvFix": true
     }
   },
   "frames": [
@@ -516,11 +602,13 @@
           {
             "k": "M",
             "mon": "dog",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "dog",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -528,38 +616,43 @@
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 255
+            "amt": 24
           }
         ],
         [
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "dog",
+            "n": 2,
             "waves": 2,
             "boss": "dogBoss"
           }
@@ -582,51 +675,53 @@
           {
             "k": "W",
             "stat": 0,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 170
+            "amt": 20
           }
         ],
         [
           {
             "k": "W",
             "stat": 0,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 0,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 340
+            "amt": 29
           }
         ]
       ]
@@ -647,11 +742,13 @@
           {
             "k": "M",
             "mon": "boar",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "boar",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -659,38 +756,43 @@
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 255
+            "amt": 24
           }
         ],
         [
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "boar",
+            "n": 1,
             "waves": 2,
             "boss": "boarBoss"
           }
@@ -713,51 +815,53 @@
           {
             "k": "W",
             "stat": 1,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 170
+            "amt": 20
           }
         ],
         [
           {
             "k": "W",
             "stat": 1,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 1,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 340
+            "amt": 29
           }
         ]
       ]
@@ -778,11 +882,13 @@
           {
             "k": "M",
             "mon": "rock",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "rock",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -790,39 +896,44 @@
           {
             "k": "M",
             "mon": "rock",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "rock",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 255
+            "amt": 24
           }
         ],
         [
           {
             "k": "M",
             "mon": "rock",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "rock",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "rock",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ]
       ]
@@ -843,51 +954,53 @@
           {
             "k": "W",
             "stat": 2,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 170
+            "amt": 20
           }
         ],
         [
           {
             "k": "W",
             "stat": 2,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 2,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "boar",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 340
+            "amt": 29
           }
         ]
       ]
@@ -908,11 +1021,13 @@
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -920,38 +1035,43 @@
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 255
+            "amt": 24
           }
         ],
         [
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "thief",
+            "n": 1,
             "waves": 2
           }
         ]
@@ -973,51 +1093,53 @@
           {
             "k": "W",
             "stat": 3,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 170
+            "amt": 20
           }
         ],
         [
           {
             "k": "W",
             "stat": 3,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 3,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "dog",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 340
+            "amt": 29
           }
         ]
       ]
@@ -1038,63 +1160,70 @@
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "T",
-            "amt": 60
+            "amt": 20
           }
         ],
         [
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "T",
-            "amt": 90
+            "amt": 24
           }
         ],
         [
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "magpie",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "T",
-            "amt": 120
+            "amt": 29
           }
         ]
       ]
@@ -1115,63 +1244,65 @@
           {
             "k": "W",
             "stat": 4,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 170
+            "amt": 20
           },
           {
             "k": "T",
-            "amt": 60
+            "amt": 20
           }
         ],
         [
           {
             "k": "W",
             "stat": 4,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 255
+            "amt": 24
           },
           {
             "k": "M",
             "mon": "slime",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "T",
-            "amt": 90
+            "amt": 24
           }
         ],
         [
           {
             "k": "W",
             "stat": 4,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "M",
             "mon": "slime",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 340
+            "amt": 29
           },
           {
             "k": "T",
-            "amt": 120
+            "amt": 29
           }
         ]
       ]
@@ -1192,11 +1323,13 @@
           {
             "k": "M",
             "mon": "boar2",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "boar2",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -1204,39 +1337,44 @@
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 465
+            "amt": 45
           }
         ],
         [
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ]
       ]
@@ -1257,51 +1395,53 @@
           {
             "k": "W",
             "stat": 0,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 310
+            "amt": 37
           }
         ],
         [
           {
             "k": "W",
             "stat": 0,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 0,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "boar2",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 0,
-            "amt": 620
+            "amt": 54
           }
         ]
       ]
@@ -1322,11 +1462,13 @@
           {
             "k": "M",
             "mon": "wolf",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "wolf",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -1334,39 +1476,44 @@
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 465
+            "amt": 45
           }
         ],
         [
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ]
       ]
@@ -1387,51 +1534,53 @@
           {
             "k": "W",
             "stat": 1,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 310
+            "amt": 37
           }
         ],
         [
           {
             "k": "W",
             "stat": 1,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 1,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "wolf",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 1,
-            "amt": 620
+            "amt": 54
           }
         ]
       ]
@@ -1452,11 +1601,13 @@
           {
             "k": "M",
             "mon": "turtle",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "turtle",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -1464,39 +1615,44 @@
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 465
+            "amt": 45
           }
         ],
         [
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ]
       ]
@@ -1517,51 +1673,53 @@
           {
             "k": "W",
             "stat": 2,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 310
+            "amt": 37
           }
         ],
         [
           {
             "k": "W",
             "stat": 2,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 2,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "turtle",
-            "waves": 2
+            "n": 1,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 2,
-            "amt": 620
+            "amt": 54
           }
         ]
       ]
@@ -1582,11 +1740,13 @@
           {
             "k": "M",
             "mon": "bandit",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "bandit",
+            "n": 1,
             "waves": 1
           }
         ],
@@ -1594,39 +1754,44 @@
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 465
+            "amt": 45
           }
         ],
         [
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ]
       ]
@@ -1647,51 +1812,53 @@
           {
             "k": "W",
             "stat": 3,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 310
+            "amt": 37
           }
         ],
         [
           {
             "k": "W",
             "stat": 3,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           }
         ],
         [
           {
             "k": "W",
             "stat": 3,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "bandit",
-            "waves": 2
+            "n": 2,
+            "waves": 1
           },
           {
             "k": "W",
             "stat": 3,
-            "amt": 620
+            "amt": 54
           }
         ]
       ]
@@ -1712,63 +1879,70 @@
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 1
           },
           {
             "k": "T",
-            "amt": 109
+            "amt": 37
           }
         ],
         [
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "T",
-            "amt": 164
+            "amt": 45
           }
         ],
         [
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "T",
-            "amt": 219
+            "amt": 54
           }
         ]
       ]
@@ -1789,63 +1963,65 @@
           {
             "k": "W",
             "stat": 4,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 310
+            "amt": 37
           },
           {
             "k": "T",
-            "amt": 109
+            "amt": 37
           }
         ],
         [
           {
             "k": "W",
             "stat": 4,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 465
+            "amt": 45
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "T",
-            "amt": 164
+            "amt": 45
           }
         ],
         [
           {
             "k": "W",
             "stat": 4,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "M",
             "mon": "goblin",
+            "n": 1,
             "waves": 2
           },
           {
             "k": "W",
             "stat": 4,
-            "amt": 620
+            "amt": 54
           },
           {
             "k": "T",
-            "amt": 219
+            "amt": 54
           }
         ]
       ]
@@ -1855,23 +2031,26 @@
     {
       "lv": 1,
       "mon": "plain",
+      "n": 1,
       "waves": 1,
-      "work": 170,
-      "trap": 60
+      "work": 20,
+      "trap": 20
     },
     {
       "lv": 2,
       "mon": "plain",
+      "n": 1,
       "waves": 2,
-      "work": 255,
-      "trap": 90
+      "work": 24,
+      "trap": 24
     },
     {
       "lv": 3,
       "mon": "plain",
+      "n": 1,
       "waves": 2,
-      "work": 340,
-      "trap": 120
+      "work": 29,
+      "trap": 29
     }
   ],
   "bosses": [
@@ -1887,21 +2066,24 @@
         {
           "k": "M",
           "mon": "dog",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 0,
-          "amt": 340
+          "amt": 29
         },
         {
           "k": "M",
           "mon": "dog",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "gboss0",
+          "n": 1,
           "waves": 1,
           "boss": "gboss0"
         }
@@ -1919,21 +2101,24 @@
         {
           "k": "M",
           "mon": "boar",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 1,
-          "amt": 340
+          "amt": 29
         },
         {
           "k": "M",
           "mon": "boar",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "gboss1",
+          "n": 1,
           "waves": 1,
           "boss": "gboss1"
         }
@@ -1951,21 +2136,24 @@
         {
           "k": "M",
           "mon": "rock",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 2,
-          "amt": 340
+          "amt": 29
         },
         {
           "k": "M",
           "mon": "rock",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "gboss2",
+          "n": 1,
           "waves": 1,
           "boss": "gboss2"
         }
@@ -1983,21 +2171,24 @@
         {
           "k": "M",
           "mon": "thief",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "W",
           "stat": 3,
-          "amt": 340
+          "amt": 29
         },
         {
           "k": "M",
           "mon": "thief",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "M",
           "mon": "gboss3",
+          "n": 1,
           "waves": 1,
           "boss": "gboss3"
         }
@@ -2015,21 +2206,24 @@
         {
           "k": "M",
           "mon": "magpie",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "W",
           "stat": 4,
-          "amt": 340
+          "amt": 29
         },
         {
           "k": "M",
           "mon": "magpie",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "M",
           "mon": "gboss4",
+          "n": 1,
           "waves": 1,
           "boss": "gboss4"
         }
@@ -2047,21 +2241,24 @@
         {
           "k": "M",
           "mon": "boar2",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 0,
-          "amt": 620
+          "amt": 54
         },
         {
           "k": "M",
           "mon": "boar2",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "boar2",
+          "n": 1,
           "waves": 2,
           "boss": "boss2_0"
         }
@@ -2079,21 +2276,24 @@
         {
           "k": "M",
           "mon": "wolf",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 1,
-          "amt": 620
+          "amt": 54
         },
         {
           "k": "M",
           "mon": "wolf",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "wolf",
+          "n": 2,
           "waves": 2,
           "boss": "boss2_1"
         }
@@ -2111,21 +2311,24 @@
         {
           "k": "M",
           "mon": "turtle",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 2,
-          "amt": 620
+          "amt": 54
         },
         {
           "k": "M",
           "mon": "turtle",
-          "waves": 2
+          "n": 1,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "turtle",
+          "n": 1,
           "waves": 2,
           "boss": "boss2_2"
         }
@@ -2143,21 +2346,24 @@
         {
           "k": "M",
           "mon": "bandit",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "W",
           "stat": 3,
-          "amt": 620
+          "amt": 54
         },
         {
           "k": "M",
           "mon": "bandit",
-          "waves": 2
+          "n": 2,
+          "waves": 1
         },
         {
           "k": "M",
           "mon": "bandit",
+          "n": 2,
           "waves": 2,
           "boss": "boss2_3"
         }
@@ -2175,21 +2381,24 @@
         {
           "k": "M",
           "mon": "goblin",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "W",
           "stat": 4,
-          "amt": 620
+          "amt": 54
         },
         {
           "k": "M",
           "mon": "goblin",
+          "n": 1,
           "waves": 2
         },
         {
           "k": "M",
           "mon": "goblin",
+          "n": 1,
           "waves": 2,
           "boss": "boss2_4"
         }

@@ -224,5 +224,7 @@
 "trial.on": 0,
 "trial.r": 0,
 "trial.retryWeeks": 0,
-"skill.extraRate": 0
+"skill.extraRate": 0,
+"time.tripStepsPerWeek": 0,
+"quest.trapSteps": 0
 }

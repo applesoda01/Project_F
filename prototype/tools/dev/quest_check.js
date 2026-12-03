@@ -15,7 +15,7 @@ const maxOf=a=>{a.hp=a.hpMax||a.hp;};const fresh=(seed)=>{const g=Gm.newGame(Sim
 {const g=fresh();const a=g.advs.find(x=>x.core===0);a.stats=[17,7.5,7.5,7.5,7.5];a.hp=null;a.hpMax=null;
  const mk=(tid,lv)=>Object.assign({},{tid,lv,nodes:GD.frames.frames.find(f=>f.id===tid).lv[lv-1].map(c=>Object.assign({},c))});
  const est=(q)=>{const u=Object.assign(CB.unit(a,i=>a.stats[i],-1,0),{}); return CB.estimate([u],q.nodes,{MON:GD.frames.monsters,fleeBase:GD.frames.fleeBase});};
- const e1=est(mk('q_study_F_2',1)),e2=est(mk('q_study_F_2',2));ok('5 전사 혼자 「먹어도 되나요」',e1.beats<=70&&e2.beats>70,`Lv1 ${Math.round(e1.beats)}박자 · Lv2 ${Math.round(e2.beats)}박자 (기한 70)`);}
+ const e1=est(mk('q_study_F_2',1)),e2=est(mk('q_study_F_2',2));const SPW=(GD.balance.time||{}).tripStepsPerWeek||30;ok('5 전사 혼자 「먹어도 되나요」',e1.beats<=SPW&&e2.beats>e1.beats,`Lv1 ${Math.round(e1.beats)}걸음 · Lv2 ${Math.round(e2.beats)}걸음 (기한 ${SPW}걸음 · 74절: 걸음으로 · 새 양에서는 Lv 2도 기한 안이라 「Lv 2가 더 김」만 봄)`);}
 // 6,7,12: 실제로 돌림 — Lv3 종이를 셋째 칸 뒤 물러남으로 만들고 정산
 {const g=fresh();g.tut=null;for(const a of g.advs)a.stats=a.stats.map(()=>17);
  const P=g.advs.filter(a=>a.alive).slice(0,3);const q=Gm.makePaper?null:null;
@@ -42,7 +42,7 @@ const maxOf=a=>{a.hp=a.hpMax||a.hp;};const fresh=(seed)=>{const g=Gm.newGame(Sim
  const q=r.q;ok('9 주문: 반짝이면 다 내 거 Lv 2',r.ok&&g.gold===1000-2*(g.cfg.quest.rewardPerLv||10)&&g.board.length===n0+1&&q.fee===0,`금고 1000 → ${g.gold} · 종이 +${g.board.length-n0} · 수수료 ${q&&q.fee}`);
  const P=g.advs.filter(a=>a.alive).slice(0,3);for(const a of P)a.stats=a.stats.map(()=>20);g.board.splice(g.board.indexOf(q),1);const w0=P.map(a=>a.wallet);Gm.nqLaunchT(g,q,P);const x=g.active[g.active.length-1];let k=0;while(!x.end&&k++<500)Gm.nqBeatT(g);
  ok('9 그 종이를 해냄',x.end&&Gm.qlvOf(g,'q_mine_F').lv===3&&!(g.gq||[]).length,`끝남 ${x.end} · 주머니 +${Math.round(P.reduce((t,a,i)=>t+a.wallet-w0[i],0))} · 열린 레벨 ${Gm.qlvOf(g,'q_mine_F').lv}`);}
-// 10: 아무도 못 감 → 경고 카드
-{const g=fresh(7001);g.tut=null;for(const a of g.advs)a.stats=[8,8,1,8,8];Gm.qlvOf(g,'q_study_F_2').lv=2;g.board=[];const q=Gm.makePaper(g,'q_study_F_2',2);g.board.push(q);g.board.push(Gm.makePaper(g,'q_slay_F',1));
+// 10: 아무도 못 감 → 경고 카드 (74절: 새 양(1.2 × 주력)에서는 지력 1이면 셋이 기한 안에 해내므로 지력을 0.3으로)
+{const g=fresh(7001);g.tut=null;for(const a of g.advs)a.stats=[8,8,0.3,8,8];Gm.qlvOf(g,'q_study_F_2').lv=2;g.board=[];const q=Gm.makePaper(g,'q_study_F_2',2);g.board.push(q);g.board.push(Gm.makePaper(g,'q_slay_F',1));
  for(let i=0;i<72;i++)Gm.stepBeat(g);const W=(g.warn||[]).find(w=>w.tid==='q_study_F_2');ok('10 지력이 낮은 길드의 「먹어도 되나요」 Lv 2',!!W,`경고 ${W?W.why:'없음'} · 경고 ${(g.warn||[]).length}건`);}
 console.log(out.join('\n'));

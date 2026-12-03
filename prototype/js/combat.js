@@ -105,12 +105,12 @@
       if (W.some(e => e.hp > 0)) {
         st.round++;
         const actors = [...P.filter(u => !u.down), ...W.filter(e => e.hp > 0)];
-        for (const x of actors) { x.gauge += 100 * (x.speed || 1); x.n = Math.floor(x.gauge / 100); x.gauge -= x.n * 100; }
-        const order = actors.slice().sort((x, y) => (y.speed || 1) - (x.speed || 1));
-        const maxN = Math.max(0, ...order.map(x => x.n));
-        for (let k = 1; k <= maxN && !st.result; k++) {
-          for (const x of order) {
-            if (x.n < k) continue;
+        const evs = [];   // 72절 · 41-26 · 명세 1-2 차-A ~ 차-C: 한 걸음 안에서 게이지가 100에 닿는 때가 이른 행동부터 · 같은 때면 모험가 먼저 · 그다음은 줄 차례 [임시]
+        actors.forEach((x, ix) => { const sp = x.speed || 1, g0 = x.gauge; x.gauge += 100 * sp; const n = Math.floor(x.gauge / 100); x.gauge -= n * 100; for (let k = 1; k <= n; k++) evs.push({ x, ix, t: (100 * k - g0) / (100 * sp) }); });
+        evs.sort((a, b) => (a.t - b.t) || ((b.x.ally ? 1 : 0) - (a.x.ally ? 1 : 0)) || (a.ix - b.ix));
+        {
+          for (const { x } of evs) {
+            if (st.result) break;
             if (!W.some(e => e.hp > 0)) break;
             if (x.ally) {                                        // 아군 행동
               if (x.down) continue;
@@ -273,55 +273,67 @@
       return { name: m.name, mon: key, hp: m.hpBase + m.st[0] * C.hpPerStr, atk: m.atkBase + m.st[m.core] * C.atkPerCore[m.core], def: m.def || 0,
         crit: m.st[1] * C.critPerDex, speed: m.spdBase + m.st[4] * C.speedPerSkill, boss: !!m.boss, flee: !!m.flee, dex: m.st[1] };
     }
-    // 칸 하나의 무리들 → [[몬스터 키…]…]. 끝 무리는 우두머리가 대신할 수 있음 (c.boss)
-    function wavesOf(c, MON) { const out = []; for (let w = 0; w < c.waves; w++) out.push(c.boss && w === c.waves - 1 ? [c.boss] : Array((MON[c.mon] || {}).pack || 1).fill(c.mon)); return out; }
+    // 칸 하나의 무리들 → [[몬스터 키…]…]. 끝 무리는 우두머리가 대신할 수 있음 (c.boss) · 2026-12-03 70절 3-2: 한 무리의 마릿수는 칸의 n (없으면 몬스터의 pack — 옛 자료)
+    function wavesOf(c, MON) { const out = []; for (let w = 0; w < c.waves; w++) out.push(c.boss && w === c.waves - 1 ? [c.boss] : Array(c.n != null ? c.n : ((MON[c.mon] || {}).pack || 1)).fill(c.mon)); return out; }
     // 달아나기까지의 박자 (16-6): fleeBase × (파티에서 가장 높은 기교나 민첩 ÷ 그 몬스터의 민첩)
     const fleeWin = (P, m, fleeBase) => m.flee && fleeBase ? fleeBase * Math.max(...P.map(u => Math.max(u.agi || 0, u.skill || 0))) / Math.max(1, m.dex) : 0;
     // 어림셈 — 굴리지 않고 평균값으로 한 번. P = unit() 배열(앞에서부터 맨 앞 → 뒤 · hp는 지금 값) · cells = 남은 칸 · o: { MON, worse, fleeBase, seenMon(k), seenTrap, base(lv) }
     //   고친 것 다섯 (도구의 표와 견줌 · tools/estimate_check.js): ① 무리 안에서 앞에서부터 하나씩 쓰러지고 게이지가 0에서 차므로 처음 한 대가 늦음 ② 치명타의 기댓값 ③ 파이어볼은 무리 전체
     //   ④ 달아나는 무리는 창에서 끊김 ⑤ 성직자는 50% 아래로 내려갈 때마다 한 번씩 · 그리고 ⑥ 한 마리를 잡는 타수를 올림으로 셈(남는 피해가 버려짐)
     //   모르는 몬스터(15-3)의 칸은 그 레벨의 「보통 몬스터」로, 모르는 함정(15-2)은 셈하지 않음
-    function estimate(P, cells, o) {
-      o = o || {}; const MON = o.MON, X = o.worse ? 1.15 : 1, cm = C.critMult, sr = skillRate();
-      const hp = P.map(u => u.hp), lost = P.map(() => 0); let beats = 0;
-      const mpL = P.map(u => u.mp || 0), hasPierce = P.some(u => u.pierce);   // 65절 라: 꿰뚫기의 마력
-      const up = k => lost[k] < hp[k];
+    // 74절 · D-12 = 1: 어림셈 = 고정 씨앗으로 두 번 돌리기 (begin · step을 그대로 부름 · 게임의 주사위 s.R을 쓰지 않음)
+    //   씨앗은 종이(남은 칸)와 사람에서 뽑음 → 같은 판 · 같은 종이 · 같은 사람이면 늘 같은 어림 (저장 → 불러오기 뒤에도 같음)
+    //   칸을 차례로: 싸움 칸은 진짜 원정(nqBeat)과 같이 무리 · 달아남 창(보스가 낀 무리는 달아나지 않음)을 돌리고 체력 · 마력 · 물약을 다음 칸에 넘김
+    //   일 칸 · 함정은 걸음마다 능력치의 합만큼(올림) · 함정은 trapSteps 걸음 안에 못 풀면 모두 최대 체력의 30%
+    //   돌려주는 모양은 예전 그대로 { beats, left, front, low, down } — 「보통」 = 두 번의 평균(쓰러짐은 두 번 다일 때) · 「나쁜 쪽」(o.worse) = 두 번 가운데 나쁜 것
+    //   싸움에 지면(물러남 · 전멸) 그 판은 「쓰러짐」으로 셈(떠날지의 판단에서 실패와 같음)
+    const EST_SEEDS = 2, EST_CAP = 120;   // 한 칸의 싸움이 이 걸음을 넘으면 진 것으로 [임시]
+    const hashStr = str => { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+    const r1e = x => Math.round((x || 0) * 10) / 10;
+    function estSeed(P, cells, o) {
+      const ps = P.map(u => [u.id != null ? u.id : u.aid, u.core, r1e(u.hp), r1e(u.maxHp), r1e(u.atk), r1e(u.mp), u.pots || 0, u.pots2 || 0].join(',')).join(';');
+      const cs = cells.map(c => c.done ? '-' : [c.k, c.mon, c.n, c.waves, c.boss, c.amt, c.stat].join(',')).join(';');
+      return hashStr(ps + '|' + cs + '|' + (o.seenTrap === false ? 0 : 1));
+    }
+    function estRun(P, cells, o, R) {
+      const MON = o.MON, TS = o.trapSteps != null ? o.trapSteps : 5;
+      const hp = P.map(u => u.hp), mp = P.map(u => u.mp || 0), pots = P.map(u => u.pots || 0), pots2 = P.map(u => u.pots2 || 0), mpots = P.map(u => u.mpots || 0), dn = P.map(u => !!u.down || u.hp <= 0);
+      let beats = 0, lostFight = false;
       for (const c of cells) {
         if (c.done) continue;
+        const live = P.map((u, k) => k).filter(k => !dn[k] && hp[k] > 0); if (!live.length) { lostFight = true; break; }
         if (c.k === 'M') {
-          const unknown = o.seenMon && !o.seenMon(c.mon) && o.plain;
-          const cc = unknown ? { mon: o.plain, waves: c.waves } : c;
-          for (const wv of wavesOf(cc, MON)) {
-            const vs = wv.map(k => monUnit(MON[k], k)), n = vs.length, alive = (n + 1) / 2, live = P.filter((u, k) => up(k));
-            if (!live.length) break;
-            const tOf = pf => vs.reduce((sum, v) => sum + 1 / Math.max(1e-9, live.reduce((r, u) => {
-              const k = P.indexOf(u), hit0 = Math.max(1e-9, u.atk * (1 + (u.crit || 0) * (cm - 1)) - (u.core === 2 ? 0 : v.def));
-              const pp = u.pierce && mpL[k] >= PIERCE.mp ? extraRate() * (1 - (u.core !== 3 && mpL[k] >= skillMp(u.core) ? sr : 0)) * pf[k] : 0, hit = pp ? (1 - pp) * hit0 + pp * u.atk * PIERCE.mult * (1 + (u.crit || 0) * (cm - 1)) : hit0;   // 62절 꿰-D: 어림셈에도 같은 기대값 · 65절 라: 마력이 닿는 만큼만(pf)
-              const fire = u.core === 2 && u.mp >= skillMp(2) ? (1 - sr) + sr * 1.5 * alive : 1;
-              return r + (u.speed || 1) * fire / Math.ceil(v.hp * X / hit - 1e-9); }, 0)), 0);
-            const pf = P.map(() => 1); let t = tOf(pf);
-            if (hasPierce) {   // 65절 라: 꿰뚫기를 가진 사람만 — 이 무리에서 치는 수만큼 직업 스킬 · 꿰뚫기가 마력을 씀 → 마력이 모자라면 꿰뚫기의 몫을 줄여 다시 셈 (가진 사람이 없으면 예전 셈 그대로)
-              let lim = false; const use = live.map(u => { const k = P.indexOf(u), hits = t * (u.speed || 1), cost = skillMp(u.core), cu = u.core !== 3 && cost > 0 && mpL[k] >= cost ? Math.min(hits * sr, Math.floor(mpL[k] / cost)) : 0, m1 = mpL[k] - cu * cost;
-                if (!u.pierce || m1 < PIERCE.mp) { if (u.pierce) { pf[k] = 0; lim = lim || mpL[k] >= PIERCE.mp; } return [k, cu * cost]; }
-                const want = hits * extraRate() * (1 - (cost > 0 && u.core !== 3 ? sr : 0)), can = Math.floor(m1 / PIERCE.mp), pu = Math.min(want, can); if (pu < want - 1e-9) { pf[k] = want > 0 ? pu / want : 0; lim = true; } return [k, cu * cost + pu * PIERCE.mp]; });
-              if (lim) t = tOf(pf);
-              for (const [k, m] of use) mpL[k] = Math.max(0, mpL[k] - m); }
-            const tFull = t, win = fleeWin(live, vs[0], o.fleeBase); if (win && t > win) t = win;   // 65절 마: tFull = 달아나지 않았을 때의 박자
-            beats += t;
-            const spd = Math.max(...live.map(u => u.speed || 1));   // 65절 마: 사람이 몬스터보다 빠르면(같아도) 쓰러지는 박자에 몬스터는 치지 못함 — 그 박자를 뺌 (무리로 오면 앞의 몇 마리는 한 번도 못 침)
-            let take = vs.reduce((sum, v, i) => sum + Math.max(0, v.atk * X * (1 + v.crit * (cm - 1)) - P[0].def) * (P[0].dmgTaken || 1) * Math.max(0, (tFull * (i + 1) / n > t + 1e-9 ? t : tFull * (i + 1) / n - (v.speed <= spd ? 1 : 0)) * v.speed - 0.5), 0);   // 달아나 끝난 무리는 창이 닫힐 때까지 침
-            for (let k = 0; k < P.length && take > 0; k++) { const d = Math.min(hp[k] - lost[k], take); lost[k] += d; take -= d; }
+          const unknown = o.seenMon && !o.seenMon(c.mon) && o.plain, cc = unknown ? { mon: o.plain, waves: c.waves, n: c.n } : c;
+          const enemies = [], waves = [];
+          for (const wv of wavesOf(cc, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(monUnit(MON[k], k)); } waves.push(ids); }
+          const U = live.map(k => Object.assign({}, P[k], { hp: hp[k], mp: mp[k], pots: pots[k], pots2: pots2[k], mpots: mpots[k], down: false, used: 0, id: k }));
+          const st = begin(U, enemies, 0, P[0].risk != null ? P[0].risk : 1, {}); st.waves = waves; st.done = !waves.length;
+          const win = fleeWin(U, monUnit(MON[cc.mon], cc.mon), o.fleeBase); let wi = -1, w0 = 0, n = 0;
+          while (!st.done && n < EST_CAP) {
+            if (st.wi !== wi) { wi = st.wi; w0 = st.round; }
+            if (win && st.round - w0 >= win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) st.E[i].hp = 0;
+            step(st, R); n++;
           }
-        } else if (c.k === 'W') { const sum = P.reduce((t, u, k) => t + (up(k) ? (u.stat ? u.stat[c.stat] : 0) : 0), 0); beats += sum > 0 ? c.amt * X / sum : 999; }
-        else if (c.k === 'T') { if (o.seenTrap === false) continue; const sum = P.reduce((t, u) => t + (u.stat ? u.stat[4] : 0), 0), t = sum > 0 ? c.amt * X / sum : 99; if (t > 5) { beats += 5; P.forEach((u, k) => { lost[k] += u.maxHp * 0.3; }); } else beats += t; }
+          beats += st.round;
+          for (const u of st.P) { const k = u.id; hp[k] = u.down ? 0 : u.hp; mp[k] = u.mp; pots[k] = u.pots; pots2[k] = u.pots2 || 0; mpots[k] = u.mpots || 0; if (u.down) dn[k] = true; }
+          if (st.result !== 'win') { lostFight = true; break; }
+        } else if (c.k === 'W') { const sum = live.reduce((t, k) => t + (P[k].stat ? P[k].stat[c.stat] : 0), 0); beats += sum > 0 ? Math.ceil(c.amt / sum - 1e-9) : 999; }
+        else if (c.k === 'T') { if (o.seenTrap === false) continue; const sum = live.reduce((t, k) => t + (P[k].stat ? P[k].stat[4] : 0), 0), n = sum > 0 ? Math.ceil(c.amt / sum - 1e-9) : 99;
+          if (n > TS) { beats += TS; for (const k of live) { hp[k] = Math.max(0, hp[k] - P[k].maxHp * 0.3); if (hp[k] <= 0) dn[k] = true; } } else beats += n; }
       }
-      const cl = P.findIndex(u => u.core === 3);
-      if (cl >= 0) { let heals = Math.floor((P[cl].mp || 0) / C.healMp); while (heals > 0 && lost[0] > 0 && hp[0] - lost[0] < P[0].maxHp * 0.5) { lost[0] = Math.max(0, lost[0] - P[cl].heal); heals--; } }
-      P.forEach((u, k) => { if ((u.pots > 0 || u.pots2 > 0) && hp[k] - lost[k] < u.maxHp * u.potLine && hp[k] - lost[k] > 0) lost[k] = Math.max(0, lost[k] - u.maxHp * C.potionHeal[0] * (u.pots2 > 0 ? u.potUp || 1 : Math.min(u.pots, 1))); });   // 5-26 윗-H: 윗급이 있으면 그 회복량으로 한 병
-      const left = P.map((u, k) => Math.max(0, hp[k] - lost[k]) / u.maxHp);
-      return { beats, left, front: 1 - left[0], low: Math.min(...left), down: left.some(x => x <= 0) };
+      const left = P.map((u, k) => Math.max(0, hp[k]) / u.maxHp);
+      return { beats, left, down: lostFight || left.some(x => x <= 0) };
     }
-
+    let estMemo = null;
+    function estimate(P, cells, o) {
+      o = o || {};
+      let runs = estMemo && estMemo.P === P && estMemo.cells === cells && estMemo.MON === o.MON && estMemo.seen === (o.seenTrap === false) ? estMemo.runs : null;   // 「보통」과 「나쁜 쪽」은 같은 두 번을 씀
+      if (!runs) { const sd = estSeed(P, cells, o); runs = []; for (let i = 0; i < EST_SEEDS; i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); estMemo = { P, cells, MON: o.MON, seen: o.seenTrap === false, runs }; }
+      let beats, left, down;
+      if (o.worse) { beats = Math.max(...runs.map(r => r.beats)); left = P.map((u, k) => Math.min(...runs.map(r => r.left[k]))); down = runs.some(r => r.down); }
+      else { beats = runs.reduce((t, r) => t + r.beats, 0) / runs.length; left = P.map((u, k) => runs.reduce((t, r) => t + r.left[k], 0) / runs.length); down = runs.every(r => r.down); }
+      return { beats, left, front: 1 - left[0], low: Math.min(...left), down };
+    }
     return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate };
   }
 
