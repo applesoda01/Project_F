@@ -31,6 +31,9 @@
   BG.ruins = { top: ['ruins_a', 'ruins_b', 'ruins_c'], low: ['rdirt_a', 'rdirt_b'], props: [['o_r_pillar', 20], ['o_r_arch', 110], ['o_r_column', 230], ['o_r_head', 310], ['o_r_urn', 390], ['o_r_wall', 470]] };   // 유적 (12-03 14:18 그림)
   BG.outskirts = Object.assign({}, BG.grass, { from: 'town' });   // 마을 변두리 · 풀밭 (앞쪽은 마을)
   BG.trail = Object.assign({}, BG.road, { from: null });   // 길 — 새 의뢰서에는 「떠나는 장면」이 없으므로 마을 바닥 없이
+  // 2026-12-03 10-1: 물가(15:38 그림) · 동굴(16:17 그림) — 유적과 같은 모양. PLACE · BOSS_PLACE에는 이미 이름이 있어 묶음이 생기면 그대로 깔림(PLACE_FB는 그림이 없을 때만 듣는 길이라 그대로 둠)
+  BG.water = { top: ['water_a', 'water_b', 'water_c', 'water_d'], low: ['wdirt_a', 'wdirt_b'], props: [['o_w_birch', 20], ['o_w_willow', 110], ['o_w_post', 230], ['o_w_boulder', 310], ['o_w_reeds', 390], ['o_w_boat', 470]] };
+  BG.cave = { top: ['cave_a', 'cave_b', 'cave_c'], low: ['cdirt_a', 'cdirt_b'], props: [['o_c_stalag', 20], ['o_c_mouth', 100], ['o_c_crystal', 230], ['o_c_boulder', 310], ['o_c_lantern', 400], ['o_c_rubble', 450]] };
   const PLACE = { q_slay_F_2: 'forest', q_hunt_F: 'forest', q_study_F_2: 'forest', q_mine_F: 'forest', q2_slay_F_2: 'forest', q2_hunt_F: 'forest', q2_study_F_2: 'forest',
     q_guard_F: 'trail', q_guard_F_2: 'trail', q2_slay_F: 'trail', q2_guard_F: 'trail', q2_guard_F_2: 'trail',
     q_slay_F: 'outskirts', q_hunt_F_2: 'outskirts', q2_hunt_F_2: 'outskirts',
@@ -325,7 +328,7 @@
     const x = e.x, seg = dgSeg(x); let p = seg ? Math.max(0, Math.min(1, (e.p - seg[0]) / (seg[1] - seg[0]))) : e.p;
     const h1 = HIT1S && v.combat && !v.nw ? (v.h1 = v.h1 || h1Plan(v, e, seg)) : null;   // 화-38: 켜면 옛 길의 싸움을 한 라운드 = 한 걸음으로
     if (v.replay) { const RP = h1 ? Math.max(DG_REPLAY, h1.R * 0.7 / (0.85 - MEET_END)) : DG_REPLAY; v.replay.t += realDt; p = Math.min(1, 0.3 + 0.7 * v.replay.t / RP); if (v.replay.t > RP + 0.8) v.replay.done = true; }   // 화-38 가-D: 다시 보기도 라운드마다 실제 1초   // 미니 뷰를 늦게 열었으면 그 방 싸움을 처음부터 다시 보여 준 뒤 질문
-    if (v.nw) { nwSync(v, e); p = e.done ? 0.9 : 0.6; }   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
+    if (v.nw) { nwSync(v, e); p = e.done && !v.gh ? 0.9 : 0.6; }   // 10-2: 끝 칸이 한 걸음에 끝났으면 그 장면을 낸 뒤에 돌아감   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
     if (v.dgLp0 == null && seg) v.dgLp0 = p;
     const ok = v.nw ? x.ok !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = h1 && !v.replay ? h1.phase(p) : phaseOf(p, !!x.fight);
     if (ph !== v.phase && v.phaseT >= 0.5 / Math.max(speed, 1) || v.phase === null) {
@@ -474,26 +477,56 @@
     hbBtn();
   }
   function hbBtn() { const b = ev && ev.querySelector('.hb1s'); if (b) { b.classList.toggle('on', HIT1S); b.setAttribute('aria-pressed', HIT1S ? 'true' : 'false'); } }
+  // 2026-12-03 10-2 (결정 42-6): 한 걸음에 끝난 칸을 지어 세움 — 싸움 칸은 그 칸의 몬스터 모두(칸의 n · waves · 종이 Lv의 체력 MONfor), 일 · 함정은 가득 찬 막대. 숫자는 「깎인 체력」만(실제 피해 · 치명타는 규칙이 남기지 않음)
+  const GH_WEEK_S = 30;   // 한 주의 실제 초(1배속 · main.js WEEK_MS) — 한 걸음 = 이것 ÷ 한 주의 걸음
+  const CBx = () => (CBx.c = CBx.c || (root.GuildCombat && root.GAME_DATA ? root.GuildCombat.make(root.GAME_DATA) : null));
+  function nwGhost(v, x, j, s, F) {
+    const c = x.q.nodes[j]; let en = null;
+    if (c.k === 'M') { const CB = CBx(), MON = Gm.MONfor ? Gm.MONfor(s, x.q.lv) : null; if (!CB || !MON) return;
+      en = [].concat(...CB.wavesOf(c, MON)).filter(k => MON[k]).map((k, i) => { const U = CB.monUnit(MON[k], k), m = nwMon(k); if (m.sd) ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n));
+        return { idx: i, n: U.name || m.name, boss: U.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: U.hp, maxHp: U.hp, shown: 1, ghost: true }; });
+    } else if (c.k === 'W' || c.k === 'T') { const W = c.k === 'W', amt = c.amt || 1;
+      en = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: amt, maxHp: amt, shown: 1, ghost: true }]; }
+    if (!en || !en.length) return;
+    v.enemies = en; v.nwKey = 'g' + j; v.nwRound = null; v.gh = { j, k: c.k, t: 0, swung: false, hit: false };
+  }
   function nwSync(v, e) {
     const x = e.x, s = getS(), cs = x.cs, c = x.q.nodes[x.i], F = nwFrame(x.q), bf = (root.Director && root.Director.bf) || 0;
     const st = cs && cs.k === 'M' ? cs.st : null, key = x.i + ':' + (cs ? cs.k : '-') + ':' + (st ? st.wi : '');
     // 화-37 (명세 1부 시-H): 걸음 사이의 몫 = (x.acc + 한 주의 걸음 × 박자 사이의 몫) ÷ 한 주의 박자 — 막대가 박자가 아니라 걸음을 따라 차오름 (옛 저장 · 옛 규칙이면 박자 사이의 몫 그대로)
     const BP = Gm.BPW ? Gm.BPW(s) : 70, SP = Gm.SPW ? Gm.SPW(s) : BP, sf = x.acc != null ? Math.max(0, Math.min(1, (x.acc + SP * bf) / BP)) : bf;
-    v.combat = !!st;
-    if (!e.done && cs && key !== v.nwKey) {   // 칸 · 물결이 바뀌면 무대의 상대를 새로
+    // 2026-12-03 10-2 (결정 42-6): 한 걸음에 끝난 칸 — **화면이 지어 보임. 규칙이 걸음의 기록을 남기면 그쪽을 읽게 바꿈.**
+    //   규칙은 칸에 들어선 걸음에 그 칸을 한 번 돌리므로, 그 한 번에 끝난 칸은 x.cs가 한 번도 보이지 않고 x.i만 넘어감 → 지나간 칸의 자료로 상대를 세우고(nwGhost) 한 걸음 안에 휘두름 → 한 번에 쓰러짐
+    const dnN = Object.keys(x.down || {}).length;
+    if (v.nwI == null) { v.nwI = x.i; v.nwSaw = new Set(); v.nwDn = dnN; }   // 미니뷰를 연 때 — 그 앞에 지난 칸은 짓지 않음
+    if (cs) v.nwSaw.add(x.i);
+    if (x.i > v.nwI) { const j = x.i - 1, cj = x.q.nodes[j];
+      if (cj && cj.done && !v.nwSaw.has(j) && dnN === v.nwDn && !(e.done && x.ok === false)) nwGhost(v, x, j, s, F);   // 「해냄」인 칸만 · 그 걸음에 쓰러진 사람이 있거나 실패로 끝났으면 지금 보이는 대로 둠
+      v.nwI = x.i; }
+    v.nwDn = dnN;
+    if (v.gh) { const G = v.gh, T = GH_WEEK_S / SP, chestNew = cs && cs.k === 'C' && x.chest && cs.left >= x.chest.amt - 1e-6;   // T = 한 걸음(1배속 1초) · 빠르기를 올리면 함께 줄어듦
+      G.t += realDt * speed;
+      const over = G.t >= T || (!!cs && !chestNew);   // 한 걸음이 지났거나 다음 칸의 일이 이미 벌어졌으면 끝 — 다음 걸음의 장면을 밀지 않음
+      if (!G.swung && (G.t >= T * 0.15 || over)) { G.swung = true; const up = v.actors.filter(a => !a.down), many = up.length > 1 && v.enemies.filter(m => m.ghost).length > 1;
+        if (G.k === 'M') for (const a of (many ? up : up.slice(0, 1))) { a.atk = ATK_T; a.t = 0.15; } }   // 맨 앞에 선 사람 [임시] · 여럿이 여러 마리를 끝냈으면 한꺼번에
+      if (!G.hit && (G.t >= T * 0.45 || over)) { G.hit = true; for (const m of v.enemies) m.ghost = false; }   // 아래의 「줄면 붉게 · 숫자」가 깎인 체력(그 몬스터의 체력 · 일의 양)을 한 번에 냄
+      if (over) v.gh = null;
+    }
+    v.combat = !!st || !!(v.gh && v.gh.k === 'M');
+    if (!e.done && cs && key !== v.nwKey && !v.gh) {   // 칸 · 물결이 바뀌면 무대의 상대를 새로 (지어 보이는 장면이 도는 동안의 새 보물상자는 그 걸음이 끝난 뒤에)
       // 화-37: 칸에 들어선 걸음에 이미 한 번 싸우고(일하고) 온 상태가 보임 — 막 만난 무리 · 일이면(f1) 가득 찬 막대에서 시작해, 바로 아래의 「줄면 붉게 · 숫자」가 그 첫 한 대를 보이게 함 (늦게 연 미니뷰는 지금 값 그대로)
-      const f1 = st ? st.round - (cs.w0 || 0) === 1 : cs.k !== 'C' && !!c && Math.abs(c.amt - cs.left - (cs.sum || 0)) < 1e-6;
+      const f1 = st ? st.round - (cs.w0 || 0) === 1 : cs.k === 'C' ? !!x.chest && Math.abs(x.chest.amt - cs.left - (cs.sum || 0)) < 1e-6 : !!c && Math.abs(c.amt - cs.left - (cs.sum || 0)) < 1e-6;
       v.nwKey = key; v.nwRound = st ? (f1 ? null : st.round) : null;
       if (st) v.enemies = (st.waves[st.wi] || []).map(i => { const E = st.E[i], m = nwMon(E.mon); if (m.sd) { ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); }
         return { idx: i, n: E.name || m.name, boss: E.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: f1 ? E.maxHp : Math.max(0, E.hp), maxHp: E.maxHp, shown: f1 ? 1 : Math.max(0, E.hp) / E.maxHp }; });
       else if (cs.k === 'C') { const amt = (x.chest && x.chest.amt) || 1;   // 2026-12-01 화-3 · 상-K: 마지막 칸 뒤의 보물상자 — 여는 중 n_chest · 열리면 n_chest_open
-        v.enemies = [{ work: true, chest: true, keep: true, n: '보물상자', im: img('n_chest'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: Math.max(0, cs.left), maxHp: amt, shown: Math.max(0, cs.left) / amt }]; }   // [임시 글] 「보물상자」
+        v.enemies = [{ work: true, chest: true, keep: true, n: '보물상자', im: img('n_chest'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: f1 ? amt : Math.max(0, cs.left), maxHp: amt, shown: f1 ? 1 : Math.max(0, cs.left) / amt }]; }   // [임시 글] 「보물상자」
       else { const W = cs.k === 'W', amt = c ? c.amt : 1;
         v.enemies = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: f1 ? amt : Math.max(0, cs.left), maxHp: amt, shown: f1 ? 1 : Math.max(0, cs.left) / amt }]; }   // [임시 글] 「함정」
     }
     // 상대의 체력: 줄면 붉게 · 숫자
     for (const m of v.enemies) {
-      const h = m.work ? (cs && !st && key === v.nwKey ? Math.max(0, cs.left) : 0) : st && key === v.nwKey ? Math.max(0, st.E[m.idx].hp) : 0;
+      const h = m.ghost ? m.hp : m.work ? (cs && !st && key === v.nwKey ? Math.max(0, cs.left) : 0) : st && key === v.nwKey ? Math.max(0, st.E[m.idx].hp) : 0;   // 10-2: 지어 세운 상대는 맞는 때(G.hit)까지 가득 찬 채
       if (h < m.hp - 1e-6) { m.flash = 0.25; v.nums.push({ who: m, e: 1, txt: String(Math.round(m.hp - h)), t: 0, k: numK(v, m), ox: Math.random() * 10 - 5 }); }
       m.hp = h;
       m.pre = m.work && cs && !st && key === v.nwKey ? Math.min(h, (cs.sum || 0) * sf) : 0;   // 화-37: 일 · 함정 · 상자의 막대는 다음 걸음에 줄 몫을 걸음 사이에 미리 부드럽게 줄임 (숫자는 걸음이 온 때 그대로)
@@ -507,12 +540,13 @@
       a.hp0 = hp; a.hp = Math.max(0, hp); a.maxHp = mh;
       if (u && u.maxMp > 0) { a.mp = u.mp; a.maxMp = u.maxMp; } else if (ad.mpMax > 0) { a.mp = ad.mp; a.maxMp = ad.mpMax; }
       if ((x.down || {})[a.id] || (u && u.down)) a.down = true;
-      a.gv = u ? Math.min(1, ((u.gauge || 0) + 100 * (u.speed || 1) * sf) / 100) : cs && !st ? sf : 0;   // 화-37: 다음 행동까지의 게이지는 걸음 사이의 몫으로
+      a.gv = v.gh ? Math.min(1, v.gh.t / (GH_WEEK_S / SP * 0.45)) : u ? Math.min(1, ((u.gauge || 0) + 100 * (u.speed || 1) * sf) / 100) : cs && !st ? sf : 0;   // 화-37: 다음 행동까지의 게이지는 걸음 사이의 몫으로 · 10-2: 지어 보이는 장면에서는 맞는 때까지 차오름
     }
     if (st && st.round !== v.nwRound) { v.nwRound = st.round; for (const u of st.P) if (u.n > 0 && !u.down) { const a = v.actors.find(z => z.id === u.id); if (a && !a.down) { a.atk = ATK_T; a.t = 0.15; } } }   // 이번 걸음에 움직인 사람은 공격 모션
     // 문구 [임시 글]
     const dots = '.'.repeat(1 + Math.floor(v.t * 2) % 3), dn = v.actors.filter(a => a.down).map(a => a.name);
-    v.nwMsg = e.done ? (x.ok ? (dn.length ? `의뢰 성공! (${josa(dn.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다') : x.why === 'time' ? '기한이 지나 돌아갑니다…' : x.why === 'wipe' ? '전원 쓰러졌다…' : '더 버티기 어렵다… 후퇴!')
+    const ghMsg = v.gh ? (v.gh.k === 'M' ? `${josa(groupName(v.enemies.map(m => ({ name: m.n }))) || '?', '과', '와')} 교전 중` : v.gh.k === 'W' ? `${F.workName || '일'} 중${dots}` : `함정을 푸는 중${dots}`) : null;   // 10-2: 새 글 없음 — 그 칸이 보였다면 떴을 글 그대로
+    v.nwMsg = ghMsg ? ghMsg : e.done ? (x.ok ? (dn.length ? `의뢰 성공! (${josa(dn.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다') : x.why === 'time' ? '기한이 지나 돌아갑니다…' : x.why === 'wipe' ? '전원 쓰러졌다…' : '더 버티기 어렵다… 후퇴!')
       : !cs ? `다음 곳으로 가는 중${dots}` : st ? (dn.length ? `${josa(dn.join(', '), '이', '가')} 쓰러졌다!` : `${josa(groupName(v.enemies.filter(m => m.hp > 0).map(m => ({ name: m.n }))) || v.enemies[0].n, '과', '와')} 교전 중`)
       : cs.k === 'W' ? `${F.workName || '일'} 중${dots}` : cs.k === 'C' ? `보물상자를 여는 중${dots}` : `함정을 푸는 중${dots}`;   // 상자의 글은 4-1에서 정해짐
     nwStrip(v, e, F);
