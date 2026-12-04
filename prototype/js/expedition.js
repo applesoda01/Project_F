@@ -502,20 +502,26 @@
   const PAS = { forest: { far: 'forest_far_', farH: 88, props: 'forest_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },
     trail: { far: 'forest_far_', farH: 88, props: 'trail_props_', ground: 'trail_ground_', gTop: 47, gH: 101 },
     ruins: { far: 'ruins_far_', farH: 114.5, props: 'ruins_props_', ground: 'ruins_ground_', gTop: 69, gH: 122 },
-    outskirts: { far: 'outskirts_far_', farH: 114.5, props: 'outskirts_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },
+    outskirts: { far: 'outskirts_far_', farH: 114.5, props: 'outskirts_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5, from: true },   // 5-48: 마을 바닥이 생겨 「마을에서 출발」을 다시 붙임(넘어가는 타일은 town_to_trail 그대로 [임시])
     water: { far: 'water_far_', farH: 125, props: 'water_props_', ground: 'water_ground_', gTop: 69, gH: 122 },
+    grass: { far: 'outskirts_far_', farH: 114.5, props: 'grass_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },   // 5-48 (42-75 · 42-76): 2부 원정(v.nw가 아닌 것)의 풀밭 · 길 · 마을
+    road: { far: 'outskirts_far_', farH: 114.5, props: 'trail_props_', ground: 'trail_ground_', gTop: 47, gH: 101, from: true },
+    town: { far: 'town_far_', farH: 130, props: 'town_props_', ground: 'town_ground_', gTop: 47, gH: 101 },
+    desert: { mtn: 'desert_mtn_', far: 'desert_far_', farH: 130, props: 'desert_props_', ground: 'desert_ground_', gTop: 69, gH: 122 },   // 5-49 (42-77): 탐사 — 먼 바위산 · 모래 언덕 · 모래 바닥(위 끝 SURF − 69)
     cave: { wall: 'cave_wall', far: 'cave_far_', farH: 88, props: 'cave_props_', ground: 'cave_ground_', gTop: 69, gH: 122 } };   // 5-46 (42-71 · 42-72): 동굴 — 하늘 · 먼 산 대신 안벽 한 장(420 × 203 · cam × 0.05) · 처음부터 어두워 덮개 없음   // 5-45 (42-69 · 42-70): 물가 — 물낯과 건너편 기슭 · 강둑(위 끝 SURF − 69)   // 5-44 (42-67 · 42-68): 마을 변두리 — 새 그림일 때는 「마을에서 출발」(bg.from)을 쓰지 않음(「마을」 장소를 만들 때 다시)
   const PAS_C = { SKY: 6, SHADOW: 0.28, ABC: ['a', 'b', 'c'], ABCACB: ['a', 'b', 'c', 'a', 'c', 'b'], PROPS: [1, 4, 2, 5, 3, 6, 7, 2, 4, 1, 7, 3, 5, 6] };   // [임시] 하늘의 빠르기 · 그림자의 진하기
   const pim = k => sdi('assets/expedition_pastel/' + k + '.webp');
   function pasRow(keys, w, h, y, off) { const i0 = Math.floor(off / w), o = Math.round(off); for (let i = i0; i * w - o < EVW; i++) { const im = pim(keys[((i % keys.length) + keys.length) % keys.length]); if (ready(im)) g.drawImage(im, i * w - o, y, w, h); } }
   function pasBack(v, P) {   // ① ~ ④
     if (P.wall) pasRow([P.wall], 420, EVH, 0, v.cam * 0.05);
-    else { pasRow(['forest_sky'], 640, 118, 0, (clock * PAS_C.SKY) % 640); pasRow(PAS_C.ABC.map(k => 'forest_mtn_' + k), 480, 118, 0, v.cam * 0.1); }
+    else { pasRow(['forest_sky'], 640, 118, 0, (clock * PAS_C.SKY) % 640); pasRow(PAS_C.ABC.map(k => (P.mtn || 'forest_mtn_') + k), 480, 118, 0, v.cam * 0.1); }
     pasRow(PAS_C.ABCACB.map(k => P.far + k), 480, P.farH, SURF - 8 - P.farH, v.cam * 0.3); pasRow(PAS_C.PROPS.map(k => P.props + k), 480, 142, 0, v.cam * 0.6);
   }
   function pasGround(v, P, xa, xb) {   // ⑤ (+ 보스 칸의 덮개) — xa · xb 사이만(바닥 뒤의 몸 위에 다시 그릴 때)
     const part = xa > -1e8; if (part) { g.save(); g.beginPath(); g.rect(xa, 0, xb - xa, EVH); g.clip(); }
-    pasRow(PAS_C.ABCACB.map(k => P.ground + k), 480, P.gH, SURF - P.gTop, v.cam);
+    if (P.from) { const o = Math.round(v.cam), y = SURF - P.gTop;   // 5-48 「마을에서 출발」: 세계 x = −32에 town_to_trail(세계 약 208px에서 흙길로) · 그 왼쪽은 town_ground_b · 448부터 바닥을 a b c a c b로
+      for (let i = Math.floor((v.cam - 448) / 480); 448 + i * 480 - o < EVW; i++) { const im = pim(i >= 0 ? P.ground + PAS_C.ABCACB[i % 6] : i === -1 ? 'town_to_trail' : 'town_ground_b'); if (ready(im)) g.drawImage(im, 448 + i * 480 - o, y, 480, i >= 0 ? P.gH : 101); } }
+    else pasRow(PAS_C.ABCACB.map(k => P.ground + k), 480, P.gH, SURF - P.gTop, v.cam);
     if (v.dim) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, EVW, EVH); g.fillStyle = 'rgba(70,60,120,.0875)'; g.fillRect(0, 0, EVW, EVH); }
     if (part) g.restore();
   }
@@ -641,7 +647,7 @@
       for (const a of dn) if (!a.van && O.e >= H.AT) { a.van = { e: 0 }; (v.fxs || (v.fxs = [])).push({ k: 'smoke', e: 0, end: H.SMK, x: (a.px != null ? a.px : a.x) + 6, y: SURF - 14 }); }
       v.stay = dn.length > 0 && O.e < H.AT + H.SMK; } else v.stay = false;
     let bg; if (v.nw) { const pk = nwPlace(x); if (v.bgK !== pk) { v.bgK = pk; v.bgO = placeBG(pk, x.q.tid + ':' + pk); } bg = v.bgO; } else bg = BG[BGQ[x.q.type]] || BG.forest;   // 화-39
-    const PS = PAS[v.nw ? v.bgK : bg === BG.forest ? 'forest' : null] || null;   // 5-41 ~ 5-46: 숲 · 오솔길 · 유적 · 마을 변두리 · 물가 · 동굴은 파스텔 겹(옛 길은 숲만)
+    const PS = PAS[v.nw ? v.bgK : BG[BGQ[x.q.type]] ? BGQ[x.q.type] : 'forest'] || null;   // 5-41 ~ 5-46: 숲 · 오솔길 · 유적 · 마을 변두리 · 물가 · 동굴은 파스텔 겹(옛 길은 숲만)
     { const c0 = v.nw && x.q.nodes ? x.q.nodes[x.i] : null; v.dim = !!(PS && c0 && BOSS_PLACE[c0.mon] === 'ruins'); }   // 5-43 · 42-66: 유적이 된 보스 칸은 어둡고 보랏빛
     if (PS) pasBack(v, PS);
     else for (const [k, x0] of bg.props) {
