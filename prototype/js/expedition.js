@@ -344,7 +344,7 @@
     if (v.ps && !v.ps.hit) nwHit(v);   // 앞 걸음의 것이 아직 닿지 않았으면 바로 냄 — 다음 걸음을 밀지 않음
     v.ps = Object.assign({ L: L || [], e: GDT / STEP_S, hit: false, hold: false, k: 'M', gh: false, syn: false }, o);   // 동작은 이 프레임부터 돌므로 걸음의 시계도 한 프레임 앞에서 시작(닿는 때가 동작의 닿는 칸과 같은 프레임에 옴)
     for (const z of v.ps.L) fxStart(v, z);
-    if (v.ps.L.some(z => z.t === 'wave')) for (const m of v.enemies) if (m.ap && m.ap.e == null) m.ap.e = -FX4.A.GAP * (m.apk + 1) + v.ps.e;   // 4차 B: 다음 무리는 그 무리가 열리는 걸음의 처음부터 차례로 튀어 오름
+    if (v.ps.L.some(z => z.t === 'wave')) for (const m of v.enemies) if (m.ap && m.ap.e == null) { if (m.apk === 0) { m.ap.e = v.ps.e; m.ap.T = FX4.A.T1; } else m.ap.e = -FX4.A.GAP * (m.apk + 1) + v.ps.e; }   // 5-55 (42-88): 첫 놈은 걸음의 처음에 T1(0.28)에 내려앉아 0.30의 한 대가 내려앉은 몸에 닿음 · 둘째부터 그대로   // 4차 B: 다음 무리는 그 무리가 열리는 걸음의 처음부터 차례로 튀어 오름
   }
   function nwPre(v, x, c) {   // 4차 A · C: 칸에 닿기 전의 걷는 걸음에 그 칸의 무리를 미리 세움(규칙의 wavesOf와 같은 차림 — 주사위 없음) · 보스는 두 걸음 전부터 서 있는 채 땅과 함께 들어오고, 졸개는 마지막 걷는 걸음에 보스 앞으로 차례로 튀어 오름
     const mv = x.mv || 0, M = FRD_().monsters || {};
@@ -493,7 +493,7 @@
   //   A 등장: 한 놈마다 GAP씩 늦게 · T 동안 바닥 아래(발 SURF+LOW · 오른쪽 DX · ROT° · DARK)에서 포물선(꼭대기 = 제자리 위 TOP)으로 내려앉음 → SQ 동안 SQK만큼 눌렸다 폄 · 발밑 먼지 DUST
   //   C 보스: 칸 앞의 걷는 STEPS 걸음 동안 땅과 함께 DIST px 흘러 들어옴 / P 물약 · 주머니: 머리 위에 POP(UP px 위로) → HOLD → 몸으로 IN → 초록 GLOW(GLOW_A에서 꺼짐) · 건넨 물약은 POP 뒤 GFLY에 날아 들어감
   //   E 낮은 체력: MID 아래 노랑 · LOW 아래 붉음 + 1초에 BLINK/2번 깜빡 / G 이김: H1 · H2에 깡충(UP1 · UP2 px · HT 걸음 · 한 사람씩 LAG) → MSG 「의뢰 성공」 → RUN 떠남 / H 쓰러진 사람: 글 뒤 AT에 흰 연기 SMK · 몸은 VAN에 사라짐
-  const FX4 = { A: { GAP: 0.12, T: 0.42, DX: 40, ROT: 40, DARK: 0.35, LOW: 70, TOP: 70, SQ: 0.12, SQK: 0.18, DUST: 0.35 }, C: { F: 95, STEPS: 2, get DIST() { return this.F * this.STEPS; } },
+  const FX4 = { A: { GAP: 0.12, T: 0.42, T1: 0.28, DX: 40, ROT: 40, DARK: 0.35, LOW: 70, TOP: 70, SQ: 0.12, SQK: 0.18, DUST: 0.35 }, C: { F: 95, STEPS: 2, get DIST() { return this.F * this.STEPS; } },
     P: { POP: 0.14, HOLD: 0.16, IN: 0.22, GFLY: 0.24, GLOW: 0.20, GLOW_A: 0.35, UP: 22, PX: 18, TOP: SURF - 118 }, E: { MID: 0.50, LOW: 0.30, BLINK: 4 },
     G: { H1: 0.10, H2: 0.26, HT: 0.14, UP1: 12, UP2: 8, LAG: 0.03, MSG: 0.50, RUN: 0.60 }, H: { AT: 0.25, SMK: 0.30, VAN: 0.08 } };
   // ---------- 2026-12-04 5-41 · 5-42 · 5-43 (결정 42-47 ~ 42-66): 파스텔 다섯 겹 배경 — 숲 · 오솔길 · 유적(다른 장소는 지금의 픽셀 그대로) · 그림은 두 배 크기라 화면에는 절반 ----------
@@ -527,11 +527,11 @@
   }
   function pasShadow(cx, w, k) { const im = pim('shadow'); if (!ready(im) || k <= 0) return; const a = g.globalAlpha; g.globalAlpha = a * PAS_C.SHADOW * k; const ww = w * (0.6 + 0.4 * k), hh = 7 * (0.6 + 0.4 * k) * Math.min(1.6, Math.max(1, w / 34)); g.drawImage(im, cx - ww / 2, SURF - hh / 2, ww, hh); g.globalAlpha = a; }   // k: 1 = 땅에 붙음 · 뜰수록 작고 옅게(42-53)
   function apStep(v, m) {   // 타4-화-A · B: 바닥 뒤에서 튀어 올라 내려앉음 — m.ap.e < 0 이면 아직 보이지 않음 · 땅 아래에 있는 동안 m.sink(바닥을 몸 위에 한 번 더)
-    const A = m.ap, D = FX4.A; A.e += GDT / STEP_S; m.T = null; m.dark = 0; m.sink = false; if (A.e < 0) return false;
-    if (A.e < D.T) { const u = A.e / D.T, dy = u < 0.6 ? D.LOW - (D.LOW + D.TOP) * (1 - Math.pow(1 - u / 0.6, 2)) : -D.TOP * (1 - Math.pow((u - 0.6) / 0.4, 2));   // 아래(+LOW)에서 꼭대기(−TOP)까지 오르며 느려지고, 떨어지며 빨라져 제자리(0)
+    const A = m.ap, D = FX4.A, AT = A.T || D.T; A.e += GDT / STEP_S; m.T = null; m.dark = 0; m.sink = false; if (A.e < 0) return false;   // 5-55: A.T = 이 놈의 튀어 오르는 시간(다음 무리의 첫 놈은 T1)
+    if (A.e < AT) { const u = A.e / AT, dy = u < 0.6 ? D.LOW - (D.LOW + D.TOP) * (1 - Math.pow(1 - u / 0.6, 2)) : -D.TOP * (1 - Math.pow((u - 0.6) / 0.4, 2));   // 아래(+LOW)에서 꼭대기(−TOP)까지 오르며 느려지고, 떨어지며 빨라져 제자리(0)
       m.T = { dx: D.DX * (1 - u), dy, r: D.ROT * Math.PI / 180 * Math.max(0, 1 - u / 0.7), s: 1 }; m.dark = D.DARK * Math.max(0, 1 - u / 0.5); m.sink = dy > -2; }
     else { if (!A.p) { A.p = 1; (v.fxs || (v.fxs = [])).push({ k: 'puff', e: 0, x: m.bx != null ? m.bx : m.x + 20, y: SURF - 4, dur: D.DUST }); }   // 내려앉는 발밑의 흰 먼지
-      const f = A.e - D.T; if (f < D.SQ) { const k = Math.sin(Math.PI * f / D.SQ); m.T = { dx: 0, dy: 0, sx: 1 + D.SQK * 0.6 * k, sy: 1 - D.SQK * k, piv: 'b' }; } else { m.ap = null; } }
+      const f = A.e - AT; if (f < D.SQ) { const k = Math.sin(Math.PI * f / D.SQ); m.T = { dx: 0, dy: 0, sx: 1 + D.SQK * 0.6 * k, sy: 1 - D.SQK * k, piv: 'b' }; } else { m.ap = null; } }
     return true;
   }
   function potQ(v, a, o) { (a.pq = a.pq || []).push(Object.assign({ e: 0 }, o)); if (o.hp != null && a.pqH == null) a.pqH = a.hp; if (o.k === 'mp' && a.pqM == null) a.pqM = a.mp; }   // 타4-화-D · F: 물약 · 주머니를 차례로 — 들어갈 때까지 막대는 앞 값(pqH · pqM)에
