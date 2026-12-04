@@ -502,7 +502,7 @@
   const PAS = { forest: { far: 'forest_far_', farH: 88, props: 'forest_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },
     trail: { far: 'forest_far_', farH: 88, props: 'trail_props_', ground: 'trail_ground_', gTop: 47, gH: 101 },
     ruins: { far: 'ruins_far_', farH: 114.5, props: 'ruins_props_', ground: 'ruins_ground_', gTop: 69, gH: 122 },
-    outskirts: { far: 'outskirts_far_', farH: 114.5, props: 'outskirts_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5, from: true },   // 5-48: 마을 바닥이 생겨 「마을에서 출발」을 다시 붙임(넘어가는 타일은 town_to_trail 그대로 [임시])
+    outskirts: { far: 'outskirts_far_', farH: 114.5, props: 'outskirts_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },   // 5-51 (Q-12 답 1): 새 의뢰서의 마을 변두리는 「마을에서 출발」을 다시 뺌(땅이 흐르지 않아 끝까지 마을 돌바닥이었음) · 2부 원정의 길(road)에는 둠
     water: { far: 'water_far_', farH: 125, props: 'water_props_', ground: 'water_ground_', gTop: 69, gH: 122 },
     grass: { far: 'outskirts_far_', farH: 114.5, props: 'grass_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },   // 5-48 (42-75 · 42-76): 2부 원정(v.nw가 아닌 것)의 풀밭 · 길 · 마을
     road: { far: 'outskirts_far_', farH: 114.5, props: 'trail_props_', ground: 'trail_ground_', gTop: 47, gH: 101, from: true },
