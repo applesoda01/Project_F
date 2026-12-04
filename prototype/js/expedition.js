@@ -39,7 +39,7 @@
     q_slay_F: 'outskirts', q_hunt_F_2: 'outskirts', q2_hunt_F_2: 'outskirts',
     q_mine_F_2: 'water', q2_mine_F_2: 'water', q2_study_F: 'cave', q_study_F: 'ruins', q2_mine_F: 'ruins' };
   const BOSS_PLACE = { gboss2: 'ruins', boss2_4: 'ruins', boss2_2: 'cave' };   // 보스 칸은 「깊은 곳」 (마석 슬라임 · 고블린 대장은 유적 · 천 년 거북은 동굴) [임시]
-  const PLACE_FB = { water: 'grass', cave: 'forest' };   // 그림이 올 때까지 [임시]
+  const PLACE_FB = { water: 'grass' };   // 그림이 올 때까지 [임시] · 5-46: 동굴은 동굴 그림이 생겨 대신(cave → forest)을 뺌
   const PROP_POOL = { forest: ['o_pine', 'o_oak', 'o_pine', 'o_log', 'o_fern', 'o_mushrooms', 'o_pine', 'o_oak'], grass: ['o_oak', 'o_bush', 'o_flowers', 'o_rock', 'o_log', 'o_bush'], outskirts: ['o_oak', 'o_bush', 'o_flowers', 'o_rock', 'o_fence', 'o_bush'] };   // 지금 쓰지 않던 그림도 넣음
   const hashS = str => { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   function placeBG(key, seed) {   // 틀마다 늘 같은 차림: 자리는 그대로 · 지형지물의 차례만 틀의 번호로 섞음 (주사위 없음)
@@ -473,6 +473,30 @@
   const FX4 = { A: { GAP: 0.12, T: 0.42, DX: 40, ROT: 40, DARK: 0.35, LOW: 70, TOP: 70, SQ: 0.12, SQK: 0.18, DUST: 0.35 }, C: { DIST: 190, STEPS: 2 },
     P: { POP: 0.14, HOLD: 0.16, IN: 0.22, GFLY: 0.24, GLOW: 0.20, GLOW_A: 0.35, UP: 22, PX: 18, TOP: SURF - 118 }, E: { MID: 0.50, LOW: 0.30, BLINK: 4 },
     G: { H1: 0.10, H2: 0.26, HT: 0.14, UP1: 12, UP2: 8, LAG: 0.03, MSG: 0.50, RUN: 0.60 }, H: { AT: 0.25, SMK: 0.30, VAN: 0.08 } };
+  // ---------- 2026-12-04 5-41 · 5-42 · 5-43 (결정 42-47 ~ 42-66): 파스텔 다섯 겹 배경 — 숲 · 오솔길 · 유적(다른 장소는 지금의 픽셀 그대로) · 그림은 두 배 크기라 화면에는 절반 ----------
+  //   ① 하늘 640 × 118 · 위 0 · 초당 SKY px(걸음과 상관없이) ② 먼 산 480 × 118 · 위 0 · cam × 0.1 ③ 먼 곳 480 × farH · 아래 끝 SURF − 8 · cam × 0.3 ④ 지형지물 480 × 142 · 위 0 · cam × 0.6 ⑤ 바닥 480 × gH · 위 SURF − gTop · cam × 1
+  //   잇는 차례는 타일 번호(floor(흐른 거리 / 너비))로 — 주사위 없음 · 발밑 그림자 SHADOW(사람 34 × 7 · 몬스터는 몸 너비) · 유적이 된 보스 칸은 ⑤ 뒤에 검정 25% → rgb(70,60,120) 8.75%
+  const PAS = { forest: { far: 'forest_far_', farH: 88, props: 'forest_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },
+    trail: { far: 'forest_far_', farH: 88, props: 'trail_props_', ground: 'trail_ground_', gTop: 47, gH: 101 },
+    ruins: { far: 'ruins_far_', farH: 114.5, props: 'ruins_props_', ground: 'ruins_ground_', gTop: 69, gH: 122 },
+    outskirts: { far: 'outskirts_far_', farH: 114.5, props: 'outskirts_props_', ground: 'forest_ground_', gTop: 47, gH: 100.5 },
+    water: { far: 'water_far_', farH: 125, props: 'water_props_', ground: 'water_ground_', gTop: 69, gH: 122 },
+    cave: { wall: 'cave_wall', far: 'cave_far_', farH: 88, props: 'cave_props_', ground: 'cave_ground_', gTop: 69, gH: 122 } };   // 5-46 (42-71 · 42-72): 동굴 — 하늘 · 먼 산 대신 안벽 한 장(420 × 203 · cam × 0.05) · 처음부터 어두워 덮개 없음   // 5-45 (42-69 · 42-70): 물가 — 물낯과 건너편 기슭 · 강둑(위 끝 SURF − 69)   // 5-44 (42-67 · 42-68): 마을 변두리 — 새 그림일 때는 「마을에서 출발」(bg.from)을 쓰지 않음(「마을」 장소를 만들 때 다시)
+  const PAS_C = { SKY: 6, SHADOW: 0.28, ABC: ['a', 'b', 'c'], ABCACB: ['a', 'b', 'c', 'a', 'c', 'b'], PROPS: [1, 4, 2, 5, 3, 6, 7, 2, 4, 1, 7, 3, 5, 6] };   // [임시] 하늘의 빠르기 · 그림자의 진하기
+  const pim = k => sdi('assets/expedition_pastel/' + k + '.webp');
+  function pasRow(keys, w, h, y, off) { const i0 = Math.floor(off / w), o = Math.round(off); for (let i = i0; i * w - o < EVW; i++) { const im = pim(keys[((i % keys.length) + keys.length) % keys.length]); if (ready(im)) g.drawImage(im, i * w - o, y, w, h); } }
+  function pasBack(v, P) {   // ① ~ ④
+    if (P.wall) pasRow([P.wall], 420, EVH, 0, v.cam * 0.05);
+    else { pasRow(['forest_sky'], 640, 118, 0, (clock * PAS_C.SKY) % 640); pasRow(PAS_C.ABC.map(k => 'forest_mtn_' + k), 480, 118, 0, v.cam * 0.1); }
+    pasRow(PAS_C.ABCACB.map(k => P.far + k), 480, P.farH, SURF - 8 - P.farH, v.cam * 0.3); pasRow(PAS_C.PROPS.map(k => P.props + k), 480, 142, 0, v.cam * 0.6);
+  }
+  function pasGround(v, P, xa, xb) {   // ⑤ (+ 보스 칸의 덮개) — xa · xb 사이만(바닥 뒤의 몸 위에 다시 그릴 때)
+    const part = xa > -1e8; if (part) { g.save(); g.beginPath(); g.rect(xa, 0, xb - xa, EVH); g.clip(); }
+    pasRow(PAS_C.ABCACB.map(k => P.ground + k), 480, P.gH, SURF - P.gTop, v.cam);
+    if (v.dim) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, EVW, EVH); g.fillStyle = 'rgba(70,60,120,.0875)'; g.fillRect(0, 0, EVW, EVH); }
+    if (part) g.restore();
+  }
+  function pasShadow(cx, w, k) { const im = pim('shadow'); if (!ready(im) || k <= 0) return; const a = g.globalAlpha; g.globalAlpha = a * PAS_C.SHADOW * k; const ww = w * (0.6 + 0.4 * k), hh = 7 * (0.6 + 0.4 * k) * Math.min(1.6, Math.max(1, w / 34)); g.drawImage(im, cx - ww / 2, SURF - hh / 2, ww, hh); g.globalAlpha = a; }   // k: 1 = 땅에 붙음 · 뜰수록 작고 옅게(42-53)
   function apStep(v, m) {   // 타4-화-A · B: 바닥 뒤에서 튀어 올라 내려앉음 — m.ap.e < 0 이면 아직 보이지 않음 · 땅 아래에 있는 동안 m.sink(바닥을 몸 위에 한 번 더)
     const A = m.ap, D = FX4.A; A.e += GDT / STEP_S; m.T = null; m.dark = 0; m.sink = false; if (A.e < 0) return false;
     if (A.e < D.T) { const u = A.e / D.T, dy = u < 0.6 ? D.LOW - (D.LOW + D.TOP) * (1 - Math.pow(1 - u / 0.6, 2)) : -D.TOP * (1 - Math.pow((u - 0.6) / 0.4, 2));   // 아래(+LOW)에서 꼭대기(−TOP)까지 오르며 느려지고, 떨어지며 빨라져 제자리(0)
@@ -593,12 +617,15 @@
       for (const a of dn) if (!a.van && O.e >= H.AT) { a.van = { e: 0 }; (v.fxs || (v.fxs = [])).push({ k: 'smoke', e: 0, end: H.SMK, x: (a.px != null ? a.px : a.x) + 6, y: SURF - 14 }); }
       v.stay = dn.length > 0 && O.e < H.AT + H.SMK; } else v.stay = false;
     let bg; if (v.nw) { const pk = nwPlace(x); if (v.bgK !== pk) { v.bgK = pk; v.bgO = placeBG(pk, x.q.tid + ':' + pk); } bg = v.bgO; } else bg = BG[BGQ[x.q.type]] || BG.forest;   // 화-39
-    for (const [k, x0] of bg.props) {
+    const PS = PAS[v.nw ? v.bgK : bg === BG.forest ? 'forest' : null] || null;   // 5-41 ~ 5-46: 숲 · 오솔길 · 유적 · 마을 변두리 · 물가 · 동굴은 파스텔 겹(옛 길은 숲만)
+    { const c0 = v.nw && x.q.nodes ? x.q.nodes[x.i] : null; v.dim = !!(PS && c0 && BOSS_PLACE[c0.mon] === 'ruins'); }   // 5-43 · 42-66: 유적이 된 보스 칸은 어둡고 보랏빛
+    if (PS) pasBack(v, PS);
+    else for (const [k, x0] of bg.props) {
       const im = IM[k]; if (!im || !im.complete || !im.naturalWidth) continue; const xx = ((x0 - v.cam * 0.4) % 560 + 560) % 560 - 60;
       g.globalAlpha = .45; g.drawImage(im, xx, SURF + 2 - im.height * 0.8, im.width * 0.8, im.height * 0.8); g.globalAlpha = 1;
     }
     const c0 = Math.floor(v.cam / 32);
-    const floor = (xa, xb) => { for (let i = c0; i <= c0 + 16; i++) { const xx = i * 32 - Math.round(v.cam); if (xx + 32 <= xa || xx >= xb) continue; const h = (i * 7919) % 97, a = IM[bg.low[h % bg.low.length]];
+    const floor = PS ? (xa, xb) => pasGround(v, PS, xa, xb) : (xa, xb) => { for (let i = c0; i <= c0 + 16; i++) { const xx = i * 32 - Math.round(v.cam); if (xx + 32 <= xa || xx >= xb) continue; const h = (i * 7919) % 97, a = IM[bg.low[h % bg.low.length]];
       let b = IM[bg.top[h % bg.top.length]]; if (bg.from) { if (i < 6) b = IM[BG[bg.from].top[h % 3]]; else if (i === 6) b = IM.town_to_grass; }   // 호위: 마을에서 출발해 풀밭 길로
       if (a.naturalWidth) g.drawImage(a, xx, SURF + 4 + 24); if (b.naturalWidth) g.drawImage(b, xx, SURF + 4 - 12 - 8); } };   // 3차 · B-13: 채움을 8px 올려(SURF+36 → +28) 위 타일(SURF−16 · 44px)과의 틈을 메움
     floor(-1e9, 1e9);   // 3차: 바닥 뒤로 넘어가는 보스 위에 이 타일을 한 번 더 그림
@@ -657,6 +684,8 @@
       else if (m.preB && m.boss) m.T = v.bApp ? { dx: FX4.C.DIST * Math.max(0, 1 - v.bApp.e / FX4.C.STEPS), dy: 0, s: 1 } : null;   // 4차 C: 보스는 서 있는 채 땅과 함께 들어옴
       if (!m.dk && m.hp <= 0 && !m.keep && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
       const pic = ready(m.im), w = ws[i], rxm = Math.round(m.rx || 0), h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - od * 4;
+      if (PS && !m.T && !m.preB && !(m.drop && m.drop.e < FX3.C.DROP)) { g.globalAlpha = m.alpha; pasShadow(Math.round(xx + w / 2) + rxm, Math.max(20, w * 0.8), 1); }   // 5-41: 발밑 그림자(튀어 오르는 · 날아가는 · 떨어지는 몸에는 없음)
+      else if (PS && m.ap && m.T && m.T.dy < 0) { g.globalAlpha = 1; pasShadow(Math.round(xx + w / 2) + rxm, Math.max(20, w * 0.8), Math.max(0, 1 + m.T.dy / FX4.A.TOP) * 0.8); }   // 42-53: 튀어 오른 몸의 그림자는 작아지고 옅어짐
       g.globalAlpha = m.alpha; const pvx = Math.round(xx + w / 2) + rxm, pvy = m.T && m.T.piv === 'b' ? y + h : SURF + 1 - od * 4 - h / 2;   // 3차: 옮김의 중심(몸 가운데 · 상자는 바닥)
       let ms = m.sd ? monSheet(m.sd[0], m.act) : null; if (ms && !ready(ms.im) && m.act !== 'idle') { const alt = monSheet(m.sd[0], 'idle'); if (ready(alt.im)) ms = alt; }   // 읽는 중이면 서 있기 시트로
       if (ms && ready(ms.im)) {   // 몬스터 SD: 발 기준으로 그림, 맞으면 붉게 · 치명타는 밝게
@@ -685,7 +714,9 @@
     });
     // 모험가 막대: 위 노랑 = 다음 행동까지 게이지 / 가운데 빨강 = 체력 / 아래 파랑 = 마력. 길이는 몬스터 막대와 같게
     const BW0 = v.enemies.length ? Math.max(24, Math.round((ws.find((w, i) => !EN[i].boss) || ws[0]))) : 28, BW = v.actors.length > 1 ? Math.min(BW0, GAP - 6) : BW0;   // 화-37: 보스만 서는 칸(1부의 보스 종이 끝 칸)에서는 막대가 보스 폭이 되어 옆 사람의 막대와 겹침 → 여럿이면 사람 사이(GAP)를 넘지 않게
-    v.actors.slice().reverse().forEach(a => { if (a.al != null && a.al <= 0) return; if (a.al != null) g.globalAlpha = a.al; drawActor(a, a.px != null ? a.px : a.x); g.globalAlpha = 1;
+    v.actors.slice().reverse().forEach(a => { if (a.al != null && a.al <= 0) return; if (a.al != null) g.globalAlpha = a.al;
+      if (PS) pasShadow(Math.round(a.px != null ? a.px : a.x), a.down ? 46 : 34, Math.max(0, 1 - (a.hy || 0) / 24));   // 5-41: 발밑 그림자 · 깡충 뛸 때 작아지고 옅어짐(42-53)
+      drawActor(a, a.px != null ? a.px : a.x); g.globalAlpha = 1;
       if (!x.nw && !v.combat && P === 'fight' && !a.down && WORK_ICON[x.q.type]) { const bob = Math.sin(v.t * 3 + a.i) * 2, ix = Math.round(a.x), iy = SURF - 128 + bob;   // 머리 위 의뢰 종류 아이콘 — 옛 종이의 원정만 (2026-11-30 넘김 글 30절 지시 2: 새 원정은 그리지 않음)
         g.fillStyle = 'rgba(255,250,240,.92)'; g.strokeStyle = '#7a5032'; g.lineWidth = 1.5; g.beginPath(); g.arc(ix, iy, 10, 0, Math.PI * 2); g.fill(); g.stroke();
         g.font = '13px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(WORK_ICON[x.q.type], ix, iy + 1); }
