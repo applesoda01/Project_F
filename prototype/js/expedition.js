@@ -304,8 +304,11 @@
     if (x.t === 'flee' && x.why === 'window') { const m = E(x.to); if (m) m.hp = 0; return; }   // 몬스터가 달아남 — to가 몬스터의 순번이라 모험가의 id와 헷갈리지 않게 먼저 가름
     if (x.t === 'mpotion') { const a = A(x.to); if (a && x.mp != null) a.mp = x.mp; return; }
     if (x.by && x.mp != null) { const b = A(x.by); if (b) b.mp = x.mp; }
-    if (x.t === 'hit') { const m = E(x.to); if (!m) return; m.hp = x.hp; { const by = A(x.by); if (fx && !late && by && !by.down) { by.atk = ATK_T; by.t = 0.15; } }   // 2026-11-16: 실제로 공격할 때만 공격 모션 (앞 준비 동작 0.15초 건너뜀)
-      if (fx) { fxRecoil(v, m, !!x.c, true); if (x.c || x.hp <= 0) fxStop(v); const by2 = A(x.by), sc = x.k && by2 ? skPop(v, by2, x.k) : null; if (x.d != null) v.nums.push({ who: m, e: 1, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, m), ox: Math.random() * 10 - 5, col: sc, big: !!sc }); } }
+    if (x.t === 'hit') { const m = E(x.to); if (!m) return;
+      const dk = fx && x.hp <= 0 && m.hp > 0 && !m.work && !m.dk ? (m.boss && v.nw ? 'boss' : !m.boss && m.hp >= m.maxHp - 1e-6 ? 'hr' : 'norm') : null;   // 쓰러뜨림 3차(42-26 ~ 42-28): 보스 · 한 방(이 한 대 앞에 체력이 가득 = 이 걸음에 그 적에게 간 한 대뿐) · 일반 — 옛 길의 보스는 일반으로
+      m.hp = x.hp; { const by = A(x.by); if (fx && !late && by && !by.down) { by.atk = ATK_T; by.t = 0.15; } }   // 2026-11-16: 실제로 공격할 때만 공격 모션 (앞 준비 동작 0.15초 건너뜀)
+      if (dk) fxDie(v, m, dk);
+      if (fx) { fxRecoil(v, m, !!x.c, true, dk === 'norm' || dk === 'boss'); if ((x.c || x.hp <= 0) && dk !== 'boss') fxStop(v); const by2 = A(x.by), sc = x.k && by2 ? skPop(v, by2, x.k) : null; if (x.d != null) v.nums.push({ who: m, e: 1, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, m), ox: Math.random() * 10 - 5, col: sc, big: !!sc }); } }
     else { const a = A(x.to); if (!a) return;
       if (x.t === 'hurt') { if (fx && !late) { const live = v.enemies.filter(m => m.hp > 0 && m.sd); if (live.length) { const m = live[Math.floor(Math.random() * live.length)]; m.act = 'attack'; m.mt = 0; } } a.hp = x.hp; if (fx && a.hp > 0) vTalk(v, 'battle_hit', other(v, a), a); if (fx) { fxRecoil(v, a, !!x.c, false); if (x.c || x.hp <= 0) fxStop(v); if (x.d != null) v.nums.push({ who: a, txt: String(x.d), crit: !!x.c, t: 0, k: numK(v, a), ox: Math.random() * 6 - 3 }); } }
       else if (x.t === 'miss') { if (fx) a.dodge = 0.3; }
@@ -376,7 +379,7 @@
     if (col) { q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0, c.width, c.height); }   // 흰 그림은 가장자리가 「어두운 회색 + 옅은 알파」라, 빛깔만 입히면 가장자리가 두껍게 뜸 — 알파를 한 번 더 곱해 본디 밝기대로
     return (FXC[key] = c);
   }
-  const FXNAMES = ['slash_04', 'scratch_01', 'star_07', 'star_08', 'muzzle_02', 'trace_06', 'magic_05', 'whitePuff03', 'whitePuff08', 'whitePuff14', 'explosion00', 'explosion02', 'explosion04', 'arrow_streak', 'arrow_stuck'];
+  const FXNAMES = ['slash_04', 'scratch_01', 'star_07', 'star_08', 'muzzle_02', 'trace_06', 'magic_05', 'whitePuff03', 'whitePuff08', 'whitePuff14', 'explosion00', 'explosion02', 'explosion04', 'whitePuff20', 'star_06', 'sunburst_64', 'arrow_streak', 'arrow_stuck'];
   const fxLoad = () => FXNAMES.forEach(n => sdi('assets/expedition/fx/' + n + '.png'));   // 미니뷰를 열 때 미리 읽어 둠
   function fxDraw(name, col, x, y, size, al, rot, px) {   // size = 그림의 긴 변(px) · px = 도트 그림(화살)은 부드럽게 하지 않음
     const c = fxPic(name, col); if (!c || al <= 0) return; const s = size / Math.max(c.width, c.height);
@@ -384,14 +387,69 @@
     g.drawImage(c, -c.width * s / 2, -c.height * s / 2, c.width * s, c.height * s); g.restore();
   }
   function fxStop(v) { if (v.stopCd > 0) return; v.stop = { t: FX2.STOP, debt: FX2.STOP }; v.stopCd = 0.9; }   // 타2-화-C: 멈칫 — 한 걸음에 한 번만
-  function fxRecoil(v, o, crit, mon) {   // 타2-화-B: 맞은 쪽의 움찔 / 밀려남을 시작 · 치명타로 밀려나면 발밑에 먼지 둘
-    const keep = o.rc && o.rc.e < 0.02 && o.rc.c; o.rc = { e: 0, c: crit || keep };
+  function fxRecoil(v, o, crit, mon, die) {   // 타2-화-B: 맞은 쪽의 움찔 / 밀려남을 시작 · 치명타로 밀려나면 발밑에 먼지 둘 · 3차 die: 쓰러지는 한 대는 치명타만큼 밀려나 돌아오지 않음
+    const keep = o.rc && o.rc.e < 0.02 && o.rc.c; o.rc = { e: 0, c: crit || keep || !!die, die: !!die };
     if (crit && !keep) { const F = v.fxs || (v.fxs = []), x0 = mon ? (o.bx != null ? o.bx : o.x) : (o.px != null ? o.px : o.x), y0 = (mon && o.fy != null ? o.fy : SURF) - 5; F.push({ k: 'puff', e: 0, x: x0 - 9, y: y0 }, { k: 'puff', e: 0, x: x0 + 9, y: y0, d: 0.06 }); }
   }
   function rcStep(o, sgn) {   // 맞은 쪽: 보통 = 뒤로 RC px 젖혔다가 RC_T 안에 돌아옴 · 붉은 번쩍임 FL / 치명타 = RCC_IN에 RCC px까지 밀리고 RCC_T까지 제자리로 · 밀려나 있는 동안 내내 붉고 돌아오며 옅어짐
     const R = o.rc; if (!R) { o.rx = 0; o.rcA = 0; return; } R.e += GDT / STEP_S; const e = R.e;
-    if (R.c) { const u = e < FX2.RCC_IN ? 1 - Math.pow(1 - e / FX2.RCC_IN, 2) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN))); o.rx = sgn * FX2.RCC * u; o.rcA = e < FX2.RCC_IN ? 1 : Math.max(0, 1 - (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN)); if (e >= FX2.RCC_T) o.rc = null; }
+    if (R.c) { const u = e < FX2.RCC_IN ? 1 - Math.pow(1 - e / FX2.RCC_IN, 2) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN))); o.rx = sgn * FX2.RCC * u; o.rcA = e < FX2.RCC_IN ? 1 : Math.max(0, 1 - (e - FX2.RCC_IN) / (FX2.RCC_T - FX2.RCC_IN)); if (R.die) o.rx = sgn * FX2.RCC * (e < FX2.RCC_IN ? u : 1); if (e >= FX2.RCC_T && !R.die) o.rc = null; }
     else { o.rx = sgn * FX2.RC * Math.max(0, 1 - e / FX2.RC_T); o.rcA = Math.max(0, Math.min(1, (FX2.FL - e) / (FX2.FL / 2))); if (e >= FX2.FL) o.rc = null; }
+  }
+  // ---------- 2026-12-03 쓰러뜨림 연출 3차 (결정 42-26 ~ 42-29 · 명세 「미니뷰 쓰러뜨림 연출 3차」 타3-화-A ~ F) — 값은 모두 [임시] · 때는 걸음에 대한 몫(닿은 때부터) ----------
+  //   N 일반: 밀려나며 FALL에 쓰러짐 · DUST에 먼지 · SMK부터 흰 연기 SMK_T · 몸은 VAN에 걸쳐 사라짐 / H 한 방: FLY에 하늘의 한 점으로(SPIN 바퀴) · 별 STAR / B 보스: STOP 멈칫 · FALL 동안 RISE px 떴다가 바닥 뒤로 · 먼지 DUST
+  //   C 상자: DROP 떨어짐 · SQ 눌림 · BOUNCE 한 번 튐 / L 소재: 마친 걸음의 AT에 POP 튀어 오름 · HOLD 떠 있음 · FLY 맨 앞사람에게
+  const FX3 = { N: { FALL: 0.40, DUST: 0.30, SMK: 0.36, SMK_T: 0.28, VAN: 0.08, SMK_PX: 34 }, H: { FLY: 0.40, SPIN: 2.5, STAR: 0.20, FLASH: 40, STAR_PX: 30, TX: 170, TY: 30 }, B: { STOP: 0.16, FALL: 0.55, RISE: 26, BACK: 34, DUST: 0.60 },
+    C: { DROP: 0.24, SQ: 0.06, BOUNCE: 0.14, UP: 7 }, L: { AT: 0.98, POP: 0.14, HOLD: 0.16, FLY: 0.24, UP: 18, PX: 24, SUN: 58 } };
+  function fxDie(v, m, dk) {   // 닿는 순간: 쓰러지는 몸의 종류를 정함 · 보스는 멈칫을 두 배 · 한 방은 큰 十 번쩍임과 먼지 둘
+    m.dk = dk; m.de = 0; m.act = 'fall'; m.mt = 0; m.sw = null; const x0 = m.bx != null ? m.bx : (m.cx != null ? m.cx : m.x + 20), fy = m.fy != null ? m.fy : SURF;
+    v.lastDie = { x: x0, y: fy };   // 소재가 튀어나올 자리 = 마지막 적이 서 있던 곳
+    if (dk === 'boss') { v.stop = { t: FX3.B.STOP, debt: FX3.B.STOP }; v.stopCd = 0.9; }
+    else if (dk === 'hr') { const F = v.fxs || (v.fxs = []); F.push({ k: 'flash', e: 0, end: 0.22, x: x0, y: m.by != null ? m.by : fy - 22 }, { k: 'puff', e: 0, x: x0 - 9, y: fy - 5 }, { k: 'puff', e: 0, x: x0 + 9, y: fy - 5, d: 0.04 }); }
+  }
+  function dieStep(v, m) {   // 쓰러지는 몸: m.fu = 쓰러지는 그림의 몫 · m.T = 옮김(돌림 · 크기) · m.alpha · m.dark · m.sink(바닥 뒤) · 다 끝나면 m.dDone
+    const e = (m.de += GDT / STEP_S), F = v.fxs || (v.fxs = []); m.act = 'fall'; m.sw = null; m.T = null; m.sink = false;
+    if (m.dk === 'norm') { const D = FX3.N; m.fu = Math.min(1, e / D.FALL);
+      if (!m.p1 && e >= D.DUST) { m.p1 = 1; F.push({ k: 'puff', e: 0, x: m.bx + 4, y: m.fy - 4 }); }
+      if (!m.p2 && e >= D.SMK) { m.p2 = 1; F.push({ k: 'smoke', e: 0, end: D.SMK_T, x: m.bx + 6, y: m.fy - Math.min(16, (m.h || 40) * 0.3) }); }
+      m.alpha = e < D.SMK ? 1 : Math.max(0, 1 - (e - D.SMK) / D.VAN); if (e >= D.SMK + D.SMK_T) m.dDone = true; }
+    else if (m.dk === 'hr') { const D = FX3.H, u = Math.min(1, e / D.FLY);
+      if (m.hx == null) { m.hx = m.bx; m.hy = m.by; m.tx = Math.min(EVW - 40, m.hx + D.TX); }
+      const at = w => { const p = 1 - Math.pow(1 - Math.max(0, w), 2.4); return { ax: m.hx + (m.tx - m.hx) * p, ay: m.hy + (D.TY - m.hy) * p - 14 * Math.sin(Math.PI * p), r: -p * D.SPIN * 2 * Math.PI, s: 1 - 0.92 * Math.pow(p, 1.6) }; };   // 처음엔 빠르고 멀어질수록 느림 · 처음 몫은 덜 작아짐
+      m.fu = 0.2; m.alpha = u < 1 ? 1 : 0;
+      if (u < 1) { m.T = at(u); m.T.gh = [1, 2].filter(k => u - 0.045 * k > 0).map(k => Object.assign(at(u - 0.045 * k), { al: 0.3 / k })); }   // 흐린 잔상 둘
+      else if (!m.p1) { m.p1 = 1; F.push({ k: 'star6', e: 0, end: D.STAR, x: m.tx, y: D.TY }); }   // 점이 된 바로 그 자리에서 별
+      if (e >= D.FLY + D.STAR) m.dDone = true; }
+    else { const D = FX3.B, u = Math.min(1, e / D.FALL), dy = u < 0.3 ? -D.RISE * (1 - Math.pow(1 - u / 0.3, 2)) : -D.RISE + ((m.h || 60) + 40 + D.RISE) * Math.pow((u - 0.3) / 0.7, 2);   // 뒤로 젖혀지며 떴다가 포물선으로 바닥 아래로
+      m.fu = Math.min(1, u * 1.4); m.dark = 0.45 * u; m.alpha = u < 1 ? 1 : 0;
+      if (u < 1) { m.T = { dx: D.BACK * u, dy, r: 1.0 * u, s: 1 }; m.sink = true; }
+      else if (!m.p1) { m.p1 = 1; for (let k = 0; k < 5; k++) F.push({ k: 'puff', e: 0, x: m.bx + D.BACK - 34 + k * 17, y: SURF - 2 - (k % 2) * 6, d: k * 0.05, sz: 30, dur: D.DUST - 0.2 }); }   // 넘어간 자리에 먼지 다섯 덩이
+      if (e >= D.FALL + D.DUST) m.dDone = true; }
+  }
+  const dieReady = m => !m.dk || m.dDone || m.de >= (m.dk === 'boss' ? FX3.B.FALL + 0.35 : m.dk === 'hr' ? FX3.H.FLY + FX3.H.STAR : FX3.N.SMK + 0.1);   // 소재가 나와도 되는 때(홈런은 별이 진 뒤 · 보스는 먼지가 인 뒤)
+  function putT(m, put, px, py) {   // 3차: 몸을 옮김(m.T: ax · ay 절대 자리 또는 dx · dy · 돌림 r · 크기 s / sx · sy)으로 그림 · 잔상(gh)은 먼저 흐리게
+    const T = m.T; if (!T) { put(); return; } const a0 = g.globalAlpha;
+    const one = (o, al) => { g.save(); g.globalAlpha = al; g.translate(o.ax != null ? o.ax : px + (o.dx || 0), o.ay != null ? o.ay : py + (o.dy || 0)); if (o.r) g.rotate(o.r); g.scale(o.sx || o.s || 1, o.sy || o.s || 1); g.translate(-px, -py); put(); g.restore(); };
+    if (T.gh) for (const o of T.gh) one(o, a0 * o.al);
+    one(T, a0);
+  }
+  function nwMatIm(v, x) {   // 소재의 그림 = 그 종이의 주 소재(baseMatOf)
+    if (v.matIm !== undefined) return v.matIm; const C = (root.GAME_DATA || {}).content || {}, T = (C.quests || []).find(t => t.id === x.q.tid), id = T && Gm.baseMatOf ? Gm.baseMatOf(T) : null, M = id && (C.materials || []).find(o => o.id === id);
+    return (v.matIm = M && M.icon ? sdi('assets/' + M.icon) : null);
+  }
+  function lootPlay(v) {   // 타3-화-E: 소재 하나가 파란 빛살을 두르고 튀어 올랐다가(POP) 떠 있고(HOLD · 끝의 0.05에 빛이 꺼짐) 빛 없이 맨 앞사람에게 날아가 사라짐(FLY)
+    const d = GDT / STEP_S, D = FX3.L, Q = v.lootQ;
+    if (Q) { Q.t += d; if (Q.t >= D.AT && v.enemies.concat(v.dead || []).every(dieReady)) { const p = Q.pos || v.lastDie || { x: 380, y: SURF }; v.loot = { im: Q.im, e: 0, x: p.x, y: p.y - 12 }; v.lootQ = null; } }
+    const L = v.loot; if (!L) return; L.e += d; const e = L.e;
+    let x = L.x, y = L.y, s = 1.1, sun = 0;
+    if (e < D.POP) { const k = 1 - Math.pow(1 - e / D.POP, 2); s = 0.5 + 0.6 * k; y = L.y - D.UP * k; sun = k; }
+    else if (e < D.POP + D.HOLD) { y = L.y - D.UP; sun = Math.min(1, (D.POP + D.HOLD - e) / 0.05); }
+    else { const u = Math.min(1, (e - D.POP - D.HOLD) / D.FLY), lead = v.actors.filter(a => !a.down).reduce((b, a) => !b || (a.px || a.x) > (b.px || b.x) ? a : b, null);
+      if (!lead || u >= 1) { v.loot = null; return; }
+      const x0 = L.x, y0 = L.y - D.UP, x1 = lead.px != null ? lead.px : lead.x, y1 = SURF - 44, cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 22, w = u * u * (3 - 2 * u);   // 살짝 휘어
+      x = (1 - w) * (1 - w) * x0 + 2 * (1 - w) * w * cx + w * w * x1; y = (1 - w) * (1 - w) * y0 + 2 * (1 - w) * w * cy + w * w * y1; s = 1.1 - 0.5 * u; }
+    if (sun > 0) fxDraw('sunburst_64', null, x, y, D.SUN * s, 0.95 * sun, e * 1.6);   // 파랑 = 얻음 (다른 데 쓰지 않음) · 천천히 돎
+    if (ready(L.im)) { const z = D.PX * s; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(L.im, Math.round(x - z / 2), Math.round(y - z / 2), z, z); g.restore(); }
   }
   function numSpread(v, n0) {   // 타2-화-F: 같은 순간에 한 몸에 숫자가 둘 이상 뜨면 나오는 자리를 처음부터 좌우로 벌림(위로 쌓지 않음) — 숫자 하나에 SPREAD × 2(스킬의 큰 숫자 + 6 · 세 자리부터 글자마다 + 8) · 치명타의 말풍선은 제 폭(44px)만큼 자리를 잡아 옆 숫자를 가리지 않음
     const G = new Map(); for (let i = n0; i < v.nums.length; i++) { const n = v.nums[i]; if (n.flat) continue; if (!G.has(n.who)) G.set(n.who, []); G.get(n.who).push(n); }
@@ -401,7 +459,10 @@
   function fxPlay(v) {   // 타2-화-D · E: 닿는 자리의 그림 · 날아가는 것 · 먼지 — 모험가와 막대 위 · 숫자 아래에 그림
     const F = v.fxs || (v.fxs = []), d = GDT / STEP_S, H = FX.HIT, C = FXCOL, tail = (u) => u < 0.5 ? 1 : Math.max(0, 2 - 2 * u), lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
     for (const q of F) { q.e += d;
-      if (q.k === 'puff') { const u = (q.e - (q.d || 0)) / 0.35; if (u >= 0 && u < 1) fxDraw(u < 1 / 3 ? 'whitePuff03' : u < 2 / 3 ? 'whitePuff08' : 'whitePuff14', null, q.x, q.y - 8 * u, 20, 0.9 * (1 - u)); continue; }   // 발밑의 먼지: 석 장을 이어 0.35 · 위로 8px 오르며 흐려짐
+      if (q.k === 'puff') { const u = (q.e - (q.d || 0)) / (q.dur || 0.35); if (u >= 0 && u < 1) fxDraw(u < 1 / 3 ? 'whitePuff03' : u < 2 / 3 ? 'whitePuff08' : 'whitePuff14', null, q.x, q.y - 8 * u, (q.sz || 20) * (q.sz ? lerp(0.8, 1.15, u) : 1), 0.9 * (1 - u)); continue; }   // 발밑의 먼지: 석 장을 이어 0.35 · 위로 8px 오르며 흐려짐 (3차: 보스의 큰 먼지는 sz · dur)
+      if (q.k === 'smoke') { const u = q.e / q.end; if (u < 1) fxDraw(['whitePuff03', 'whitePuff08', 'whitePuff14', 'whitePuff20'][Math.min(3, Math.floor(u * 4))], null, q.x, q.y - 6 * u, FX3.N.SMK_PX * lerp(0.7, 1.2, u), u < 0.6 ? 1 : (1 - u) / 0.4); continue; }   // 3차 일반: 흰 연기 넉 장 · 0.7배 → 1.2배
+      if (q.k === 'flash') { const u = q.e / q.end; if (u < 1) fxDraw('star_07', C.cream, q.x, q.y, FX3.H.FLASH * lerp(0.6, 1.2, u * 2), tail(u)); continue; }   // 3차 한 방: 큰 十 번쩍임
+      if (q.k === 'star6') { const u = q.e / q.end; if (u < 1) fxDraw('star_06', null, q.x, q.y, FX3.H.STAR_PX * (u < 0.3 ? lerp(0.4, 1.2, u / 0.3) : lerp(1.2, 0.7, (u - 0.3) / 0.7)), u < 0.6 ? 1 : (1 - u) / 0.4); continue; }   // 3차 한 방: 하늘의 점에서 별이 반짝
       const T = q.to, B = q.by, r = q.e - H; if (!T) continue;
       const tx = q.mon ? (T.bx != null ? T.bx : T.cx) : (T.px != null ? T.px : T.x), th = q.mon ? (T.h || 46) : SDH, ty = q.mon ? (T.by != null ? T.by : SURF - th / 2) : SURF - 42, top = q.mon ? (T.fy != null ? T.fy : SURF) - th : SURF - SDH;
       if (tx == null || isNaN(tx)) continue;
@@ -421,7 +482,7 @@
         if (r >= 0) { const u = r / 0.30; if (u < 1) fxDraw('magic_05', col, tx, ty, sz(40) * lerp(0.6, 1.1, u * 2), tail(u)); } }
       if (q.c && r >= 0) { const u = r / 0.30; if (u < 1) fxDraw('star_08', C.crit, tx, ty, sz(52) * lerp(0.6, 1.2, u * 2), tail(u)); }   // 치명타: 위의 그림에 더해 노란 X — 멈칫이 시작되는 그 장에 떠 있음
     }
-    v.fxs = F.filter(q => q.e < (q.k === 'puff' ? 0.35 + (q.d || 0) : H + 0.55));
+    v.fxs = F.filter(q => q.e < (q.end != null ? q.end : q.k === 'puff' ? (q.dur || 0.35) + (q.d || 0) : H + 0.55));
   }
   // 2026-12-03 화-38 (5-34 · 2부 가 단계 · 결정 41-16 · 41-25): 「1초 묶음」 단추를 켜면 옛 원정(리퀘스트 · 옛 게시판 · 던전의 방)의 싸움을 한 라운드 = 한 걸음(70 ÷ 30박자 · 1배속 1초 · 배속을 따름)으로 보임 — 규칙은 그대로
   function h1Plan(v, e, seg) {
@@ -474,9 +535,10 @@
       g.globalAlpha = .45; g.drawImage(im, xx, SURF + 2 - im.height * 0.8, im.width * 0.8, im.height * 0.8); g.globalAlpha = 1;
     }
     const c0 = Math.floor(v.cam / 32);
-    for (let i = c0; i <= c0 + 16; i++) { const xx = i * 32 - Math.round(v.cam), h = (i * 7919) % 97, a = IM[bg.low[h % bg.low.length]];
+    const floor = (xa, xb) => { for (let i = c0; i <= c0 + 16; i++) { const xx = i * 32 - Math.round(v.cam); if (xx + 32 <= xa || xx >= xb) continue; const h = (i * 7919) % 97, a = IM[bg.low[h % bg.low.length]];
       let b = IM[bg.top[h % bg.top.length]]; if (bg.from) { if (i < 6) b = IM[BG[bg.from].top[h % 3]]; else if (i === 6) b = IM.town_to_grass; }   // 호위: 마을에서 출발해 풀밭 길로
-      if (a.naturalWidth) g.drawImage(a, xx, SURF + 4 + 32); if (b.naturalWidth) g.drawImage(b, xx, SURF + 4 - 12 - 8); }
+      if (a.naturalWidth) g.drawImage(a, xx, SURF + 4 + 24); if (b.naturalWidth) g.drawImage(b, xx, SURF + 4 - 12 - 8); } };   // 3차 · B-13: 채움을 8px 올려(SURF+36 → +28) 위 타일(SURF−16 · 44px)과의 틈을 메움
+    floor(-1e9, 1e9);   // 3차: 바닥 뒤로 넘어가는 보스 위에 이 타일을 한 번 더 그림
     // 배우
     const upA = v.actors.filter(o => !o.down);   // 2026-11-16: 앞열이 쓰러지면 뒤 사람이 한 칸씩 앞으로 (살아 있는 순서대로 자리)
     v.actors.forEach(a => {
@@ -504,43 +566,56 @@
     });
     // 적: x=316부터 오른쪽 끝(478)까지. 넘치면 겹쳐서 줄이고, 홀수 번째는 4px 뒤(위)에 서서 덜 겹쳐 보이게. 그림이 있으면 그림 크기 그대로(도트 1:1), 없으면 상자(보스 140%)
     // 2026-11-16: 쓰러진 적은 그 자리에 두고, 살아 있는 적만 왼쪽(316)부터 다시 줄 세움 → 앞 적이 쓰러지면 뒤 적이 앞으로 나옴
-    const live = v.enemies.map(m => m.hp > 0);
-    const ws = v.enemies.map(m => m.sd ? Math.round(m.sd[1] * 1.25 * (m.boss ? 1.25 : 1)) : ready(m.im) ? m.im.naturalWidth : Math.round(40 * m.scale / 100)), lw = ws.filter((w, i) => live[i]), tot = lw.reduce((t, w) => t + w, 0) + 4 * (lw.length - 1), shrink = lw.length > 1 ? Math.min(0, (162 - tot) / (lw.length - 1)) : 0, XS = [];
+    if (v.dead) v.dead = v.dead.filter(m => !m.dDone);
+    const EN = v.dead && v.dead.length ? v.enemies.concat(v.dead) : v.enemies;   // 3차: 무대의 상대가 바뀌어도 쓰러지는 중인 몸(nwKeep)은 끝까지 그림
+    const busy = !!(v.lootQ || v.loot) || EN.some(o => o.dk === 'boss' && !dieReady(o));   // 3차 F: 상자는 소재가 날아간 뒤(보스 종이는 보스가 넘어가고 먼지가 인 뒤)에 떨어짐 [임시]
+    const live = EN.map(m => m.hp > 0);
+    const ws = EN.map(m => m.sd ? Math.round(m.sd[1] * 1.25 * (m.boss ? 1.25 : 1)) : ready(m.im) ? m.im.naturalWidth : Math.round(40 * m.scale / 100)), lw = ws.filter((w, i) => live[i]), tot = lw.reduce((t, w) => t + w, 0) + 4 * (lw.length - 1), shrink = lw.length > 1 ? Math.min(0, (162 - tot) / (lw.length - 1)) : 0, XS = [];
     ws.reduce((xx, w, i) => live[i] ? (XS[i] = xx, xx + w + 4 + shrink) : (XS[i] = null, xx), 316);
-    const drawOrder = v.enemies.map((m, i) => i).sort((a, b) => (b % 2) - (a % 2) || a - b);   // 뒤(홀수) 먼저
-    drawOrder.forEach(i => { const m = v.enemies[i];
+    const drawOrder = EN.map((m, i) => i).sort((a, b) => (b % 2) - (a % 2) || a - b);   // 뒤(홀수) 먼저
+    drawOrder.forEach(i => { const m = EN[i], od = m.old ? m.par : (m.par = i % 2);   // od: 홀수 번째(4px 뒤) — 무대를 옮긴 몸은 쓰러질 때의 자리 그대로
       if (P === 'move') m.x = 540 + i * 56; else if (XS[i] != null) m.x += (XS[i] - m.x) * Math.min(1, dt * 2.5);
       m.flash = Math.max(0, m.flash - dt); m.crit = 0; rcStep(m, 1); m.shown += (Math.max(0, m.hp - (m.pre || 0)) / m.maxHp - m.shown) * Math.min(1, dt * 8);   // 화-37: m.pre = 일 칸 막대가 걸음 사이에 미리 줄 몫 (nwSync)
-      m.mt += dt; if (m.hp <= 0 && m.sd && m.act !== 'fall') { m.act = 'fall'; m.mt = 0; m.sw = null; } if (m.act === 'attack' && m.mt > 1 && !m.sw) { m.act = 'idle'; m.mt = 0; }
+      m.mt += dt; if (m.dk) dieStep(v, m); else if (m.hp <= 0 && m.sd && m.act !== 'fall') { m.act = 'fall'; m.mt = 0; m.sw = null; } if (m.act === 'attack' && m.mt > 1 && !m.sw) { m.act = 'idle'; m.mt = 0; }
       if (m.sw && m.act === 'attack' && m.sd) { m.sw.e += GDT / STEP_S; const as = monSheet(m.sd[0], 'attack'), n = as.n || 16, fps = as.fps || 16; m.mt = (swPos(m.sw.e, MONHF[m.sd[0]] != null ? Math.min(n - 1, MONHF[m.sd[0]]) : Math.round((n - 1) * MON_HITF), n) + 0.01) / fps; if (m.sw.e >= FX.SW_END) { m.sw = null; m.act = 'idle'; m.mt = 0; } }   // 타-화-B: 몬스터의 공격 동작도 닿는 자리가 걸음의 0.30에
       else if (m.sw && m.act !== 'attack') m.sw = null;
-      if (m.hp <= 0 && !m.keep && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
-      const pic = ready(m.im), w = ws[i], rxm = Math.round(m.rx || 0), h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - (i % 2 ? 4 : 0);
-      g.globalAlpha = m.alpha;
+      if (m.drop) { const c = m.drop, D = FX3.C; if (!busy) c.e += GDT / STEP_S; m.T = null;   // 타3-화-D: 상자는 하늘에서 떨어져(갈수록 빨라짐) 살짝 눌렸다가 한 번 튐 · 양옆에 먼지
+        if (c.e <= 0) return; const f = c.e - D.DROP;
+        if (f < 0) { const u = c.e / D.DROP; m.T = { dx: 0, dy: -(SURF + 20) * (1 - u * u), s: 1, piv: 'b' }; }
+        else { if (!c.p) { c.p = 1; (v.fxs || (v.fxs = [])).push({ k: 'puff', e: 0, x: m.bx - (m.w || 40) / 2 - 2, y: SURF - 4 }, { k: 'puff', e: 0, x: m.bx + (m.w || 40) / 2 + 2, y: SURF - 4 }); }
+          if (f < D.SQ) { const k = Math.sin(Math.PI * f / D.SQ); m.T = { dx: 0, dy: 0, sx: 1 + 0.14 * k, sy: 1 - 0.16 * k, piv: 'b' }; }
+          else if (f < D.SQ + D.BOUNCE) { const k = (f - D.SQ) / D.BOUNCE; m.T = { dx: 0, dy: -D.UP * 4 * k * (1 - k), s: 1, piv: 'b' }; }
+          else m.drop = null; } }
+      if (!m.dk && m.hp <= 0 && !m.keep && !(m.sd && m.mt < 0.7 && ready(monSheet(m.sd[0], 'fall').im))) m.alpha = Math.max(0, m.alpha - dt * 2.5); if (m.alpha <= 0) return;   // 2026-11-23 버그 12: 체력 0 뒤 사라질 때까지 약 2.4초 → 약 1.1초 (쓰러짐 0.67초 + 흐려짐 0.4초). 쓰러짐 그림이 아직 없으면 서 있는 채로 두지 않고 바로 흐려짐
+      const pic = ready(m.im), w = ws[i], rxm = Math.round(m.rx || 0), h = m.sd ? Math.round(m.sd[1] * (m.boss ? 1.25 : 1)) : pic ? m.im.naturalHeight : Math.round(54 * m.scale / 100), xx = Math.round(m.x), y = (pic || m.sd ? SURF + 3 : SURF) - h - od * 4;
+      g.globalAlpha = m.alpha; const pvx = Math.round(xx + w / 2) + rxm, pvy = m.T && m.T.piv === 'b' ? y + h : SURF + 1 - od * 4 - h / 2;   // 3차: 옮김의 중심(몸 가운데 · 상자는 바닥)
       let ms = m.sd ? monSheet(m.sd[0], m.act) : null; if (ms && !ready(ms.im) && m.act !== 'idle') { const alt = monSheet(m.sd[0], 'idle'); if (ready(alt.im)) ms = alt; }   // 읽는 중이면 서 있기 시트로
       if (ms && ready(ms.im)) {   // 몬스터 SD: 발 기준으로 그림, 맞으면 붉게 · 치명타는 밝게
-        const sc = m.sd[1] * (m.boss ? 1.25 : 1) / ms.st, fw = Math.ceil(ms.fw * sc), fh = Math.ceil(ms.fh * sc), f = m.act === 'fall' ? Math.min(ms.n - 1, Math.floor(m.mt * ms.fps)) : Math.floor(m.mt * ms.fps) % ms.n;
+        const sc = m.sd[1] * (m.boss ? 1.25 : 1) / ms.st, fw = Math.ceil(ms.fw * sc), fh = Math.ceil(ms.fh * sc), f = m.act === 'fall' ? Math.min(ms.n - 1, Math.floor(m.dk ? m.fu * ms.n : m.mt * ms.fps)) : Math.floor(m.mt * ms.fps) % ms.n;
         tmp.width = fw; tmp.height = fh; tg.clearRect(0, 0, fw, fh); tg.imageSmoothingQuality = 'high'; tg.drawImage(ms.im, (f % ms.cols) * ms.fw, Math.floor(f / ms.cols) * ms.fh, ms.fw, ms.fh, 0, 0, fw, fh);
         const fa = Math.max(m.flash > 0 ? Math.min(1, m.flash * 4) : 0, m.rcA || 0), c = fa > 0 ? 'rgba(255,40,30,' + (0.65 * fa) + ')' : null;   // 타2-화-B: 치명타의 옅은 노랑을 거둠 — 붉은색 하나
         if (c) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c; tg.fillRect(0, 0, fw, fh); tg.globalCompositeOperation = 'source-over'; }
-        const fx = Math.round(xx + w / 2) + rxm, fy = Math.round(SURF + 1 - (i % 2 ? 4 : 0) - ms.ay * sc);
-        if (m.sd[2]) { g.save(); g.translate(fx, 0); g.scale(-1, 1); g.drawImage(tmp, -Math.round(ms.ax * sc), fy); g.restore(); }   // 발 기준 좌우 뒤집기
-        else g.drawImage(tmp, fx - Math.round(ms.ax * sc), fy);
+        if (m.dark > 0) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(18,12,28,' + m.dark + ')'; tg.fillRect(0, 0, fw, fh); tg.globalCompositeOperation = 'source-over'; }   // 3차 보스: 돌면서 조금 어두워짐
+        const fx = Math.round(xx + w / 2) + rxm, fy = Math.round(SURF + 1 - od * 4 - ms.ay * sc);
+        putT(m, () => { if (m.sd[2]) { g.save(); g.translate(fx, 0); g.scale(-1, 1); g.drawImage(tmp, -Math.round(ms.ax * sc), fy); g.restore(); }   // 발 기준 좌우 뒤집기
+          else g.drawImage(tmp, fx - Math.round(ms.ax * sc), fy); }, pvx, pvy);
       } else if (pic && !m.sd) {   // 그림(예전 도트, ?px=1일 때만): 맞으면 붉게, 치명타는 밝게 (모험가와 같은 방식)
         tmp.width = w; tmp.height = h; tg.clearRect(0, 0, w, h); tg.drawImage(m.im, 0, 0);
         const fa = Math.max(m.flash > 0 ? Math.min(1, m.flash * 4) : 0, m.rcA || 0), c = fa > 0 ? 'rgba(255,40,30,' + (0.65 * fa) + ')' : null;   // 타2-화-B: 치명타의 옅은 노랑을 거둠 — 붉은색 하나
         if (c) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = c; tg.fillRect(0, 0, w, h); tg.globalCompositeOperation = 'source-over'; }
-        g.drawImage(tmp, xx + rxm, y);
+        putT(m, () => g.drawImage(tmp, xx + rxm, y), pvx, pvy);
       } else { g.fillStyle = m.flash > 0 || m.rcA > 0 ? '#ff3b30' : m.boss ? '#7a2f3b' : '#5a3b6b'; g.fillRect(xx + rxm, y, w, h); g.strokeStyle = '#1b0f1f'; g.lineWidth = 2; g.strokeRect(xx + rxm + 1, y + 1, w - 2, h - 2); }
-      m.cx = xx + w / 2; m.top = y - 22; m.w = w; m.h = h; m.fy = SURF + 1 - (i % 2 ? 4 : 0); m.bx = m.cx + rxm; m.by = m.fy - h / 2;   // 타2: 몸의 폭 · 키 · 발밑 · 몸 가운데(밀려나는 몸을 따라감)
-      if (P !== 'move') { const big = v.nw && !m.work, bw = big && lw.length === 1 ? Math.max(w, 64) : w, bh = big ? 6 : 4;   // 화-37 [임시]: 새 의뢰서의 몬스터 막대는 두께 4 → 6 · 한 마리와 마주 볼 때는 폭을 64까지 — 「한 대 뒤에 아슬아슬하게 남는다」가 보이게
+      if (m.sink && m.T) floor(pvx + m.T.dx - w, pvx + m.T.dx + w);   // 3차 보스: 바닥 앞쪽의 풀과 흙을 몸 위에 한 번 더 — 몸이 바닥 뒤로 넘어감
+      m.cx = xx + w / 2; m.top = y - 22; m.w = w; m.h = h; m.fy = SURF + 1 - od * 4; m.bx = m.cx + rxm; m.by = m.fy - h / 2;   // 타2: 몸의 폭 · 키 · 발밑 · 몸 가운데(밀려나는 몸을 따라감)
+      const tag = !m.old && !(m.dk && m.dk !== 'norm' && m.de > 0.02) && !(m.drop && m.drop.e < FX3.C.DROP);   // 3차: 날아가는 몸 · 넘어가는 보스 · 떨어지는 상자는 막대와 이름을 떼고 그림(상자의 막대는 내려앉은 뒤에)
+      if (P !== 'move' && tag) { const big = v.nw && !m.work, bw = big && lw.length === 1 ? Math.max(w, 64) : w, bh = big ? 6 : 4;   // 화-37 [임시]: 새 의뢰서의 몬스터 막대는 두께 4 → 6 · 한 마리와 마주 볼 때는 폭을 64까지 — 「한 대 뒤에 아슬아슬하게 남는다」가 보이게
         if (m.work) bar(Math.round(xx + w / 2 - bw / 2), y - 5 - bh, bw, bh, m.shown, enCol);
         else barC(m, 'hp', Math.round(xx + w / 2 - bw / 2), y - 5 - bh, bw, bh, Math.max(0, m.hp) / m.maxHp, enCol, '#ff9a8c'); }   // 타-화-C: 몬스터의 막대는 이미 붉어서 조각은 밝은 붉은색 [임시]
-      if (v.enemies.findIndex(o => o.n === m.n) === i) { g.fillStyle = '#fff'; g.font = 'bold 11px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#120a06'; g.strokeText(m.n, xx + w / 2, y - 14); g.fillText(m.n, xx + w / 2, y - 14); }
+      if (tag && EN.findIndex(o => o.n === m.n && !o.old) === i) { g.fillStyle = '#fff'; g.font = 'bold 11px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#120a06'; g.strokeText(m.n, xx + w / 2, y - 14); g.fillText(m.n, xx + w / 2, y - 14); }
       g.globalAlpha = 1;
     });
     // 모험가 막대: 위 노랑 = 다음 행동까지 게이지 / 가운데 빨강 = 체력 / 아래 파랑 = 마력. 길이는 몬스터 막대와 같게
-    const BW0 = v.enemies.length ? Math.max(24, Math.round((ws.find((w, i) => !v.enemies[i].boss) || ws[0]))) : 28, BW = v.actors.length > 1 ? Math.min(BW0, GAP - 6) : BW0;   // 화-37: 보스만 서는 칸(1부의 보스 종이 끝 칸)에서는 막대가 보스 폭이 되어 옆 사람의 막대와 겹침 → 여럿이면 사람 사이(GAP)를 넘지 않게
+    const BW0 = v.enemies.length ? Math.max(24, Math.round((ws.find((w, i) => !EN[i].boss) || ws[0]))) : 28, BW = v.actors.length > 1 ? Math.min(BW0, GAP - 6) : BW0;   // 화-37: 보스만 서는 칸(1부의 보스 종이 끝 칸)에서는 막대가 보스 폭이 되어 옆 사람의 막대와 겹침 → 여럿이면 사람 사이(GAP)를 넘지 않게
     v.actors.slice().reverse().forEach(a => { drawActor(a, a.px != null ? a.px : a.x);
       if (!x.nw && !v.combat && P === 'fight' && !a.down && WORK_ICON[x.q.type]) { const bob = Math.sin(v.t * 3 + a.i) * 2, ix = Math.round(a.x), iy = SURF - 128 + bob;   // 머리 위 의뢰 종류 아이콘 — 옛 종이의 원정만 (2026-11-30 넘김 글 30절 지시 2: 새 원정은 그리지 않음)
         g.fillStyle = 'rgba(255,250,240,.92)'; g.strokeStyle = '#7a5032'; g.lineWidth = 1.5; g.beginPath(); g.arc(ix, iy, 10, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -557,7 +632,7 @@
         barC(a, 'hp', bx, SURF - 106, BW, 4, a.hp / a.maxHp, () => '#5fd16b', '#e8443a');   // 2026-12-03 사용자: 모험가의 체력은 녹색 · 타-화-C: 잃은 몫은 붉은 조각
         if (a.maxMp > 0) barC(a, 'mp', bx, SURF - 100, BW, 4, a.mp / a.maxMp, () => '#3a8ee8', '#9aa0a8');   // 마나의 조각은 회색
         g.globalAlpha = 1; } });
-    fxPlay(v);
+    fxPlay(v); if (v.nw) lootPlay(v);
     drawSay(v, dt);
     { const SKT = 1.0; v.sks = (v.sks || []).filter(o => (o.t += dt) < SKT);   // 스킬 아이콘: 0.15초에 1.15배로 톡 → 0.25초에 1배, 끝 0.25초에 흐려짐
       for (const o of v.sks) { const a = o.who; if (a.x == null || a.down) continue; const im = skImg(o.f); if (!im.complete || !im.naturalWidth) continue;
@@ -624,6 +699,7 @@
   // 2026-12-03 10-2 (결정 42-6): 한 걸음에 끝난 칸을 지어 세움 — 싸움 칸은 그 칸의 몬스터 모두(칸의 n · waves · 종이 Lv의 체력 MONfor), 일 · 함정은 가득 찬 막대. 숫자는 「깎인 체력」만(실제 피해 · 치명타는 규칙이 남기지 않음)
   const GH_WEEK_S = 30;   // 한 주의 실제 초(1배속 · main.js WEEK_MS) — 한 걸음 = 이것 ÷ 한 주의 걸음
   const CBx = () => (CBx.c = CBx.c || (root.GuildCombat && root.GAME_DATA ? root.GuildCombat.make(root.GAME_DATA) : null));
+  function nwKeep(v) { const L = v.enemies.filter(m => m.dk && !m.dDone); if (L.length) v.dead = (v.dead || []).concat(L.map(m => (m.old = true, m))); }   // 3차: 무대를 바꿀 때 쓰러지는 중인 몸을 옮겨 둠(싸움의 순번 · 무대의 일에는 끼지 않음)
   function nwGhost(v, x, j, s, F) {
     const c = x.q.nodes[j]; let en = null;
     if (c.k === 'M') { const CB = CBx(), MON = Gm.MONfor ? Gm.MONfor(s, x.q.lv) : null; if (!CB || !MON) return;
@@ -632,7 +708,7 @@
     } else if (c.k === 'W' || c.k === 'T') { const W = c.k === 'W', amt = c.amt || 1;
       en = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: amt, maxHp: amt, shown: 1, ghost: true }]; }
     if (!en || !en.length) return;
-    v.enemies = en; v.nwKey = 'g' + j; v.nwRound = null; return true;
+    nwKeep(v); v.enemies = en; v.nwKey = 'g' + j; v.nwRound = null; return true;
   }
   function nwSync(v, e) {
     const x = e.x, s = getS(), cs = x.cs, c = x.q.nodes[x.i], F = nwFrame(x.q), bf = (root.Director && root.Director.bf) || 0;
@@ -646,18 +722,21 @@
     const LG = st ? (Array.isArray(st.log) ? st.log : null) : LAST && LAST.k === 'M' ? LAST.log : null;
     const lk = st ? (LG ? 'r' + x.i + ':' + st.round : null) : LAST ? 'L' + LAST.i + ':' + LAST.k : null;   // 그 걸음의 이름 — 한 걸음은 한 번만 틂
     const dnN = Object.keys(x.down || {}).length;
-    if (v.nwI == null) { v.nwI = x.i; v.nwI0 = x.i; v.nwSaw = new Set(); v.nwDn = dnN; v.nwLk = lk; }   // 미니뷰를 연 때
+    if (v.nwI == null) { v.nwI = x.i; v.nwI0 = x.i; v.nwSaw = new Set(); v.nwDn = dnN; v.nwLk = lk; v.mats0 = x.mats || 0; }   // 미니뷰를 연 때
     if (cs) v.nwSaw.add(x.i);
     if (v.ps) { v.ps.e += GDT / STEP_S; if (!v.ps.hit && v.ps.e >= FX.HIT) nwHit(v); }
-    let playAfter = null;
+    let playAfter = null, lootNew = false;
     if (lk != null && lk !== v.nwLk) { v.nwLk = lk;
-      if (!st) {   // 칸을 마친 걸음(x.last) — 무대를 그대로 두고 그 걸음을 틂. 한 번도 보이지 않은 칸(한 걸음에 끝남 · 10-2)은 지나간 칸의 자료로 무대를 세운 뒤에 기록대로(타-화-F)
+      if (!st) { lootNew = true;   // 칸을 마친 걸음(x.last) — 무대를 그대로 두고 그 걸음을 틂. 한 번도 보이지 않은 칸(한 걸음에 끝남 · 10-2)은 지나간 칸의 자료로 무대를 세운 뒤에 기록대로(타-화-F)
         const j = LAST.i, seen = v.nwSaw.has(j);
         if (!seen && j >= v.nwI0) { if (nwGhost(v, x, j, s, F)) nwPlay(v, LAST.k === 'M' ? LG : [], { hold: true, k: LAST.k, gh: true }); }
         else if (seen && LG) nwPlay(v, LG, { hold: true, k: 'M' });
       } else if (key !== v.nwKey && String(v.nwKey || '').indexOf(x.i + ':M:') === 0 && LG.some(z => z.t === 'hit' && v.enemies.some(m => !m.work && m.idx === z.to && m.hp > 0))) nwPlay(v, LG, { hold: true, k: 'M' });   // 무리가 바뀐 걸음: 앞 무리를 쓰러뜨린 한 대를 앞 무대에서 먼저 냄
       else playAfter = LG;
     }
+    if ((x.mats || 0) > v.mats0) { if (lootNew) { const wk = v.enemies.find(m => m.work && !m.chest);   // 타3-화-E: 칸을 마친 걸음에 소재가 늘었으면 그 걸음의 끝에 소재 하나(상자에서 얻은 것은 이번에는 뺌 — 칸을 마친 걸음이 아님)
+        v.lootQ = { t: v.ps ? v.ps.e : 0, im: nwMatIm(v, x), pos: LAST.k !== 'M' && wk ? { x: wk.cx != null ? wk.cx : wk.x + 24, y: wk.fy != null ? wk.fy : SURF } : null }; if (LAST.k === 'M') v.lastDie = null; }
+      v.mats0 = x.mats; }
     if (x.i > v.nwI) { const j = x.i - 1, cj = x.q.nodes[j];   // 옛 저장 · 기록을 끈 판(x.last가 없음): 기록이 없으니 깎인 체력으로 지어냄(10-2의 처음 모습)
       if (!LAST && cj && cj.done && !v.nwSaw.has(j) && dnN === v.nwDn && !(e.done && x.ok === false) && nwGhost(v, x, j, s, F)) { const up = v.actors.filter(a => !a.down), many = up.length > 1 && v.enemies.length > 1;
         nwPlay(v, cj.k === 'M' && up.length ? v.enemies.map((m, i) => ({ t: 'hit', by: up[many ? i % up.length : 0].id, to: m.idx, hp: 0, d: Math.round(m.maxHp) })) : [], { hold: true, k: cj.k, gh: true }); }
@@ -668,11 +747,11 @@
     if (!e.done && cs && key !== v.nwKey && !nwHold(v)) {   // 칸 · 물결이 바뀌면 무대의 상대를 새로 (마친 칸의 마지막 장면이 도는 동안에는 그 장면 뒤에)
       // 화-37: 칸에 들어선 걸음에 이미 한 번 싸우고(일하고) 온 상태가 보임 — 막 만난 무리 · 일이면(f1) 가득 찬 막대에서 시작해 그 첫 한 대가 보이게 함 (늦게 연 미니뷰는 지금 값 그대로)
       const f1 = st ? st.round - (cs.w0 || 0) === 1 : cs.k === 'C' ? !!x.chest && Math.abs(x.chest.amt - cs.left - (cs.sum || 0)) < 1e-6 : !!c && Math.abs(c.amt - cs.left - (cs.sum || 0)) < 1e-6;
-      v.nwKey = key; v.nwRound = st ? (f1 ? null : st.round) : null;
+      v.nwKey = key; v.nwRound = st ? (f1 ? null : st.round) : null; nwKeep(v);
       if (st) v.enemies = (st.waves[st.wi] || []).map(i => { const E = st.E[i], m = nwMon(E.mon); if (m.sd) { ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); }
         return { idx: i, n: E.name || m.name, boss: E.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: f1 ? E.maxHp : Math.max(0, E.hp), maxHp: E.maxHp, shown: f1 ? 1 : Math.max(0, E.hp) / E.maxHp }; });
       else if (cs.k === 'C') { const amt = (x.chest && x.chest.amt) || 1;   // 2026-12-01 화-3 · 상-K: 마지막 칸 뒤의 보물상자 — 여는 중 n_chest · 열리면 n_chest_open
-        v.enemies = [{ work: true, chest: true, keep: true, n: '보물상자', im: img('n_chest'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: f1 ? amt : Math.max(0, cs.left), maxHp: amt, shown: f1 ? 1 : Math.max(0, cs.left) / amt }]; }   // [임시 글] 「보물상자」
+        v.enemies = [{ drop: f1 || cs.left >= amt - 1e-6 ? { e: 0 } : null, work: true, chest: true, keep: true, n: '보물상자', im: img('n_chest'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: f1 ? amt : Math.max(0, cs.left), maxHp: amt, shown: f1 ? 1 : Math.max(0, cs.left) / amt }]; }   // [임시 글] 「보물상자」
       else { const W = cs.k === 'W', amt = c ? c.amt : 1;
         v.enemies = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: f1 ? amt : Math.max(0, cs.left), maxHp: amt, shown: f1 ? 1 : Math.max(0, cs.left) / amt }]; }   // [임시 글] 「함정」
     }
@@ -682,7 +761,7 @@
     for (const m of v.enemies) {
       const h = m.ghost ? m.hp : m.work ? (cs && !st && key === v.nwKey ? Math.max(0, cs.left) : 0) : st && key === v.nwKey ? Math.max(0, st.E[m.idx].hp) : 0;   // 10-2: 지어 세운 상대는 닿는 때(nwHit)까지 가득 찬 채
       if (!m.work && logM) { if (!pend && !m.ghost) m.hp = h; }
-      else { if (h < m.hp - 1e-6) { m.flash = 0.25; v.nums.push({ who: m, e: 1, txt: String(Math.round(m.hp - h)), t: 0, k: numK(v, m), ox: Math.random() * 10 - 5 }); }
+      else { if (h < m.hp - 1e-6 && !(m.drop && m.drop.e < FX3.C.DROP)) { m.flash = 0.25; v.nums.push({ who: m, e: 1, txt: String(Math.round(m.hp - h)), t: 0, k: numK(v, m), ox: Math.random() * 10 - 5 }); }
         m.hp = h; }
       m.pre = m.work && cs && !st && key === v.nwKey ? Math.min(h, (cs.sum || 0) * sf) : 0;   // 화-37: 일 · 함정 · 상자의 막대는 다음 걸음에 줄 몫을 걸음 사이에 미리 부드럽게 줄임 (숫자는 걸음이 온 때 그대로)
       if (m.chest && x.chest && x.chest.open && !m.opened) { m.opened = true; m.im = img('n_chest_open'); m.flash = 0; }   // 열린 상자는 사라지지 않고 열린 그림으로
