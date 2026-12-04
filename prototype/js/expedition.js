@@ -641,6 +641,7 @@
     if (v.dq && v.dq.length) { if (P !== 'fight') fxFlush(v); else { for (const q of v.dq) q.t -= GDT; const n0 = v.nums.length; while (v.dq.length && v.dq[0].t <= 0) apply(v, v.dq.shift().z, true, true); numSpread(v, n0); } }
     v.fresh = false;
     g.clearRect(0, 0, EVW, EVH);
+    if (!v.nw && !v.cam0set) { v.cam0set = true; const k = BG[BGQ[x.q.type]] ? BGQ[x.q.type] : 'forest'; if (!(PAS[k] && PAS[k].from)) v.cam = hashS(String(x.q.id)) % 14400; }   // 5-54 가 (42-83): 2부 원정도 열 때의 처음 자리를 원정마다 다르게 [임시] 범위 14,400 · 「마을에서 출발」이 있는 길은 0 그대로
     if (v.nw) nwCam(v, x); else v.cam += (P === 'move' ? 1 : 0) * 48 * dt;   // 5-52 걷-화-B: 새 의뢰서의 카메라는 원정의 상태(지나온 걷는 걸음)에서
     if (v.bApp) { const B = v.bApp; B.e += GDT / STEP_S; if (B.e >= FX4.C.STEPS && !(B.c > v.cam + 0.5)) v.bApp = null; }   // 4차 C: 보스는 두 걸음 동안 땅과 함께 들어옴(5-52: 흐름은 걷는 걸음의 카메라가 맡음 — 겹쳐 두 배로 흐르지 않게)
     if (!v.nw && v.combat && P === 'result') { const O = v.oe || (v.oe = { e: 0 }), H = FX4.H, dn = v.actors.filter(a => a.down); O.e += GDT / STEP_S;   // 4차 H(옛 길): 글 뒤 AT에 쓰러진 사람이 흰 연기로 사라지고 남은 사람이 떠남
