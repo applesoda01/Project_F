@@ -357,7 +357,30 @@
       return { preB: true, mk: k, idx: j, n: m.name, boss: false, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + j * 40, flash: 0, crit: 0, alpha: 1, hp: 1, maxHp: 1, shown: 1, ap: { e: -FX4.A.GAP * (j + 1) + GDT / STEP_S }, apk: j }; }).concat(keepB ? [keepB] : []);
   }
   function nwHit(v) { const P = v.ps; if (!P || P.hit) return; P.hit = true; for (const m of v.enemies) m.ghost = false; const n0 = v.nums.length; for (const z of P.L) apply(v, z, true, true); numSpread(v, n0); }
-  function critBubble(cx, cy, txt, sc, al) {   // 타-화-E: 치명타의 말풍선 [임시 모양 · 뾰족하게 터진 꼴 · 옅은 노랑] — 사용자의 도트 말풍선 · 도트 숫자(결정 42-12)가 오면 이 함수만 갈아 끼움
+  // ---------- 2026-12-04 5-47 (결정 42-74): 피해 숫자 · 치명타 말풍선을 손그림으로 — 움직임은 그대로, 그리는 것만 ----------
+  //   크림 숫자 띠(num_digits · 높이 32 = 두 배)에 곱하기로 색을 입힘(곱할 색 = 원하는 색 × 255 / 띠의 바탕 BASE) · 보통 NUM px · 스킬 BIG · 치명타 CRIT(산호) · 말풍선 BW × BH(숫자 너비 + PAD보다 좁지 않게)
+  const NUMG = { X: [[0, 26], [28, 22], [52, 24], [78, 22], [102, 26], [130, 23], [155, 23], [180, 24], [206, 23], [231, 23]], H: 32, BASE: [250, 238, 190], NUM: 16, BIG: 18, CRIT: 19, BW: 64, BH: 47, PAD: 24, CORAL: 'rgb(255,128,134)', MINT: 'rgb(153,255,221)' }, NUMC = {};
+  function numTint(col) {   // 색마다 한 번 만들어 둠 — 작은 캔버스에 띠 → multiply로 채움 → destination-in으로 띠의 알파
+    const im = pim('num_digits'); if (!ready(im)) return null; const k = col || '-'; if (NUMC[k]) return NUMC[k];
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const t = c.getContext('2d'); t.drawImage(im, 0, 0);
+    if (col) { const m = col[0] === '#' ? [0, 1, 2].map(i => parseInt(col.length === 4 ? col[i + 1].repeat(2) : col.slice(1 + i * 2, 3 + i * 2), 16)) : col.match(/\d+/g);
+      if (m) { const q = m.slice(0, 3).map((v, i) => Math.min(255, Math.round(+v * 255 / NUMG.BASE[i]))); t.globalCompositeOperation = 'multiply'; t.fillStyle = 'rgb(' + q.join(',') + ')'; t.fillRect(0, 0, c.width, c.height); t.globalCompositeOperation = 'destination-in'; t.drawImage(im, 0, 0); } }
+    return (NUMC[k] = c);
+  }
+  function numW(txt, h) { const s = h / NUMG.H; let w = 0; for (const ch of txt) { const d = NUMG.X[+ch]; if (d) w += d[1] * s - 1; } return w + 1; }
+  function numDraw(txt, cx, cy, h, col) {   // 숫자(앞의 「+」는 num_plus)를 cx · cy 가운데에 — 숫자가 아닌 글자가 있거나 그림이 아직이면 false(지금의 글꼴로)
+    const plus = txt[0] === '+', ds = plus ? txt.slice(1) : txt; if (!/^\d+$/.test(ds)) return false;
+    const st = numTint(col), pl = pim('num_plus'); if (!st || (plus && !ready(pl))) return false;
+    const s = h / NUMG.H, pw = plus ? h * 0.8 : 0; let x = Math.round(cx - (numW(ds, h) + pw) / 2), y = Math.round(cy - h / 2);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    if (plus) { g.drawImage(pl, x - h * 0.1, y, h, h); x += pw; }
+    for (const ch of ds) { const d = NUMG.X[+ch]; g.drawImage(st, d[0], 0, d[1], NUMG.H, x, y, d[1] * s, h); x += d[1] * s - 1; }
+    return true;
+  }
+  function critBubble(cx, cy, txt, sc, al) {
+    { const b = pim(Math.floor(clock * 8) % 2 ? 'num_burst_b' : 'num_burst_a');   // 5-47: 손그림 말풍선(둘을 번갈아) · 산호 숫자
+      if (ready(b) && /^\d+$/.test(txt) && numTint(NUMG.CORAL)) { g.save(); g.globalAlpha = al; g.translate(Math.round(cx), Math.round(cy)); g.scale(sc, sc); const bw = Math.max(NUMG.BW, numW(txt, NUMG.CRIT) + NUMG.PAD);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(b, -bw / 2, -NUMG.BH / 2, bw, NUMG.BH); numDraw(txt, 0, 1, NUMG.CRIT, NUMG.CORAL); g.restore(); return; } }   // 타-화-E: 치명타의 말풍선 [임시 모양 · 뾰족하게 터진 꼴 · 옅은 노랑] — 사용자의 도트 말풍선 · 도트 숫자(결정 42-12)가 오면 이 함수만 갈아 끼움
     g.save(); g.globalAlpha = al; g.translate(Math.round(cx), Math.round(cy)); g.scale(sc, sc);
     g.font = 'bold 18px "MaruBuri",sans-serif'; const tw = g.measureText(txt).width, rx = Math.max(19, tw / 2 + 10), ry = 15, N = 11;
     g.beginPath(); for (let i = 0; i < N * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / N, k = i % 2 ? 0.72 : 1.08; g.lineTo(Math.cos(a) * rx * k, Math.sin(a) * ry * k); } g.closePath();
@@ -535,7 +558,8 @@
   }
   function numSpread(v, n0) {   // 타2-화-F: 같은 순간에 한 몸에 숫자가 둘 이상 뜨면 나오는 자리를 처음부터 좌우로 벌림(위로 쌓지 않음) — 숫자 하나에 SPREAD × 2(스킬의 큰 숫자 + 6 · 세 자리부터 글자마다 + 8) · 치명타의 말풍선은 제 폭(44px)만큼 자리를 잡아 옆 숫자를 가리지 않음
     const G = new Map(); for (let i = n0; i < v.nums.length; i++) { const n = v.nums[i]; if (n.flat) continue; if (!G.has(n.who)) G.set(n.who, []); G.get(n.who).push(n); }
-    for (const L of G.values()) { if (L.length < 2) continue; const W = L.map(n => n.crit ? 44 : 2 * FX2.SPREAD + (n.big ? 6 : 0) + Math.max(0, String(n.txt).length - 2) * 8), tot = W.reduce((t, w) => t + w, 0), ci = L.findIndex(n => n.crit); let x = -tot / 2;
+    for (const L of G.values()) { if (L.length < 2) continue; const W = L.map(n => { const t = String(n.txt), d = t.replace(/^\+/, ''), hw = /^\d+$/.test(d) ? numW(d, n.big ? NUMG.BIG : NUMG.NUM) + (t[0] === '+' ? (n.big ? NUMG.BIG : NUMG.NUM) * 0.8 : 0) + 6 : 0;   // 5-47: 손그림 숫자는 글꼴보다 넓어 그린 너비 + 6과 견줘 넓은 쪽
+      return n.crit ? Math.max(44, /^\d+$/.test(t) ? Math.max(NUMG.BW, numW(t, NUMG.CRIT) + NUMG.PAD) : 0) : Math.max(2 * FX2.SPREAD + (n.big ? 6 : 0) + Math.max(0, t.length - 2) * 8, hw); }), tot = W.reduce((t, w) => t + w, 0), ci = L.findIndex(n => n.crit); let x = -tot / 2;
       L.forEach((n, i) => { const o = x + W[i] / 2; x += W[i]; n.ox = o; n.k = 0; n.dir = ci >= 0 ? (i < ci ? -1 : 1) : o < 0 ? -1 : o > 0 ? 1 : n.dir; if (n.crit) n.lift = 6; }); }   // 옆으로 떨어지는 쪽: 말풍선이 있으면 말풍선에서 멀어지는 쪽 · 없으면 가운데에서 바깥쪽
   }
   function fxPlay(v) {   // 타2-화-D · E: 닿는 자리의 그림 · 날아가는 것 · 먼지 — 모험가와 막대 위 · 숫자 아래에 그림
@@ -750,7 +774,9 @@
       if (n.dir == null) n.dir = Math.random() < 0.5 ? -1 : 1;
       const u = n.t / NL, pop = u < 0.12 ? 0.6 + 0.55 * (u / 0.12) : u < 0.2 ? 1.15 - 0.15 * ((u - 0.12) / 0.08) : 1, up = u < 0.3 ? 1 - Math.pow((u - 0.3) / 0.3, 2) : 1 - 1.6 * Math.pow((u - 0.3) / 0.7, 2);   // up: 0 → 1(0.3에서 꼭대기) → −0.6(처음 자리보다 아래)
       const tx = tx0 + n.ox + n.dir * FX.NUM_SIDE * u, ty = ty0 - FX.NUM_UP * up;
-      g.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4); g.font = 'bold ' + Math.round((n.big ? 16 : 14) * pop) + 'px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a06';
+      g.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4);
+      if (numDraw(n.txt, tx, ty - 5, (n.big ? NUMG.BIG : NUMG.NUM) * pop, n.col ? n.col : n.heal ? NUMG.MINT : n.e ? null : NUMG.CORAL)) continue;   // 5-47: 손그림 숫자(적에게 준 피해 = 크림 그대로 · 아군 피해 = 산호 · 회복 = 민트 + 「+」 · 스킬 = 그 색)
+      g.font = 'bold ' + Math.round((n.big ? 16 : 14) * pop) + 'px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#120a06';
       g.strokeText(n.txt, tx, ty); g.fillStyle = n.col ? n.col : n.heal ? '#9dffb0' : n.e ? '#fff1c2' : '#ff6b5b'; g.fillText(n.txt, tx, ty); }
     for (const c of crits) critBubble(c[0], c[1], c[2], c[3], c[4]);
     g.globalAlpha = 1;
