@@ -868,8 +868,9 @@
     const dnN = Object.keys(x.down || {}).length;
     if (v.nwI == null) { v.nwI = x.i; v.nwI0 = x.i; v.nwSaw = new Set(); v.nwDn = dnN; v.nwLk = lk; v.mats0 = x.mats || 0; v.mv0 = x.mv; }   // 미니뷰를 연 때
     if (cs) v.nwSaw.add(x.i);
-    if (x.mv !== v.mv0) { v.mv0 = x.mv; v.walk = !cs && !e.done && (x.mv === 1 || x.mv === 0) ? { e: GDT / STEP_S, s: null } : null; if (!cs && !e.done && c && c.k === 'M' && !nwHold(v)) nwPre(v, x, c); }   // 4차 A · C: 걷는 걸음이 바뀐 때(걸음의 처음) · 5-52: 그 걸음의 시계(v.walk)
-    v.outCell = !cs && !e.done && x.q.nodes && x.i < x.q.nodes.length; v.walking = !!(v.outCell && v.walk && (x.mv === 1 || x.mv === 0));   // 5-52 걷-화-D: 칸 밖 · 걷는 중(도중에 연 걸음은 서 있다가 다음 걸음부터)
+    const QM = ((getS() || {}).cfg || {}).quest || {}, seg = (x.i === 0 ? QM.moveFirst : QM.moveNext) || 0, inWalk = !cs && !e.done && x.mv != null && x.mv < seg;   // 5-53: 걷는 구간 = 칸 밖이고 x.mv < 그 구간의 걸음 수(첫 칸 앞 moveFirst · 그 뒤 moveNext — balance.csv의 [조정] 값)
+    if (x.mv !== v.mv0) { v.mv0 = x.mv; v.walk = inWalk ? { e: GDT / STEP_S, s: null } : null; if (!cs && !e.done && c && c.k === 'M' && !nwHold(v)) nwPre(v, x, c); }   // 4차 A · C: 걷는 걸음이 바뀐 때(걸음의 처음) · 5-52: 그 걸음의 시계(v.walk)
+    v.outCell = !cs && !e.done && x.q.nodes && x.i < x.q.nodes.length; v.walking = !!(v.outCell && v.walk && inWalk);   // 5-52 걷-화-D: 칸 밖 · 걷는 중(도중에 연 걸음은 서 있다가 다음 걸음부터)
     if (v.placeI == null || cs || v.walking || e.done) v.placeI = Math.min(x.i, (x.q.nodes || []).length - 1);   // 5-52 걷-화-G: 장소(배경 · 보스 칸의 덮개)는 마무리 장면 동안 앞 칸 그대로 · 걷기 시작할 때 다음 칸으로
     if (v.ps) { v.ps.e += GDT / STEP_S; if (!v.ps.hit && v.ps.e >= FX.HIT) nwHit(v); }
     let playAfter = null, lootNew = false;
