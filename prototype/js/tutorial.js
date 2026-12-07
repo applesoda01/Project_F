@@ -252,10 +252,14 @@
     ['.lg-book .tot', '순이익: 수입 − 지출. 마이너스면 금고가 줄어요 (눌러서 넘기기)'],
     ['.lg-grade', '길드 승급: 이 조건을 채우면 다음 등급 의뢰와 시설이 열려요 (눌러서 끝)']
   ];
+  // 2026-12-07 P-7(책 부록 H): 넷째 걸음의 승급 칸(.lg-grade)은 장부 오른쪽이 「요약 보기」일 때만 그려짐 — 월말에 저절로 열린 장부는 「모험가 보기」라서, 안내 글만 뜨고 누를 칸이 없어 멈췄음
+  //   → 승급 칸이 없으면 「요약 보기」 단추를 밝히고 그것을 누르라고 알림. 누르면 승급 칸이 그려져 원래 걸음으로 돌아감(멈춘 저장도 같은 길로 풀림)
+  const LEDGER_SUM = '.lg-sum-btn[data-lgk=""]';
+  const lgNeedSum = g => g.st === LEDGER_ST.length && !document.querySelector('.lg-grade') && !!document.querySelector(LEDGER_SUM);
   const GUIDE = {
     // 4차 3: 장부를 연 뒤 수입 → 지출 → 순이익 → 길드 승급을 차례로 밝히고 설명 (밝힌 칸을 누르면 다음)
-    ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
-      hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],
+    ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
+      hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : lgNeedSum(g) ? '「요약 보기」를 눌러 주세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],   // [임시 글]
       click: (g, el) => { const c = LEDGER_ST[g.st - 1]; if (pop() === 'ledger' && c && el.closest(c[0])) g.st++; }, done: g => pop() === 'ledger' && g.st > LEDGER_ST.length },
     mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else return mgStep('sell'); }
         const s = getS(); if (Gm.carOn && Gm.carOn(s) && Gm.carHere(s).length && pop() !== 'car') return pop() ? '#bookSub [data-sub="car"]' : mgStep('car');
