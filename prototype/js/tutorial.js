@@ -358,13 +358,14 @@
     t.seen.FT0021 = s.week; s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); root.UI.hud();   // SIT의 FT0021 줄과 같은 일
     say('FT0021', 1, () => { if (R.done.T4 != null) { t.guide = { k: 'ledger' }; t.ph = 'g'; } });
   }
+  const vFx = () => !!(root.UI.fxBusy && root.UI.fxBusy() && ['meals', 'req'].includes(pop()));   // 요리 · 수락 도장의 연출은 그 장에서만 기다림 — 연출 중에 책을 닫으면 요리의 연출 값(kAnim)이 남아 다른 장의 「책을 닫으면」까지 막던 것(재는 손의 판 · 5주 집무실)
   function vGoal(s, t, W) {   // 튜-화-D (42-108 · 10-4): 「튜토리얼 · 첫 달 n / 4」 · 「튜토리얼 · 둘째 달 n / 3」
     const box = document.querySelector('#goalBox'); if (!box) return;
     const R = s.tutR, k0 = R.cur || (V.busy && V.last) || V_K.find(x => R.done[x] == null) || null, i = k0 ? V_K.indexOf(k0) : V_K.length - 1, busy = root.UI.dlgBusy && root.UI.dlgBusy();
     let d;
     if (R.cur || V.busy || R.end) {   // 걸음이 열려 있음: 지금 할 일
       const G = t.guide && GUIDE[t.guide.k];
-      d = (!busy && (later || R.end) && bookOpen() && !(root.UI.fxBusy && root.UI.fxBusy()) ? '책을 닫으면 이어서 진행돼요' : '') || (!busy && G && G.hint(t.guide)) || (!busy && W && W.hint && W.hint())
+      d = (!busy && (later || R.end) && bookOpen() && !vFx() ? '책을 닫으면 이어서 진행돼요' : '') || (!busy && G && G.hint(t.guide)) || (!busy && W && W.hint && W.hint())
         || (t.ph === 'away' ? (t.awaySp ? '▶▶ 2배속 · 원정에서 돌아올 때까지 지켜봐 주세요' : '원정에서 돌아올 때까지 지켜봐 주세요') : '리나의 이야기를 들어 주세요');
     } else if (!k0 || k0 === 'T4') d = s.week < (k0 ? 3 : 7) ? '한 주가 지나면 이어서 진행돼요' : '월말에 이어서 진행돼요';   // 걸음이 없는 주(4주 · 8주)는 월말을 기다림
     else {
@@ -390,7 +391,7 @@
     vGoal(s, t, WAIT[t.ph]);
     if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 걸음이 열린 동안 시간 멈춤 (그동안 누른 배속은 기억)
     if (!t.pause && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }
-    if (later && bookOpen() && !root.UI.dlgBusy() && root.UI.fxBusy && root.UI.fxBusy()) { hint(null); if (glowSel) unglow(); return; }   // 요리 완성 · 수락 도장 연출 뒤에 닫기 안내
+    if (later && bookOpen() && !root.UI.dlgBusy() && vFx()) { hint(null); if (glowSel) unglow(); return; }   // 요리 완성 · 수락 도장 연출 뒤에 닫기 안내
     if (later && bookOpen() && !root.UI.dlgBusy()) { hint('책을 닫으면 이어서 진행돼요'); const cs = '#bookRibbon, #popClose'; if (glowSel !== cs) glow(cs); else paintGlow(); return; }
     if (root.UI.dlgBusy()) { hint(null); if (glowSel) unglow(); return; }
     if (t.guide) {   // 여러 단계 안내: 장부(T4 · 첫 적자) · 수수료(T5) · 두 명(T7)
