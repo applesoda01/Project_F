@@ -958,6 +958,9 @@
   let bookHold = false, bookSp = 1;   // 책이 펼쳐진 동안 시간 정지: 닫으면 펼치기 전 속도로
   UI.close = function () { if (advView === 'guest' || advView === 'dismiss') { advView = 'detail'; nwDraft = null; }   // 화-31: 손님 · 방출 쪽은 닫으면 명부로
     setTimeout(() => { if (!popup && dlgLater.length) { const L = dlgLater.splice(0); for (const x of L) UI.say(x); } }, 350); if (bookHold) { bookHold = false; document.body.classList.remove('bookOn'); hooks.setSpeed && hooks.setSpeed(bookSp); } mTipHide(); const kt = document.getElementById('kToast'); if (kt) kt.classList.remove('on'); popup = null; q('#popBack').classList.remove('open'); stage.ui.querySelectorAll('[data-pop]').forEach(b => b.classList.remove('on')); };
+  // 2026-12-07 P-9 가(책 부록 H · S-7): 책을 다시 그리면 쪽의 스크롤이 맨 위로 돌아감 — 「소재 건네기」처럼 쪽 아래에서 누르는 것은 누를 때마다 바뀐 수가 화면 밖으로 밀렸음
+  //   → 다시 그리기 전의 스크롤(두 쪽 · 설비 격자)을 적어 두었다가 그린 뒤 되돌림. 같은 장을 다시 그릴 때만 씀(대장간 · 물약 상점의 창에는 해당하는 칸이 없어 아무 일도 하지 않음)
+  function keepScroll(draw) { const SEL = '#popBody .bk2 > section, #popBody .fgrid', at = [...document.querySelectorAll(SEL)].map(e => e.scrollTop); draw(); [...document.querySelectorAll(SEL)].forEach((e, i) => { if (at[i]) e.scrollTop = at[i]; }); }
   function renderPopup() {
     const b = q('#popBody');
     if (popup === 'board') renderBoard(b);
@@ -2068,8 +2071,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (!b) return false; if (b.disabled) return true;
     const [who, m, n] = b.dataset.ag.split(':'), M = MATS[m] || { name: m }, r = Gm.agGive(st, who, m, +n);
     const I2 = r.ok ? Gm.agInfo(st, who) : null, G3 = r.ok && r.up && I2.stage === 3 && Gm.AG && Gm.AG[who];
-    toast(G3 ? `${G3.name}: ${G3.up3}` : r.ok ? `${AG_NAME[who] || ''}에게 ${M.name} ${r.n}개를 건넸습니다. (${I2.n} / ${I2.need})` : r.why, r.ok ? (r.up ? 'unlock' : 'grow') : 'warn');   // 5-5의 글 · 화-34: 3단계가 되면 단-F의 글
-    hooks.changed(); if (done) done(); return true;
+    toast(G3 ? `${G3.name}: ${G3.up3}` : r.ok && r.up && who === 'hans' ? '한스가 장식을 하나씩 더 만들어 줍니다 — 이제 종류마다 둘까지 놓을 수 있어요.' : r.ok ? `${AG_NAME[who] || ''}에게 ${M.name} ${r.n}개를 건넸습니다. (${I2.n} / ${I2.need})` : r.why, r.ok ? (r.up ? 'unlock' : 'grow') : 'warn');   // 5-5의 글 · 화-34: 3단계가 되면 단-F의 글 · 2026-12-07 P-9 다(S-7): 한스에게 12개를 채운 순간은 「받은 것」을 말함 [임시 글] — 다른 세 사람의 2단계 글은 그대로(목록으로 보고)
+    keepScroll(() => { hooks.changed(); if (done) done(); }); return true;   // P-9 가: 건넨 뒤에도 책의 쪽 스크롤을 제자리에(금고 · 책을 다시 그리기 전에 적어 둠)
   };
   // ---------- 화-17: 시설의 창 (로비의 시설을 누르면) ----------
   let facWin = null, fwSure = false;

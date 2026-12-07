@@ -654,6 +654,9 @@
 /* 닫기 끈: 오른쪽 쪽 위 오른쪽 모서리 문양 자리로 (2026-11-13) / 왼쪽 책갈피 글자: 책 밖으로 보이는 부분 가운데 */
 #bookRibbon{right:var(--rb-r);top:var(--rb-t);width:var(--rb-w);height:var(--rb-h)}
 #bookRibbon:hover{height:calc(var(--rb-h) + 12px)}
+/* 2026-12-07 P-9 나(책 부록 H · S-7): 책이 열려 있으면 알림(#toasts)이 책 뒤에 가려 보이지 않았음 — 알림 상자에 층 값이 없고 책(#popBack)은 9
+   → 알림을 책 바로 위(10)에. 튜토리얼 덮개(35) · 안내 글(36) · 이름 짓기 창(60)보다는 아래 · 알림은 눌리지 않으므로(pointer-events:none) 책을 누르는 데는 지장이 없음 */
+#toasts{z-index:10}
 /* 2026-12-07 P-3(책 부록 H): 책의 닫기 끈이 보이지 않음 — 게임을 파일로 열고(file://) 타이틀 → 저장 칸 창을 거치면, 저장 칸 창의 끈(index.html의 .bkWin .rib)이 같은 그림(ribbon_close.png)을 먼저 읽고,
    그 뒤 책이 열릴 때 이 끈이 같은 그림을 「잘라 내는 그림(mask-image)」으로 다시 청하는 것을 크롬이 막음(CORS · 「Cross origin requests are only supported for…」) → 잘라 내는 그림이 없으면 끈이 통째로 그려지지 않음
    → 닫기 끈만 mask-image를 쓰지 않고, 그림의 바깥 모양을 따라 그린 다각형(clip-path)으로 자름. 다각형은 그림을 읽지 않으므로 막히지 않음(그림의 알파 가장자리를 52점으로 따라 잼 · 겹치는 넓이 97%). 책갈피는 그대로 */
