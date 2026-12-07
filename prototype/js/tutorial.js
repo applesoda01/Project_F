@@ -364,7 +364,7 @@
     let d;
     if (R.cur || V.busy || R.end) {   // 걸음이 열려 있음: 지금 할 일
       const G = t.guide && GUIDE[t.guide.k];
-      d = (!busy && later && bookOpen() && !(root.UI.fxBusy && root.UI.fxBusy()) ? '책을 닫으면 이어서 진행돼요' : '') || (!busy && G && G.hint(t.guide)) || (!busy && W && W.hint && W.hint())
+      d = (!busy && (later || R.end) && bookOpen() && !(root.UI.fxBusy && root.UI.fxBusy()) ? '책을 닫으면 이어서 진행돼요' : '') || (!busy && G && G.hint(t.guide)) || (!busy && W && W.hint && W.hint())
         || (t.ph === 'away' ? (t.awaySp ? '▶▶ 2배속 · 원정에서 돌아올 때까지 지켜봐 주세요' : '원정에서 돌아올 때까지 지켜봐 주세요') : '리나의 이야기를 들어 주세요');
     } else if (!k0 || k0 === 'T4') d = s.week < (k0 ? 3 : 7) ? '한 주가 지나면 이어서 진행돼요' : '월말에 이어서 진행돼요';   // 걸음이 없는 주(4주 · 8주)는 월말을 기다림
     else {
