@@ -180,7 +180,7 @@
     away: { test: () => { const s = getS(), t = s.tut, a = s.advs.find(x => x.id === t.wid); return !a || (a.state !== 'quest' && !s.active.some(x => x.party.includes(t.wid))); }, done() { const t = getS().tut; t.ph = 'wait'; if (t.awaySp && H.setSpeed) { H.setSpeed(t.awaySp); t.awaySp = null; } after(3.5, () => go('FT0004')); } },
     table: { glow: () => document.querySelector('#placeLay.on') ? null : root.UI.popupName() === 'fac' ? '[data-place="table"]' : '[data-pop="fac"]', hint: () => document.querySelector('#placeLay.on') ? '바닥의 초록 칸을 눌러 테이블 세트를 놓아 주세요' : '「시설」에서 테이블 세트를 놓아 주세요', /* 2026-11-22 시안 7 반영: 배치 중에는 「시설」을 빛내지 않고 안내를 바꿈 */ test: () => getS().place.items.some(i => i.id === 'table'), done() { getS().tut.ph = 'wait'; after(1.5, () => go('FT0005')); } },
     meals: { glow: () => '[data-pop="meals"]', hint: () => '아래 「음식」을 눌러 보세요', test: () => root.UI.popupName() === 'meals',
-      done() { const s = getS(), t = s.tut; t.ph = 'wait'; say('FT0008', 2, () => { give(s); root.UI.repop(); t.ph = 'cook'; }); } },
+      done() { const s = getS(), t = s.tut; t.ph = 'wait'; say('FT0008', 2, () => { give(s); root.UI.repop(); if (t3Open(s)) t.ph = 'cook'; }); } },   // 5-63 나: 걸음이 이미 닫혔으면 조리 안내로 가지 않음
     // 테스트 의견 4 (11-19 시안 2 확인): 고기 → 향신료 → 「만들어 보기」 차례로 한 칸씩만 밝힘. 다른 재료는 어두운 덮개에 막혀 못 누르므로 멧돼지 스테이크 정식만 나옴
     cook: { glow: () => { const k = COOK_ST(); return k === -2 ? '[data-pop="meals"]' : k < 0 ? null : ['[data-kmat="mat_x003"]', '[data-kmat="mat_x019"]', '[data-kcook]:not([disabled])'][k]; },
       hint: () => ({ 0: '① 멧돼지 고기를 눌러 조리대에 올려 주세요', 1: '② 이번엔 향신료를 올려 주세요', 2: '③ 「만들어 보기」를 눌러 주세요', '-2': '아래 「음식」을 눌러 요리를 이어서 해 주세요' })[COOK_ST()] || null, test: () => Object.keys(getS().dishes || {}).length > 0, tick() { give(getS(), true); }, done() { getS().tut.ph = 'wait'; after(1, () => go('FT0009')); } },
@@ -493,12 +493,22 @@
     hint(W.hint ? W.hint() : null);
     if (t.ph === 'mini' && W.test()) t.ph = 'away';
     else if (t.ph === 'nom' && isSeq(s) && W.test()) awaySeq();   // 83절 라(규칙 82절 라): T6은 해내고 돌아올 때 끝남 — 보낸 뒤 원정 동안 시간이 흐름
-    else if (t.ph === 'meals' && W.test()) { t.ph = 'talk'; unglow(); hint(null); say('FT0008', 2, () => { root.UI.repop(); if (isSeq(s)) T.win({ head: '받았습니다', lines: [gotLine('향신료 1개')] }, () => { t.ph = 'cook'; }); else t.ph = 'cook'; }); }   // 83절 라: 리나가 향신료를 주는 대사 뒤 받는 창   // 향신료는 규칙이 걸음 T3을 열 때 줌
+    else if (t.ph === 'meals' && W.test()) { t.ph = 'talk'; unglow(); hint(null); say('FT0008', 2, () => { root.UI.repop(); if (isSeq(s)) T.win({ head: '받았습니다', lines: [gotLine('향신료 1개')] }, () => { if (t3Open(getS())) t.ph = 'cook'; }); else if (t3Open(s)) t.ph = 'cook'; }); }   // 83절 라: 리나가 향신료를 주는 대사 뒤 받는 창   // 향신료는 규칙이 걸음 T3을 열 때 줌
     else if (t.ph === 'office' && W.test()) { t.ph = 'talk'; unglow(); hint(null); whenClosed(() => say('FT0013', 1, () => { t.guide = { k: 'board' }; t.ph = 'g'; })); }   // 10-1의 3 · 4줄 = FT0013 그대로 → 게시판의 수수료 칸
   }
 
+  // 2026-12-08 5-63 (P-17): 튜토리얼의 대화 · 받는 창이 떠 있는 동안에는 음식 장의 조리대(재료 · 조리대의 칸 · 「만들어 보기」 · 끌어다 놓기)를 누르지 못함 — 조리대만 막음(책의 다른 곳은 그대로)
+  //   대화 중에 눌러 요리가 먼저 만들어지면 규칙이 T3을 닫은 뒤에 향신료 대사 · 받는 창 · 조리 안내가 뒤늦게 떴음
+  const t3Open = s => !(s && s.tutR) || s.tutR.cur === 'T3';   // 5-63 나: 규칙의 걸음이 아직 T3인가(옛 판 — tutR이 없으면 예전대로)
+  const COOK_SEL = '[data-kmat], [data-kslot], [data-kcook], #popBody .kpot';
+  function cookLock(e) {
+    const s = getS(), t = s && s.tut; if (!t || t.base || !e.target || !e.target.closest) return;
+    if (!((root.UI.dlgBusy && root.UI.dlgBusy()) || T.winOn) || root.UI.popupName() !== 'meals' || !e.target.closest(COOK_SEL)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }
   // ---------- 바깥에서 부르는 것 ----------
   T.init = function (get, hooks) {
+    for (const ev of ['pointerdown', 'click']) document.addEventListener(ev, cookLock, true);   // 5-63 가
     getS = get; H = hooks || {};
     // 게시판에서 튜토리얼 의뢰를 누르면 전사가 바로 출발 (FT0002 → FT0003)
     clickHook = e => {
