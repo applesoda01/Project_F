@@ -220,13 +220,16 @@
 
   // ---------- 상황별 안내 (기본 튜토리얼 뒤, 한 주에 하나) ----------
   const alive = s => s.advs.filter(a => a.alive);
+  // 2026-12-07 튜-화-E(결정 42-100 ~ 42-103 · 명세 「튜토리얼 두 묶음」 4장): 끄는 안내 — 길드 의뢰(FT0016 · 장을 처음 열 때의 FT0035) · 준비량 줄이기(FT0036) · 빈 시간 장면 셋(FT0037 ~ 0039)
+  //   줄과 대사 자료는 지우지 않고 여기서만 끔(다시 켜려면 이 목록에서 뺌). 끈 안내가 걸어 둔 여러 단계 안내(gq · prep)가 저장에 남아 있으면 그것도 거둠
+  const SIT_OFF = new Set(['FT0016', 'FT0035', 'FT0036', 'FT0037', 'FT0038', 'FT0039']), GUIDE_OFF = { gq: 1, prep: 1 };
   const SIT = [
     ['FT0021', s => s.gold < 0, s => { s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); }, 'g:ledger'],
     ['FT0010', s => (s.history || []).length >= 1, null, 'g:ledger'],
     ['FT0013', s => !!s.built['집무실'], null, 'g:board'],   // 2026-11-23 4차 1: 게시판만 열고 끝나던 것 → 의뢰 배분 · 기본 수수료까지
     ['FT0017', s => s.advs.some(a => a.alive && a.state === 'injured'), null, 'g:injury', s => (s.advs.find(a => a.alive && a.state === 'injured') || {}).id],
     ['FT0007', s => alive(s).length >= 5 && s.active.filter(x => x.start === s.week - 1).length >= 2 && !Gm.upg(s, '접수대'), null, '[data-pop="fac"]'],
-    ['FT0015', s => Object.values(s.mats || {}).some(n => n > 10) || (s.consign || []).length > 0 || (Gm.carOn && Gm.carOn(s) && Gm.carHere(s).length > 0), null, 'g:mats'],   // 2026-11-23 3차 17: 상단이 처음 와도 이 안내(소재 관리 + 상단)
+    ['FT0015', s => Object.values(s.mats || {}).some(n => n > 10) || (s.consign || []).length > 0, null, 'g:mats'],   // 2026-12-07 튜-화-E(42-102): 셋째 조건 「상단이 와 있음」을 뺌 — 소재가 쌓였거나 맡긴 것이 있을 때만(전: 2026-11-23 3차 17 — 상단이 처음 와도 이 안내)
     ['FT0016', s => (s.req ? s.req.open : []).some(r => { const n = Gm.reqNeed(s, r); return Object.keys(n.mats || {}).length && !Gm.reqCanPay(s, r); }), null, 'g:gq'],   // 2026-11-23 4차 10: 길드 발주 → 길드 의뢰 (리퀘스트 → 길드 의뢰 책갈피까지)
     ['FT0036', s => Object.keys(s.kRun || {}).some(k => s.kRun[k] >= 2 && s.dishes[k]), null, 'g:prep', s => Object.keys(s.kRun || {}).find(k => s.kRun[k] >= 2 && s.dishes[k])],   // 2026-11-23 메뉴판 정리안: 같은 요리가 2주 연속 남으면 준비량 줄이기 안내
     ['FT0014', s => !!s.built['집무실'] && Gm.contractOpen(s) && alive(s).some(a => !a.contract && !Gm.contractWhy(s, a)), null, 'g:contract', s => (alive(s).find(a => !a.contract && !Gm.contractWhy(s, a)) || {}).id],
@@ -261,11 +264,9 @@
     ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
       hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : lgNeedSum(g) ? '「요약 보기」를 눌러 주세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],   // [임시 글]
       click: (g, el) => { const c = LEDGER_ST[g.st - 1]; if (pop() === 'ledger' && c && el.closest(c[0])) g.st++; }, done: g => pop() === 'ledger' && g.st > LEDGER_ST.length },
-    mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else return mgStep('sell'); }
-        const s = getS(); if (Gm.carOn && Gm.carOn(s) && Gm.carHere(s).length && pop() !== 'car') return pop() ? '#bookSub [data-sub="car"]' : mgStep('car');
-        return null; },
-      hint: g => !g.sell ? '「경영」 → 「소재 관리」에서 소재를 팔거나 사들일 수 있어요' : '상단이 머무는 동안 「상단」 장에서 사고팔 수 있어요',
-      done: g => { const s = getS(); return !!g.sell && (!(Gm.carOn && Gm.carOn(s) && Gm.carHere(s).length) || pop() === 'car'); } },
+    mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else return mgStep('sell'); } return null; },   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
+      hint: g => '「경영」 → 「소재 관리」에서 소재를 팔거나 사들일 수 있어요',
+      done: g => !!g.sell },
     injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : '.av-head .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
       hint: g => pop() === 'advs' && rowOn(g.id) ? '여기 적힌 주가 지나야 다시 의뢰를 나갈 수 있어요 (눌러서 끝)' : '「모험가」 명부에서 다친 모험가를 눌러 상태를 보세요',
       click: (g, el) => { if (el.closest('.av-head .ux-tag.injured')) g.st = 1; },
@@ -290,7 +291,7 @@
   function situational() {
     const s = getS(), t = s.tut;
     for (const [id, test, fx, sel, who] of SIT) {
-      if (t.seen[id] != null) continue;
+      if (t.seen[id] != null || SIT_OFF.has(id)) continue;   // 튜-화-E: 끈 안내는 건너뜀(본 것으로 적지 않음)
       let ok = false; try { ok = test(s); } catch (e) { ok = false; }
       if (!ok) continue;
       t.seen[id] = s.week; t.cur = who ? who(s) : null;
@@ -352,7 +353,8 @@
     if (t.base) {
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !root.UI.dlgBusy()) t.guide = { k: 'req2' };   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
-      if (!t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
+      if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
+      if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
         (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.gq-kinds'; glow('.gq-kinds'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
