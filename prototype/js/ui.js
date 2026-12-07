@@ -25,7 +25,7 @@
     q('#ppBtn').onclick = () => hooks.setSpeed(curSp > 0 ? 0 : lastSp);
     // 기능 버튼 → 팝업
     stage.ui.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => UI.open(b.dataset.pop));
-    { const gb = q('#goalBox'); if (gb) gb.onclick = () => { if (root.Tutorial && root.Tutorial.active && root.Tutorial.active()) return; UI.open('req'); }; }   // 목표 안내판 → 리퀘스트 장
+    { const gb = q('#goalBox'); if (gb) gb.onclick = () => { if (root.Tutorial && root.Tutorial.active && root.Tutorial.active()) return; if (s.tut && s.tut.v2 && !s.tut.base) return; UI.open('req'); }; }   // 5-58: 두 묶음 판의 두 달 동안은 목표 칸이 튜토리얼의 것   // 목표 안내판 → 리퀘스트 장
     lbInit(); lkInit();
     q('#popClose').onclick = UI.close;
     q('#popBack').onclick = e => { if (e.target.id === 'popBack') UI.closeFx(); };
@@ -313,7 +313,7 @@
   };
   let gcQ = [], gcOn = 0;
   UI.growShow = function (B) {
-    if (!B || !s || (s.tut && s.tut.on && !s.tut.base)) return;   // 기본 튜토리얼 동안은 띄우지 않음
+    if (!B || !s || (root.Tutorial && root.Tutorial.active && root.Tutorial.active())) return;   // 기본 튜토리얼 동안은 띄우지 않음 · 5-58: 두 묶음 판은 걸음이 열린 동안만
     const G = s.cfg.growth;
     for (const a of s.advs) {
       const b = B.A.get(a.id); if (!b || !a.alive || b.state !== 'quest' || a.state === 'quest') continue;
@@ -392,7 +392,7 @@
   let arrEl = null, arrTimer = 0; const arrQ = [], ARR_MS = 6000;
   // 2026-11-23 모험가 개선작업 ① 이름 짓기 (사용자 17:23 결정 · 21:14 「진행하자」): 새 모험가가 오면 이름 짓기 팝업 — 추천 이름이 채워져 있고 「이대로」 한 번이면 끝, 최대 6글자 [임시], 같은 이름이면 흔들림. 튜토리얼 모험가 · 창립 모험가는 없음
   const NM_MAX = 6; let nmQ = [], nmEl = null, nmSp = null; const nmCb = new Map();   // 2026-11-24 버그 6 A안: 튜토리얼이 이름 짓기를 끝낸 뒤 이어 가도록 콜백
-  const nmOn = a => a && !a.home && !a.named && !(s.tut && s.tut.on && !s.tut.base) && s.cfg.adv.nameOn !== 0;
+  const nmOn = a => a && !a.home && !a.named && !(root.Tutorial && root.Tutorial.active && root.Tutorial.active()) && s.cfg.adv.nameOn !== 0;   // 5-58: 두 묶음 판은 걸음이 열린 동안만 막음
   const fixJosa = (w, j) => { const P = { 이: '가', 가: '이', 은: '는', 는: '은', 을: '를', 를: '을', 과: '와', 와: '과' }; if (!j || !P[j]) return w + (j || ''); const c = w.charCodeAt(w.length - 1), bat = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; const A = ['이', '은', '을', '과'].includes(j) ? j : P[j], B = P[A]; return w + (bat ? A : B); };
   const swapName = (txt, o, n) => String(txt).replace(new RegExp(o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(이|가|은|는|을|를|과|와)?', 'g'), (m, j) => fixJosa(n, j));
   function nmRename(a, n) {
@@ -916,7 +916,7 @@
     if (act === 'send' && v.r.state === 'open' && Gm.reqSendWhy(s, v.r)) { rqShake(Gm.reqSendWhy(s, v.r)); return; }
     if (act === 'give') { if (!Gm.reqGive(s, v.r.id)) rqMsg = '아직 준비가 부족합니다.'; else rqStamp('수락', `「${v.name}」`); }   // 2026-11-17 사용자: 도장은 밤 원본(초록 '수락' + 「이름」)으로
     else if (act === 'refuse') Gm.reqRefuse(s, v.r.id);
-    else if (act === 'send') { if (Gm.reqSend(s, v.r.id)) { if (v.r.tut && Gm.reqLaunchTut && root.Tutorial && root.Tutorial.act && root.Tutorial.act(() => Gm.reqLaunchTut(s, v.r.id))) { rqMsg = '지금 바로 떠나요'; rqStamp('수락', `「${v.name}」 · 바로 출발`); } else { rqMsg = Gm.reqWaitOf(s, v.r).length ? '' : '다음 주에 게시판 의뢰보다 먼저 떠나요'; rqStamp('수락', `「${v.name}」 · ${Gm.reqWaitOf(s, v.r).length ? '모이면 출발' : '다음 주 출발'}`); } } }   // 2026-11-23 버그 9: 튜토리얼 리퀘스트는 보내기 즉시 출발
+    else if (act === 'send') { if (Gm.reqSend(s, v.r.id)) { if ((v.r.tut || (v.r.sure && s.tutR && !s.tutR.end)) && Gm.reqLaunchTut && root.Tutorial && root.Tutorial.act && root.Tutorial.act(() => Gm.reqLaunchTut(s, v.r.id, true))) { rqMsg = '지금 바로 떠나요'; rqStamp('수락', `「${v.name}」 · 바로 출발`); } else { rqMsg = Gm.reqWaitOf(s, v.r).length ? '' : '다음 주에 게시판 의뢰보다 먼저 떠나요'; rqStamp('수락', `「${v.name}」 · ${Gm.reqWaitOf(s, v.r).length ? '모이면 출발' : '다음 주 출발'}`); } } }   // 2026-11-23 버그 9: 튜토리얼 리퀘스트는 보내기 즉시 출발
     else if (act === 'unsend') Gm.reqUnsend(s, v.r.id);
     else if (act === 'office') Gm.build(s, '집무실');
     rqFlush(top); hooks.changed(); renderPopup();
@@ -2940,7 +2940,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (PM.uid != null) { const uid = PM.uid; Gm.placeMove(s, uid, PM.at); UI.placeEnd(false); hooks.changed(); poofAt(uid); return; }
     const it = Gm.placeBuy(s, PM.id, PM.at); if (!it) { toast('놓지 못했습니다.', 'warn'); return; }
     hooks.changed(); poofAt(it.uid);
-    if (d.max > 1 && pmCanBuy(d) && !(s.tut && s.tut.on && !s.tut.base)) { PM.at = null; PM.ok = false; UI.placeStart(PM.id, null); return; }   // 테이블은 이어서 더 놓을 수 있게
+    if (d.max > 1 && pmCanBuy(d) && !(root.Tutorial && root.Tutorial.active && root.Tutorial.active())) { PM.at = null; PM.ok = false; UI.placeStart(PM.id, null); return; }   // 테이블은 이어서 더 놓을 수 있게
     UI.placeEnd(false);
   }
   // 롤오버 (2026-11-12): 놓인 물건·시설 위에서 금빛 테두리 + 손가락 커서, 시설은 이름 툴팁 (짓지 않은 시설은 짓기 비용)

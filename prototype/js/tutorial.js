@@ -87,7 +87,7 @@
   const advOf = id => { const s = getS(); return id == null ? null : (s && s.advs.find(x => x.id === id)) || null; };
   const advName = id => { const s = getS(), a = s && s.advs.find(x => x.id === id); return a ? a.name : ''; };
   function lines(id, part) {
-    const s = getS(), D = (root.GAME_DATA && root.GAME_DATA.tutorial) || {}, P = D[id] || [], L = P[(part || 1) - 1] || [];
+    const s = getS(), D = (root.GAME_DATA && root.GAME_DATA.tutorial) || {}, P = D[id] || [], L = (s.tut && s.tut.v2 && V2L[id + ':' + (part || 1)]) || P[(part || 1) - 1] || [];   // 튜-화-C: 두 묶음 판은 새로 고른 줄(V2L)
     const t = s.tut, v = { 전사: advName(t.wid), 모험가: advName(t.cur || t.aid) };
     const sub = x => String(x).replace(/\{(전사|모험가)\}/g, (m, k) => v[k] || m);
     return L.map(l => ({ name: sub(l.name), face: l.face || 'smile', text: sub(l.text), adv: advOf(l.name === '{전사}' ? t.wid : l.name === '{모험가}' ? (t.cur || t.aid) : null) }));   // 11-19: 기록 칸 이름표가 「undefined Lvundefined」로 나와 번호 대신 모험가를 넘김
@@ -149,7 +149,7 @@
   function awayStart() { const t = getS().tut; awayTalk(); if (!t.awaySp && H.getSpeed && H.setSpeed && H.getSpeed() > 0 && H.getSpeed() < 2) { t.awaySp = H.getSpeed(); H.setSpeed(2); } }
   function awayTalk() {
     const L = lines('FT0003', 2); if (!L.length || !root.Lina || !root.Lina.say) return;
-    const still = () => { const t = getS().tut; return t && !t.base && t.step === 'FT0003' && (t.ph === 'mini' || t.ph === 'away'); };
+    const still = () => { const t = getS().tut; return t && !t.base && (t.step === 'FT0003' || t.v2) && (t.ph === 'mini' || t.ph === 'away'); };   // 5-58: 두 묶음 판은 걸음 T1의 원정 동안
     L.forEach((l, i) => after(1.5 + i * 10.5, () => { if (still()) root.Lina.say(l.text, 6); }));
   }
   // 단계별 기다림: 조건(test)을 매 프레임 확인, 그동안 빛낼 곳(glow) · 안내 문구(hint)
@@ -204,7 +204,7 @@
     box.classList.add('tut');
     box.innerHTML = `<div class="goal-k">튜토리얼 ${i + 1} / ${GOALS.length}</div><div class="goal-t">${GOALS[i]}</div><div class="goal-b"><i style="width:${Math.round(i / GOALS.length * 100)}%"></i></div><div class="goal-d new">${d}</div>`;
   }
-  T.goalPaint = () => { const s = getS(), t = s && s.tut; goalPaint(t, t && WAIT[t.ph]); };
+  T.goalPaint = () => { const s = getS(), t = s && s.tut; if (isV2(s) && s.tutR) { vGoal(s, t, WAIT[t.ph]); return; } goalPaint(t, t && WAIT[t.ph]); };
   function COOK_ST() {   // 요리 단계: 0 고기 · 1 향신료 · 2 만들기 · -1 조리 중 · -2 음식 장이 닫힘
     if (root.UI.popupName() !== 'meals') return -2;
     const on = id => !!document.querySelector(`.kslots [data-kslot][data-mt="${id}"]`);
@@ -302,6 +302,110 @@
     return false;
   }
 
+  // ---------- 2026-12-07 튜토리얼 두 묶음의 화면 (튜-화-A ~ E · 결정 42-91 ~ 42-111 · 명세 「튜토리얼 두 묶음」 4장 · 유키 5-58) ----------
+  //   차례는 규칙(s.tutR · game_core.js 80절)이 쥠: 걸음 T1 ~ T7과 「끝」을 열고 닫음 · 전사 · 첫 의뢰 · 둘째 모험가 · 향신료 · 100G · 리퀘스트 둘도 규칙이 넣음
+  //   화면은 열린 걸음(s.tutR.cur)을 읽어 대사 · 누를 곳 · 안내 글을 보이고, 걸음이 열린 동안 시간을 멈춤(첫 원정 동안만 흐름 · 2배속)
+  //   s.tut = { on, v2: true, base(튜토리얼이 끝나 맺음말까지 마침), seen, ph(그 걸음 안의 기다림 — WAIT의 열쇠 · 'g' = 여러 단계 안내), guide … } — 옛 저장(v2 없음)은 아래의 옛 길 그대로
+  // 튜-화-C: 새로 고른 줄(튜토리얼_다시_짜기 10장 10-1 · 10-2 · 10-3 — 글자 그대로 · 표정 [임시]). data/tutorial.csv의 FT0006은 아직 옛 여덟 줄 — 자료를 가르는 일은 규칙 줄에 부탁함(5-58: data/는 고치지 않음)
+  const V2L = {
+    'FT0006:1': [{ name: '리나', face: 'surprised', text: '마스터! 청소하다가 선반 뒤에서 금화 주머니를 찾았어요! 100G예요.' }, { name: '리나', face: 'smile', text: '이걸로 집무실을 지어요. 집무실이 있어야 마을의 부탁을 받을 수 있거든요.' }],
+    'FT0006:2': [{ name: '리나', face: 'surprised', text: '마스터, 마을에서 리퀘스트가 들어왔어요! 밤마다 들개 떼가 짖어서 잠을 못 잔대요.' }, { name: '리나', face: 'smile', text: '리퀘스트는 모험가를 직접 골라 보내요. 리퀘스트 장에서 갈 모험가를 골라 보세요.' }],
+    'FT0006:3': [{ name: '리나', face: 'smile', text: '잘하셨어요, 마스터. 이제 길드가 제법 길드 같네요. 다음에 할 일은 왼쪽 위 목표 안내판에 적어 둘게요!' }]
+  };
+  WAIT.g = {};   // 여러 단계 안내(GUIDE)가 도는 동안의 자리 — 어두운 덮개를 씀
+  const isV2 = s => !!(s && s.tut && s.tut.v2 && !s.tut.base);
+  const V = { s: null, k: null, busy: false, last: null };   // 화면에만(저장하지 않음): 지금 보이는 걸음 · 걸음을 열고 닫는 장면이 도는 중
+  const V_TW = { T1: 0, T2: 1, T3: 2, T4: 4, T5: 4, T6: 5, T7: 6 }, V_K = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];   // 규칙의 TUT_W · TUT_K와 같음(목표 칸의 아랫줄을 고르는 데만 씀)
+  const V_GOAL = ['첫 의뢰 보내기', '테이블 놓기', '첫 요리 만들기', '첫 장부 보기', '집무실 짓기', '리퀘스트 보내기', '두 명 보내기'];   // 튜-화-D (10-4)
+  const vAway = (s, id) => { const a = s.advs.find(x => x.id === id); return !a || !a.alive || a.state !== 'town' || s.active.some(x => (x.party || []).includes(id)); };
+  function vSync(s, t) { const R = s.tutR; t.wid = R.wid; t.aid = R.aid; t.qid = R.qid; t.rid = R.r6; }   // 옛 WAIT · 대사가 읽는 이름을 규칙의 것으로
+  function vFin() { const t = getS().tut; t.ph = null; t.guide = null; unglow(); hint(null); hold(false); V.busy = false; }
+  function vOpen(k) {   // 규칙이 걸음을 엶 → 대사 → 누를 곳
+    const s = getS(), t = s.tut, R = s.tutR; V.busy = true; V.last = k; t.guide = null; t.ph = 'talk'; later = null;
+    if (k === 'T1') {
+      if (R.went1 || vAway(s, R.wid)) { t.ph = 'away'; hold(false); awayStart(); return; }   // 불러온 판 · 이미 떠난 첫 원정: 돌아올 때까지 지켜봄
+      hold(true);
+      { const D = root.Director, a = s.advs.find(x => x.id === R.wid); if (D && a && D.actors && D.actors.has(a.id)) { const st0 = a.state; a.state = 'away'; D.reset(s); a.state = st0; } }   // 새 게임: 규칙이 미리 들인 전사를 로비에서 빼 두었다가 FT0001 뒤에 문으로 들임 (그림만 · 규칙의 값은 그대로)
+      say('FT0001', 1, () => { act(() => 0); after(2.5, () => say('FT0002', 1, () => { t.ph = 'board'; })); });
+      return;
+    }
+    hold(true);
+    const open = {
+      T2: () => say('FT0004', 1, () => { unlock('fac'); t.ph = 'table'; }),
+      T3: () => say('FT0008', 1, () => { unlock('meals'); t.ph = 'meals'; }),
+      T4: () => say('FT0010', 1, () => { unlock('mgmt'); t.guide = { k: 'ledger' }; t.ph = 'g'; }),
+      T5: () => say('FT0006', 1, () => { t.ph = 'office'; }),
+      T6: () => say('FT0006', 2, () => { unlock('req'); t.ph = 'nom'; }),
+      T7: () => { unlock('req'); t.guide = { k: 'req2' }; t.ph = 'g'; }
+    }[k];
+    if (open) whenClosed(open);
+  }
+  function vDone(k) {   // 규칙이 걸음을 닫음 → 닫는 장면(있으면) → 시간이 다시 흐름
+    const s = getS(), t = s.tut;
+    if (k === 'T1') { if (t.awaySp && H.setSpeed) { H.setSpeed(t.awaySp); t.awaySp = null; } vFin(); return; }
+    if (k === 'T2') { t.ph = 'talk'; unglow(); hint(null); after(1.5, () => { t.cur = t.aid; say('FT0005', 1, () => { t.cur = null; const a = s.advs.find(x => x.id === t.aid); if (root.UI.nameAsk && a) root.UI.nameAsk(a, vFin); else vFin(); }); }); return; }   // 둘째 모험가는 규칙이 들임(테이블이 놓인 때) → 소개 → 이름 짓기
+    if (k === 'T3') { t.ph = 'talk'; unglow(); hint(null); after(1, () => whenClosed(() => say('FT0009', 1, vFin))); return; }
+    if (k === 'T7') t.req2Done = true;
+    vFin();
+  }
+  function vEnd(s, t) {   // 「끝」(규칙 — 둘째 월말): 장부를 닫으면 맺음말 한 줄(10-3) → 목표 칸이 평소 목표로 · 마을이 열림
+    if (t.endSaid || root.UI.dlgBusy() || bookOpen()) return;
+    t.endSaid = true; hold(false);
+    say('FT0006', 3, () => { t.base = true; t.ph = null; t.guide = null; t.req2Done = true; t.seen.FT0010 = t.seen.FT0010 != null ? t.seen.FT0010 : s.week; t.seen.FT0013 = t.seen.FT0013 != null ? t.seen.FT0013 : s.week; unglow(); hint(null); unlock('town'); if (root.UI.goalShow) root.UI.goalShow(); });   // 튜-화-E: 장부 · 수수료 안내는 걸음 T4 · T5가 했으므로 끝난 뒤에 다시 걸지 않음
+  }
+  function vWeek(s, t) {   // 튜-화-E: 두 달 동안에도 첫 적자(FT0021)는 뜸 — 걸음이 열려 있지 않을 때만 · 장부 걸음(T4) 앞이면 장부 안내는 생략(명세 6장 3)
+    const R = s.tutR; if (!R || R.end || R.cur || V.busy || root.UI.dlgBusy() || t.seen.FT0021 != null || !(s.gold < 0)) return;
+    t.seen.FT0021 = s.week; s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); root.UI.hud();   // SIT의 FT0021 줄과 같은 일
+    say('FT0021', 1, () => { if (R.done.T4 != null) { t.guide = { k: 'ledger' }; t.ph = 'g'; } });
+  }
+  function vGoal(s, t, W) {   // 튜-화-D (42-108 · 10-4): 「튜토리얼 · 첫 달 n / 4」 · 「튜토리얼 · 둘째 달 n / 3」
+    const box = document.querySelector('#goalBox'); if (!box) return;
+    const R = s.tutR, k0 = R.cur || (V.busy && V.last) || V_K.find(x => R.done[x] == null) || null, i = k0 ? V_K.indexOf(k0) : V_K.length - 1, busy = root.UI.dlgBusy && root.UI.dlgBusy();
+    let d;
+    if (R.cur || V.busy || R.end) {   // 걸음이 열려 있음: 지금 할 일
+      const G = t.guide && GUIDE[t.guide.k];
+      d = (!busy && later && bookOpen() && !(root.UI.fxBusy && root.UI.fxBusy()) ? '책을 닫으면 이어서 진행돼요' : '') || (!busy && G && G.hint(t.guide)) || (!busy && W && W.hint && W.hint())
+        || (t.ph === 'away' ? (t.awaySp ? '▶▶ 2배속 · 원정에서 돌아올 때까지 지켜봐 주세요' : '원정에서 돌아올 때까지 지켜봐 주세요') : '리나의 이야기를 들어 주세요');
+    } else if (!k0 || k0 === 'T4') d = s.week < (k0 ? 3 : 7) ? '한 주가 지나면 이어서 진행돼요' : '월말에 이어서 진행돼요';   // 걸음이 없는 주(4주 · 8주)는 월말을 기다림
+    else {
+      const p = V_K[V_K.indexOf(k0) - 1], w0 = p && R.done[p] != null ? Math.max(V_TW[k0], R.done[p] + (V_TW[k0] === V_TW[p] ? 0 : 1)) : V_TW[k0];
+      const out = s.week < w0 ? null : (k0 === 'T2' || k0 === 'T3') ? (vAway(s, R.wid) ? R.wid : null) : (k0 === 'T6' || k0 === 'T7') ? (vAway(s, R.wid) ? R.wid : vAway(s, R.aid) ? R.aid : null) : null;
+      d = s.week < w0 ? '한 주가 지나면 이어서 진행돼요' : out != null ? `${advName(out)} 씨가 돌아오면 이어서 진행돼요` : '리나의 이야기를 들어 주세요';   // 42-99: 그 모험가가 아직 원정 중
+    }
+    const head = i < 4 ? `튜토리얼 · 첫 달 ${i + 1} / 4` : `튜토리얼 · 둘째 달 ${i - 3} / 3`, bar = i < 4 ? i / 4 : (i - 4) / 3;
+    const key = 'v2|' + i + '|' + d; if (key === goalKey && box.classList.contains('tut')) return; goalKey = key;
+    box.classList.add('tut');
+    box.innerHTML = `<div class="goal-k">${head}</div><div class="goal-t">${V_GOAL[i]}</div><div class="goal-b"><i style="width:${Math.round(bar * 100)}%"></i></div><div class="goal-d new">${d}</div>`;
+  }
+  function vUpdate(s, t) {
+    const R = s.tutR;
+    if (V.s !== s) { V.s = s; V.k = null; V.busy = false; timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
+    vSync(s, t);
+    const W0 = WAIT[t.ph];
+    if (R.end) { vEnd(s, t); vGoal(s, t, W0); if (!root.UI.dlgBusy() && glowSel) unglow(); hint(null); return; }
+    const D = root.Director, B = root.Lobby && root.Lobby.Board, pre = R.cur === 'T2' && D ? D.snap(s) : null;
+    Gm.tutCheck(s);   // 튜-규-C: 시간이 멈춘 동안은 박자가 돌지 않으므로 화면이 프레임마다 봄
+    if (pre && R.cur !== 'T2' && B) D.onWeek(pre, s, B);   // 테이블이 놓여 규칙이 둘째 모험가를 들임 → 문으로 들어오고 리나가 맞음
+    if (R.cur !== V.k) { const was = V.k; V.k = R.cur; if (was) vDone(was); if (R.cur) vOpen(R.cur); }
+    vGoal(s, t, WAIT[t.ph]);
+    if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 걸음이 열린 동안 시간 멈춤 (그동안 누른 배속은 기억)
+    if (!t.pause && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }
+    if (later && bookOpen() && !root.UI.dlgBusy() && root.UI.fxBusy && root.UI.fxBusy()) { hint(null); if (glowSel) unglow(); return; }   // 요리 완성 · 수락 도장 연출 뒤에 닫기 안내
+    if (later && bookOpen() && !root.UI.dlgBusy()) { hint('책을 닫으면 이어서 진행돼요'); const cs = '#bookRibbon, #popClose'; if (glowSel !== cs) glow(cs); else paintGlow(); return; }
+    if (root.UI.dlgBusy()) { hint(null); if (glowSel) unglow(); return; }
+    if (t.guide) {   // 여러 단계 안내: 장부(T4 · 첫 적자) · 수수료(T5) · 두 명(T7)
+      const G = GUIDE[t.guide.k];
+      if (!G || G.done(t.guide)) { const gk = t.guide.k; t.guide = null; t.ph = null; unglow(); hint(null); if (gk === 'ledger' && R.cur === 'T4') Gm.tutDone(s, 'T4'); else if (gk === 'board' && R.cur === 'T5') Gm.tutDone(s, 'T5'); return; }
+      const sel = G.glow(t.guide); if (sel !== glowSel) glow(sel); else paintGlow(); hint(G.hint(t.guide)); return;
+    }
+    const W = WAIT[t.ph]; if (!W || t.ph === 'g') { hint(null); if (glowSel) unglow(); return; }
+    const sel = W.glow ? W.glow() : null; if (sel !== glowSel) glow(sel); else paintGlow();
+    hint(W.hint ? W.hint() : null);
+    if (t.ph === 'mini' && W.test()) t.ph = 'away';
+    else if (t.ph === 'meals' && W.test()) { t.ph = 'talk'; unglow(); hint(null); say('FT0008', 2, () => { root.UI.repop(); t.ph = 'cook'; }); }   // 향신료는 규칙이 걸음 T3을 열 때 줌
+    else if (t.ph === 'office' && W.test()) { t.ph = 'talk'; unglow(); hint(null); whenClosed(() => say('FT0013', 1, () => { t.guide = { k: 'board' }; t.ph = 'g'; })); }   // 10-1의 3 · 4줄 = FT0013 그대로 → 게시판의 수수료 칸
+  }
+
   // ---------- 바깥에서 부르는 것 ----------
   T.init = function (get, hooks) {
     getS = get; H = hooks || {};
@@ -312,6 +416,7 @@
       e.stopPropagation(); e.preventDefault();
       root.UI.close(); t.ph = 'wait';
       act(() => Gm.tutLaunch(s, t.wid, t.qid));
+      if (t.v2) { after(1.2, () => say('FT0003', 1, () => { t.ph = 'mini'; hold(false); awayStart(); })); return; }   // 튜-화-A: 걸음 T1 — 첫 원정 동안은 시간이 흐름(2배속)
       after(1.2, () => go('FT0003'));
     };
     document.addEventListener('click', clickHook, true);
@@ -320,19 +425,23 @@
       if (!t || !t.sitSel || !e.target.closest) return; if (e.target.closest(bookSel(t.sitSel)) || e.target.closest(t.sitSel)) { t.sitSel = null; unglow(); } }, true);
   };
   // 새 게임용 설정: 시작 인원 0명 + 튜토리얼 상태
-  T.fresh = function (ns) { ns.tut = { on: true, base: false, step: 'FT0001', ph: 'talk', seen: {}, wid: null, aid: null, noGo: false, pause: true }; return ns; };
-  T.start = function () { const s = getS(); if (!s || !s.tut || !s.tut.on) return false; timers = []; later = null; unglow(); hint(null); if (!s.tut.base) go(s.tut.step || 'FT0001', 'talk'); return true; };
+  T.fresh = function (ns) {
+    if (ns.tutR) { ns.tut = { on: true, v2: true, base: false, step: null, ph: null, seen: {}, wid: null, aid: null, noGo: false, pause: false }; return ns; }   // 튜-화-A: 규칙이 튜토리얼을 쥔 판(s.tutR — tut,on 1)
+    ns.tut = { on: true, base: false, step: 'FT0001', ph: 'talk', seen: {}, wid: null, aid: null, noGo: false, pause: true }; return ns; };
+  T.start = function () { const s = getS(); if (!s || !s.tut || !s.tut.on) return false; if (isV2(s)) return true;   /* 두 묶음 판: 열린 걸음은 T.update가 읽어 보임(같은 판에서 두 번 열지 않게) */ timers = []; later = null; unglow(); hint(null); if (!s.tut.base) go(s.tut.step || 'FT0001', 'talk'); return true; };
   T.resume = function () {   // 불러오기: 기본 튜토리얼 도중이면 그 단계를 처음부터 다시 (만들어 둔 모험가 · 의뢰는 다시 만들지 않음)
+    const s = getS(); if (isV2(s)) return;   // 두 묶음 판: 불러온 판이 바뀌면 T.update가 처음부터 다시 읽음
     timers = []; later = null; unglow(); hint(null);
-    const s = getS(); if (!s || !s.tut || !s.tut.on || s.tut.base) return;
+    if (!s || !s.tut || !s.tut.on || s.tut.base) return;
     const back = { board: 'FT0002', mini: 'FT0003', away: null, table: 'FT0004', week: null, meals: 'FT0008', cook: 'FT0008', office: 'FT0006', nom: 'FT0006', wait: s.tut.step, talk: s.tut.step };
     const step = back[s.tut.ph]; if (step) go(step); else hold(false);
   };
-  T.active = () => { const s = getS(); return !!(s && s.tut && s.tut.on && !s.tut.base); };
-  T.goalOwn = () => T.active() || firstReqWait() || !!req2Goal();   // 목표 칸을 튜토리얼이 쓰는 동안 (ui.js goalShow)
+  T.active = () => { const s = getS(); if (isV2(s)) { const R = s.tutR; return !!(R && !R.end && (R.cur || V.busy)); } return !!(s && s.tut && s.tut.on && !s.tut.base); };   // 두 묶음 판: 걸음이 열린 동안만(걸음 사이에는 평소처럼)
+  T.goalOwn = () => isV2(getS()) || T.active() || firstReqWait() || !!req2Goal();   // 목표 칸을 튜토리얼이 쓰는 동안 (ui.js goalShow)
   T.act = act;   // 2026-11-23 버그 9: 리퀘스트 장에서 튜토리얼 리퀘스트를 바로 출발시킬 때 출발 장면도 함께
   T.onWeek = function () {   // main.js step() 뒤
     const s = getS(), t = s && s.tut; if (!t || !t.on) return;
+    if (isV2(s)) { if (s.tutR) vWeek(s, t); return; }
     if (!t.base) {
       if (t.ph === 'week' && s.week > t.at) { t.ph = 'wait'; go(t.step === 'FT0005' ? 'FT0008' : 'FT0006'); }
       return;
@@ -347,7 +456,9 @@
     //   덮개가 옛 구멍째로 남았음(바닥의 밝은 네모 흔적 · 대화창 · 캐릭터 암전 · 닫기 대신 옛 칸이 밝음). 덮개가 켜져 있고 빛낼 곳이 없으면 매 프레임 끄기 확인
     if (dimOn && !glowSel) dimPaint(null);
     if (later && !bookOpen()) { const f = later; later = null; after(0.6, f); }
-    const s = getS(), t = s && s.tut; goalPaint(t, t && WAIT[t.ph]); if (!t || !t.on) { if (glowSel) unglow(); return; }
+    const s = getS(), t = s && s.tut;
+    if (isV2(s)) { if (s.tutR) vUpdate(s, t); else { t.base = true; } return; }   // 튜-화-A: 규칙의 걸음을 읽음 (s.tutR가 없으면 끝난 판)
+    goalPaint(t, t && WAIT[t.ph]); if (!t || !t.on) { if (glowSel) unglow(); return; }
     if (glowSel && glowUntil && clock > glowUntil) unglow();
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
