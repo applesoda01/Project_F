@@ -111,3 +111,4 @@
 - [부록 E. 아이디어 메모 (2026-11-19)](appendix/ideas_2026-11-19.md)
 - [부록 F. 개편안 19항목이 옮겨 간 자리](plan/README.md)
 - [부록 G. V6 버그 목록](appendix/bugs.md)
+- [부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)](appendix/playbugs_2026-12-07.md)
