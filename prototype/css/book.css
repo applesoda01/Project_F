@@ -1567,3 +1567,31 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 #expView .hb1s{position:absolute;right:6px;top:6px;z-index:4;padding:2px 8px;border-radius:9px;border:1.5px solid #6b4a2b;background:rgba(40,26,14,.82);color:#bfae8e;font:700 12px/1.3 var(--hf,sans-serif);cursor:pointer;opacity:.85}
 #expView .hb1s:hover{opacity:1;color:#fff3dc}
 #expView .hb1s.on{border-color:#ffd23a;color:#ffd95a;background:rgba(80,58,14,.9)}
+/* 2026-12-07 5-59 · 42-140 선물하기 창 — 왼쪽은 시설 장의 격자(.bk-fac를 그대로) · 오른쪽은 칸을 맞춘 사람 줄 · 반응은 받은 사람의 줄 안에 */
+.bk-gw.bk2>.bk-l{display:flex;flex-direction:column;overflow:hidden}
+.bk-gw .bk-l .gw-grids{flex:1 1 0;min-height:0;overflow-y:auto;padding-right:4px}
+.bk-gw .bk-l .fgrid{flex:none;overflow:visible;--fb-cols:5;--fb-ic:56px;--fb-gy:2px}
+.bk-gw .bk-l .fc{padding:6px 2px 5px}.bk-gw .bk-l .fc .fb-ic{margin-bottom:4px}
+.bk-gw .gw-k{margin:6px 0 2px;font:700 14px var(--hf);color:#7a4a14;border-bottom:1px dashed rgba(110,72,36,.3)}
+.bk-gw .gw-k:first-child{margin-top:0}
+.bk-gw .fc .gw-cnt{color:#7a4a14;border-color:rgba(122,74,20,.45);font-size:12px}
+.bk-gw .bk-l .fi{flex:none;margin-top:6px;position:relative;z-index:1}
+.bk-gw .bk-r{overflow-y:auto}
+.gw-rows{display:flex;flex-direction:column;gap:5px}
+.gw-row{display:grid;grid-template-columns:40px 118px 1fr 52px 54px 96px;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:#fbf4e4;border:1px solid #e0cfa8;font-size:14px}
+.gw-row.pin{border:2px solid #c8862f;background:#fff1d4}
+.gw-row.got{border:2px solid #8fbf6e;background:#e6f3da}
+.gw-row.off{opacity:.5;background:#f1ebdd}
+.gw-row .face{width:40px;height:40px;border-radius:50%;display:inline-block}
+.gw-nm b{display:block;font-size:15px;color:#3a2616}.gw-nm small{font-size:12px;color:#8a6a4a}
+.gw-cur{font-size:13px;color:#5a4028;line-height:1.35}.gw-cur b{color:#3a2616}.gw-cur .st{font-style:normal;margin-left:4px;padding:0 6px;border-radius:8px;background:#efe1c0;font-size:11.5px}
+.gw-lk{font-style:normal;font-size:12px;color:#8a6a4a;white-space:nowrap}.gw-lk.on{color:#c0392b;font-weight:800}.gw-lk.unk{color:#a08a6a}
+.gw-n{font-size:12px;color:#8a6a4a;text-align:center}
+.gw-v{font:800 24px MaruBuri,serif;color:#2f7a3a;text-align:right}
+.gw-row .ux-btn{justify-self:end}.gw-why{font-size:11.5px;color:#a63e14;text-align:right;line-height:1.25;grid-column:5/7}
+.gw-say{grid-column:2/-1;display:flex;align-items:center;gap:6px 14px;flex-wrap:nowrap;padding:6px 14px;border-radius:12px;background:#fff;border:1.5px solid #b9d3a2;position:relative;margin:2px 0 2px}
+.gw-say::before{content:"";position:absolute;left:18px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#b9d3a2}
+.gw-say .say{font:700 17px MaruBuri,serif;color:#3f5a2c}.gw-say .lk{font-style:normal;font-size:12.5px;font-weight:700;color:#b0451f}
+.gw-say .amt{margin-left:auto;font:800 30px MaruBuri,serif;color:#2f7a3a;white-space:nowrap}
+.gw-itp{margin:-2px 0 4px 48px}.gw-itp .gf-det{margin:0}
+.gw-say .sx{display:flex;flex-direction:column;min-width:0}.gw-say .say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gw-say .lk{white-space:nowrap}

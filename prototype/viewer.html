@@ -502,7 +502,8 @@ body:not(.dev) #devToggle,body:not(.dev) #dev,body:not(.dev) #titleSkip,body:not
   <div id="hudBR"><i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in">
     <button class="mb" data-pop="board"><img class="ic" src="assets/ui/hud/bt/board.png" alt="" draggable="false">의뢰<span class="cnt" id="bBoard"></span></button>
     <button class="mb" data-pop="req"><img class="ic" src="assets/ui/hud/mi/log.png" alt="" draggable="false">리퀘스트<span class="cnt" id="bReq" hidden></span></button><!-- 아이콘은 임시(기록과 같음, 2026-11-16) -->
-    <button class="mb" data-pop="advs"><img class="ic" src="assets/ui/hud/bt/advs.png" alt="" draggable="false">모험가<span class="cnt" id="bParty"></span></button>
+    <span class="grp"><button class="mb" data-pop="advs"><img class="ic" src="assets/ui/hud/bt/advs.png" alt="" draggable="false">모험가<span class="cnt" id="bParty"></span></button><!-- 2026-12-07 5-59: 「경영」과 같은 꼴의 하위 메뉴(명부 · 선물하기) — 누르면 지금처럼 명부 · 올리면 둘 (아이콘 [임시]) -->
+      <div class="up" id="avUp"><button class="btn" data-pop="advs"><span class="cb"><img class="mi" src="assets/ui/hud/bt/advs.png" alt="" draggable="false"></span><b class="nm">명부</b></button><button class="btn" data-pop="gift"><span class="cb"><img class="mi" src="assets/icons/item_gift_basket.png" alt="" draggable="false"></span><b class="nm">선물하기</b></button></div></span>
     <button class="mb" data-pop="fac"><img class="ic" src="assets/ui/hud/bt/fac.png" alt="" draggable="false">시설</button>
     <button class="mb" data-pop="meals"><img class="ic" src="assets/ui/hud/mi/meals.png" alt="" draggable="false">음식</button>
     <span class="grp"><button class="mb" id="mgBtn"><img class="ic" src="assets/ui/hud/bt/mgmt.png" alt="" draggable="false">경영</button>

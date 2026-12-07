@@ -24,7 +24,7 @@
     stage.ui.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => hooks.setSpeed(+b.dataset.speed));
     q('#ppBtn').onclick = () => hooks.setSpeed(curSp > 0 ? 0 : lastSp);
     // 기능 버튼 → 팝업
-    stage.ui.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => UI.open(b.dataset.pop));
+    stage.ui.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => b.dataset.pop === 'gift' ? UI.openGift(null) : UI.open(b.dataset.pop));   // 5-59: 아래 메뉴의 「선물하기」는 골라 둔 사람 없이
     { const gb = q('#goalBox'); if (gb) gb.onclick = () => { if (root.Tutorial && root.Tutorial.active && root.Tutorial.active()) return; if (s.tut && s.tut.v2 && !s.tut.base) return; UI.open('req'); }; }   // 5-58: 두 묶음 판의 두 달 동안은 목표 칸이 튜토리얼의 것   // 목표 안내판 → 리퀘스트 장
     lbInit(); lkInit();
     q('#popClose').onclick = UI.close;
@@ -521,13 +521,13 @@
   const BOOK = [
     { id: 'quest', name: '의뢰', col: '#8e2f3a', pops: ['board'] },
     { id: 'req', name: '리퀘스트', col: '#2f7f7a', pops: ['req', 'order'] },   // order: 길드 발주 (2026-11-18 V2 6단계, 시안 사용자 확인)
-    { id: 'adv', name: '모험가', col: '#b38a26', pops: ['advs', 'promo'] },
+    { id: 'adv', name: '모험가', col: '#b38a26', pops: ['advs', 'gift', 'promo'] },   // gift: 5-59 선물하기
     { id: 'fac', name: '시설', col: '#566d84', pops: ['fac'] },
     { id: 'food', name: '음식', col: '#b0612e', pops: ['meals'] },   // 2026-11-13: 경영 장에서 분리 (사용자 결정)
     { id: 'mgmt', name: '경영', col: '#66763a', pops: ['ledger', 'sell', 'trade', 'car', 'tent', 'codex', 'log'] },   // tent: 화-18 미라의 천막 (마을 지도의 그림이 없어 경영 장 책갈피로 [임시])   // car: 떠돌이 상단 (2026-11-20 결정 57~62, carOn일 때만 책갈피)   // trade: 매입 · 위탁 (2026-11-18 V2 E4-4)
     // 2026-11-23 책 단순화 3: 설정 장은 책갈피에서 뺌 (아래 메뉴 톱니 → 설정으로만). UI.open('opts')는 그대로 열림
   ];
-  const SUB_NAME = { board: '게시판', req: '리퀘스트', advs: '명부', 'advs:career': '경력', 'advs:contract': '계약 제안', promo: '전직 제안', fac: '시설', ledger: '장부', meals: '음식 설정', sell: '소재 판매', trade: '매입 위탁', car: '상단', order: '길드 의뢰', codex: '도감', log: '기록', opts: '설정' };
+  const SUB_NAME = { board: '게시판', req: '리퀘스트', advs: '명부', gift: '선물하기', 'advs:career': '경력', 'advs:contract': '계약 제안', promo: '전직 제안', fac: '시설', ledger: '장부', meals: '음식 설정', sell: '소재 판매', trade: '매입 위탁', car: '상단', order: '길드 의뢰', codex: '도감', log: '기록', opts: '설정' };
   const GQ_NAME = { order: '길드 의뢰', trade: '소재 관리' };   // 2026-11-20: 소재 판매 + 매입 = 소재 관리   // 2026-11-20 길드 의뢰 · 매입 개편이 켜지면 책갈피 이름
   const subName = p => (Gm.gqOn(s) && GQ_NAME[p]) || SUB_NAME[p] || TITLES[p];
   const popTitle = p => (Gm.gqOn(s) && GQ_NAME[p]) || TITLES[p] || '';
@@ -537,6 +537,8 @@
     mk.innerHTML = BOOK.map(c => `<button data-ch="${c.id}" style="--bm:${c.col}"><i>${c.name}</i></button>`).join('');
     mk.onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = BOOK.find(x => x.id === b.dataset.ch); if (c && !c.pops.includes(popup)) UI.open(c.pops.find(p => p !== 'sell' || s.built['판매창구']) || c.pops[0]); };
     const subGo = sub => {
+      if (sub === 'advs:gift') { UI.openGift(openAdv); return; }
+      if (sub === 'gift') { UI.openGift(popup === 'advs' ? openAdv : null); return; }   // 명부에서 보던 사람을 맨 위로   // 5-59: 명부의 「🎁 선물」 → 선물하기 창(그 사람이 맨 위)
       if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts' || sub === 'advs:dismiss' || sub === 'advs:guest') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : sub === 'advs:dismiss' ? 'dismiss' : sub === 'advs:guest' ? 'guest' : 'detail'; nwDraft = null; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
     q('#bookSub').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) subGo(b.dataset.sub); };
@@ -550,7 +552,7 @@
     { const on = q('#bookMarks [data-ch].on'); q('#bookSub').style.setProperty('--bm', on ? getComputedStyle(on).getPropertyValue('--bm') : '#8a6a46'); }   // 오른쪽 책갈피 색 = 지금 장 색
     // 2026-11-23 책 단순화 1 · 2 (사용자 확정): 모험가 = 명부 + (보는 중인) 경력 · 계약 제안 + 전직 제안(제안이 있을 때만) / 경영 = 장부 · 소재 관리 · 도감 + 상단(와 있을 때만), 기록은 장부 아래 단추
     const hasPromo = (s.proposals || []).length > 0 || name === 'promo', carNow = p => (Gm.carOn(s) && (Gm.carHere(s).length > 0 || name === 'car')) || rareHere();
-    const subs = c ? (c.id === 'adv' ? [['advs', name === 'advs']].concat(hasPromo ? [['promo', name === 'promo']] : []) : c.pops.filter(p => (p !== 'car' || carNow(p)) && (p !== 'tent' || (s.townUnlock || {}).tent) && (p !== 'sell' || !Gm.gqOn(s)) && p !== 'log').map(p => [p, p === name || (p === 'ledger' && name === 'log')])) : [];   // 모험가 장: 명부 · 경력 · 전직 제안
+    const subs = c ? (c.id === 'adv' ? [['advs', name === 'advs']].concat(Gm.giftGive ? [['gift', name === 'gift']] : []).concat(hasPromo ? [['promo', name === 'promo']] : []) : c.pops.filter(p => (p !== 'car' || carNow(p)) && (p !== 'tent' || (s.townUnlock || {}).tent) && (p !== 'sell' || !Gm.gqOn(s)) && p !== 'log').map(p => [p, p === name || (p === 'ledger' && name === 'log')])) : [];   // 모험가 장: 명부 · 경력 · 전직 제안
     q('#bookSub').innerHTML = subs.length > 1 ? subs.map(([p, on]) => `<button data-sub="${p}" class="${on ? 'on' : ''}">${subName(p).replace(/ /g, '')}</button>`).join('') : '';
   }
   // ---------- 책: 경영 장 정렬 (2026-11-13) — 기존 화면을 그대로 그린 뒤 왼쪽 / 오른쪽 쪽으로 나눠 담음 (쪽마다 원래 바깥 상자 class를 붙여 스타일 유지) ----------
@@ -941,7 +943,7 @@
   // 화면에서 바로 일어난 리퀘스트 기록(완료 · 거절 등)을 로그 · 대사로 흘려보냄 (주 진행 때는 main.js 가 UI.onLogs 로 보냄)
   function rqFlush(top) { const f = []; for (const L of s.log) { if (L === top) break; f.push(L); } if (f.length && f.length < 20) UI.onLogs(f.reverse()); }
   UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
-  const TITLES = { facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
+  const TITLES = { gift: '선물하기', facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
@@ -982,6 +984,7 @@
     else if (popup === 'facw') b.innerHTML = facWinHtml();   // 화-17
     else if (popup === 'tent') b.innerHTML = tentHtml();
     else if (popup === 'train') b.innerHTML = trainHtml();   // 화-27
+    else if (popup === 'gift') { const k = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = k('.bk-l'), t2 = k('.bk-r'); b.innerHTML = giftHtml(); const l = b.querySelector('.bk-l'), r = b.querySelector('.bk-r'); if (l) l.scrollTop = t1; if (r) r.scrollTop = t2; }   // 5-59
     else if (popup === 'picks') b.innerHTML = picksHtml();   // 화-30   // 화-15 · 화-18
     else if (popup === 'fac') b.innerHTML = document.getElementById('pop').classList.contains('book') ? facBookHtml() : facHtml();
     else if (popup === 'meals') { const m0 = b.querySelector('.kmenuwrap'), y = m0 ? m0.scrollTop : 0; b.innerHTML = mealsHtml(); mgBook(b, 'meals'); const m1 = b.querySelector('.kmenuwrap'); if (m1) m1.scrollTop = y; }   // 메뉴판만 스크롤 (위쪽 보관함·조리대는 고정)
@@ -2003,6 +2006,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const ITEM_FX = { x_star: '성급이 하나 오릅니다 (성장 배수 1 → 1.25 → 1.5)', x_brave: '성향을 한 칸 옮깁니다', x_social: '사교를 한 칸 옮깁니다', x_purse: '씀씀이를 한 칸 옮깁니다', x_quirk: '버릇을 지웁니다', x_peace: '사이가 나쁜 두 사람을 보통으로 되돌립니다', x_letter: '다음에 오는 신입의 직업을 정합니다', x_book_pierce: '더한 스킬 「꿰뚫기」를 익힙니다 (방어를 무시하는 일격)' };   // [임시 글]
   const TRAIT = { risk: ['성향', Gm.RISK], social: ['사교', Gm.SOCIAL], spend: ['씀씀이', Gm.SPEND] };
   let itDraft = { id: null, aid: null, dir: 0, bid: null, core: null, sure: false };
+  let itLast = null;   // 5-59: 방금 쓴 물건의 결과 글 (선물하기 창의 줄 안 반응)
   function itemPanel(a, g, n) {
     if (itDraft.id !== g.id || itDraft.aid !== a.id) itDraft = { id: g.id, aid: a.id, dir: 0, bid: null, core: null, sure: false };
     const D = itDraft; let pick = '', prev = '';
@@ -2028,7 +2032,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (!D.sure) { D.sure = true; renderPopup(); return true; }
     const g = (Gm.GIFTS || []).find(x => x.id === D.id), tg = g.to === 'core' ? { core: D.core } : g.to === 'dir' ? { aid: a.id, dir: D.dir } : g.to === 'two' ? { aid: a.id, bid: D.bid } : { aid: a.id };
     const r = Gm.itemUse(s, D.id, tg); if (!r.ok) { toast(ITEM_WHY[r.why] || r.why, 'warn'); D.sure = false; renderPopup(); return true; }
-    toast(g.to === 'core' ? `${g.name}: ${r.txt}` : `${a.name}에게 ${josa(g.name, '을', '를')} 건넸습니다. (${r.txt})`, 'grow'); hooks.changed(); itDraft = { id: null }; renderPopup(); return true;
+    itLast = { id: g.id, txt: r.txt }; if (popup !== 'gift' || g.to === 'core') toast(g.to === 'core' ? `${g.name}: ${r.txt}` : `${a.name}에게 ${josa(g.name, '을', '를')} 건넸습니다. (${r.txt})`, 'grow');   // 42-140 ④: 선물하기 창에서는 맨 위의 띠 없이 줄 안의 반응으로
+    hooks.changed(); itDraft = { id: null }; renderPopup(); return true;
   }
   // 고를 것 (s.picks)
   const PICK_FROM = { 5: '굼바의 둘째 보스', 6: '사냥꾼의 둘째 보스', 7: '헤르만의 둘째 보스', 8: '세실리아의 둘째 보스', 9: '탐험가의 둘째 보스' };   // [임시 글]
@@ -2048,9 +2053,59 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const [aid, id] = v.split(':'), a = s.advs.find(x => x.id === +aid), g = (Gm.GIFTS || []).find(x => x.id === id); if (!a || !g) return;
     const r = Gm.giftGive(s, a.id, id); if (!r.ok) { toast(r.why, 'warn'); return; }
     const say = root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '';
-    gfLast = { aid: a.id, name: g.name, kind: r.kind, stat: g.stat, amt: r.amt, liked: r.liked, say };
-    toast(`${a.name}에게 ${g.name} — ${r.kind === 'attach' ? '애착' : STAT_NM[g.stat]} +${r.amt}${r.liked ? ' · 좋아하는 선물이었습니다!' : ''}`, 'success');   // 14:57 정해진 글
+    gfLast = { aid: a.id, gid: g.id, name: g.name, kind: r.kind, stat: g.stat, amt: r.amt, liked: r.liked, say };
+    if (popup !== 'gift') toast(`${a.name}에게 ${g.name} — ${r.kind === 'attach' ? '애착' : STAT_NM[g.stat]} +${r.amt}${r.liked ? ' · 좋아하는 선물이었습니다!' : ''}`, 'success');   // 14:57 정해진 글
     hooks.changed(); renderPopup();
+  }
+  // ---------- 2026-12-07 5-59 (결정 42-115 · 42-116 · 42-120 ~ 42-123): 「선물하기」 창 — 물건을 먼저 고르고 줄 사람을 고름 [시안] ----------
+  //   왼쪽 = 가진 것(애착 선물 · 능력치 선물 · 바꾸는 물건 — 가진 것만) · 오른쪽 = ① 건넨 뒤의 반응 ② 고른 것의 한 줄 풀이 ③ 줄 사람의 줄(이번에 오를 값을 크게 · 못 주는 사람은 아래에 흐리게)
+  //   사람의 차례 = 데려온 사람(로비 · 명부)이 맨 위 → 줄 수 있는 사람 → 못 주는 사람, 그 안에서는 명부의 차례 그대로 [임시] · 건네도 창은 닫히지 않음 · 규칙은 giftGive · giftWhy · giftShown · itemUse 그대로
+  let gwSel = null, gwPin = null, gwPick = null;
+  const GW_KIND = { attach: '애착 선물', stat: '능력치 선물', item: '바꾸는 물건' };
+  const gwDesc = g => g.kind === 'attach' ? `애착을 올립니다 — ${['작은', '좋은', '귀한'][g.tier] || ''} 선물 · 좋아하는 사람에게는 더 많이` : g.kind === 'stat' ? `${STAT_NM[g.stat]}을(를) 올립니다 — 받을 때마다 절반` : (ITEM_FX[g.id] || '');   // [임시 글]
+  const gwPeople = () => s.advs.filter(a => a.alive && !a.left);
+  UI.openGift = function (aid) { gwPin = aid != null ? aid : null; gwPick = gwPin; gfLast = null; UI.open('gift'); };
+  UI.giftAny = () => !!s && (Gm.GIFTS || []).some(g => g.kind !== 'item' && ((s.gifts || {})[g.id] || 0) > 0);   // 로비의 「선물」 단추를 띄울지 (가진 선물이 하나도 없으면 띄우지 않음 [임시])
+  function giftHtml() {   // 42-140(사용자 22:56): 시안 가 · 나를 섞음 — 왼쪽 = 나(큰 그림의 격자 · ×n · 아래의 풀이 상자) · 사람 줄 = 가(칸을 맞춘 줄) · 반응 = 나(받은 사람의 줄이 초록 · 말풍선) + 오른 값은 가처럼 크게
+    const G = Gm.GIFTS || [], have = s.gifts || {}, own = G.filter(g => (have[g.id] || 0) > 0);
+    if (!own.some(g => g.id === gwSel)) gwSel = own.length ? own[0].id : null;
+    const g = G.find(x => x.id === gwSel);
+    let L = `<div class="ux-h">선물 <small>${own.length}종 · ${own.reduce((t, x) => t + have[x.id], 0)}개</small></div>`;
+    if ((s.picks || []).length) L += `<div class="pk-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="ux-btn sm primary" data-pkopen="1">고르기</button></div>`;
+    if (!own.length) L += '<p class="muted gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';
+    L += '<div class="gw-grids">';
+    for (const k of ['attach', 'stat', 'item']) { const I = own.filter(x => x.kind === k); if (!I.length) continue;
+      L += `<div class="gw-k">${GW_KIND[k]}</div><div class="fgrid">` + I.map(x => `<button class="fc on ${x.id === gwSel ? 'sel' : ''}" data-gwsel="${x.id}"><i class="mk gw-cnt">×${have[x.id]}</i><span class="ux-slot fb-ic"><img src="assets/${x.icon}" alt=""></span><b>${esc(x.name)}</b></button>`).join('') + '</div>'; }
+    L += '</div>';
+    if (g) L += `<div class="fi"><span class="ux-slot fb-ic big"><img src="assets/${g.icon}" alt=""></span><div class="tx"><b>${esc(g.name)} <small>창고 ${have[g.id]}개</small></b><em>${esc(gwDesc(g))} <span class="tmp">[임시 글]</span></em><i>${GW_KIND[g.kind]}${g.kind !== 'item' ? ' · 같은 선물은 줄 때마다 절반 · 좋아하는 선물은 한 번 건네면 알게 됨' : ''}</i></div></div>`;
+    const wrap = R => `<div class="bk2 bk-fac bk-gw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
+    if (!g) return wrap('<div class="ux-h fb-top">줄 사람</div>');
+    if (g.kind === 'item' && g.to === 'core') return wrap('<div class="ux-h fb-top">길드에 씀</div>' + itemPanel(gwPeople()[0] || { state: 'town' }, g, have[g.id]));   // 소개장: 사람을 고르지 않음
+    const P = gwPeople(), whyOf = a => g.kind === 'item' ? (a.state !== 'town' ? ITEM_WHY.away : '') : (Gm.giftWhy(s, a, g.id) || '');
+    const rows = P.map((a, i) => ({ a, i, why: whyOf(a) })).sort((x, y) => (y.a.id === gwPin) - (x.a.id === gwPin) || (!!x.why - !!y.why) || x.i - y.i);
+    let R = `<div class="ux-h fb-top">줄 사람 <small>받을 수 있음 ${rows.filter(r => !r.why).length} · 지금 못 받음 ${rows.filter(r => r.why).length}</small></div><div class="gw-rows">`;
+    for (const { a, why } of rows) {
+      const att = Gm.attachTier(a), n = ((a.gifted || {})[g.id]) || 0, like = (G.find(x => x.id === a.like) || {}).name;
+      const cur = g.kind === 'stat' ? `${STAT_NM[g.stat]} <b>${Math.round(a.stats[g.stat] || 0)}</b>` : `애착 <b>${Math.round(a.attach || 0)}</b> <em class="st">${ATT_NAME[att]}</em>`;
+      const lk = g.kind !== 'attach' ? '' : a.likeKnown && like ? (a.like === g.id ? '<em class="gw-lk on">♥ 좋아하는 선물</em>' : `<em class="gw-lk">좋아하는 것: ${esc(like)}</em>`) : '<em class="gw-lk unk">좋아하는지 모름</em>';
+      const got = gfLast && gfLast.aid === a.id && (gfLast.gid === g.id || !(have[gfLast.gid] > 0));   // 마지막 하나를 건네 그 칸이 사라져도 반응은 남김(다른 선물을 고르면 지움)
+      let val = '', act;
+      if (g.kind === 'item') act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn sm ${gwPick === a.id ? 'primary' : ''}" data-gwpick="${a.id}">${gwPick === a.id ? '고름' : '고르기'}</button>`;
+      else { const v = Gm.giftShown(s, a, g.id), gain = g.kind === 'attach' ? v : Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v) - Math.round(a.stats[g.stat] || 0)); val = `<b class="gw-v">+${gain}</b>`; act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn primary sm" data-gg="${a.id}:${g.id}">건네기</button>`; }
+      R += `<div class="gw-row ${why ? 'off' : ''} ${a.id === gwPin ? 'pin' : ''} ${got ? 'got' : ''}"><span class="face" style="${faceStyle(a, 40, 210, 20)}"></span><div class="gw-nm"><b>${esc(a.name)}</b><small>${STAGE[a.stage]} ${esc(a.cls)} · Lv ${a.lv}</small></div><div class="gw-cur">${cur}${lk ? '<br>' + lk : ''}</div><div class="gw-n">${n ? `받은 ${n}번` : '처음'}</div>${why ? '' : (val || '<span></span>')}${act}`
+        + (got ? `<div class="gw-say"><div class="sx"><span class="say">“${esc(gfLast.say || '고마워요!')}”</span>${gfLast.liked ? '<em class="lk">♥ 좋아하는 선물이었습니다!</em>' : ''}</div><b class="amt">${gfLast.kind === 'item' ? esc(gfLast.txt || '') : `${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} +${gfLast.amt}`}</b></div>` : '') + '</div>';
+      if (g.kind === 'item' && gwPick === a.id && !why) R += `<div class="gw-itp">${itemPanel(a, g, have[g.id])}</div>`;
+    }
+    return wrap(R + '</div>');
+  }
+  function giftWinClick(e) {   // 참이면 처리함
+    const gs = e.target.closest('[data-gwsel]'); if (gs) { gwSel = gs.dataset.gwsel; gwPick = gwPin; gfLast = null; renderPopup(); return true; }
+    const pk = e.target.closest('[data-gwpick]'); if (pk) { gwPick = +pk.dataset.gwpick; renderPopup(); return true; }
+    if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return true; }
+    const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return true; }
+    const g = (Gm.GIFTS || []).find(x => x.id === gwSel);
+    if (g && g.kind === 'item') { const a = g.to === 'core' ? (gwPeople()[0] || null) : s.advs.find(x => x.id === gwPick); if (a && e.target.closest('[data-itdir], [data-itbid], [data-itcore], [data-ituse]')) { const go = e.target.closest('[data-ituse]'), was = itDraft.sure; const r = itemClick(e, a); if (go && was && g.to !== 'core' && itLast && itLast.id === g.id) gfLast = { aid: a.id, gid: g.id, name: g.name, kind: 'item', txt: itLast.txt, say: root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '' }; if (go && was) renderPopup(); return r; } }
+    return false;
   }
   // ---------- 2026-12-01 화-15: 「소재 건네기」 (대장간 · 물약 상점 · 천막 공용) — agInfo · agGiveWhy · agGive ----------
   const AG_NAME = { smith: '대장장이', greta: '그레타', mira: '미라', hans: '한스' };
@@ -2349,7 +2404,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (BK) return `<div class="hm"><div class="vb hp${iw ? ' inj' : ''}"><span class="k">체력</span><i class="trk"><i${iw ? ` style="width:${ipc}%"` : ''}></i><em class="bv">${iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`}</em></i></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i><em class="bv">${fmt(mp)}/${fmt(mp)}</em></i></div><div class="vb ex"><span class="k">경험치</span><i class="trk"><i style="width:${xp}%"></i><em class="bv">${a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need))}</em></i></div></div>`; return `<div class="hm"><div class="vb hp"><span class="k">체력</span><i class="trk"><i></i></i><b>${hp}</b></div><div class="vb mp"><span class="k">마력</span><i class="trk"><i></i></i><b>${mp}</b></div></div>`; })()}
       ${BK ? '' : `<div class="lv"><b>Lv ${a.lv}</b><div class="ux-bar blue"><i style="width:${xp}%"></i></div><span>${a.lv >= cap ? '레벨 상한' : '다음 레벨까지 ' + fmt(need - a.xp)}</span></div>`}</div></div>`;
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;   // 화-4: 길드에 없으면 선물 단추를 끄고 giftWhy의 글을 그대로
-    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.dismiss ? `<button class="dm-btn" data-sub="advs:dismiss">방출</button>` : ''}${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift" ${gfOff ? 'disabled' : ''}>🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
+    if (BK) h += `<div class="av-acts"><button data-sub="advs:career">📜 경력 보기</button>${Gm.dismiss ? `<button class="dm-btn" data-sub="advs:dismiss">방출</button>` : ''}${ptsOf(a) ? `<button class="pt-btn" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<button data-sub="advs:gift">🎁 선물</button>${gfOff ? `<small class="gf-off">${esc(Gm.giftWhy(s, a, gfId) || '')}</small>` : ''}` : ''}${a.likeKnown && a.like ? `<small class="av-like">좋아하는 선물: <b>${esc(((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '')}</b></small>` : ''}${Gm.contractOpen(s) ? `<button class="p" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div>`;   // 2026-11-23 책 단순화 1: 경력 · 계약 제안은 탭 대신 상세 안 단추
     h += contractBox(a);   // 2026-11-17 V2: 계약 모험가면 조건 상자
     if (BK && a.useN && Gm.PREP) { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}`);
       if (L.length) h += `<div class="av-use"><em>길드에서 쓴 것</em>${L.join(' · ')}</div>`; }
@@ -3100,6 +3155,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (popup === 'order' && (Gm.gqOn(s) ? gqClick(e) : orderClick(e))) return;
       if (popup === 'car' && carClick(e)) return;
       if (popup === 'train' && trainClick(e)) return;   // 화-27
+      if (popup === 'gift' && giftWinClick(e)) return;   // 5-59
       if ((popup === 'tent' || popup === 'facw' || popup === 'fac') && UI.agAct(e, s, () => renderPopup())) return;   // 화-15
       if (popup === 'facw') { const fp = e.target.closest('[data-fwp]'), fo = e.target.closest('[data-fwo]');   // 화-17
         if (fp && !fp.disabled) { const [pid, d] = fp.dataset.fwp.split(':'), it = ((s.fac || {})[facWin] || { items: {} }).items[pid]; if (it) Gm.facSet(s, facWin, pid, { price: it.price + +d }); renderPopup(); return; }

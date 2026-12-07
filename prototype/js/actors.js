@@ -391,6 +391,7 @@
     const s = D.s; if (!s || !p) return false;
     if (root.UI && ((root.UI.popupName && root.UI.popupName()) || (root.UI.dlgBusy && root.UI.dlgBusy()) || (root.UI.nameBusy && root.UI.nameBusy()))) return false;
     if (root.Town && root.Town.active) return false;
+    for (const ac of D.actors.values()) { const R = ac.gbR; if (R && ac.gb > D.t && !ac.off && p.x >= R.x - 4 && p.x <= R.x + R.w + 4 && p.y >= R.y - 4 && p.y <= R.y + R.h + 4) { ac.gb = 0; if (root.UI.openGift) root.UI.openGift(ac.id); return true; } }   // 5-59: 머리 위 「선물」 단추 → 선물하기 창(그 사람이 맨 위)
     const best = D.hitAt(p); if (!best) return false;
     const a = best.a; let text, emo;
     const G = root.GuildGame;
@@ -409,6 +410,7 @@
     else if (a.tapW !== s.week) [text, emo] = [Math.random() < 0.5 ? pick(TAP_HI) : tapLine(a, s)[0], 'heart'];
     else [text, emo] = tapLine(a, s);
     if (a.tapW !== s.week) { a.tapW = s.week; a.attach = Math.min(100, (a.attach || 0) + 1); best.lab = '♥ 애착 +1'; const w = s.week; D.timers.push({ t: D.t + 2.2, fn: () => { if (best.lab === '♥ 애착 +1') best.lab = best.doze ? '💤 졸고 있음' : restLab(a); } }); if (!emo || emo === 'note') emo = 'heart'; }
+    if (a.state === 'town' && root.UI && root.UI.giftAny && root.UI.giftAny()) best.gb = D.t + GB_T;   // 5-59 (42-120): 한마디와 함께 「선물」 단추 — 가진 선물이 없으면 띄우지 않음 [임시]
     best.hop = D.t; say(best, text, 2.6, null, emo); return true;
   };
   function dozeTick() {   // 한 주에 한 번, 앉아서 쉬는 모험가 중 하나가 꾸벅꾸벅 (50%, [임시])
@@ -580,6 +582,7 @@
     const hb = hpBars(a), bh = hb ? (hb.mp != null ? 13 : 8) : 0;   // 2026-11-27 6-나 ④-C: 체력 · 마력 막대가 있으면 그만큼 명찰을 올림
     const w = pad + bs + gap + nw + gap + lw + pad, x0 = ac.x - w / 2 + NP.dx, yb = headY(ac) - NP.lift - (ac.pose === 'sit' ? NP.sitDy : 0) - bh, y0 = yb - H;
     if (hb) drawBars(g, hb, ac.x + NP.dx, yb + 1);
+    ac.plR = { x: x0, y: y0, w, h: H };   // 5-59: 「선물」 단추를 명찰 옆에 붙임
     if (NP.pill) {
       g.shadowColor = 'rgba(40,25,12,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
       g.beginPath(); g.roundRect(x0, y0, w, H, H / 2); g.fillStyle = 'rgba(255,249,232,.94)'; g.fill();
@@ -625,6 +628,19 @@
     g.fillStyle = '#f2c94c'; g.fillRect(x, y, W * p, H); g.restore();
     return H + 8;
   }
+  // 2026-12-07 5-59 (결정 42-120): 로비의 모험가를 누르면 명찰 오른쪽에 작은 「선물」 단추가 GB_T초 떠 있음 [임시 — 길이 · 모양] — 누르면 선물하기 창(그 사람이 골라진 채)
+  const GB_T = 6, GB_IM = (() => { const im = new Image(); im.src = 'assets/icons/item_gift_basket.png'; return im; })();
+  function giftBtn(g, ac) {
+    if (!(ac.gb > D.t) || !ac.plR || !ac.a || ac.a.state !== 'town') { ac.gbR = null; return; }
+    const P = ac.plR, h = Math.max(26, P.h), FF = '"MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    g.save(); g.font = `700 15px ${FF}`; const tw = Math.ceil(g.measureText('선물').width), w = 6 + 20 + 4 + tw + 10, x = P.x + P.w + 6, y = P.y + (P.h - h) / 2;
+    const left = ac.gb - D.t, al = left < 0.4 ? left / 0.4 : 1; g.globalAlpha = al;
+    g.shadowColor = 'rgba(40,25,12,.4)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.beginPath(); g.roundRect(x, y, w, h, h / 2);
+    g.fillStyle = D.hoverGb === ac.id ? '#ffe08a' : '#ffd25e'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 2; g.strokeStyle = '#8a4f1c'; g.stroke();
+    if (GB_IM.complete && GB_IM.naturalWidth) g.drawImage(GB_IM, x + 6, y + (h - 20) / 2, 20, 20);
+    g.fillStyle = '#4a2a10'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('선물', x + 30, y + h / 2 + 1);
+    g.restore(); ac.gbR = { x, y, w, h };
+  }
   D.bubbles = function (g) {
     const pend = [];
     for (const ac of D.actors.values()) {
@@ -632,6 +648,7 @@
       const G = ac.gl; if (G) { ac.x += G.x; ac.y += G.y; }
       if (ac.emo) emote(g, ac);   // 감정 아이콘 (2026-11-18): 명찰(이름 · 레벨) 뒤에 깔리게 먼저 그림
       let up = plate(g, ac);   // 명찰이 있으면 말풍선은 그 위로
+      giftBtn(g, ac);   // 5-59
       up += serveBar(g, ac, up);   // 리나에게 응대받는 중이면 명찰 위에 노란 진행 막대
       if (ac.bubble) pend.push({ x: ac.x, y: headY(ac) - up, text: ac.bubble.text, age: D.t - (ac.bubble.t0 == null ? D.t - 1 : ac.bubble.t0), rem: ac.bubble.until - D.t });
       if (G) { ac.x -= G.x; ac.y -= G.y; }
