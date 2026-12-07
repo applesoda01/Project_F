@@ -19,14 +19,14 @@ for (let w = 0; w < WEEKS; w++) {
     for (const r of g.req.open) if (r.state === 'queued' && seenQ[r.id] == null) seenQ[r.id] = g.tick;
     const before = new Map([...trips.keys()].filter(x => !x.end).map(x => [x, x.i]));
     Gm.stepBeat(g); see();
-    for (const [x, i0] of before) { const T = trips.get(x); if (x.i !== i0) T.cells.push(g.tick - T.t0); if (x.end && !T.done) { T.done = g.tick; T.ok = x.ok; T.why = x.why; const r = g.req.open.find(y => y.id === T.rid); T.after = r ? r.state + (r.fails ? ' · fails ' + r.fails : '') : 'done(' + ((g.req.done[T.key] || {}).n || 0) + ')'; } }
+    for (const [x, i0] of before) { const T = trips.get(x); if (x.i !== i0) T.cells.push(g.tick - T.t0); if (x.end && !T.done) { T.done = g.tick; T.ok = x.ok; T.why = x.why; const r = g.req.open.find(y => y.id === T.rid); T.dodge = Object.keys(x.dodge || {}).length; T.down = Object.keys(x.down || {}).length; T.after = r ? r.state + (r.fails ? ' · fails ' + r.fails : '') : 'done(' + ((g.req.done[T.key] || {}).n || 0) + ')'; } }
   }
   Gm.autoCook(g); if (g.week % Gm.WPM === 0) Gm.autoPlace(g, false);
 }
 for (const [x, T] of trips) {
   const d = NQ[T.key]; if (ONLY && d.type !== ONLY) continue; if (process.env.TRIAL && !/trial/.test(T.key)) continue;
   const names = T.party.map(id => { const a = g.advs.find(z => z.id === id); return a ? `${a.name}(Lv${a.lv} ${a.cls})` : id; }).join(', ');
-  console.log(`${T.key} 「${d.name}」 ${d.type} ${d.weeks}주 | 보내기 ${T.q != null ? T.q : '?'} → 떠남 ${T.t0} (기다림 ${T.q != null ? T.t0 - T.q : '?'}박자 · ${T.w0}주) | 기한 ${T.dead}박자 | 칸 ${T.nodes} | 칸을 마친 박자 ${T.cells.join(',')} | 끝 ${T.done != null ? T.done - T.t0 + '박자 · ' + (T.ok ? '해냄' : '못 함 ' + T.why) : '아직'} | 장: ${T.after || '-'} | ${names}`);
+  console.log(`${T.key} 「${d.name}」 ${d.type} ${d.weeks}주 | 보내기 ${T.q != null ? T.q : '?'} → 떠남 ${T.t0} (기다림 ${T.q != null ? T.t0 - T.q : '?'}박자 · ${T.w0}주) | 기한 ${T.dead}박자 | 칸 ${T.nodes} | 칸을 마친 박자 ${T.cells.join(',')} | 끝 ${T.done != null ? T.done - T.t0 + '박자 · ' + (T.ok ? '해냄' : '못 함 ' + T.why) : '아직'} | 쓰러짐 ${T.down || 0} · 피함 ${T.dodge || 0} | 장: ${T.after || '-'} | ${names}`);
 }
 console.log(`리퀘스트 원정 ${trips.size} · 끝남 ${[...trips.values()].filter(T => T.done).length} · 해냄 ${[...trips.values()].filter(T => T.ok).length} · 장의 상태 ${JSON.stringify(g.req.open.map(r => r.key + ':' + r.state))} · 해낸 리퀘스트 ${JSON.stringify(Object.fromEntries(Object.entries(g.req.done).map(([k, v]) => [k, v.n])))}`);
 console.log('qlv의 undefined:', g.qlv && g.qlv.undefined ? 'yes' : 'no', '· first의 undefined:', g.advs.some(a => a.first && Object.keys(a.first).some(k => k.startsWith('undefined'))) ? 'yes' : 'no', '· 게시판에 붙은 리퀘스트:', g.board.filter(q => q.rq != null).length);

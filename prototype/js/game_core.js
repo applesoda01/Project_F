@@ -2037,11 +2037,13 @@
     if (eW.low < 0.3) return M[2] - (M[2] - M[1]) * (eW.low / 0.3);
     return M[0];
   }
+  const nqEstOut = (s, q, eN, eW) => q && q.sure ? { beats: eN.beats, risk: (s.cfg.adv.riskMap || [0.02])[0], eN: Object.assign({}, eN, { down: false }), eW: Object.assign({}, eW, { down: false }), dead: nqDead(s) * (q.weeks || 1) }   // 81절 3-1 ④: 꼭 해내는 종이는 「해냄」
+    : q && q.rq != null ? { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW, dead: nqDead(s) * (q.weeks || 1) } : { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };   // 81절: 리퀘스트의 어림에는 그 종이의 기한(dead)을 실음 — 다른 종이는 그대로
   function nqEst(s, q, party, mv0) {   // 75절 조-B: mv0 = 첫 칸까지 남은 이동(가는 중이면 그 원정의 x.mv · 칸 안이면 0 · 없으면 quest,moveFirst)   // 이 종이를 이 사람들과 가면 (남은 칸만 · 모르는 몬스터는 기준 양 · 모르는 함정은 셈하지 않음)
     const P = nqUnits(s, party), cells = nqLeft(q), sn = seenOf(s), QM = s.cfg.quest;
     const o = { MON: MONq(s, q), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [mv0 != null ? mv0 : (QM.moveFirst || 0), QM.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
-    return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
+    return nqEstOut(s, q, eN, eW);
   }
   // ④-B 원정의 상태 (7-2 · 6-나): 체력과 기한 가운데 더 나쁜 쪽 하나 — ok 순조 · hard 고전(누군가 체력 절반 아래) · tight 빠듯 · crit 위급(30% 아래) · late 늦음
   //   기한: 남은 칸을 떠날 때와 같은 어림셈(nqEst)으로 다시 셈. 「빠듯」 = 어림 박자가 남은 박자의 80% 이상 [조정] · 박자마다 한 번만 셈
@@ -2323,7 +2325,7 @@
     const P = party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }), d = add[a.id]; if (d) prepFx(s, u, d.pots || 0, d.sharpen, d.pad, d.seer, d.pots2 || 0); return u; }).sort((p, r) => (p.row - r.row) || (r.maxHp - p.maxHp));
     const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONq(s, q), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [s.cfg.quest.moveFirst || 0, s.cfg.quest.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
-    return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
+    return nqEstOut(s, q, eN, eW);
   }
   function prepFx(s, u, pots, sharpen, pad, seer, pots2) {   // 4-1 품-F: 원정의 효과를 전투 단위에 얹음 (어림셈과 진짜 원정이 같은 식) · 5-26 윗-C: 'up'이면 윗급의 값만 (곱하지 않음)
     const P = PC(s); if (pots) u.pots += pots; if (pots2) { u.pots2 = (u.pots2 || 0) + pots2; u.potUp = P.potionUp || 1; }
@@ -2335,7 +2337,7 @@
   const prepGot = (x, aid, it) => { if (!x || !x.prep) return false; let r = false;   // 그 원정에서 그 사람이 산 것 · 5-26: 윗급이면 'up'
     for (const l of x.prep) { if (l.id !== aid || !(l.n > 0)) continue; if (upCat(l.item) === it) return 'up'; if (l.item === it || (it === 'seer' && (l.item === 'seer1' || l.item === 'seer2'))) r = true; }
     return r; };
-  const prepGood = (s, a, e) => e.risk < (s.cfg.adv.riskTh || [0.05, 0.15, 0.35])[a.risk] && stepsToBeats(s, e.beats) <= nqDead(s);   /* 70절 시-E */   // 필-B: 그 사람 자신의 기준
+  const prepGood = (s, a, e) => e.risk < (s.cfg.adv.riskTh || [0.05, 0.15, 0.35])[a.risk] && stepsToBeats(s, e.beats) <= (e.dead || nqDead(s));   /* 81절: 리퀘스트는 그 종이의 기한(2주짜리 = 두 주) */   /* 70절 시-E */   // 필-B: 그 사람 자신의 기준
   const prepBetter = (s, e0, e1) => { const P = PC(s), lo = e => e.eW && e.eW.low != null ? e.eW.low : 0; return e0.beats - e1.beats > (P.needBeats != null ? P.needBeats : 1) || e1.risk < e0.risk - 1e-9 || lo(e1) - lo(e0) > (P.needHp != null ? P.needHp : 0.05); };   // 필-D
   const prepLv = (s, a, e0, e1) => !prepBetter(s, e0, e1) ? 0 : prepGood(s, a, e0) ? 1 : 2;   // 필-C: 0 필요 없다 · 1 있으면 좋다 · 2 꼭
   const NEED_NAME = ['none', 'nice', 'must'];
@@ -2616,6 +2618,7 @@
           for (const wv of CB.wavesOf(c, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(CB.monUnit(MON[k], k)); sn.mon[k] = true; } waves.push(ids); }   // 15-3: 그 몬스터를 만남
           const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, { log: !s._noLog });   /* 77절 타-규-A: 걸음의 기록을 켬 (기록은 주사위를 쓰지 않음 — 결과는 그대로) */
           st.waves = waves; st.done = !waves.length;
+          if (x.q.sure) { st.sure = true; for (const u of st.P) if (x.dodge && x.dodge[u.id]) u.dodge = true; }   // 81절 · 42-114: 꼭 해내는 리퀘스트 — 「피하는 중」은 원정이 끝날 때까지
           const m0 = CB.monUnit(MON[c.mon], c.mon);
           x.cs = { k: 'M', st, win: CB.fleeWin(U, m0, FRD.fleeBase), w0: 0, wi: -1, fled: 0 };
         } else if (c.k === 'W') x.cs = { k: 'W', left: c.amt, sum: up.reduce((t, a) => t + nqStat(s, a, c.stat, x), 0) };
@@ -2629,6 +2632,7 @@
         if (cs.win && st.round - cs.w0 >= cs.win && st.waves[st.wi] && !st.waves[st.wi].some(i => st.E[i].boss)) for (const i of st.waves[st.wi]) if (st.E[i].hp > 0) { st.E[i].hp = 0; cs.fled++; if (st.log) st.log.push({ r: st.round, t: 'flee', to: i, why: 'window' }); }   // 16-6: 못 잡은 무리는 달아남 (칸은 지남 · 그 몫의 소재 없음) · 72절 D-10 가: 보스가 낀 무리는 달아나지 않음
         CB.step(st, s.R);
         if (st.done) {
+          if (st.sure) for (const u of st.P) if (u.dodge) (x.dodge = x.dodge || {})[u.id] = true;
           for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; if (u.kit && x.kitTok) x.kitTok[u.id] = u.kit;   /* 5-38: 저장 → 불러오기 뒤에도 원정의 주머니 표와 같게 */ a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
           if (st.result !== 'win') { x.last = { i: x.i, k: 'M', log: st.log, result: st.result }; x.cs = null; nqEnd(s, x, false, st.result); continue; }
           done = true; if (cs.fled < st.E.length) x.mats++;
@@ -3485,6 +3489,7 @@
     const q = { id: peek ? -1 : s.nextId++, nw: true, g: 0, lv: 1, nodes: [], type: REQ_QTYPE_BY[d.id] != null ? REQ_QTYPE_BY[d.id] : REQ_QTYPE[d.type], req: [si == null ? 0 : si], reward: d.rw.gold, posted: s.week,
       name: reqName(s, r), weeks: d.weeks || 1, side: d.type === 'hunt' ? 'fight' : 'work', fameS: d.rw.fame, fameF: 0, trustS: d.rw.trust, trustF: 1, death: 0, rq: r.id, rqKey: d.id };
     if (r.trial) { q.trustF = 0; q.fameF = 0; }   // 61절 시-G: 떨어져도 벌 없음 · 죽지 않음
+    if (r.tut || r.sure) q.sure = true;   // 0장 바 · 42-114: 꼭 해내는 둘 — 싸움에서 「피함」 · 어림셈은 「해냄」
     if (d.type === 'hunt') {   // 칸 = 두 마리씩 한 무리 [임시] (들개x2 → 칸 하나 · 도적x4 → 칸 둘) · 센 놈(B:)은 한 마리 칸 — 체력 × REQ_CFG.bossHp · 공격 × bossAtk (3-5의 15)
       const mx = {};
       for (const f of d.foes) { const b = REQ_MON[f.mon]; if (!b) continue;

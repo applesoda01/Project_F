@@ -133,7 +133,9 @@
               let tgt = live[0];
               if (tgt.hp < tgt.maxHp * 0.3) { const cv = live.find(q => q !== tgt && q.cover && q.hp >= q.maxHp * q.cover); if (cv) { if (!cv.covered) push({ t: 'cover', by: cv.id, to: tgt.id }); cv.covered = (cv.covered || 0) + 1; tgt = cv; } }   // 2026-11-20 헌신: 위기(체력 30% 아래)의 동료 대신 맞음
               const vr = vary(), cr = !!(x.crit && rnd() < x.crit);   // 79절 (2026-12-03 유키 · 결정 42-30): 굴림의 차례(빠르기 → 치명타)와 횟수는 옛 줄 그대로 — 결과만 이름에 담음
-              const dealt = Math.max(0, x.atk * vr * (cr ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1); tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
+              const dealt = Math.max(0, x.atk * vr * (cr ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1);
+              if (st.sure && (tgt.dodge || tgt.hp - dealt <= 0)) { tgt.dodge = true; if (st.log) push({ t: 'miss', to: tgt.id, by: x.i }); continue; }   // 2026-12-07 81절 · 결정 42-114: 꼭 해내는 리퀘스트(st.sure — 튜토리얼 · 들개 떼 우두머리)에서는 이 한 대로 쓰러질 때부터 그 사람에게 오는 공격을 모두 피함 (다른 싸움은 이 줄을 지나지 않음)
+              tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
               if (tgt.hp <= 0 && tgt.kit && tgt.kit.left > 0) {   // 결정 39-2 · 42-44 (5-38): 구급 주머니 — 쓰러지는 그 순간 다시 일어남(최대 체력의 20% · 윗급 40% [임시]) · 한 원정에 한 번 · 마력은 그대로
                 tgt.kit.left--; tgt.kit.used++; tgt.hp = tgt.maxHp * (tgt.kit.up ? 0.4 : 0.2);
                 if (st.log) push(cr ? { t: 'hurt', to: tgt.id, by: x.i, c: 1, hp: 0, d: Math.round(dealt) } : { t: 'hurt', to: tgt.id, by: x.i, hp: 0, d: Math.round(dealt) }); push({ t: 'revive', to: tgt.id, hp: Math.round(tgt.hp) });
@@ -151,7 +153,7 @@
         if (!st.selfChecked && left < st.totalMax * (P.find(u => u.selfP)?.selfAt || 0)) { st.selfChecked = true; for (const u of P) if (u.selfP && !u.down && rnd() < u.selfP) { u.down = true; u.fled = 'selfish'; push({ t: 'flee', to: u.id, why: 'selfish' }); left -= u.hp; } }   // 2026-11-20 이기적: 파티가 기울면 혼자 후퇴 (전투당 1번 판정, 이기적이 있을 때만 난수)
         if (!P.some(u => !u.down)) st.result = 'wipe';
         else if (!W.some(e => e.hp > 0)) { /* 물결 끝 — 아래에서 */ }
-        else if (left < st.totalMax * st.retreat) st.result = 'retreat';
+        else if (!st.sure && left < st.totalMax * st.retreat) st.result = 'retreat';   // 81절: 꼭 해내는 리퀘스트(st.sure)는 물러나지 않음 — 「지지 않음」(42-114)
         else if (st.maxRounds && st.round >= st.maxRounds) st.result = 'retreat';
       }
       if (!st.result && !W.some(e => e.hp > 0)) {                 // 이 물결을 다 잡음 → 다음 물결 또는 승리
