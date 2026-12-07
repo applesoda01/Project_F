@@ -165,8 +165,12 @@
   D.keepSeenAll = s => { for (const k of (s.keepUp || [])) keepSeen.add(k); };   // 불러온 판의 지난 것은 띄우지 않음
   D.onWeek = function (before, s, Board) {
     const SV = Math.max(0.5, SERVE - (root.GuildGame && root.GuildGame.upg && root.GuildGame.upg(s, '접수대') ? 0.5 : 0));   // 접수대 업그레이드: 응대 −0.5초
-    D.flush(); townVisit(s);   // 화-32
-    for (const ac of D.actors.values()) ac.doze = false; D.timers.push({ t: D.t + 6 + Math.random() * 8, fn: dozeTick });   // 2026-11-23 로비 누르기: 주 중간에 졸음
+    // 2026-12-07 P-8 · P-4: 규칙이 박자마다 나아가게 된 뒤(바닥 ①) main.js는 새 기록이 있는 박자마다(1 ~ 4초) 이 함수를 부름. 예전처럼 부를 때마다 D.flush()로 남은 대본을
+    //   한꺼번에 끝내면, 문으로 걷던 사람이 홀 안에서 사라지고(대본 끝의 remove) · 돌아와 입구에 선 사람이 다음 박자에 자리로 건너뜀(P-4) → 한꺼번에 끝내는 것(지금 있는 법)은
+    //   주가 넘어갔을 때만 하고, 그 밖에는 걷던 일을 끊지 않고 새 일을 뒤에 이음. 주마다 한 번인 일(졸음 · 술 주문 · 선물 한마디)도 주가 넘어갔을 때만
+    const newWk = D.wk !== s.week; D.wk = s.week;
+    if (newWk) D.flush(); townVisit(s);   // 화-32 (앞 · 뒤를 견주는 식이라 몇 번 불려도 같음)
+    if (newWk) { for (const ac of D.actors.values()) ac.doze = false; D.timers.push({ t: D.t + 6 + Math.random() * 8, fn: dozeTick }); }   // 2026-11-23 로비 누르기: 주 중간에 졸음
     for (const q of [...D.pcol.keys()]) if (!before.active.has(q) && !s.active.some(x => x.q.id === q) && ![...D.actors.values()].some(o => o.pq === q)) D.pcol.delete(q);   // 끝난 파티 색 반납 (이번 주에 돌아오는 파티는 같은 색 유지)
     const after = D.snap(s), busy = new Set(), find = id => s.advs.find(a => a.id === id);
     // 1) 귀환
@@ -222,8 +226,8 @@
       settle(ac);
     }
     // 4-1) 술 주문 (2026-11-12): 규칙(game_core.js)이 이번 주에 술을 산 모험가(s.drinks)만 식당 창구에서 주문 → 화면과 주점 수입이 일치
-    for (const ac of D.actors.values()) ac.food = null;   // 2026-11-16: 지난주 술 주문 표시는 새 주에 지움 (맥주 75% / 먹기 75% 고를 때 씀)
-    for (const id of s.drinks || []) {
+    if (newWk) for (const ac of D.actors.values()) ac.food = null;   // 2026-11-16: 지난주 술 주문 표시는 새 주에 지움 (맥주 75% / 먹기 75% 고를 때 씀)
+    for (const id of newWk ? (s.drinks || []) : []) {   // P-8: 이번 주에 술을 산 사람(s.drinks)의 주문은 주가 넘어갈 때 한 번만 (박자마다 다시 주문하러 가지 않게)
       const a = find(id), ac = D.actors.get(id); if (!a || !ac || busy.has(id) || ac.tasks.some(t => t.k === 'remove')) continue;
       ac.food = 'beer'; T(ac, 'wait', { t: 1 + Math.random() * 6 }); LAB(ac, '주문 중'); visitWindow(ac, 'meal', { mode: 'talk', text: Speech.lina('lina_drink'), dur: SV }, Speech.line(a, 'drink')); settle(ac);
     }
@@ -242,12 +246,13 @@
       if (L.kind === 'unlock') Lina.say(Speech.lina('lina_unlock'), 2.4);
       if (L.kind === 'quirk' && L.qev && L.who) { const a = s.advs.find(b => b.name === L.who[0]); const ac = a && D.actors.get(a.id); if (ac && !ac.bubble) say(ac, Speech.line(a, 'qk_' + L.qev), 2.6); }   // 2026-11-20 버릇이 터질 때 한마디 (사용자 결정: 말풍선 + 기록)
     }
-    D.likeHints(s);
+    if (newWk) D.likeHints(s);
     D.keepUps(s);
     if (s.funSay && s.funSay.length) { for (const e of s.funSay) { const ac = D.actors.get(e.id); if (ac && !ac.bubble) say(ac, e.text, 2.4); } s.funSay.length = 0; }   // 2026-11-30 재미의 말 (글 규칙 9절) — 겹치면 건너뜀
   };
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
-  D.init = function (s) { D.s = s; D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
+  D.init = function (s) { D.s = s; D.wk = s.week;   // P-8: 불러온 주를 기억 (첫 기록에서 한꺼번에 끝내지 않게)
+    D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
     for (const a of s.advs) if (a.alive && a.state === 'town') {
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
@@ -438,7 +443,10 @@
         else if (k.k === 'lina') {
           if (!k.sent) { k.sent = true; say(ac, k.line, 1.6); Lina.request(Object.assign({}, k.job, { who: ac.id, done: () => { k.ok = true; } })); }
           if (k.ok) ac.tasks.shift(); else budget = 0;
-        } else if (k.k === 'remove') { release(ac); D.actors.delete(id); budget = 0; }
+        } else if (k.k === 'remove') {   // P-8: 문으로 나간 사람에게 뒤에 이은 일(돌아옴 · 다시 떠남)이 남아 있으면 지우지 않고 문 안쪽으로 다시 걸어 들어와 잇는다
+          ac.tasks.shift(); release(ac);
+          if (ac.tasks.length && ac.a) ac.tasks.unshift({ k: 'walk', to: INSIDE }); else { D.actors.delete(id); budget = 0; }
+        }
       }
       if (ac.bubble && D.t > ac.bubble.until) ac.bubble = null;
       if (!ac.tasks.length && D.t > ac.chatAt) { ac.chatAt = D.t + 10 + Math.random() * 14; if (!tryTalk(ac) && D.t > (D.talk.busy || 0) && Math.random() < 0.45) say(ac, Speech.line(ac.a, 'chat'), 2.2); }   // 옆에 말 걸 사람이 있으면 대화, 없으면 혼잣말
