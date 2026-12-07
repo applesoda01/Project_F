@@ -47,8 +47,11 @@
     for (let i = pool.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     return Object.assign({}, B, { props: B.props.map((p, i) => [pool[i % pool.length], p[1]]) });
   }
+  // 5-60 (조사 표 3의 12 · 결정 42-111 ~ 42-114): 리퀘스트의 원정(틀이 없음 · q.rqKey)은 옛 길과 같은 곳 — 싸움 = 숲 · 찾기 = 마을 변두리 · 아래 다섯은 길 · 풀밭 [임시]
+  const RQ_PLACE = { f_req_bat05: 'trail', f_req_srch01: 'trail', f_req_srch05: 'trail', f_req_srch06: 'trail', f_req_srch04: 'grass' };
+  const nwSeed = q => q.tid != null ? q.tid : 'rq:' + q.rqKey;   // 5-60 (표 3의 13): 첫 자리 · 지형지물의 씨 — 리퀘스트는 rqKey
   function nwPlace(x, ci) {   // 5-52 걷-화-G: ci = 화면이 보는 칸(마무리 장면 동안은 앞 칸 · 걷기 시작할 때 다음 칸으로)
-    const c = x.q.nodes && x.q.nodes[ci != null ? ci : x.i]; let k = (c && BOSS_PLACE[c.mon]) || PLACE[x.q.tid] || (x.q.side === 'fight' ? 'forest' : 'outskirts');
+    const c = x.q.nodes && x.q.nodes[ci != null ? ci : x.i]; let k = (c && BOSS_PLACE[c.mon]) || PLACE[x.q.tid] || (x.q.tid == null && x.q.rqKey != null ? RQ_PLACE[x.q.rqKey] || ((x.q.nodes || []).some(n => n.k === 'M') ? 'forest' : 'outskirts') : null) || (x.q.side === 'fight' ? 'forest' : 'outskirts');
     for (let n = 0; n < 3 && !BG[k]; n++) k = PLACE_FB[k] || 'forest'; return k; }
   for (const k in BG) { BG[k].top.concat(BG[k].low, BG[k].props.map(p => p[0])).forEach(img); } img('town_to_grass'); for (const k in PROP_POOL) PROP_POOL[k].forEach(img);
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
@@ -348,12 +351,12 @@
   }
   function nwPre(v, x, c) {   // 4차 A · C: 칸에 닿기 전의 걷는 걸음에 그 칸의 무리를 미리 세움(규칙의 wavesOf와 같은 차림 — 주사위 없음) · 보스는 두 걸음 전부터 서 있는 채 땅과 함께 들어오고, 졸개는 마지막 걷는 걸음에 보스 앞으로 차례로 튀어 오름
     const mv = x.mv || 0, M = FRD_().monsters || {};
-    const mkB = () => { const m = nwMon(c.boss); if (m.sd) ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); return { preB: true, bossW: true, mk: c.boss, idx: -1, n: m.name, boss: true, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 400, flash: 0, crit: 0, alpha: 1, hp: 1, maxHp: 1, shown: 1, ap: null }; };
+    const mkB = () => { const m = nwMon(c.boss, x.q); if (m.sd) ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); return { preB: true, bossW: true, mk: c.boss, idx: -1, n: m.name, boss: true, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 400, flash: 0, crit: 0, alpha: 1, hp: 1, maxHp: 1, shown: 1, ap: null }; };
     if (c.boss && mv === FX4.C.STEPS - 1) { nwKeep(v, true); v.enemies = [mkB()]; v.bApp = { e: 0, c: null }; return; }
     if (mv !== 0 || (c.boss && c.waves === 1)) return;
     const keepB = c.boss ? (v.enemies.find(m => m.bossW) || mkB()) : null, n = c.n != null ? c.n : ((M[c.mon] || {}).pack || 1);
     nwKeep(v, true);
-    v.enemies = Array(n).fill(c.mon).map((k, j) => { const m = nwMon(k); if (m.sd) ['idle', 'attack', 'fall'].forEach(n2 => monSheet(m.sd[0], n2));
+    v.enemies = Array(n).fill(c.mon).map((k, j) => { const m = nwMon(k, x.q); if (m.sd) ['idle', 'attack', 'fall'].forEach(n2 => monSheet(m.sd[0], n2));
       return { preB: true, mk: k, idx: j, n: m.name, boss: false, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: 330 + j * 40, flash: 0, crit: 0, alpha: 1, hp: 1, maxHp: 1, shown: 1, ap: { e: -FX4.A.GAP * (j + 1) + GDT / STEP_S }, apk: j }; }).concat(keepB ? [keepB] : []);
   }
   function nwHit(v) { const P = v.ps; if (!P || P.hit) return; P.hit = true; for (const m of v.enemies) m.ghost = false; const n0 = v.nums.length; for (const z of P.L) apply(v, z, true, true); numSpread(v, n0); }
@@ -647,7 +650,7 @@
     if (!v.nw && v.combat && P === 'result') { const O = v.oe || (v.oe = { e: 0 }), H = FX4.H, dn = v.actors.filter(a => a.down); O.e += GDT / STEP_S;   // 4차 H(옛 길): 글 뒤 AT에 쓰러진 사람이 흰 연기로 사라지고 남은 사람이 떠남
       for (const a of dn) if (!a.van && O.e >= H.AT) { a.van = { e: 0 }; (v.fxs || (v.fxs = [])).push({ k: 'smoke', e: 0, end: H.SMK, x: (a.px != null ? a.px : a.x) + 6, y: SURF - 14 }); }
       v.stay = dn.length > 0 && O.e < H.AT + H.SMK; } else v.stay = false;
-    let bg; if (v.nw) { const pk = nwPlace(x, v.placeI); if (v.bgK !== pk) { v.bgK = pk; v.bgO = placeBG(pk, x.q.tid + ':' + pk); } bg = v.bgO; } else bg = BG[BGQ[x.q.type]] || BG.forest;   // 화-39
+    let bg; if (v.nw) { const pk = nwPlace(x, v.placeI); if (v.bgK !== pk) { v.bgK = pk; v.bgO = placeBG(pk, nwSeed(x.q) + ':' + pk); } bg = v.bgO; } else bg = BG[BGQ[x.q.type]] || BG.forest;   // 화-39
     const PS = PAS[v.nw ? v.bgK : BG[BGQ[x.q.type]] ? BGQ[x.q.type] : 'forest'] || null;   // 5-41 ~ 5-46: 숲 · 오솔길 · 유적 · 마을 변두리 · 물가 · 동굴은 파스텔 겹(옛 길은 숲만)
     { const c0 = v.nw && x.q.nodes ? x.q.nodes[v.placeI != null ? v.placeI : x.i] : null; v.dim = !!(PS && c0 && BOSS_PLACE[c0.mon] === 'ruins'); }   // 5-43 · 42-66: 유적이 된 보스 칸은 어둡고 보랏빛
     if (PS) pasBack(v, PS);
@@ -818,8 +821,8 @@
   //   일 · 함정 칸은 몬스터 자리에 대상 그림과 줄어드는 막대. 싸움 기록(log)을 두지 않으므로 박자마다 체력 · 게이지가 바뀐 것을 보고 효과를 냄
   const FRD_ = () => ((root.GAME_DATA || {}).frames || {});
   const NW_SD = { dog: 'mon_01', thief: 'mon_02', slime: 'mon_03', boar: 'mon_07', wolf: 'mon_04', goblin: 'mon_06', bandit: 'mon_08', magpie: 'magpie', rock: 'rock', dogBoss: 'dogboss', boarBoss: 'boarboss', gboss0: 'oneeye', gboss1: 'bear', gboss2: 'stoneslime', gboss3: 'shadowthief', gboss4: 'crow', boss2_0: 'tuskchief', boss2_2: 'oldturtle', boss2_3: 'banditboss', boss2_4: 'goblinboss', boss2_1: 'mon_05' };   // 5-22 바로잡음: 우두머리 늑대도 wolf_alpha 시트로(MONSD mon_05 · TH 64 그대로)   // 화-25: 둘째 묶음의 늑대 · 고블린 · 산적은 있는 움직이는 시트를 이음   // 움직이는 SD 시트가 맞는 몬스터만 (나머지는 정지 그림)
-  const nwFrame = q => (FRD_().frames || []).find(f => f.id === q.tid) || {};
-  function nwMon(key) { const M = (FRD_().monsters || {})[key] || {}, k = M.img || 'mon_unknown'; return { name: M.name || '?', im: img('mon/' + k), sd: sdOn() && NW_SD[key] ? MONSD[NW_SD[key]] : null }; }
+  const nwFrame = q => { const F = FRD_().frames || []; if (q.tid == null && q.rqKey != null) { const w = (q.nodes || []).find(c => c.k === 'W'), st = w ? w.stat : null; return (st != null && (F.find(f => f.side === 'work' && (f.set || 1) === 1 && f.work === st) || F.find(f => f.work === st))) || {}; } return F.find(f => f.id === q.tid) || {}; };   // 5-60 (표 3의 14): 리퀘스트의 일 칸 — 그 능력치의 게시판 일 칸(첫 묶음의 일 틀)의 이름 · 그림을 빌림 [임시 — 퀄업]
+  function nwMon(key, q) { const X = q && q.mx && q.mx[key], FM = FRD_().monsters || {}, kk = !FM[key] && X && X.b ? X.b : key, M = FM[kk] || {}, k = M.img || 'mon_unknown'; return { name: (X && X.name) || M.name || '?', im: img('mon/' + k), sd: sdOn() && NW_SD[kk] ? MONSD[NW_SD[kk]] : null }; }   // 5-60: 리퀘스트에만 있는 몬스터(센 놈 · 튜토리얼의 쉽게 — q.mx)는 바탕 몬스터의 그림 · 그 종이의 이름
   // 2026-12-03 화-35 (5-30 · 결정 41-2 · 41-3): 주소에 hit1s=1이면 싸움의 때리는 그림 · 피해 숫자를 실제 시간 1초마다 한 번으로 묶음 [임시 · 조정] — 규칙은 그대로, 보여 주는 법만
   const HB_KEY = 'pf_hit1s';   // 화-36: 브라우저에만 기억 (저장 파일에는 넣지 않음)
   let HIT1S = (() => { try { return /[?&]hit1s=1(&|$)/.test(root.location.search) || localStorage.getItem(HB_KEY) === '1'; } catch (e) { return false; } })();
@@ -835,7 +838,7 @@
   const CBx = () => (CBx.c = CBx.c || (root.GuildCombat && root.GAME_DATA ? root.GuildCombat.make(root.GAME_DATA) : null));
   function nwCam(v, x) {   // 5-52 걷-화-A · B · C · F: 카메라 = 처음 자리(틀 이름의 해시) + F × (지나온 걷는 걸음 W + 지금 걷는 걸음의 몫) — 닫았다 열어도 · 도중에 열어도 같은 자리 · 걸음 끝에는 F의 배수
     const s = getS(), Q = (s && s.cfg && s.cfg.quest) || {}, mF = Q.moveFirst || 0, mN = Q.moveNext || 0, n = (x.q.nodes || []).length, F = FX4.C.F;
-    if (v.cam0 == null) v.cam0 = hashS(x.q.tid) % 14400;   // [임시] 범위 14,400
+    if (v.cam0 == null) v.cam0 = hashS(nwSeed(x.q)) % 14400;   // [임시] 범위 14,400
     const W = mF + Math.max(0, Math.min(x.i, n - 1)) * mN - (x.cs ? 0 : (x.mv || 0));   // 옛 저장은 x.mv 없음 = 0
     let fr = 1; const k = v.walk; if (k) { k.e += GDT / STEP_S; if (v.walking) { if (k.s == null && !nwHold(v)) k.s = Math.min(k.e, 0.95); fr = k.s == null ? 0 : Math.min(1, (k.e - k.s) / (1 - k.s)); } }   // 마무리 장면이 넘치면 끝난 뒤부터 걷고 걸음 끝에 맞게 따라잡음
     const t = v.cam0 + F * (v.walking ? W - 1 + fr : W), dc = v.cam == null ? 0 : t - v.cam; v.cam = t; v.flowE = v.walking && x.mv === 0 ? F * (1 - fr) : 0;
@@ -846,9 +849,9 @@
   function nwKeep(v, all) { const L = v.enemies.filter(m => !m.preB && (m.dk ? !m.dDone : all && m.alpha > 0.02 && m.x != null)); if (L.length) v.dead = (v.dead || []).concat(L.map(m => (m.old = true, m))); }   // 5-52 걷-화-F: 걷기 시작해 무대를 바꿀 때는 땅에 놓인 것(쓰러진 몸 · 수행의 물건)도 옮겨 두어 땅과 함께 흘러 나가게
   function nwGhost(v, x, j, s, F) {
     const c = x.q.nodes[j]; let en = null;
-    if (c.k === 'M') { const CB = CBx(), MON = Gm.MONfor ? Gm.MONfor(s, x.q.lv) : null; if (!CB || !MON) return;
+    if (c.k === 'M') { const CB = CBx(), MON = Gm.MONq ? Gm.MONq(s, x.q) : Gm.MONfor ? Gm.MONfor(s, x.q.lv) : null; if (!CB || !MON) return;
       const PB = v.enemies.filter(m => m.preB);   // 4차: 미리 세운 무리를 이어 받음
-      en = [].concat(...CB.wavesOf(c, MON)).filter(k => MON[k]).map((k, i) => { const U = CB.monUnit(MON[k], k), m = nwMon(k), o = PB[i] && PB[i].mk === k ? PB[i] : null; if (m.sd) ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n));
+      en = [].concat(...CB.wavesOf(c, MON)).filter(k => MON[k]).map((k, i) => { const U = CB.monUnit(MON[k], k), m = nwMon(k, x.q), o = PB[i] && PB[i].mk === k ? PB[i] : null; if (m.sd) ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n));
         return { ap: o ? o.ap : null, apk: i, idx: i, n: U.name || m.name, boss: U.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: o ? o.x : 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: U.hp, maxHp: U.hp, shown: 1, ghost: true }; });
     } else if (c.k === 'W' || c.k === 'T') { const W = c.k === 'W', amt = c.amt || 1;
       en = [{ work: true, n: W ? (F.workName || '일') : '함정', im: img(W ? (F.workImg || 'o_barrels') : 'n_trap'), sd: null, scale: 100, mt: 0, act: 'idle', x: 360, flash: 0, crit: 0, alpha: 1, hp: amt, maxHp: amt, shown: 1, ghost: true }]; }
@@ -898,7 +901,7 @@
       const f1 = st ? st.round - (cs.w0 || 0) === 1 : cs.k === 'C' ? !!x.chest && Math.abs(x.chest.amt - cs.left - (cs.sum || 0)) < 1e-6 : !!c && Math.abs(c.amt - cs.left - (cs.sum || 0)) < 1e-6;
       v.nwKey = key; v.nwRound = st ? (f1 ? null : st.round) : null; nwKeep(v); const PB = v.enemies.filter(m => m.preB);   // 4차: 걷는 걸음에 미리 세운 무리(튀어 오르는 중 · 들어오는 보스)를 그대로 이어 받음
       const nxt = !!st && st.wi > 0 && Array.isArray(st.log) && (!st.open || !!(LG && LG.some(z => z.t === 'wave')));   // 4차 B: 아직 열리지 않은(또는 이 걸음에 열린) 다음 무리 — 'wave' 줄이 오는 걸음에 튀어 오름
-      if (st) v.enemies = (st.waves[st.wi] || []).map((i, k) => { const E = st.E[i], m = nwMon(E.mon), o = PB[k] && PB[k].mk === E.mon ? PB[k] : null; if (m.sd) { ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); }
+      if (st) v.enemies = (st.waves[st.wi] || []).map((i, k) => { const E = st.E[i], m = nwMon(E.mon, x.q), o = PB[k] && PB[k].mk === E.mon ? PB[k] : null; if (m.sd) { ['idle', 'attack', 'fall'].forEach(n => monSheet(m.sd[0], n)); }
         return { ap: o ? o.ap : nxt && !E.boss ? { e: null } : null, apk: k, idx: i, n: E.name || m.name, boss: E.boss, scale: 100, im: m.im, sd: m.sd, mt: 0, act: 'idle', x: o ? o.x : 330 + i * 40, flash: 0, crit: 0, alpha: 1, hp: f1 ? E.maxHp : Math.max(0, E.hp), maxHp: E.maxHp, shown: f1 ? 1 : Math.max(0, E.hp) / E.maxHp }; });
       { const bw = PB.find(m => m.bossW); if (st && bw && !v.enemies.some(m => m.boss)) v.enemies.push(bw); }   // 4차 C: 보스와 졸개가 같은 칸이면 졸개와 싸우는 동안 보스는 뒤에 서서 기다림(싸움에는 끼지 않음)
       if (st) {} else if (cs.k === 'C') { const amt = (x.chest && x.chest.amt) || 1;   // 2026-12-01 화-3 · 상-K: 마지막 칸 뒤의 보물상자 — 여는 중 n_chest · 열리면 n_chest_open
@@ -944,7 +947,7 @@
     const chips = x.q.nodes.map((c, i) => {
       const here = !e.done && i === x.i, done = c.done;
       if (c.k === 'T' && !done && !here) return '';   // 모르는 함정은 띠에 없음 (만나야 보임)
-      const nm = c.k === 'W' ? (F.workName || '일') : c.k === 'T' ? '함정' : (done || here || (sn.mon || {})[c.mon]) ? ((M[c.mon] || {}).name || '?') + (c.waves > 1 ? ' 무리' : '') : '?';   // [임시 글] 「무리」
+      const nm = c.k === 'W' ? (F.workName || '일') : c.k === 'T' ? '함정' : (done || here || (sn.mon || {})[c.mon]) ? ((M[c.mon] || {}).name || nwMon(c.mon, x.q).name || '?') + (c.waves > 1 ? ' 무리' : '') : '?';   // [임시 글] 「무리」
       return `<span class="ch ${done ? 'd' : here ? 'c' : ''}"><i></i>${esc(nm)}</span>`;
     }).filter(Boolean);
     const ch = x.chest;   // 상자 칸은 나타난 뒤부터 띠의 맨 끝에 (안 열고 돌아가면 없음 — 상-K)
