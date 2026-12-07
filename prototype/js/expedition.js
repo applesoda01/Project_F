@@ -744,7 +744,7 @@
       g.globalAlpha = 1;
     });
     // 모험가 막대: 위 노랑 = 다음 행동까지 게이지 / 가운데 빨강 = 체력 / 아래 파랑 = 마력. 길이는 몬스터 막대와 같게
-    const BW0 = v.enemies.length ? Math.max(24, Math.round((ws.find((w, i) => !EN[i].boss) || ws[0]))) : 28, BW = v.actors.length > 1 ? Math.min(BW0, GAP - 6) : BW0;   // 화-37: 보스만 서는 칸(1부의 보스 종이 끝 칸)에서는 막대가 보스 폭이 되어 옆 사람의 막대와 겹침 → 여럿이면 사람 사이(GAP)를 넘지 않게
+    const BW = GAP - 6;   // P-6 (12-07): 막대의 폭은 어느 칸에서도 같게 — 전에는 마주 선 상대의 폭을 따라(상대 없음 28 · 일 · 함정 40 · 몬스터 48) 칸마다 커졌다 작아졌음 · 48 = 여럿일 때의 윗한(사람 사이 GAP − 6) [임시]
     v.actors.slice().reverse().forEach(a => { if (a.al != null && a.al <= 0) return; if (a.al != null) g.globalAlpha = a.al;
       if (PS) pasShadow(Math.round(a.px != null ? a.px : a.x), a.down ? 46 : 34, Math.max(0, 1 - (a.hy || 0) / 24));   // 5-41: 발밑 그림자 · 깡충 뛸 때 작아지고 옅어짐(42-53)
       drawActor(a, a.px != null ? a.px : a.x); g.globalAlpha = 1;
