@@ -2054,6 +2054,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const r = Gm.giftGive(s, a.id, id); if (!r.ok) { toast(r.why, 'warn'); return; }
     const say = root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '';
     gfLast = { aid: a.id, gid: g.id, name: g.name, kind: r.kind, stat: g.stat, amt: r.amt, liked: r.liked, say };
+    if (popup === 'gift') gwPop = true;
     if (popup !== 'gift') toast(`${a.name}에게 ${g.name} — ${r.kind === 'attach' ? '애착' : STAT_NM[g.stat]} +${r.amt}${r.liked ? ' · 좋아하는 선물이었습니다!' : ''}`, 'success');   // 14:57 정해진 글
     hooks.changed(); renderPopup();
   }
@@ -2064,8 +2065,15 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const GW_KIND = { attach: '애착 선물', stat: '능력치 선물', item: '바꾸는 물건' };
   const gwDesc = g => g.kind === 'attach' ? `애착을 올립니다 — ${['작은', '좋은', '귀한'][g.tier] || ''} 선물 · 좋아하는 사람에게는 더 많이` : g.kind === 'stat' ? `${STAT_NM[g.stat]}을(를) 올립니다 — 받을 때마다 절반` : (ITEM_FX[g.id] || '');   // [임시 글]
   const gwPeople = () => s.advs.filter(a => a.alive && !a.left);
-  UI.openGift = function (aid) { gwPin = aid != null ? aid : null; gwPick = gwPin; gfLast = null; UI.open('gift'); };
+  UI.openGift = function (aid) { gwPin = aid != null ? aid : null; gwPick = gwPin; gfLast = null; gwPop = false; gwFlash = null; UI.open('gift'); };
   UI.giftAny = () => !!s && (Gm.GIFTS || []).some(g => g.kind !== 'item' && ((s.gifts || {})[g.id] || 0) > 0);   // 로비의 「선물」 단추를 띄울지 (가진 선물이 하나도 없으면 띄우지 않음 [임시])
+  // 42-141(사용자 23:20 「이건 선물을 준 뒤에 팝업으로 나왔으면 좋겠어」): 건넨 뒤의 반응 = 팝업 — 얼굴 · 한마디 · 「이름 · 선물 · ♥ 좋아하는 선물이었습니다!」 · 오른 값을 크게. 「확인」이나 창 밖을 누르면 닫힘(저절로 닫히지 않음 [임시])
+  let gwPop = false, gwFlash = null;
+  function gwPopHtml() {
+    const la = gwPop && gfLast && s.advs.find(x => x.id === gfLast.aid); if (!la) return '';
+    const amt = gfLast.kind === 'item' ? esc(gfLast.txt || '') : `${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} +${gfLast.amt}`;
+    return `<div class="gw-pop" data-gwpopx="1"><div class="gw-pc"><div class="gw-res"><span class="face" style="${faceStyle(la, 72, 370, 36)}"></span><div><span class="say">“${esc(gfLast.say || '고마워요!')}”</span><small>${esc(la.name)} · ${esc(gfLast.name)}${gfLast.liked ? ' · <em class="lk">♥ 좋아하는 선물이었습니다!</em>' : ''}</small></div><b class="amt">${amt}</b></div><button class="ux-btn primary gw-ok" data-gwok="1">확인</button></div></div>`;
+  }
   function giftHtml() {   // 42-140(사용자 22:56): 시안 가 · 나를 섞음 — 왼쪽 = 나(큰 그림의 격자 · ×n · 아래의 풀이 상자) · 사람 줄 = 가(칸을 맞춘 줄) · 반응 = 나(받은 사람의 줄이 초록 · 말풍선) + 오른 값은 가처럼 크게
     const G = Gm.GIFTS || [], have = s.gifts || {}, own = G.filter(g => (have[g.id] || 0) > 0);
     if (!own.some(g => g.id === gwSel)) gwSel = own.length ? own[0].id : null;
@@ -2078,7 +2086,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       L += `<div class="gw-k">${GW_KIND[k]}</div><div class="fgrid">` + I.map(x => `<button class="fc on ${x.id === gwSel ? 'sel' : ''}" data-gwsel="${x.id}"><i class="mk gw-cnt">×${have[x.id]}</i><span class="ux-slot fb-ic"><img src="assets/${x.icon}" alt=""></span><b>${esc(x.name)}</b></button>`).join('') + '</div>'; }
     L += '</div>';
     if (g) L += `<div class="fi"><span class="ux-slot fb-ic big"><img src="assets/${g.icon}" alt=""></span><div class="tx"><b>${esc(g.name)} <small>창고 ${have[g.id]}개</small></b><em>${esc(gwDesc(g))} <span class="tmp">[임시 글]</span></em><i>${GW_KIND[g.kind]}${g.kind !== 'item' ? ' · 같은 선물은 줄 때마다 절반 · 좋아하는 선물은 한 번 건네면 알게 됨' : ''}</i></div></div>`;
-    const wrap = R => `<div class="bk2 bk-fac bk-gw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
+    const wrap = R => `<div class="bk2 bk-fac bk-gw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section>${gwPopHtml()}</div>`;
     if (!g) return wrap('<div class="ux-h fb-top">줄 사람</div>');
     if (g.kind === 'item' && g.to === 'core') return wrap('<div class="ux-h fb-top">길드에 씀</div>' + itemPanel(gwPeople()[0] || { state: 'town' }, g, have[g.id]));   // 소개장: 사람을 고르지 않음
     const P = gwPeople(), whyOf = a => g.kind === 'item' ? (a.state !== 'town' ? ITEM_WHY.away : '') : (Gm.giftWhy(s, a, g.id) || '');
@@ -2088,23 +2096,24 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       const att = Gm.attachTier(a), n = ((a.gifted || {})[g.id]) || 0, like = (G.find(x => x.id === a.like) || {}).name;
       const cur = g.kind === 'stat' ? `${STAT_NM[g.stat]} <b>${Math.round(a.stats[g.stat] || 0)}</b>` : `애착 <b>${Math.round(a.attach || 0)}</b> <em class="st">${ATT_NAME[att]}</em>`;
       const lk = g.kind !== 'attach' ? '' : a.likeKnown && like ? (a.like === g.id ? '<em class="gw-lk on">♥ 좋아하는 선물</em>' : `<em class="gw-lk">좋아하는 것: ${esc(like)}</em>`) : '<em class="gw-lk unk">좋아하는지 모름</em>';
-      const got = gfLast && gfLast.aid === a.id && (gfLast.gid === g.id || !(have[gfLast.gid] > 0));   // 마지막 하나를 건네 그 칸이 사라져도 반응은 남김(다른 선물을 고르면 지움)
+      const got = !gwPop && gwFlash && gwFlash.aid === a.id && performance.now() < gwFlash.until;   // 42-141: 팝업을 닫은 뒤 그 줄의 테두리가 잠깐 초록 [임시]
       let val = '', act;
       if (g.kind === 'item') act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn sm ${gwPick === a.id ? 'primary' : ''}" data-gwpick="${a.id}">${gwPick === a.id ? '고름' : '고르기'}</button>`;
       else { const v = Gm.giftShown(s, a, g.id), gain = g.kind === 'attach' ? v : Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v) - Math.round(a.stats[g.stat] || 0)); val = `<b class="gw-v">+${gain}</b>`; act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn primary sm" data-gg="${a.id}:${g.id}">건네기</button>`; }
       R += `<div class="gw-row ${why ? 'off' : ''} ${a.id === gwPin ? 'pin' : ''} ${got ? 'got' : ''}"><span class="face" style="${faceStyle(a, 40, 210, 20)}"></span><div class="gw-nm"><b>${esc(a.name)}</b><small>${STAGE[a.stage]} ${esc(a.cls)} · Lv ${a.lv}</small></div><div class="gw-cur">${cur}${lk ? '<br>' + lk : ''}</div><div class="gw-n">${n ? `받은 ${n}번` : '처음'}</div>${why ? '' : (val || '<span></span>')}${act}`
-        + (got ? `<div class="gw-say"><div class="sx"><span class="say">“${esc(gfLast.say || '고마워요!')}”</span>${gfLast.liked ? '<em class="lk">♥ 좋아하는 선물이었습니다!</em>' : ''}</div><b class="amt">${gfLast.kind === 'item' ? esc(gfLast.txt || '') : `${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} +${gfLast.amt}`}</b></div>` : '') + '</div>';
+        + '</div>';
       if (g.kind === 'item' && gwPick === a.id && !why) R += `<div class="gw-itp">${itemPanel(a, g, have[g.id])}</div>`;
     }
     return wrap(R + '</div>');
   }
   function giftWinClick(e) {   // 참이면 처리함
+    if (gwPop) { if (e.target.closest('[data-gwok]') || !e.target.closest('.gw-pc')) { gwPop = false; gwFlash = gfLast ? { aid: gfLast.aid, until: performance.now() + 1500 } : null; renderPopup(); setTimeout(() => { if (popup === 'gift') renderPopup(); }, 1600); } return true; }   // 팝업이 떠 있으면 다른 것은 누르지 않음
     const gs = e.target.closest('[data-gwsel]'); if (gs) { gwSel = gs.dataset.gwsel; gwPick = gwPin; gfLast = null; renderPopup(); return true; }
     const pk = e.target.closest('[data-gwpick]'); if (pk) { gwPick = +pk.dataset.gwpick; renderPopup(); return true; }
     if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return true; }
     const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return true; }
     const g = (Gm.GIFTS || []).find(x => x.id === gwSel);
-    if (g && g.kind === 'item') { const a = g.to === 'core' ? (gwPeople()[0] || null) : s.advs.find(x => x.id === gwPick); if (a && e.target.closest('[data-itdir], [data-itbid], [data-itcore], [data-ituse]')) { const go = e.target.closest('[data-ituse]'), was = itDraft.sure; const r = itemClick(e, a); if (go && was && g.to !== 'core' && itLast && itLast.id === g.id) gfLast = { aid: a.id, gid: g.id, name: g.name, kind: 'item', txt: itLast.txt, say: root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '' }; if (go && was) renderPopup(); return r; } }
+    if (g && g.kind === 'item') { const a = g.to === 'core' ? (gwPeople()[0] || null) : s.advs.find(x => x.id === gwPick); if (a && e.target.closest('[data-itdir], [data-itbid], [data-itcore], [data-ituse]')) { const go = e.target.closest('[data-ituse]'), was = itDraft.sure; const r = itemClick(e, a); if (go && was && g.to !== 'core' && itLast && itLast.id === g.id) gwPop = true, gfLast = { aid: a.id, gid: g.id, name: g.name, kind: 'item', txt: itLast.txt, say: root.Smithy && root.Smithy.react ? root.Smithy.react(Gm.attachTier(a)) : '' }; if (go && was) renderPopup(); return r; } }
     return false;
   }
   // ---------- 2026-12-01 화-15: 「소재 건네기」 (대장간 · 물약 상점 · 천막 공용) — agInfo · agGiveWhy · agGive ----------
