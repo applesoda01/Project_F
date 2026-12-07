@@ -180,7 +180,7 @@
 "prep.innPop": 3,
 "prep.innVal": 0,
 "meal.order": 0, "meal.spicePrice": 0, "meal.signAdd": 0, "meal.signPrice": 0, "meal.topAdd": 0,
-"marta.first": 0, "marta.gap": 2, "marta.rarePrice": 0,
+"marta.first": 0, "marta.gap": 2, "marta.rarePrice": 0, "tut.on": 0, "tut.auto": 0,
 "agroup.need": 0,
 "agroup.botKeep": 0,
 "agroup.stage3": 0,
