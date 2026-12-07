@@ -110,7 +110,9 @@
       ac.lab = '떠나는 중'; ac.tasks.unshift({ k: 'walk', to: EXIT }, { k: 'remove' });
     } });
   }
-  function leave(ac, lab) { T(ac, 'do', { fn: () => { ac.lab = lab || (ac.lab === '출발' ? '출발' : '떠나는 중'); standUp(ac); ac.tasks.push({ k: 'walk', to: INSIDE }, { k: 'walk', to: EXIT }, { k: 'remove' }); } }); }
+  // P-8 · D-16: 나가는 일을 걸어 둔 사람(그 일이 아직 차례를 기다려도) — 박자마다 오는 onWeek가 같은 사람에게 leave를 거듭 걸지 않게(전에는 D.flush가 대본을 비워 가려졌음)
+  const goingOut = ac => !!ac.out || ac.tasks.some(t => t.k === 'remove');
+  function leave(ac, lab) { ac.out = true; T(ac, 'do', { fn: () => { ac.lab = lab || (ac.lab === '출발' ? '출발' : '떠나는 중'); standUp(ac); ac.tasks.push({ k: 'walk', to: INSIDE }, { k: 'walk', to: EXIT }, { k: 'remove' }); } }); }
   function enter(ac) { T(ac, 'walk', { to: INSIDE }); }
   function visitWindow(ac, win, job, line) { // 창구로 가서 리나에게 응대를 받음
     let spot;
@@ -128,7 +130,7 @@
     return { active: new Map(s.active.map(x => [x.q.id, x])), board: new Set(s.board.map(q => q.id)),
       adv: new Map(s.advs.map(a => [a.id, { state: a.state, alive: a.alive, done: a.done, grade: a.grade }])), log: s.log[0] };
   };
-  // 이전 주 대본이 남아 있으면 결과 상태로 바로 건너뜀 (작업이 끝없이 쌓이지 않게)
+  // 이전 주 대본이 남아 있으면 결과 상태로 바로 건너뜀 (작업이 끝없이 쌓이지 않게) — 2026-12-07 D-16부터 부르는 곳 없음(남겨 둠: 따라잡는 법을 정할 때 다시 볼 것)
   D.flush = function () {
     Lina.flush();
     for (const [id, ac] of [...D.actors]) {
@@ -169,7 +171,9 @@
     //   한꺼번에 끝내면, 문으로 걷던 사람이 홀 안에서 사라지고(대본 끝의 remove) · 돌아와 입구에 선 사람이 다음 박자에 자리로 건너뜀(P-4) → 한꺼번에 끝내는 것(지금 있는 법)은
     //   주가 넘어갔을 때만 하고, 그 밖에는 걷던 일을 끊지 않고 새 일을 뒤에 이음. 주마다 한 번인 일(졸음 · 술 주문 · 선물 한마디)도 주가 넘어갔을 때만
     const newWk = D.wk !== s.week; D.wk = s.week;
-    if (newWk) D.flush(); townVisit(s);   // 화-32 (앞 · 뒤를 견주는 식이라 몇 번 불려도 같음)
+    // 2026-12-07 D-16 · 결정 42-92: 주가 넘어갈 때도 남은 걸음을 한꺼번에 끝내지 않음(D.flush를 부르지 않음) — 걷던 사람은 걷던 대로 · 새 일은 뒤에 이음.
+    //   한 주치를 한꺼번에 셈하던 때의 안전장치였고, 주가 넘어갈 때 잘리던 사람은 밀린 사람이 아니라 마침 그때 걷던 사람이었음. 밀림을 따라잡는 법은 재어 본 뒤 정함(나-2 걸음 2)
+    townVisit(s);   // 화-32 (앞 · 뒤를 견주는 식이라 몇 번 불려도 같음)
     if (newWk) { for (const ac of D.actors.values()) ac.doze = false; D.timers.push({ t: D.t + 6 + Math.random() * 8, fn: dozeTick }); }   // 2026-11-23 로비 누르기: 주 중간에 졸음
     for (const q of [...D.pcol.keys()]) if (!before.active.has(q) && !s.active.some(x => x.q.id === q) && ![...D.actors.values()].some(o => o.pq === q)) D.pcol.delete(q);   // 끝난 파티 색 반납 (이번 주에 돌아오는 파티는 같은 색 유지)
     const after = D.snap(s), busy = new Set(), find = id => s.advs.find(a => a.id === id);
@@ -213,7 +217,7 @@
     // 3) 귀환한 사람의 마무리 (다시 떠나지 않은 경우)
     for (const id of busy) {
       const a = find(id); if (!a) continue; const ac = D.actors.get(id); if (!ac) continue;
-      const leaving = ac.tasks.some(t => t.k === 'remove');
+      const leaving = goingOut(ac);
       if (leaving) continue;
       if (a.alive && a.state === 'town') settle(ac); else leave(ac);
     }
@@ -228,13 +232,13 @@
     // 4-1) 술 주문 (2026-11-12): 규칙(game_core.js)이 이번 주에 술을 산 모험가(s.drinks)만 식당 창구에서 주문 → 화면과 주점 수입이 일치
     if (newWk) for (const ac of D.actors.values()) ac.food = null;   // 2026-11-16: 지난주 술 주문 표시는 새 주에 지움 (맥주 75% / 먹기 75% 고를 때 씀)
     for (const id of newWk ? (s.drinks || []) : []) {   // P-8: 이번 주에 술을 산 사람(s.drinks)의 주문은 주가 넘어갈 때 한 번만 (박자마다 다시 주문하러 가지 않게)
-      const a = find(id), ac = D.actors.get(id); if (!a || !ac || busy.has(id) || ac.tasks.some(t => t.k === 'remove')) continue;
+      const a = find(id), ac = D.actors.get(id); if (!a || !ac || busy.has(id) || goingOut(ac)) continue;
       ac.food = 'beer'; T(ac, 'wait', { t: 1 + Math.random() * 6 }); LAB(ac, '주문 중'); visitWindow(ac, 'meal', { mode: 'talk', text: Speech.lina('lina_drink'), dur: SV }, Speech.line(a, 'drink')); settle(ac);
     }
     // 5) 떠남 (마을 밖으로)
     for (const [id, ac] of D.actors) {
       if (id < 0) continue; // 시연용 배우
-      const a = find(id); if (busy.has(id) || ac.tasks.some(t => t.k === 'remove')) continue;
+      const a = find(id); if (busy.has(id) || goingOut(ac)) continue;
       if (!a || !a.alive || a.state !== 'town') leave(ac);
     }
     // 6) 기록에서 한마디 (승급·결산)
@@ -445,7 +449,7 @@
           if (k.ok) ac.tasks.shift(); else budget = 0;
         } else if (k.k === 'remove') {   // P-8: 문으로 나간 사람에게 뒤에 이은 일(돌아옴 · 다시 떠남)이 남아 있으면 지우지 않고 문 안쪽으로 다시 걸어 들어와 잇는다
           ac.tasks.shift(); release(ac);
-          if (ac.tasks.length && ac.a) ac.tasks.unshift({ k: 'walk', to: INSIDE }); else { D.actors.delete(id); budget = 0; }
+          if (ac.tasks.length && ac.a) { ac.out = false; ac.tasks.unshift({ k: 'walk', to: INSIDE }); } else { D.actors.delete(id); budget = 0; }
         }
       }
       if (ac.bubble && D.t > ac.bubble.until) ac.bubble = null;
