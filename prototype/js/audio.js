@@ -19,6 +19,9 @@
 
   // ---------- Web Audio ----------
   const AC = root.AudioContext || root.webkitAudioContext;
+  // 2026-12-07 P-1 (사용자: BGM이 나오지 않음 · index.html을 크롬에서 파일로 바로 엶): 크롬은 file://에서 fetch를 막아(「URL scheme "file" is not supported」)
+  //   곡을 하나도 받지 못하고, Web Audio는 있으니 <audio> 대신 길로도 넘어가지 않아 소리 없이 지나갔음 → 파일로 열었으면 처음부터 <audio>로 재생(<audio>는 file://에서도 재생됨)
+  const FILE = !!(root.location && root.location.protocol === 'file:');
   let ctx = null;
   const bufs = {};   // url → Promise<AudioBuffer|null> (한 번 받은 곡은 다시 받지 않음)
   function ensureCtx() { if (!ctx && AC) { try { ctx = new AC(); } catch (e) { ctx = null; } } if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
@@ -33,7 +36,8 @@
     const g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination);
     const tr = { k, g, gain: 0, out: false, srcs: [] };
     Promise.all([load(url(k, 'intro')), load(url(k, 'loop'))]).then(([bi, bl]) => {
-      if (tr.out || !bl) return;
+      if (tr.out) return;
+      if (!bl) { tr.el = startEl(k); tr.el.gain = tr.gain; return; }   // P-1: 곡을 받지 못하면(없는 파일 · 막힌 fetch) <audio>로 대신함 — 음량 · 끄기는 tr.el로
       let t = ctx.currentTime + 0.05;
       if (bi) { const si = ctx.createBufferSource(); si.buffer = bi; si.connect(g); si.start(t); tr.srcs.push(si); t += bi.duration; }   // intro 끝나는 순간에 loop를 정확히 붙임
       const sl = ctx.createBufferSource(); sl.buffer = bl; sl.loop = true; sl.connect(g); sl.start(t); tr.srcs.push(sl);
@@ -53,9 +57,10 @@
     return tr;
   }
 
-  const start = k => ensureCtx() ? startWA(k) : startEl(k);
-  function setVol(tr, v) { if (tr.g) tr.g.gain.value = v; else tr.intro.volume = tr.loop.volume = v; }
+  const start = k => !FILE && ensureCtx() ? startWA(k) : startEl(k);
+  function setVol(tr, v) { if (tr.el) setVol(tr.el, v); if (tr.g) tr.g.gain.value = v; else if (tr.intro) tr.intro.volume = tr.loop.volume = v; }
   function kill(tr) {
+    if (tr.el) kill(tr.el);
     if (!tr.g) { tr.intro.pause(); tr.loop.pause(); return; }
     stopWA(tr);
     if (!Snd.cur || Snd.cur.k !== tr.k) { delete bufs[url(tr.k, 'intro')]; delete bufs[url(tr.k, 'loop')]; }   // 풀어 둔 곡은 곡당 약 60MB → 지금 계절이 아니면 버림
@@ -72,7 +77,7 @@
     if (Snd.unlocked && (!Snd.cur || Snd.cur.k !== k)) { if (Snd.cur) stop(Snd.cur); Snd.cur = start(k); }
     const v = vol(), c = Snd.cur;
     if (c) {
-      if (c.blocked) { c.blocked = false; c.intro.play().catch(() => { c.blocked = true; }); }
+      const e = c.el || c; if (e.blocked) { e.blocked = false; e.intro.play().catch(() => { e.blocked = true; }); }   // P-1: 대신한 <audio>도 첫 입력 뒤에 이어 들림
       c.gain = Math.min(1, c.gain + dt / FADE); setVol(c, v * c.gain);
     }
     for (let i = Snd.fade.length - 1; i >= 0; i--) {
@@ -97,10 +102,11 @@
   // 2026-11-23 사용자: 클릭 소리 = assets/audio/sfx_click.ogg (사용자가 준 general_click_16.wav, 0.06초). 단추 · 메뉴 · 책갈피 · 목록 줄을 누르는 순간 한 번
   const CLICK = 'assets/audio/sfx_click.ogg', CLICKABLE = 'button, .mb, .cb, .btn, [data-pop], [data-act], [data-sub], [data-ch], [data-adv], .ux-row, [role="button"], a[href]';
   Snd.click = function () {
+    if (FILE) { const v = Snd.sfxVol(); if (v) { const a = new Audio(CLICK); a.volume = v; a.play().catch(() => {}); } return; }   // P-1: 파일로 열면 클릭 소리도 <audio>로 (fetch가 막힘)
     const v = Snd.sfxVol(), c = ensureCtx(); if (!v || !c || c.state !== 'running') return;
     load(CLICK).then(b => { if (!b) return; const src = c.createBufferSource(), g = c.createGain(); g.gain.value = v; src.buffer = b; src.connect(g); g.connect(c.destination); src.start(); });
   };
   if (AC) root.addEventListener('pointerdown', e => { if (e.button) return; const t = e.target && e.target.closest && e.target.closest(CLICKABLE); if (t && !t.disabled) Snd.click(); }, true);
-  if (AC && ctx) load(CLICK);   // 미리 받아 둠 (첫 클릭이 늦게 들리지 않게)
+  if (AC && ctx && !FILE) load(CLICK);   // 미리 받아 둠 (첫 클릭이 늦게 들리지 않게 · 파일로 열면 받지 않음)
   root.Snd = Snd;
 })(this);
