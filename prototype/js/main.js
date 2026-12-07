@@ -67,7 +67,7 @@
     catch (e) { UI.toast(oldSaveMsg(e), 'warn'); }
   }
   // 2026-11-18 튜토리얼: 새 게임은 모험가 0명으로 시작하고 튜토리얼이 첫 전사(FT0002) · 두 번째 모험가(FT0005)를 데려옴 (docs/design/튜토리얼.md)
-  function freshGame() { const c = Sim.defaults(); c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
+  function freshGame() { const c = Sim.defaults(); c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
   function tutGo() { if (!Tutorial.active()) return false; if (s.tut.started) Tutorial.resume(); else { s.tut.started = true; Tutorial.start(); } return true; }
   function newGame() {
     // 새 게임은 비어 있는 첫 슬롯에서 시작한다 (모두 차 있으면 지금 슬롯을 덮어쓴다)
@@ -81,7 +81,7 @@
   UI.init(stage, s, { setSpeed, save, load, newGame, slots: () => ({ cur: slot, list: Array.from({ length: SLOTS }, (_, i) => slotInfo(i + 1)) }), saveTo, loadSlot,   // 책 설정 장 오른쪽: 슬롯 3칸 정보 · 칸 골라 저장 / 불러오기 (2026-11-13)
     changed: () => UI.hud(), promoted: a => Director.celebrate(a.id), town: () => Town.open() });
   Town.init(stage, () => s, {});
-  Tutorial.init(() => s, { setSpeed, getSpeed: () => speed });
+  Tutorial.init(() => s, { setSpeed, getSpeed: () => speed, save: () => save(true) });   // 83절: 월말로 넘긴 뒤 저장
   if (window.Speech && Speech.bind) Speech.bind(() => s);   // 2026-11-18 기억 대화 · 친밀도
   Gm.live = true;   // 게임 화면: 침공은 마을 화면에서 차례마다 보여 줌 (검증 · 시뮬레이터는 한 번에 처리)
   if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });

@@ -1205,9 +1205,11 @@
   function tutAck(s, k) {   // 82절 다: 화면이 「튜토리얼 완료!」 창을 닫았다고 알림 → 다음 걸음이 곧바로 열림 (T4면 「끝」) · 돌려줌: 받았으면 true
     const t = tutR(s); if (!t || !t.seq || t.done[k] == null) return false; t.ack[k] = true; tutTickSeq(s, t); return true;
   }
-  function tutPassBegin(s, t) { t.ack.T7 = true; t.passing = { week: s.week, due: (Math.floor(s.week / WPM) + 1) * WPM, gold: s.gold, done: s.stats.done || 0, tick: s.tick }; }   // 다음 월말(달이 바뀌는 주)까지
+  const LEDGER_IN = ['train', 'wage', 'fee', 'resale', 'meal', 'tavern', 'subsidy', 'upkeep', 'other', 'reqIn', 'scout', 'prep', 'cpay', 'csup', 'matBuy', 'consign', 'order', 'gq', 'car', 'carBuy', 'gift', 'shop', 'royal'];   // 운영 순이익(monthly의 net)에 드는 칸
+  const ledgerIn = M => { let n = 0; if (!M) return 0; for (const k of LEDGER_IN) if ((M[k] || 0) > 0) n += M[k]; for (const v of Object.values(M.fac || {})) if (v > 0) n += v; return n; };   // 83절 8 · 42-138: 장부의 수입(+인 칸의 합) [임시 — 화면의 장부와 같은 셈인지는 유키가 맞춤]
+  function tutPassBegin(s, t) { t.ack.T7 = true; t.passing = { week: s.week, due: (Math.floor(s.week / WPM) + 1) * WPM, gold: s.gold, done: s.stats.done || 0, tick: s.tick, in0: ledgerIn(s.month) }; }   // 다음 월말(달이 바뀌는 주)까지
   function tutPass(s) {   // 82절 바: 「월말로 넘김」 — 다음 월말 결산이 끝난 바로 뒤까지 박자를 돌림(튜토리얼의 막음은 그대로 · 두 모험가는 평소처럼 의뢰를 다님). 사람의 판은 화면이 T7의 창을 닫은 뒤 부름 · 봇은 T7이 끝난 박자에 규칙이 넘김을 시작함
-    //   돌려줌: { from(넘기기 시작한 주 s.week), week(넘긴 뒤의 주), weeks(넘어간 주 수), gold(그동안 번 금화), done(해낸 의뢰 수) } · 침공을 보는 중이면 멈추고 { cut: true }. 나중의 「튜토리얼 건너뛰기」가 부를 자리
+    //   돌려줌: { from(넘기기 시작한 주 s.week), week(넘긴 뒤의 주), weeks(넘어간 주 수), gold(그동안 금고가 늘고 준 것 — 5주 첫머리까지), done(해낸 의뢰 수), earn(그동안의 벌이 = 수입의 합 · 월말 결산까지 — 83절 8) } · 침공을 보는 중이면 멈추고 { cut: true }. 나중의 「튜토리얼 건너뛰기」가 부를 자리
     const t = tutR(s); if (!t || !t.seq || t.done.T7 == null) return null; if (t.pass) return Object.assign({}, t.pass);
     if (!t.passing) tutPassBegin(s, t);
     let guard = BPW(s) * (WPM + 2);
@@ -1217,7 +1219,7 @@
   function tutTickSeq(s, t) {   // 82절: 박자마다(그리고 tutAck 때) — 끝났는지 → 넘김이 끝났는지 → 창이 닫혔는지 → 다음 걸음 (주에 묶인 조건 TUT_W · T5의 「하루 뒤」는 쓰지 않음)
     tutCheck(s);
     if (t.cur) { if (t.auto && !tutFinished(s, t.cur)) tutHand(s, t.cur); tutCheck(s); if (t.cur) return; }
-    if (t.passing && !t.pass) { if (s.week < t.passing.due) return; const P = t.passing; t.pass = { from: P.week, week: s.week, weeks: s.week - P.week, gold: Math.round(s.gold - P.gold), done: (s.stats.done || 0) - P.done }; }
+    if (t.passing && !t.pass) { if (s.week < t.passing.due) return; const P = t.passing; t.pass = { from: P.week, week: s.week, weeks: s.week - P.week, gold: Math.round(s.gold - P.gold), done: (s.stats.done || 0) - P.done, earn: Math.round(Math.max(0, ledgerIn(s.lastMonth) - (P.in0 || 0))) }; }   // 83절 8 · 42-138: earn = 그동안의 벌이(넘기기 시작한 때부터 월말 결산까지의 수입의 합 — 그 달의 장부에서)
     const i = TUT_SEQ.findIndex(x => t.done[x] == null), prev = i < 0 ? 'T4' : i > 0 ? TUT_SEQ[i - 1] : null;
     if (prev && !t.auto && !t.ack[prev]) return;   // 화면이 완료 창을 닫을 때까지
     if (i < 0) { t.end = { week: s.week, pop: (s.pop || 0) - (s.cfg.town.startPop || 0), fame: (s.fame || 0) - (t.fame0 || 0), tick: s.tick }; t.menu.town = t.menu.town != null ? t.menu.town : s.week; return; }   // 「끝」
