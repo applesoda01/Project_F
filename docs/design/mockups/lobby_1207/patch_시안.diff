@@ -1,0 +1,99 @@
+--- 지금/js/main.js	2026-12-07 23:21:59.625172829 +0900
++++ 시안/js/main.js	2026-12-07 23:57:05.834902995 +0900
+@@ -271,7 +271,7 @@
+     q('#dAssets').title = st.missing.length ? '임시: ' + st.missing.join(', ') : '모든 파일을 찾았습니다';
+     $('loading').remove();
+     Assets.loadLazy(window.ASSET_MANIFEST);   // 마을 주민 걷기 그림 등 큰 그림은 타이틀 뒤에 받음
+-    Lobby.update(s, 0); Director.init(s); UI.hud();
++    window.__s = () => s; window.__sp = v => setSpeed(v); window.__swap = swap; Lobby.update(s, 0); Director.init(s); UI.hud();
+     requestAnimationFrame(frame);
+     const go = () => { started = true; if (!tutGo()) UI.say(UI.lines('start')); };
+     if (/[?&](lab|sky|temp|nopick)/.test(location.search)) go(); else titleThenPick(go);
+--- 지금/js/actors.js	2026-12-07 23:21:59.497172824 +0900
++++ 시안/js/actors.js	2026-12-07 23:57:05.836483675 +0900
+@@ -572,8 +572,37 @@
+     if (b.up) { g.font = '700 14px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
+     g.restore();
+   }
++  // ---- 시안(계산기 M-19 · 복사본에서만): root.__AFTER = 'a' 색 · 'b' 작은 그림(도형) · 'c' 점 — 평소에는 이름만, 올리면 지금의 명찰 그대로 ----
++  const CAT_C = { rest: '#6cc47a', prep: '#f2c94c', back: '#5aa9e6', leave: '#b9a58a' };
++  function catOf(ac) { const a = ac.a, lab = (a.sub === 'prep' && a.state === 'town' ? '준비 중' : ac.lab) || ''; if (/준비|수주|출발/.test(lab)) return 'prep'; if (/귀환|도착|보고/.test(lab)) return 'back'; if (/떠나/.test(lab)) return 'leave'; return 'rest'; }
++  function catMark(g, k, cx, cy) {   // 도형만: 쉼 = 초승달 · 준비 = ▶ · 돌아옴 = ◀ · 떠남 = ✕
++    g.save(); g.lineJoin = 'round'; g.lineWidth = 2.5; g.strokeStyle = '#3a2616'; g.fillStyle = CAT_C[k]; g.beginPath();
++    if (k === 'rest') { g.arc(cx, cy, 8, 0, Math.PI * 2); g.arc(cx + 4.5, cy - 3, 6.5, 0, Math.PI * 2, true); g.fill('evenodd'); g.stroke(); }
++    else if (k === 'prep') { g.moveTo(cx - 6, cy - 8); g.lineTo(cx + 8, cy); g.lineTo(cx - 6, cy + 8); g.closePath(); g.fill(); g.stroke(); }
++    else if (k === 'back') { g.moveTo(cx + 6, cy - 8); g.lineTo(cx - 8, cy); g.lineTo(cx + 6, cy + 8); g.closePath(); g.fill(); g.stroke(); }
++    else { g.lineWidth = 6; g.strokeStyle = '#3a2616'; g.moveTo(cx - 6, cy - 6); g.lineTo(cx + 6, cy + 6); g.moveTo(cx + 6, cy - 6); g.lineTo(cx - 6, cy + 6); g.stroke(); g.lineWidth = 3; g.strokeStyle = CAT_C[k]; g.stroke(); }
++    g.restore();
++  }
++  function plateAfter(g, ac) {
++    const a = ac.a, M = root.__AFTER, k = catOf(ac), C = CAT_C[k], FF = '"MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif', H = NP.h;
++    g.save(); g.font = `700 ${NP.fs}px ${FF}`; const nm = String(a.name), nw = Math.ceil(g.measureText(nm).width), mk = M === 'a' ? 0 : M === 'b' ? 22 : 14;
++    const hb = hpBars(a), bh = hb ? (hb.mp != null ? 13 : 8) : 0, pad = M === 'a' ? 12 : 4, w = pad + mk + nw + pad, x0 = ac.x - w / 2 + NP.dx, yb = headY(ac) - NP.lift - (ac.pose === 'sit' ? NP.sitDy : 0) - bh, y0 = yb - H;
++    if (hb) drawBars(g, hb, ac.x + NP.dx, yb + 1);
++    ac.plR = { x: x0, y: y0, w, h: H };
++    if (M === 'a') { g.shadowColor = 'rgba(40,25,12,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.beginPath(); g.roundRect(x0, y0 + 2, w, H - 4, (H - 4) / 2); g.fillStyle = C; g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; g.lineWidth = 2; g.strokeStyle = '#3a2616'; g.stroke(); }
++    const ty = y0 + H / 2 + 1, tx = x0 + pad + mk;
++    if (M === 'b') catMark(g, k, x0 + pad + 9, ty);
++    if (M === 'c') { g.beginPath(); g.arc(x0 + pad + 5, ty, 5.5, 0, Math.PI * 2); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = '#3a2616'; g.stroke(); }
++    g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; g.font = `700 ${NP.fs}px ${FF}`;
++    if (M === 'a') { g.fillStyle = '#2a1a0c'; g.fillText(nm, tx, ty); }
++    else { g.lineWidth = NP.ow; g.strokeStyle = NP.outline; g.strokeText(nm, tx, ty); g.fillStyle = NP.nameColor; g.fillText(nm, tx, ty); }
++    let extra = 0; const lab = ac.lab || '';
++    if (/♥/.test(lab)) { g.font = `700 14px ${FF}`; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = NP.outline; g.strokeText(lab, ac.x + NP.dx, y0 - 9); g.fillStyle = '#f1dfb8'; g.fillText(lab, ac.x + NP.dx, y0 - 9); extra = 18; }   // 잠깐 뜨는 알림(애착 +1)은 그대로
++    g.restore(); return (headY(ac) - y0) + 8 + NP.bubbleGap + extra;
++  }
+   function plate(g, ac) {
+     const a = ac.a; if (!a || a.alive === false) return 0;
++    if (root.__AFTER && D.hover !== ac.id) return plateAfter(g, ac);
+     const GRs = (root.GuildGame && root.GuildGame.GR) || ['F', 'E', 'D', 'C', 'B', 'A', 'S'], L = GRs[a.grade] || 'F', im = badgeImg(L);
+     const nm = String(a.name), lv = 'Lv.' + (a.lv || 1), bs = NP.bs, pad = NP.pad, gap = NP.gap, H = NP.h;
+     const FF = '"MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+--- 지금/js/ui.js	2026-12-07 23:46:42.973225877 +0900
++++ 시안/js/ui.js	2026-12-07 23:57:05.837919488 +0900
+@@ -624,6 +624,7 @@
+     const PMW = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서' };
+     const NMW = PM.filter(p => p.why === 'nomat' && p.n > 0).map(p => [`재료가 없어 마을로 간 모험가 ${p.n}명 — ${((Gm.FAC || []).find(f => f.id === p.fac) || {}).name || '시설'} · ${(MATS[p.mat] || {}).name || ''}`, null]);   // 화-19 [임시 글]
+     const rows = NMW.concat(PM.filter(p => PMW[p.why] && p.n > 0).map(p => [`밥을 못 먹고 떠난 모험가 ${p.n}명 — ${PMW[p.why]}`, null])).concat(Object.entries(G)).concat(CW);   // [임시 글] · 화-32: 마을 손님은 맨 뒤
++    if (root.__AFTER) { box.hidden = true; if (gb) { const gd = gb.querySelector('.goal-d'); if (gd) gd.remove(); gb.insertAdjacentHTML('beforeend', `<div class="goal-d warn">● ${esc(rows[0][0])}${rows.length > 1 ? ` 외 ${rows.length - 1}` : ''}</div>`); } return; }   // 시안: 경고를 목표 칸의 아랫줄로 · 가장 급한 하나 + 「외 n」
+     box.innerHTML = `<div class="blk-k">경고</div>${rows.slice(0, 3).map(([t, L]) => L === 'fac' ? `<div class="blk-r" data-bf="1"><i></i><span>${esc(t)}</span><em>시설</em></div>` : L ? `<div class="blk-r" data-bq="${L[0].qid}"><i></i><span>${esc(t)}</span><em>의뢰서 ${L.length}</em></div>` : `<div class="blk-r" data-bm="1"><i></i><span>${esc(t)}</span><em>메뉴판</em></div>`).join('')}${rows.length > 3 ? `<div class="blk-more">+${rows.length - 3}</div>` : ''}`;
+     // 2026-12-07 P-11(책 부록 H): 제목 「지금 막힌 곳」 → 「경고」(사용자가 고른 글) · 너비를 위의 목표 칸에 맞춤 — 두 칸이 저마다 글 길이대로 늘어나 너비가 달랐음. 글이 넘치면 줄을 바꿈(오른쪽의 「메뉴판」 · 「의뢰서 n」은 한 줄 그대로)
+     if (gb && !gb.hidden && gb.offsetWidth) Object.assign(box.style, { width: gb.offsetWidth + 'px', boxSizing: 'border-box', minWidth: '0', maxWidth: 'none', wordBreak: 'keep-all' }); else Object.assign(box.style, { width: '', boxSizing: '', minWidth: '', maxWidth: '', wordBreak: '' });
+@@ -641,7 +642,7 @@
+     if (m.state === 'done' || s.grade > 0) { k = '목표 달성'; t = `길드가 <b>${GR[s.grade]}급</b>이 되었어요`; d = '모험가 관리소를 지으면 2차 전직을 제안할 수 있어요.'; }
+     else if (m.state === 'none') {
+       { const N = Gm.mainNeed ? Gm.mainNeed(s) : { need: m.need, done: m.doneN, by: 'req' }; t = N.by === 'boss' ? `보스 해내기 <b>${N.done} / ${N.need}</b>` : `리퀘스트 들어주기 <b>${N.done} / ${N.need}</b>`; bar = N.done / N.need; }   // 화-25: mainNeed
+-      if (nNew) { d = `새 리퀘스트 ${nNew}건이 왔어요. 눌러서 확인해 보세요.`; dc = 'new'; }
++      if (nNew && !root.__AFTER) { d = `새 리퀘스트 ${nNew}건이 왔어요. 눌러서 확인해 보세요.`; dc = 'new'; }
+       else if (nOpen) d = `고를 수 있는 리퀘스트 ${nOpen}건${nGo ? ` · 진행 중 ${nGo}건` : ''}`;
+       else if (nGo) d = `리퀘스트 ${nGo}건을 들어주는 중이에요.`;
+       else d = '새 리퀘스트를 기다리는 중이에요. 마을이 커지면 찾아와요.';
+--- 지금/index.html	2026-12-07 23:21:59.497172824 +0900
++++ 시안/index.html	2026-12-07 23:58:40.143335449 +0900
+@@ -487,7 +487,16 @@
+ #hudTL .val small.cap{color:#8a7458}
+ #hudTL .val small.cap.full{color:#b5462f}
+ </style>
+-<link rel="stylesheet" href="css/ui_kit.css"><link rel="stylesheet" href="css/book.css"></head><body>
++<link rel="stylesheet" href="css/ui_kit.css"><link rel="stylesheet" href="css/book.css"><style>
++/* 시안(계산기 M-19 · 복사본에서만) */
++body.lobAfter #logBox{display:none!important}
++#logMini{display:none;position:absolute;left:18px;bottom:96px;z-index:3;padding:4px 12px;border-radius:14px;border:2px solid #6b4527;background:rgba(255,249,232,.94);font:700 14px "MaruBuri",sans-serif;color:#3a2616;box-shadow:0 2px 5px rgba(40,25,12,.35)}
++body.lobAfter #logMini{display:block}
++body.lobAfter #hudExp .row{padding-left:18px}
++body.lobAfter #hudExp .badge,body.lobAfter #hudExp .qlv,body.lobAfter #hudExp .nwd,body.lobAfter #hudExp .pb,body.lobAfter #hudExp .esc{display:none!important}
++body.lobAfter #hudTL .stat .fbar,body.lobAfter #hudTL .stat .tbar,body.lobAfter #hudTL .stat .abar,body.lobAfter #hudTL .stat [class$=bar]{display:none!important}
++body.lobAfter #foodChip:has(span[title^="남은 음식 없음"]){display:none!important}
++</style></head><body>
+ <div id="game"></div>
+ <div id="loading"><div class="ld-box"><h1>이세계 모험가 길드</h1><p class="ld-sub">2차 프로토타입</p><div class="ld-bar"><i id="loadBar"></i></div><span id="loadMsg"></span><p class="ld-tip">처음 열 때는 그림을 받느라 시간이 조금 걸립니다.<br>두 번째부터는 금방 열립니다.</p></div></div>
+ <template id="uiTpl">
+@@ -496,7 +505,7 @@
+   <div id="blockBox" hidden></div><div id="goalBox" title="리퀘스트 장 열기"></div>
+   <div id="toasts"></div>
+   <div id="growStack"></div>
+-  <div id="logBox"><div class="lr" title="끌어서 높이 조절 · 더블클릭: 기본 6줄"></div><div class="ll"></div><div class="lg" title="끌어서 이동 · 더블클릭: 원위치">기록 · 끌어서 이동</div></div>
++  <div id="logMini">기록</div><div id="logBox"><div class="lr" title="끌어서 높이 조절 · 더블클릭: 기본 6줄"></div><div class="ll"></div><div class="lg" title="끌어서 이동 · 더블클릭: 원위치">기록 · 끌어서 이동</div></div>
+   <button class="plate btn" id="bPromo" hidden>전직 제안</button>
+   <div id="hudBR"><i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in">
+     <button class="mb" data-pop="board"><img class="ic" src="assets/ui/hud/bt/board.png" alt="" draggable="false">의뢰<span class="cnt" id="bBoard"></span></button>
