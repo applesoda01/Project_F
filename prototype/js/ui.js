@@ -610,7 +610,9 @@
     const PMW = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서' };
     const NMW = PM.filter(p => p.why === 'nomat' && p.n > 0).map(p => [`재료가 없어 마을로 간 모험가 ${p.n}명 — ${((Gm.FAC || []).find(f => f.id === p.fac) || {}).name || '시설'} · ${(MATS[p.mat] || {}).name || ''}`, null]);   // 화-19 [임시 글]
     const rows = NMW.concat(PM.filter(p => PMW[p.why] && p.n > 0).map(p => [`밥을 못 먹고 떠난 모험가 ${p.n}명 — ${PMW[p.why]}`, null])).concat(Object.entries(G)).concat(CW);   // [임시 글] · 화-32: 마을 손님은 맨 뒤
-    box.innerHTML = `<div class="blk-k">지금 막힌 곳</div>${rows.slice(0, 3).map(([t, L]) => L === 'fac' ? `<div class="blk-r" data-bf="1"><i></i><span>${esc(t)}</span><em>시설</em></div>` : L ? `<div class="blk-r" data-bq="${L[0].qid}"><i></i><span>${esc(t)}</span><em>의뢰서 ${L.length}</em></div>` : `<div class="blk-r" data-bm="1"><i></i><span>${esc(t)}</span><em>메뉴판</em></div>`).join('')}${rows.length > 3 ? `<div class="blk-more">+${rows.length - 3}</div>` : ''}`;
+    box.innerHTML = `<div class="blk-k">경고</div>${rows.slice(0, 3).map(([t, L]) => L === 'fac' ? `<div class="blk-r" data-bf="1"><i></i><span>${esc(t)}</span><em>시설</em></div>` : L ? `<div class="blk-r" data-bq="${L[0].qid}"><i></i><span>${esc(t)}</span><em>의뢰서 ${L.length}</em></div>` : `<div class="blk-r" data-bm="1"><i></i><span>${esc(t)}</span><em>메뉴판</em></div>`).join('')}${rows.length > 3 ? `<div class="blk-more">+${rows.length - 3}</div>` : ''}`;
+    // 2026-12-07 P-11(책 부록 H): 제목 「지금 막힌 곳」 → 「경고」(사용자가 고른 글) · 너비를 위의 목표 칸에 맞춤 — 두 칸이 저마다 글 길이대로 늘어나 너비가 달랐음. 글이 넘치면 줄을 바꿈(오른쪽의 「메뉴판」 · 「의뢰서 n」은 한 줄 그대로)
+    if (gb && !gb.hidden && gb.offsetWidth) Object.assign(box.style, { width: gb.offsetWidth + 'px', boxSizing: 'border-box', minWidth: '0', maxWidth: 'none', wordBreak: 'keep-all' }); else Object.assign(box.style, { width: '', boxSizing: '', minWidth: '', maxWidth: '', wordBreak: '' });
     box.style.top = (gb && !gb.hidden ? gb.offsetTop + gb.offsetHeight + 8 : 142) + 'px'; box.hidden = false;
     box.onclick = e => { if (e.target.closest('[data-bm]')) { UI.open('meals'); return; } if (e.target.closest('[data-bf]')) { UI.open('fac'); return; } const r = e.target.closest('[data-bq]'); qSel = r ? +r.dataset.bq : qSel; UI.open('board'); };
   }
@@ -2884,11 +2886,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     stage.canvas.addEventListener('pointerleave', () => pressCancel());
     pmLay.addEventListener('pointerup', e => { if (PM && PM.drag) { pmHover(pmPt(e)); if (PM.ok) pmDrop(); else UI.placeEnd(true); } });
   }
-  const pmCanBuy = d => Gm.placedN(s, d.id) < d.max && s.gold >= Gm.decoPrice(s, d.id);
+  const pmCanBuy = d => Gm.placedN(s, d.id) < Gm.capOf(s, d.id) && s.gold >= Gm.decoPrice(s, d.id);   // 2026-12-07 P-10(책 부록 H): 놓을 수 있는 수는 규칙의 capOf(한스가 2단계면 바닥 · 벽 장식이 둘까지 — 57절 한-B) — 전에는 설비의 본디 수(d.max = 1)로 재서, 책에는 「1/2 · 놓기」로 보이는데 누르면 「1개까지」라며 막았음
   UI.placeStart = function (id, uid, drag) {
     const d = Gm.DECO_BY[id]; if (!d) return;
     pmEls(); pmMenuClose();
-    if (uid == null && !pmCanBuy(d)) { toast(Gm.placedN(s, id) >= d.max ? `${d.name}은(는) ${d.max}개까지 놓을 수 있습니다.` : `금고가 부족합니다. (${fmt(Gm.decoPrice(s, d.id))}G)`, 'warn'); return; }
+    if (uid == null && !pmCanBuy(d)) { toast(Gm.placedN(s, id) >= Gm.capOf(s, id) ? `${d.name}은(는) ${Gm.capOf(s, id)}개까지 놓을 수 있습니다.` : `금고가 부족합니다. (${fmt(Gm.decoPrice(s, d.id))}G)`, 'warn'); return; }
     if (popup) UI.close();
     if (!PM) pmSp = curSp;
     PM = { id, uid: uid == null ? null : uid, at: null, ok: false, drag: !!drag };   // drag: 길게 눌러 들어와 아직 버튼을 누르고 있음 → 손을 떼면 놓기
