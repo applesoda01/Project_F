@@ -319,6 +319,11 @@
   const V_GOAL = ['첫 의뢰 보내기', '테이블 놓기', '첫 요리 만들기', '첫 장부 보기', '집무실 짓기', '리퀘스트 보내기', '두 명 보내기'];   // 튜-화-D (10-4)
   const vAway = (s, id) => { const a = s.advs.find(x => x.id === id); return !a || !a.alive || a.state !== 'town' || s.active.some(x => (x.party || []).includes(id)); };
   function vSync(s, t) { const R = s.tutR; t.wid = R.wid; t.aid = R.aid; t.qid = R.qid; t.rid = R.r6; }   // 옛 WAIT · 대사가 읽는 이름을 규칙의 것으로
+  function vGate(s) {   // 5-61: 걸음을 연 모험가(전사 · 둘째)가 로비 문 밖에서 기다리는 중이면 true — 15초(실제)를 넘기면 더 기다리지 않음
+    const D = root.Director, R = s.tutR; if (!D || !D.actors) return false;
+    const off = [R.wid, R.aid].some(id => { const ac = id != null && D.actors.get(id); return !!(ac && ac.off); }); if (!off) return false;
+    const now = performance.now(); if (V.gw == null) V.gw = now; return now - V.gw < 15000;
+  }
   function vFin() { const t = getS().tut; t.ph = null; t.guide = null; unglow(); hint(null); hold(false); V.busy = false; }
   function vOpen(k) {   // 규칙이 걸음을 엶 → 대사 → 누를 곳
     const s = getS(), t = s.tut, R = s.tutR; V.busy = true; V.last = k; t.guide = null; t.ph = 'talk'; later = null;
@@ -380,14 +385,15 @@
   }
   function vUpdate(s, t) {
     const R = s.tutR;
-    if (V.s !== s) { V.s = s; V.k = null; V.busy = false; timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
+    if (V.s !== s) { V.s = s; V.k = null; V.open = null; V.busy = false; timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
     vSync(s, t);
     const W0 = WAIT[t.ph];
     if (R.end) { vEnd(s, t); vGoal(s, t, W0); if (!root.UI.dlgBusy() && glowSel) unglow(); hint(null); return; }
     const D = root.Director, B = root.Lobby && root.Lobby.Board, pre = R.cur === 'T2' && D ? D.snap(s) : null;
     Gm.tutCheck(s);   // 튜-규-C: 시간이 멈춘 동안은 박자가 돌지 않으므로 화면이 프레임마다 봄
     if (pre && R.cur !== 'T2' && B) D.onWeek(pre, s, B);   // 테이블이 놓여 규칙이 둘째 모험가를 들임 → 문으로 들어오고 리나가 맞음
-    if (R.cur !== V.k) { const was = V.k; V.k = R.cur; if (was) vDone(was); if (R.cur) vOpen(R.cur); }
+    if (R.cur !== V.k) { const was = V.k; V.k = R.cur; if (was) vDone(was); V.open = R.cur || null; V.gw = null; }
+    if (V.open && !vGate(s)) { const k = V.open; V.open = null; vOpen(k); }   // 5-61: 돌아온 모험가가 문 밖에서 기다리는 동안(미니뷰가 아직 「…중」)은 그 걸음의 대사(FT0004 「다녀왔습니다!」 등)를 미룸
     vGoal(s, t, WAIT[t.ph]);
     if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 걸음이 열린 동안 시간 멈춤 (그동안 누른 배속은 기억)
     if (!t.pause && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }

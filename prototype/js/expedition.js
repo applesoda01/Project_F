@@ -62,6 +62,11 @@
   let stage, getS, ui, list, tip, ev, cv, g, view = null, sel = null, frac = 0, speed = 1, evPos = null;
   const ghosts = new Map();   // 방금 귀환한 원정: 잠시 "귀환" 상태로 남김 (q.id → {x, doneAt})
   let clock = 0;
+  // 2026-12-07 5-61 (P-4 다시): 돌아온 사람이 로비의 문에 나타나는 때 — 미니뷰가 그 원정을 「…중」(교전 중 · 일 중 · 함정을 푸는 중)으로 보이는 동안은 로비에 들이지 않음.
+  //   미니뷰의 시계(걸음 = 실제 초 × 빠르기 ÷ 한 걸음의 초 · 대화 · 일시정지로 멈추면 멈춤)로 RET_STEPS 걸음을 기다림 — 미니뷰를 보든 안 보든 같은 길이. 잰 「…중」의 길이: 상자 칸 0.4 ~ 0.8걸음 · 일 칸(튜토리얼 첫 의뢰) 2.45걸음 → 3걸음 [임시 · 조정]
+  //   그 원정을 보고 있고 그 걸음이 지나도 아직 「…중」이면(끝 장면이 길어진 판) 그 글이 바뀔 때까지 더 기다림 — 끝 장면의 상한(12 ÷ 배속 = 12걸음)을 넘기지는 않음
+  const RET_STEPS = 3, RET_MAX = 12, rets = new Map();   // q.id → 규칙이 그 원정을 끝낸 때의 걸음 시계
+  let stepClock = 0;
 
   X.init = function (st, get) {
     stage = st; getS = get; ui = stage.ui;
@@ -85,7 +90,7 @@
     X.reset();
   };
   // 새 게임·불러오기
-  X.reset = function () { const s = getS(); evPos = (s.ui && s.ui.expView) || null; ghosts.clear(); known.clear(); seen0.clear(); close(); place(); render(); };
+  X.reset = function () { const s = getS(); evPos = (s.ui && s.ui.expView) || null; ghosts.clear(); rets.clear(); known.clear(); seen0.clear(); close(); place(); render(); };
   function place() { if (evPos) { ev.style.left = evPos.x + 'px'; ev.style.top = evPos.y + 'px'; ev.style.right = 'auto'; } else { ev.style.left = ''; ev.style.top = ''; ev.style.right = ''; } }
   function updSmall() { let o = !!view; if (o && evPos) { const a = evPos; o = a.x < PANEL.x + PANEL.w && a.x + EVW > PANEL.x && a.y < PANEL.y + PANEL.h && a.y + EVH > PANEL.y; } ui.querySelector('#hudExp').classList.toggle('small', o); }
 
@@ -996,19 +1001,25 @@
   }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   X.update = function (dt, weekFrac, sp) {
-    const s = getS(); frac = weekFrac; speed = sp; clock += dt; realDt = dt;
+    const s = getS(); frac = weekFrac; speed = sp; clock += dt; realDt = dt; stepClock += dt * sp / (GH_WEEK_S / ((s && Gm.SPW && Gm.SPW(s)) || 30));
     const hide = !!(root.Town && root.Town.active);   // 마을 화면에서는 숨김
     if (hide !== X.hidden) { X.hidden = hide; for (const id of ['#hudExp', '#expView', '#expTip']) ui.querySelector(id).style.visibility = hide ? 'hidden' : ''; }
     // 귀환 감지: 지난 프레임에 있던 원정이 사라지면 2.2초(배속 반영) 동안 "귀환"으로 남김
     const now = new Map(shown(s).map(x => [x.q.id, x])); let changed = false;
     const all = new Set(s.active.map(x => x.q.id));
-    for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id)) ghosts.set(id, { x, doneAt: clock }); changed = true; }   // 귀환했을 때만 '귀환' 표시
+    for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id)) { ghosts.set(id, { x, doneAt: clock }); rets.set(id, stepClock); } changed = true; }   // 귀환했을 때만 '귀환' 표시
+    for (const [id, c] of rets) if (stepClock - c > RET_MAX + 1) rets.delete(id);
     for (const id of now.keys()) if (!known.has(id)) changed = true;
     known.clear(); for (const [id, x] of now) known.set(id, x);
     for (const [id, gh] of ghosts) if (clock - gh.doneAt > 2.2 / Math.max(1, sp) && !(view && sel === id && view.endHold && clock - gh.doneAt < 12 / Math.max(1, sp))) { ghosts.delete(id); changed = true; if (sel === id) close(); }   // 4차: 끝난 뒤의 장면(전리품 · 깡충 · 먼지)이 도는 동안은 남김
     if (changed) render(); else if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) soft();
     if (view) drawScene(sp > 0 ? dt * Math.min(3, sp) : view.replay && !view.replay.done ? dt : 0);   // 다시 보기는 시계가 멈춰 있어도 움직임
     dgAsk(s);   // 2026-11-21 던전 갈림길 · 계속/귀환
+  };
+  X.retBusy = qid => {   // 5-61: 로비(actors.js)가 돌아온 사람을 문에 들이기 전에 물음 — true면 아직 기다림
+    const c = rets.get(qid); if (c == null) return false;
+    const t = stepClock - c; if (t >= RET_MAX) return false; if (t < RET_STEPS) return true;
+    return !!(view && view.id === qid && view.nw && !(view.end && view.end.msg));   // 보고 있는 원정이 아직 「…중」
   };
   X.prog = uid => { const s = getS(), x = s && s.active.find(e => e.uid === uid); return x ? entry(s, x, false).p : null; };   // 2026-11-24 개선 2: 책 의뢰 장의 진행 중인 의뢰 막대가 미니 뷰와 같은 값을 쓰게
   X.hit1s = () => HIT1S; X.setHit1s = on => hbSet(on);   // 화-38: 침공 화면도 같은 단추 · 같은 기억값

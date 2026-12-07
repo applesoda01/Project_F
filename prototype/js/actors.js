@@ -113,6 +113,9 @@
   // P-8 · D-16: 나가는 일을 걸어 둔 사람(그 일이 아직 차례를 기다려도) — 박자마다 오는 onWeek가 같은 사람에게 leave를 거듭 걸지 않게(전에는 D.flush가 대본을 비워 가려졌음)
   const goingOut = ac => !!ac.out || ac.tasks.some(t => t.k === 'remove');
   function leave(ac, lab) { ac.out = true; T(ac, 'do', { fn: () => { ac.lab = lab || (ac.lab === '출발' ? '출발' : '떠나는 중'); standUp(ac); ac.tasks.push({ k: 'walk', to: INSIDE }, { k: 'walk', to: EXIT }, { k: 'remove' }); } }); }
+  // 2026-12-07 5-61 (P-4 다시): 돌아온 사람은 미니뷰(expedition.js X.retBusy)가 그 원정을 「…중」으로 보이는 동안 문 밖에서 기다렸다가(ac.off: 그리지 않음 · 누를 수 없음 · 말 걸지 않음) 들어옴.
+  //   대본의 맨 앞에 두므로 같은 박자에 이어 붙는 일(보고 · 다시 떠남 · 자리 찾기)은 그 뒤에 차례대로. 미니뷰가 없으면(봇 등) 기다리지 않음
+  function atGate(ac, qid) { ac.off = true; T(ac, 'hold', { fn: () => !(root.Expedition && root.Expedition.retBusy && root.Expedition.retBusy(qid)), max: 1e9 }); T(ac, 'do', { fn: () => { ac.off = false; } }); }
   function enter(ac) { T(ac, 'walk', { to: INSIDE }); }
   function visitWindow(ac, win, job, line) { // 창구로 가서 리나에게 응대를 받음
     let spot;
@@ -183,7 +186,8 @@
       const party = x.party.map(find).filter(Boolean);
       const ok = party.some(a => (before.adv.get(a.id) || {}).done < a.done);
       party.forEach((a, i) => {
-        busy.add(a.id); const ac = actor(a, EXIT);
+        busy.add(a.id); const had = D.actors.has(a.id), ac = actor(a, EXIT);
+        if (!had) atGate(ac, qid);   // 5-61: 미니뷰가 그 원정을 「…중」으로 보이는 동안은 문 밖에서 기다림(그동안 그리지 않음)
         setParty(ac, qid); ac.lab = '귀환 중';
         T(ac, 'wait', { t: i * 0.5 }); enter(ac); LAB(ac, '보고 중');
         if (i === 0) visitWindow(ac, ok ? 'sale' : 'quest', { mode: ok ? 'happy' : 'talk', text: Speech.lina(ok ? 'lina_success' : 'lina_fail'), dur: SV }, Speech.line(a, ok ? 'success' : 'fail'));
@@ -298,7 +302,7 @@
   function talkPartner(ac) {
     let best = null;
     for (const o of D.actors.values()) {
-      if (o === ac || !o.a || o.tasks.length || o.bubble || (o.talkCool || 0) > D.t) continue;
+      if (o === ac || o.off || !o.a || o.tasks.length || o.bubble || (o.talkCool || 0) > D.t) continue;
       const d = Math.hypot(o.x - ac.x, o.y - ac.y); let sit = null;
       if (ac.pose === 'sit' && o.pose === 'sit' && ac.seat && o.seat && ac.seat.tab === o.seat.tab) sit = 'table';
       else if (ac.loiter != null && o.loiter != null && d < TALK_R.board) sit = 'board';
@@ -335,7 +339,7 @@
   function thirdNear(ac, o, sit) {   // 세 번째 사람 후보: 같은 식탁이거나 둘 중 한 사람 가까이에 서 있고, 말풍선 · 대화 쉼이 없는 모험가
     const out = [];
     for (const x of D.actors.values()) {
-      if (x === ac || x === o || !x.a || x.bubble || (x.talkCool || 0) > D.t) continue;
+      if (x === ac || x === o || x.off || !x.a || x.bubble || (x.talkCool || 0) > D.t) continue;
       const tab = sit === 'table' && x.pose === 'sit' && x.seat && ac.seat && x.seat.tab === ac.seat.tab;
       const close = Math.min(Math.hypot(x.x - ac.x, x.y - ac.y), Math.hypot(x.x - o.x, x.y - o.y)) < (TALK_R[sit] || TALK_R.idle);
       if (tab || (sit !== 'table' && close)) out.push(x);
@@ -380,7 +384,7 @@
     const key = a.idleW >= (s.week - 1) && TAP_IDLE[a.idle] ? a.idle : 'rest', rows = TAP_IDLE[key]; return [pick(rows)[a.social != null ? a.social : 1], 'note'];
   }
   D.hitAt = function (p) { let best = null, bd = 1e9; if (!p) return null;
-    for (const ac of D.actors.values()) { const a = ac.a; if (!a || !a.alive || a.state !== 'town' || ac.tasks.some(k => k.k === 'leave')) continue;
+    for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive || a.state !== 'town' || ac.tasks.some(k => k.k === 'leave')) continue;
       if (Math.abs(p.x - ac.x) > 40 || p.y < headY(ac) - 14 || p.y > ac.y + 8) continue; const d = Math.abs(p.x - ac.x) + Math.abs(p.y - (ac.y - 70)) * 0.5; if (d < bd) { bd = d; best = ac; } }
     return best; };
   D.tap = function (p) {   // p: 게임 좌표
@@ -466,6 +470,7 @@
   D.drawables = function (g, t) {
     const out = [];
     for (const ac of D.actors.values()) {
+      if (ac.off) continue;   // 5-61: 문 밖에서 기다리는 사람
       const z = ac.sp ? ac.sp.z : Math.max(ac.y, ac.zMin || 0);
       out.push({ z, ac, f: () => {
         const a = ac.a, emblem = !!(a && a.stage >= 2); // 전직 외형 그림이 들어오기 전까지는 직업 표식으로 표시
@@ -623,6 +628,7 @@
   D.bubbles = function (g) {
     const pend = [];
     for (const ac of D.actors.values()) {
+      if (ac.off) continue;
       const G = ac.gl; if (G) { ac.x += G.x; ac.y += G.y; }
       if (ac.emo) emote(g, ac);   // 감정 아이콘 (2026-11-18): 명찰(이름 · 레벨) 뒤에 깔리게 먼저 그림
       let up = plate(g, ac);   // 명찰이 있으면 말풍선은 그 위로
