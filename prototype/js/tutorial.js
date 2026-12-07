@@ -269,7 +269,9 @@
     contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
       hint: g => !document.querySelector('.ct-of') ? '「모험가」 명부에서 모험가를 고르고 「계약 제안」 단추를 눌러 보세요' : '기간 · 보수를 정하고 「제안하기」를 눌러 보세요',
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!a.contract; } },
-    board: { glow: g => { if (!g.st) { if (pop() === 'board') g.st = 1; else return '[data-pop="board"]'; } if (pop() !== 'board') return '[data-pop="board"]'; return g.st === 1 ? '.qb-bars' : '.mk5-fee .ct-seg button:not([disabled])'; },   // 잠긴 20% 칸은 눌리지 않으므로 열린 칸만 밝힘
+    board: { glow: g => { if (!g.st) { if (pop() === 'board') g.st = 1; else return '[data-pop="board"]'; } if (pop() !== 'board') return '[data-pop="board"]';
+      if (g.st === 1 && document.querySelector('.mk5-fee') && !document.querySelector('.qb-bars')) g.st = 2;   // 5-56: 새 게시판에는 의뢰 배분 막대가 없음(결정 8-1) → 수수료 걸음으로
+      return g.st === 1 ? '.qb-bars' : '.mk5-fee .ct-seg button:not([disabled])'; },   // 잠긴 20% 칸은 눌리지 않으므로 열린 칸만 밝힘
       hint: g => !g.st ? '「의뢰」를 눌러 게시판을 열어 보세요' : g.st === 1 ? '의뢰 배분: 막대가 많을수록 그 등급 의뢰가 많이 붙어요 (눌러서 넘기기)' : '기본 수수료: 높으면 수입이 늘지만 돈이 급한 모험가는 잘 안 맡아요 (눌러서 끝)',
       click: (g, el) => { if (g.st === 1 && el.closest('.qb-bars')) g.st = 2; else if (g.st === 2 && el.closest('.mk5-fee')) g.st = 3; }, done: g => g.st >= 3 },
     prep: { glow: g => pop() !== 'meals' ? '[data-pop="meals"]' : `[data-kpp="${CSS.escape(String(g.id))}:-1"]:not([disabled])`,   // 메뉴판 정리안: 그 요리 「준비 −」
