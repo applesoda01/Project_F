@@ -132,6 +132,7 @@ html,body{margin:0;height:100%;background:#1b1410;color:#2b1e15;font-family:"Mal
 #goalBox .goal-d{font:600 14px/1.45 "Malgun Gothic",sans-serif;color:#6b4a2c}
 #goalBox.tut{width:400px;min-width:0;max-width:none;box-sizing:border-box}#goalBox.tut .goal-d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 2026-11-23 2차 7: 튜토리얼 목표 칸 크기 고정 (글이 길어도 늘어나지 않음) */
 #goalBox .goal-d.warn{color:#b3361f;font-weight:800}
+#goalBox .goal-d.goal-w{display:flex;align-items:baseline;gap:8px;cursor:pointer;word-break:keep-all}#goalBox .goal-w i{width:8px;height:8px;border-radius:50%;background:#d33a2a;flex:none;align-self:center}#goalBox .goal-w span{flex:1;min-width:0}#goalBox .goal-w small{font-weight:600;color:#9a6a3a;white-space:nowrap}#goalBox .goal-w em{font-style:normal;font:700 12px/1.5 "Malgun Gothic",sans-serif;color:#7a4a14;border:1px solid rgba(122,74,20,.4);border-radius:8px;padding:0 6px;white-space:nowrap;background:#fff6e2}#goalBox .goal-w:hover span{text-decoration:underline}   /* 2026-12-08 5-64 ②: 경고는 목표 칸의 아랫줄 — 빨간 점 · 가장 급한 하나 · 「외 n」 · 오른쪽에 열리는 곳의 낱말 [임시] */
 #goalBox .goal-d.new{color:#2f7f7a;font-weight:800}
 #goalBox.main{border-color:rgba(176,52,30,.6)}
 #goalBox.main .gk{color:#b3361f}
@@ -456,6 +457,7 @@ body:not(.dev) #devToggle,body:not(.dev) #dev,body:not(.dev) #titleSkip,body:not
 #hudExp .l1{display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden}
 #hudExp .nm{font-weight:700;font-size:18px;color:#fff3dc}#hudExp .qn{font-size:15px;color:#d9c7a5;overflow:hidden;text-overflow:ellipsis}
 #hudExp .l2{display:flex;gap:8px;align-items:center;margin-top:5px}
+#hudExp .row{padding-left:18px}#hudExp .badge,#hudExp .qlv,#hudExp .nwd,#hudExp .pb,#hudExp .row .esc,#hudExp .row .pp{display:none!important}#hudExp .l2 .left{width:auto;flex:1;text-align:left}   /* 2026-12-08 5-64 ⑤: 원정 줄 = 이름 · 의뢰 이름 · 남은 날 · 순조/고전만 — 등급 · Lv · 진행 점 · 동행 · 준비물은 마우스를 올렸을 때의 풍선에서 */
 #hudExp .pb{flex:1;height:10px;background:#1a110a;border:1px solid #6b4a2b;border-radius:3px;position:relative;overflow:hidden}
 #hudExp .pb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9963e,#f1d27c)}
 #hudExp .pb b{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.55)}
@@ -485,6 +487,7 @@ body:not(.dev) #devToggle,body:not(.dev) #dev,body:not(.dev) #titleSkip,body:not
 #hudTL .fbar{display:block;position:relative;width:76px;height:7px;margin-top:5px;border-radius:4px;background:rgba(90,58,34,.18);box-shadow:inset 0 1px 1px rgba(0,0,0,.18);overflow:hidden}
 #hudTL .fbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(#f6d36a,#d9a227)}
 #hudTL .fbar.cap i{background:#b9a88e}
+#hudTL .stat .fbar,#hudTL .stat .tbar,#hudTL .stat [class$=bar]{display:none}   /* 2026-12-08 5-64 ⑥: 위쪽 띠의 막대는 주의 흐름(.weekbar) 하나만 — 명성 · 모험가 아래의 막대를 감춤 */
 #hudTL .val small.cap{color:#8a7458}
 #hudTL .val small.cap.full{color:#b5462f}
 </style>

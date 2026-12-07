@@ -141,7 +141,7 @@
         tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
         const en = x.fight ? groupName(x.fight.enemies) : null;
         if (x.nw) { const z = e.done ? null : Gm.nqStatus(getS(), x), dd = b => Math.ceil(b / DAYB(getS()));
-          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
+          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (${GR[q.g]}급 · Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
           return; }
         tip.innerHTML = `<b>${q.name || QTYPE[q.type] + ' 의뢰'}</b> (${GR[q.g]}급 ${QTYPE[q.type]})<br>${q.tutorial ? '첫 의뢰 연습 · 무사히 돌아와요' : `예상 성공률 ${Math.min(100, rate)}%`}<br>${en ? '적: ' + en : '비전투 의뢰'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;
       };

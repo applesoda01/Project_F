@@ -25,7 +25,8 @@
     q('#ppBtn').onclick = () => hooks.setSpeed(curSp > 0 ? 0 : lastSp);
     // 기능 버튼 → 팝업
     stage.ui.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => b.dataset.pop === 'gift' ? UI.openGift(null) : UI.open(b.dataset.pop));   // 5-59: 아래 메뉴의 「선물하기」는 골라 둔 사람 없이
-    { const gb = q('#goalBox'); if (gb) gb.onclick = () => { if (root.Tutorial && root.Tutorial.active && root.Tutorial.active()) return; if (s.tut && s.tut.v2 && !s.tut.base) return; UI.open('req'); }; }   // 5-58: 두 묶음 판의 두 달 동안은 목표 칸이 튜토리얼의 것   // 목표 안내판 → 리퀘스트 장
+    { const gb = q('#goalBox'); if (gb) gb.onclick = e => { { const w = e && e.target.closest && e.target.closest('.goal-w'); if (w) { UI.goalWarnGo(w); return; } }   // 5-64 ②: 경고 줄은 그곳을 엶 · 나머지는 지금처럼 리퀘스트 장
+      if (root.Tutorial && root.Tutorial.active && root.Tutorial.active()) return; if (s.tut && s.tut.v2 && !s.tut.base) return; UI.open('req'); }; }   // 5-58: 두 묶음 판의 두 달 동안은 목표 칸이 튜토리얼의 것   // 목표 안내판 → 리퀘스트 장
     lbInit(); lkInit();
     q('#popClose').onclick = UI.close;
     q('#popBack').onclick = e => { if (e.target.id === 'popBack') UI.closeFx(); };
@@ -159,7 +160,7 @@
     const known = s.dishes && Object.keys(s.dishes).length, off = !known || (root.Town && root.Town.active) || (UI.menuOpen && !UI.menuOpen('meals'));
     const B = s.bowls || {}, list = off ? [] : Gm.DISH.filter(d => s.dishes[d.name]).map(d => [d, (B[d.name] || []).reduce((t, b) => t + (b.n > 0 ? b.n : 0), 0)]).filter(x => x[1] > 0);
     const key = off ? 'off' : list.map(([d, n]) => d.name + n).join('|') || 'none'; if (key === foodKey) return; foodKey = key;
-    foodEl.hidden = off; if (off) return;
+    foodEl.hidden = off || !list.length; if (off || !list.length) return;   // 5-64 ⑥: 남은 음식이 0이면 배지를 감춤
     const hp = root.Lina.headPos(); foodEl.style.left = (hp.x + 69) + 'px'; foodEl.style.top = (hp.y + 97) + 'px';
     foodEl.classList.toggle('none', false);   // 2026-11-24 사용자 A안: 0일 때도 같은 모양(빈 접시 ×0), 빨간 칩 없앰
     foodEl.innerHTML = list.length ? list.slice(0, 4).map(([d, n]) => `<span title="${esc(d.name)} ${n}그릇"><img src="assets/${esc(d.icon || '')}" alt="">×${n}</span>`).join('') + (list.length > 4 ? `<em>+${list.length - 4}</em>` : '') : `<span title="남은 음식 없음 (누르면 음식 장)">${FOOD_EMPTY}×0</span>`;
@@ -624,25 +625,26 @@
     const PMW = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서' };
     const NMW = PM.filter(p => p.why === 'nomat' && p.n > 0).map(p => [`재료가 없어 마을로 간 모험가 ${p.n}명 — ${((Gm.FAC || []).find(f => f.id === p.fac) || {}).name || '시설'} · ${(MATS[p.mat] || {}).name || ''}`, null]);   // 화-19 [임시 글]
     const rows = NMW.concat(PM.filter(p => PMW[p.why] && p.n > 0).map(p => [`밥을 못 먹고 떠난 모험가 ${p.n}명 — ${PMW[p.why]}`, null])).concat(Object.entries(G)).concat(CW);   // [임시 글] · 화-32: 마을 손님은 맨 뒤
-    box.innerHTML = `<div class="blk-k">경고</div>${rows.slice(0, 3).map(([t, L]) => L === 'fac' ? `<div class="blk-r" data-bf="1"><i></i><span>${esc(t)}</span><em>시설</em></div>` : L ? `<div class="blk-r" data-bq="${L[0].qid}"><i></i><span>${esc(t)}</span><em>의뢰서 ${L.length}</em></div>` : `<div class="blk-r" data-bm="1"><i></i><span>${esc(t)}</span><em>메뉴판</em></div>`).join('')}${rows.length > 3 ? `<div class="blk-more">+${rows.length - 3}</div>` : ''}`;
-    // 2026-12-07 P-11(책 부록 H): 제목 「지금 막힌 곳」 → 「경고」(사용자가 고른 글) · 너비를 위의 목표 칸에 맞춤 — 두 칸이 저마다 글 길이대로 늘어나 너비가 달랐음. 글이 넘치면 줄을 바꿈(오른쪽의 「메뉴판」 · 「의뢰서 n」은 한 줄 그대로)
-    if (gb && !gb.hidden && gb.offsetWidth) Object.assign(box.style, { width: gb.offsetWidth + 'px', boxSizing: 'border-box', minWidth: '0', maxWidth: 'none', wordBreak: 'keep-all' }); else Object.assign(box.style, { width: '', boxSizing: '', minWidth: '', maxWidth: '', wordBreak: '' });
-    box.style.top = (gb && !gb.hidden ? gb.offsetTop + gb.offsetHeight + 8 : 142) + 'px'; box.hidden = false;
-    box.onclick = e => { if (e.target.closest('[data-bm]')) { UI.open('meals'); return; } if (e.target.closest('[data-bf]')) { UI.open('fac'); return; } const r = e.target.closest('[data-bq]'); qSel = r ? +r.dataset.bq : qSel; UI.open('board'); };
+    // 2026-12-08 5-64 ② (결정 42-142 · 42-147): 「경고」 칸을 없애고 목표 칸의 아랫줄로 — 빨간 점 + 가장 급한 하나(맨 윗줄) + 둘 이상이면 「외 n」 [임시 글] · 그 줄을 누르면 지금 경고 줄을 눌렀을 때와 같은 곳 · 오른쪽에 그곳의 낱말 [임시]
+    //   튜토리얼이 목표 칸을 쓰는 동안(.tut)에는 얹지 않음 · 경고가 없으면 아랫줄은 목표의 글 그대로(goalShow가 다시 그림)
+    box.hidden = true; if (!gb || gb.hidden || gb.classList.contains('tut')) return;
+    const [t0, L0] = rows[0], go = L0 === 'fac' ? ['f', '', '시설'] : L0 ? ['q', L0[0].qid, `의뢰서 ${L0.length}`] : ['m', '', '메뉴판'];
+    const html = `<div class="goal-d warn goal-w" data-gw="${go[0]}" data-gwq="${go[1]}" title="눌러서 ${go[2]} 열기"><i></i><span>${esc(t0)}${rows.length > 1 ? `<small> 외 ${rows.length - 1}</small>` : ''}</span><em>${go[2]}</em></div>`;
+    const gd = gb.querySelector('.goal-d'); if (gd) gd.outerHTML = html; else gb.insertAdjacentHTML('beforeend', html);
   }
+  UI.goalWarnGo = el => { const k = el.dataset.gw; if (k === 'm') UI.open('meals'); else if (k === 'f') UI.open('fac'); else { if (el.dataset.gwq) qSel = +el.dataset.gwq; UI.open('board'); } };   // 5-64 ② · 42-147: 목표 칸의 경고 줄 → 그곳
   // 목표 안내판 (2026-11-16 동료 피드백 "초반에 뭘 해야 할지 모르겠음" → 가안: 늘 보이는 작은 판). 누르면 리퀘스트 장
   function goalShow() {
     setTimeout(blockShow, 0);   // 2026-11-27 바닥 6: 목표 판 아래 「지금 막힌 곳」
     const box = q('#goalBox'); if (!box || !Gm.mainView) return;
     if (root.Tutorial && (root.Tutorial.goalOwn ? root.Tutorial.goalOwn() : root.Tutorial.active && root.Tutorial.active())) { if (root.Tutorial.goalPaint) root.Tutorial.goalPaint(); return; }   // 2026-11-23 버그 8: 첫 리퀘스트가 돌아올 때까지 포함 · 기본 튜토리얼 동안은 튜토리얼 목표 (tutorial.js goalPaint)
     const m = Gm.mainView(s), R = s.req ? s.req.open : [], cnt = st => R.filter(r => r.state === st).length;
-    const nNew = R.filter(r => r.isNew).length, nOpen = cnt('open'), nGo = R.length - nOpen;
+    const nOpen = cnt('open'), nGo = R.length - nOpen;
     let k = '다음 목표', t = '', bar = null, d = '', dc = '', main = false;
     if (m.state === 'done' || s.grade > 0) { k = '목표 달성'; t = `길드가 <b>${GR[s.grade]}급</b>이 되었어요`; d = '모험가 관리소를 지으면 2차 전직을 제안할 수 있어요.'; }
     else if (m.state === 'none') {
       { const N = Gm.mainNeed ? Gm.mainNeed(s) : { need: m.need, done: m.doneN, by: 'req' }; t = N.by === 'boss' ? `보스 해내기 <b>${N.done} / ${N.need}</b>` : `리퀘스트 들어주기 <b>${N.done} / ${N.need}</b>`; bar = N.done / N.need; }   // 화-25: mainNeed
-      if (nNew) { d = `새 리퀘스트 ${nNew}건이 왔어요. 눌러서 확인해 보세요.`; dc = 'new'; }
-      else if (nOpen) d = `고를 수 있는 리퀘스트 ${nOpen}건${nGo ? ` · 진행 중 ${nGo}건` : ''}`;
+      if (nOpen) d = `고를 수 있는 리퀘스트 ${nOpen}건${nGo ? ` · 진행 중 ${nGo}건` : ''}`;   // 5-64 ③: 「새 리퀘스트 n건이 왔어요…」 줄을 뺌 — 아래 메뉴 「리퀘스트」의 빨간 숫자는 그대로
       else if (nGo) d = `리퀘스트 ${nGo}건을 들어주는 중이에요.`;
       else d = '새 리퀘스트를 기다리는 중이에요. 마을이 커지면 찾아와요.';
     } else {
