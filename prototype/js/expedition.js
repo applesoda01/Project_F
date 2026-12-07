@@ -1001,7 +1001,11 @@
   }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   X.update = function (dt, weekFrac, sp) {
-    const s = getS(); frac = weekFrac; speed = sp; clock += dt; realDt = dt; stepClock += dt * sp / (GH_WEEK_S / ((s && Gm.SPW && Gm.SPW(s)) || 30));
+    // 5-62 0번 가-0 (P-14): 대화 · 튜토리얼 걸음으로 시간이 멈춘 동안(sp 0)에도 방금 끝난 원정의 마침 장면과 문 밖의 기다림은 1배속으로 흐름 — 전에는 걸음 시계가 멈춰 돌아온 사람이 문 밖에서 15초 한도까지 기다렸음(튜토리얼 T1 뒤 완료 창까지 20초).
+    //   마침 장면의 길이 · 글은 그대로(흐르는 시계만). 사람이 직접 멈춘 때(일시정지)는 로비도 멈추므로 함께 멈춤
+    const held = sp <= 0 && !!((root.UI && root.UI.dlgBusy && root.UI.dlgBusy()) || (root.Tutorial && root.Tutorial.active && root.Tutorial.active()));
+    const pend = held && [...rets.values()].some(c => stepClock - c < RET_MAX), gsp = held && view && ghosts.has(view.id) ? 1 : sp;
+    const s = getS(); frac = weekFrac; speed = gsp; clock += dt; realDt = dt; stepClock += dt * (pend ? 1 : sp) / (GH_WEEK_S / ((s && Gm.SPW && Gm.SPW(s)) || 30));
     const hide = !!(root.Town && root.Town.active);   // 마을 화면에서는 숨김
     if (hide !== X.hidden) { X.hidden = hide; for (const id of ['#hudExp', '#expView', '#expTip']) ui.querySelector(id).style.visibility = hide ? 'hidden' : ''; }
     // 귀환 감지: 지난 프레임에 있던 원정이 사라지면 2.2초(배속 반영) 동안 "귀환"으로 남김
@@ -1013,7 +1017,7 @@
     known.clear(); for (const [id, x] of now) known.set(id, x);
     for (const [id, gh] of ghosts) if (clock - gh.doneAt > 2.2 / Math.max(1, sp) && !(view && sel === id && view.endHold && clock - gh.doneAt < 12 / Math.max(1, sp))) { ghosts.delete(id); changed = true; if (sel === id) close(); }   // 4차: 끝난 뒤의 장면(전리품 · 깡충 · 먼지)이 도는 동안은 남김
     if (changed) render(); else if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) soft();
-    if (view) drawScene(sp > 0 ? dt * Math.min(3, sp) : view.replay && !view.replay.done ? dt : 0);   // 다시 보기는 시계가 멈춰 있어도 움직임
+    if (view) drawScene(gsp > 0 ? dt * Math.min(3, gsp) : view.replay && !view.replay.done ? dt : 0);   // 다시 보기는 시계가 멈춰 있어도 움직임
     dgAsk(s);   // 2026-11-21 던전 갈림길 · 계속/귀환
   };
   X.retBusy = qid => {   // 5-61: 로비(actors.js)가 돌아온 사람을 문에 들이기 전에 물음 — true면 아직 기다림

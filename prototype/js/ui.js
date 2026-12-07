@@ -391,7 +391,7 @@
   // 새 모험가 소개 카드 (2026-11-20 사용자 시안 확정 mk_quirk_arrive): 위쪽 가운데, 6초 뒤 또는 누르면 닫힘 · 시계는 멈추지 않음 · 여럿이면 차례로
   let arrEl = null, arrTimer = 0; const arrQ = [], ARR_MS = 6000;
   // 2026-11-23 모험가 개선작업 ① 이름 짓기 (사용자 17:23 결정 · 21:14 「진행하자」): 새 모험가가 오면 이름 짓기 팝업 — 추천 이름이 채워져 있고 「이대로」 한 번이면 끝, 최대 6글자 [임시], 같은 이름이면 흔들림. 튜토리얼 모험가 · 창립 모험가는 없음
-  const NM_MAX = 6; let nmQ = [], nmEl = null, nmSp = null; const nmCb = new Map();   // 2026-11-24 버그 6 A안: 튜토리얼이 이름 짓기를 끝낸 뒤 이어 가도록 콜백
+  const NM_MAX = 6; let nmQ = [], nmEl = null, nmSp = null, nmIdle = 1; const nmCb = new Map();   // 2026-11-24 버그 6 A안: 튜토리얼이 이름 짓기를 끝낸 뒤 이어 가도록 콜백
   const nmOn = a => a && !a.home && !a.named && !(root.Tutorial && root.Tutorial.active && root.Tutorial.active()) && s.cfg.adv.nameOn !== 0;   // 5-58: 두 묶음 판은 걸음이 열린 동안만 막음
   const fixJosa = (w, j) => { const P = { 이: '가', 가: '이', 은: '는', 는: '은', 을: '를', 를: '을', 과: '와', 와: '과' }; if (!j || !P[j]) return w + (j || ''); const c = w.charCodeAt(w.length - 1), bat = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; const A = ['이', '은', '을', '과'].includes(j) ? j : P[j], B = P[A]; return w + (bat ? A : B); };
   const swapName = (txt, o, n) => String(txt).replace(new RegExp(o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(이|가|은|는|을|를|과|와)?', 'g'), (m, j) => fixJosa(n, j));
@@ -401,7 +401,7 @@
     document.querySelectorAll('#logBox .ln').forEach(el => { if (el.textContent.includes(o)) el.querySelectorAll('*').forEach(c => { if (!c.children.length && c.textContent.includes(o)) c.textContent = swapName(c.textContent, o, n); }); });
     if (a.career && a.career[0]) a.career[0].text = '길드에 처음 옴';
   }
-  function nmShow(a) { nmQ.push(a); if (!nmEl || !nmEl.classList.contains('on')) nmNext(); }
+  function nmShow(a) { nmQ.push(a); if ((!nmEl || !nmEl.classList.contains('on')) && !UI.dlgBusy() && nmIdle > 0.6) nmNext(); }   // 5-62 0번 나-0 (P-15 · 결정 42-96): 대화가 떠 있으면 이름 창은 대화가 끝난 뒤로 (UI.update가 띄움)
   function nmNext() {
     const a = nmQ.shift(); if (!a) { if (nmEl) nmEl.classList.remove('on'); if (nmSp != null) { hooks.setSpeed && hooks.setSpeed(nmSp); nmSp = null; } return; }
     if (nmSp == null) { nmSp = curSp; hooks.setSpeed && hooks.setSpeed(0); }
@@ -3415,6 +3415,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     else next();
   };
   UI.update = function (dt) { // 글자 타이핑: 초당 약 28자. 다 나오면 8초 뒤 자동으로 넘어감 (게임은 멈추지 않음)
+    nmIdle = UI.dlgBusy() ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼
     lkFx();   // 2026-11-23 메뉴 잠금: 열리는 연출
