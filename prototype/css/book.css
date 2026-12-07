@@ -654,6 +654,10 @@
 /* 닫기 끈: 오른쪽 쪽 위 오른쪽 모서리 문양 자리로 (2026-11-13) / 왼쪽 책갈피 글자: 책 밖으로 보이는 부분 가운데 */
 #bookRibbon{right:var(--rb-r);top:var(--rb-t);width:var(--rb-w);height:var(--rb-h)}
 #bookRibbon:hover{height:calc(var(--rb-h) + 12px)}
+/* 2026-12-07 P-3(책 부록 H): 책의 닫기 끈이 보이지 않음 — 게임을 파일로 열고(file://) 타이틀 → 저장 칸 창을 거치면, 저장 칸 창의 끈(index.html의 .bkWin .rib)이 같은 그림(ribbon_close.png)을 먼저 읽고,
+   그 뒤 책이 열릴 때 이 끈이 같은 그림을 「잘라 내는 그림(mask-image)」으로 다시 청하는 것을 크롬이 막음(CORS · 「Cross origin requests are only supported for…」) → 잘라 내는 그림이 없으면 끈이 통째로 그려지지 않음
+   → 닫기 끈만 mask-image를 쓰지 않고, 그림의 바깥 모양을 따라 그린 다각형(clip-path)으로 자름. 다각형은 그림을 읽지 않으므로 막히지 않음(그림의 알파 가장자리를 52점으로 따라 잼 · 겹치는 넓이 97%). 책갈피는 그대로 */
+#bookRibbon{-webkit-mask-image:none;mask-image:none;clip-path:polygon(0.3% 4.0%,0.9% 3.0%,2.0% 1.6%,4.9% 0.9%,9.9% 0.6%,14.5% 0.6%,19.1% 0.8%,23.8% 1.1%,28.7% 1.4%,33.3% 1.6%,38.0% 1.7%,42.9% 1.7%,47.5% 1.7%,52.2% 1.6%,56.8% 1.4%,61.7% 1.2%,66.4% 0.9%,71.0% 0.8%,75.9% 0.5%,80.6% 0.3%,85.2% 0.2%,89.9% 0.5%,94.8% 2.0%,97.7% 6.4%,98.8% 49.0%,99.4% 56.5%,99.7% 65.0%,98.8% 71.5%,97.7% 81.0%,94.8% 96.1%,89.9% 98.0%,85.2% 96.1%,80.6% 93.9%,75.9% 92.1%,71.0% 89.9%,66.4% 87.9%,61.7% 85.1%,56.8% 82.4%,52.2% 80.1%,47.5% 82.6%,42.9% 85.1%,38.0% 87.6%,33.3% 89.6%,28.7% 91.6%,23.8% 93.6%,19.1% 95.5%,14.5% 97.2%,9.9% 98.8%,4.9% 99.8%,2.0% 99.1%,0.9% 7.0%,0.3% 5.9%)}
 #bookMarks button i{left:calc(var(--tb-cx) - 70px);right:auto;width:140px;top:calc(50% + var(--tb-ly));text-align:center;transform:translateY(-50%);font-size:var(--tb-fs)}   /* 글자 가운데 = 버튼 왼쪽에서 --tb-cx (글자 수와 관계없이 같은 가운데) */
 #bookRibbon span{left:0;right:0;top:var(--rb-ty);transform:none;width:1.1em;margin:0 auto;writing-mode:horizontal-tb;word-break:break-all;line-height:1.15;text-align:center;text-shadow:0 1px 1px rgba(60,10,16,.55)}   /* 2026-11-24 사용자 「이것도 신경 써 줄래?」: 세로쓰기(vertical-rl)는 글꼴 · 브라우저에 따라 오른쪽으로 밀려 잘림 → 가로쓰기 한 글자씩 줄바꿈으로 가운데 고정 */
 #bookMarks button[data-ch="req"] i{font-size:var(--tb-rfs);letter-spacing:-.5px}
