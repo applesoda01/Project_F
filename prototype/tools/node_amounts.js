@@ -23,6 +23,38 @@ const SEEDS = 40, RISK = 1;   // 고정 씨앗 40번 · 무릅쓰기 「보통�
 const TRAP_STEPS = (B.quest && B.quest.trapSteps) || 5, TRAP_LOSS = 0.3;
 // 75절 조-A · 조-B: 이동의 걸음 (첫 칸 · 다음 칸) — 종이의 걸음에 더함. MOVE=1,1 은 도구 안에서만(「이 값이면 풀림」을 내려고)
 const MOVE = process.env.MOVE ? process.env.MOVE.split(',').map(Number) : [(B.quest && B.quest.moveFirst) || 0, (B.quest && B.quest.moveNext) || 0];
+// ---------- 81절 (2026-12-07 계산기 · 명세 「리퀘스트를 원정의 시계로」 3-1): 찾기 리퀘스트 · 승급 시험의 일 칸의 양 ----------
+//   node prototype/tools/node_amounts.js --req          → 표만
+//   node prototype/tools/node_amounts.js --req --write  → 틀 자료(quest_frames_F.json)의 req 칸만 고쳐 씀 — 다른 칸(몬스터 · 틀 · 보스)은 읽은 그대로 둠 (다시 풀지 않음)
+//   찾기: 칸 = 1주짜리 둘 · 2주짜리 넷 [임시] · 「요구 능력치를 딱 채운 사람이 혼자 가면 기한의 req,findK에 끝남」 — 기한 = 원정의 한 주(time,tripStepsPerWeek) × 주
+//         양(칸마다) = 요구 값 × (기한 × findK − 이동) ÷ 칸의 수 · 요구 값이 없으면 req,need0 · 요구 능력치가 없으면 힘(명세 3-1)
+//   시험: 그 사람의 주력의 일 칸 하나 · 혼자 · 기한 한 주 · 「주력이 기준 사람(req,trialBase)보다 req,trialUp 높으면 기한에 딱 끝남」 → 기준 사람은 걸음 하나쯤 넘김
+if (process.argv.includes('--req')) {
+  const RQ = B.req || {}, SPWK = (B.time && B.time.tripStepsPerWeek) || 30, K = RQ.findK != null ? RQ.findK : 0.7, N0 = RQ.need0 || 15, TB = RQ.trialBase || 58.9, TU = RQ.trialUp != null ? RQ.trialUp : 2;
+  const list = {}, rows = ['| 리퀘스트 | 주 | 능력치 | 요구 값 | 칸 | 칸마다의 양 | 딱 채운 사람 혼자: 걸음 / 기한 |', '| --- | ---: | --- | ---: | ---: | ---: | ---: |'];
+  let trial = null;
+  for (const d of (GD.namedQuests || [])) {
+    if (d.type !== 'search') continue;
+    const D = SPWK * (d.weeks || 1);
+    if (/^f_req_trial_/.test(d.id)) {
+      const amt = r1((D - MOVE[0]) * (TB + TU)), tk = st => MOVE[0] + Math.ceil(amt / st - 1e-9);
+      trial = { amt, stat: 'core', cells: 1, base: TB, up: TU };
+      rows.push(`| ${d.name} (시험) | ${d.weeks} | 주력 | 기준 ${TB} | 1 | ${amt} | 기준 사람 ${tk(TB)} / ${D} · +${TU}이면 ${tk(TB + TU)} / ${D} · +1이면 ${tk(TB + 1)} / ${D} |`);
+      continue;
+    }
+    const own = d.req && d.req[0] === -1, stat = !d.req ? 0 : own ? 'own' : d.req[0], need = d.req && d.req[1] > 0 ? d.req[1] : N0, nC = (d.weeks || 1) >= 2 ? 4 : 2;
+    const W = D * K - MOVE[0] - MOVE[1] * (nC - 1), amt = r1(need * W / nC), steps = MOVE[0] + MOVE[1] * (nC - 1) + nC * Math.ceil(amt / need - 1e-9);
+    list[d.id] = { stat, need, cells: nC, amt };
+    rows.push(`| ${d.name} | ${d.weeks} | ${stat === 'own' ? '의뢰한 사람의 주력' : ST[stat]} | ${need}${d.req && d.req[1] > 0 ? '' : ' (need0)'} | ${nC} | ${amt} | ${steps} / ${D} |`);
+  }
+  const reqOut = { note: '81절 — 찾기 리퀘스트 · 승급 시험의 일 칸의 양 (node_amounts.js --req --write)', findK: K, need0: N0, list, trial };
+  console.log(['## 리퀘스트의 일 칸 (81절)', '', `- 기한 = ${SPWK}걸음 × 주 · 이동 ${MOVE.join(' · ')} · findK ${K}`, '', ...rows, ''].join('\n'));
+  if (process.argv.includes('--write')) {
+    const P = path.join(__dirname, '..', 'data', 'quest_frames_F.json'), raw = fs.readFileSync(P, 'utf8'), data = JSON.parse(raw); data.req = reqOut;
+    fs.writeFileSync(P, JSON.stringify(data, null, 2) + '\n'); console.error('틀 자료의 req 칸을 썼습니다: prototype/data/quest_frames_F.json');
+  }
+  process.exit(0);
+}
 function mulberry(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const bisect = (f, lo, hi, n) => { for (let i = 0; i < (n || 30); i++) { const mid = (lo + hi) / 2; if (f(mid)) hi = mid; else lo = mid; } return (lo + hi) / 2; };
 

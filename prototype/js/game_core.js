@@ -1976,6 +1976,20 @@
     const C = CB.C, M = {}; for (const k in FRD.monsters) { const m = FRD.monsters[k]; if (m.set !== 2) { M[k] = m; continue; } const hp0 = m.st[0] * C.hpPerStr; M[k] = Object.assign({}, m, { hpBase: (m.hpBase + hp0) * f - hp0 }); }
     return (MON2C[f] = M);
   }
+  // ---------- 81절 (2026-12-07 계산기 · 명세 「리퀘스트를 원정의 시계로」 리-규-A ~ D · 결정 42-111 ~ 42-114): 원정을 떠나는 리퀘스트를 새 의뢰서의 길로 ----------
+  //   스위치 req,nw [임시 이름] — 0이면 옛 길 그대로(주의 처음에 떠나 주 끝에 돌아옴). 리퀘스트의 종이는 q.rq(리퀘스트의 id) · q.rqKey로 가름 · 틀(tid)은 없음
+  //   몬스터: 옛 몬스터(mon_01 …) 대신 새 몬스터(틀 자료)의 레벨 1 [임시 — 3-5의 16] · 센 놈(B:)과 튜토리얼의 쉽게는 그 종이에만 있는 몬스터(q.mx)로 얹음
+  const RQN = s => !!(NWQ(s) && (s.cfg.req || {}).nw);
+  const REQ_MON = { mon_01: 'dog', mon_02: 'thief', mon_03: 'slime', mon_07: 'boar' };   // 옛 몬스터 → 새 몬스터 (리퀘스트에 나오는 넷은 모두 첫 묶음)
+  const MONQC = {};
+  function MONq(s, q) {   // 81절: 종이의 몬스터 표 — 리퀘스트의 종이는 q.mx(그 종이의 몬스터: { 키: { b: 바탕 몬스터, h: 체력 배수, a: 공격 배수, name, boss } })를 얹음 · 다른 종이는 MONfor 그대로
+    const M = MONfor(s, q ? q.lv : 1); if (!q || !q.mx) return M;
+    const key = (q.lv || 1) + '|' + set2Amt(s) + '|' + JSON.stringify(q.mx), hit = MONQC[key]; if (hit && hit.M === M) return hit.out;
+    const C = CB.C, out = Object.assign({}, M);
+    for (const k in q.mx) { const x = q.mx[k], m = M[x.b]; if (!m) continue; const hp0 = m.st[0] * C.hpPerStr, a0 = m.st[m.core] * C.atkPerCore[m.core];
+      out[k] = Object.assign({}, m, { name: x.name || m.name, hpBase: (m.hpBase + hp0) * (x.h || 1) - hp0, atkBase: (m.atkBase + a0) * (x.a || 1) - a0, boss: !!x.boss, pack: 1 }); }
+    MONQC[key] = { M, out }; return out;
+  }
   // 70절 3-3: 종이의 Lv의 배수 — 틀 자료 monLv[묶음] = { hp: [Lv1, Lv2, Lv3], atk: { herd · norm · big: [...] } } (72절 D-9 나: 공격은 갈래마다 · 몬스터의 kind) · 보스 종이의 보스(lvFix)는 곱하지 않음. 어림셈도 같은 표를 받음
   const MONLV = {};
   function MONfor(s, lv) {
@@ -2025,7 +2039,7 @@
   }
   function nqEst(s, q, party, mv0) {   // 75절 조-B: mv0 = 첫 칸까지 남은 이동(가는 중이면 그 원정의 x.mv · 칸 안이면 0 · 없으면 quest,moveFirst)   // 이 종이를 이 사람들과 가면 (남은 칸만 · 모르는 몬스터는 기준 양 · 모르는 함정은 셈하지 않음)
     const P = nqUnits(s, party), cells = nqLeft(q), sn = seenOf(s), QM = s.cfg.quest;
-    const o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [mv0 != null ? mv0 : (QM.moveFirst || 0), QM.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+    const o = { MON: MONq(s, q), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [mv0 != null ? mv0 : (QM.moveFirst || 0), QM.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -2307,7 +2321,7 @@
     const P0 = PC(s), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = P0.innVal || 0;
     const sm = (a, k) => { const d = add[a.id]; if (!d) return 1; let v = 0; if (d.dish && d.dish.st.includes(+k)) v += d.dish.val * gb(a); if (d.inn) v += iv; return v ? 1 + v / Math.max(1, finalStat(s, a, +k)) : 1; };
     const P = party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }), d = add[a.id]; if (d) prepFx(s, u, d.pots || 0, d.sharpen, d.pad, d.seer, d.pots2 || 0); return u; }).sort((p, r) => (p.row - r.row) || (r.maxHp - p.maxHp));
-    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONfor(s, q.lv), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [s.cfg.quest.moveFirst || 0, s.cfg.quest.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
+    const cells = nqLeft(q), sn = seenOf(s), o = { MON: MONq(s, q), fleeBase: FRD.fleeBase, trapSteps: s.cfg.quest.trapSteps, move: [s.cfg.quest.moveFirst || 0, s.cfg.quest.moveNext || 0], plain: FRD.monsters.plain ? 'plain' : null, seenMon: k => !!sn.mon[k], seenTrap: !!sn.trap[q.tid] };
     const eN = CB.estimate(P, cells, o), eW = CB.estimate(P, cells, Object.assign({ worse: true }, o));
     return { beats: eN.beats, risk: nqRisk(s, eN, eW), eN, eW };
   }
@@ -2548,12 +2562,12 @@
     if (!pv) for (const m of party) { const want = C.potionCarry[m.spend] - (s.R() < 0.5 ? 1 : 0), p0 = m.pots; while (m.pots < want && m.wallet >= price) { m.wallet -= price; m.pots++; } if (m.pots > p0 && (s.townUnlock || {}).potion) { (s.potLog = s.potLog || []).unshift({ w: s.week, id: m.id, n: m.pots - p0, price }); if (s.potLog.length > 30) s.potLog.length = 30; } }
     party.forEach((m, i) => { const c = m.contract; if (!c || s.week < c.start || s.week > c.end) return; const used = Math.max(0, Math.floor(w0[i] - m.wallet)), back = Math.min(used, Math.max(0, c.sup - (c.supMonth || 0))); if (back > 0) { m.wallet += back; s.gold -= back; c.supMonth = (c.supMonth || 0) + back; ctLog(c, 'sup', back); s.month.csup = (s.month.csup || 0) - back; } });
     for (const m of party) { m.state = 'quest'; m.sub = 'idle'; m.until = s.week + 1; }
-    const e = nqEst(s, q, party), dead = s.tick + nqDead(s), QC = s.cfg.quest;
-    const cb = chestBase(s, q), chest = q.boss == null && QC.chestRate && s.R() < QC.chestRate ? { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
+    const e = nqEst(s, q, party), wks = q.rq != null ? (o && o.weeks) || q.weeks || 1 : 1, dead = s.tick + nqDead(s) * wks, QC = s.cfg.quest;   // 81절 리-규-A: 리퀘스트의 기한 = 한 주 × 그 리퀘스트의 주 (3-5의 10)
+    const cb = chestBase(s, q), chest = q.boss == null && q.rq == null && QC.chestRate && s.R() < QC.chestRate ?   /* 81절: 리퀘스트는 상자를 굴리지 않음(3-5의 18) */ { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
     s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, acc: BPW(s) - SPW(s), mv: s.cfg.quest.moveFirst || 0, i: 0, cs: null, mats: 0, ev: [], down: {},
-      start: s.week, weeks: 1, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
+      start: s.week, weeks: wks, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
     if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
-    log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
+    log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
   }
   // 박자마다 칸을 지남 (명세 ②-I · 3-2 ~ 3-3): 몬스터 칸 = 전투 한 라운드 · 일 칸 = 그 능력치의 합만큼 깎음 · 함정 = 기교의 합만큼 깎고 5박자를 넘으면 모두 최대 체력의 30%
   // ---------- 48절 · 명세 2장: 보물상자 — 마지막 칸 뒤의 덤 (상-C ~ 상-L) ----------
@@ -2598,7 +2612,7 @@
       const c = x.q.nodes[x.i], sn = seenOf(s);
       if (!x.cs) {   // 칸에 들어섬
         if (c.k === 'M') {
-          const MON = MONfor(s, x.q.lv), enemies = [], waves = [];
+          const MON = MONq(s, x.q), enemies = [], waves = [];
           for (const wv of CB.wavesOf(c, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(CB.monUnit(MON[k], k)); sn.mon[k] = true; } waves.push(ids); }   // 15-3: 그 몬스터를 만남
           const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, { log: !s._noLog });   /* 77절 타-규-A: 걸음의 기록을 켬 (기록은 주사위를 쓰지 않음 — 결과는 그대로) */
           st.waves = waves; st.done = !waves.length;
@@ -2698,7 +2712,7 @@
     if (x.prepGo) { const P = prepStats(s).pick; if (ok) P.ok = (P.ok || 0) + 1; else P.fail = (P.fail || 0) + 1; }   // 55절 확-3: 준비해서 간 종이의 결과
     const Q = s.cfg.quest, G = s.cfg.growth, A = s.cfg.adv, E = s.cfg.econ, DV = s.cfg.deco, q = x.q;
     const party = x.party.map(id => s.advs.find(a => a.id === id)).filter(Boolean);
-    s.month.quests++; s.stats.combat++; if (ok) s.stats.combatWin++;
+    s.month.quests++; if (q.rq == null || q.nodes.some(c => c.k === 'M')) { s.stats.combat++; if (ok) s.stats.combatWin++; }   // 81절: 싸움 칸이 없는 리퀘스트는 싸움으로 세지 않음 (3-5의 14)
     const real = q.nodes.filter(c => c.k !== 'T'), passed = real.filter(c => c.done).length, mat = baseMatOf(QBYID[q.tid]);
     if (mat && x.mats > 0) { s.mats[mat] = (s.mats[mat] || 0) + x.mats; if (!s.knownMats[mat]) { s.knownMats[mat] = true; const m = MAT[mat]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } }   // 8-2: 지난 칸마다 주 소재 1개 · 값 없이 길드 창고로
     const xpN = G.xpNode || 3.2, gotXp = x.mats > 0 || passed > 0 ? passed * xpN : real.length * xpN * (G.xpNone != null ? G.xpNone : 0.1);
@@ -2711,34 +2725,36 @@
       if (ord) { gqWin(s, ord, q, party); gqClose(s, ord, 'done'); }   // ③-K: 주문한 종이 — 맡아 둔 보상을 모두 파티에 (수수료 0)
       const fee = sp.guild + (hasDeco(s, 'bench') ? DV.gold : 0), resale = RW * E.resaleRate;
       s.gold += fee + resale; s.month.fee += fee; s.month.resale += resale;
+      if (q.rq != null && !q.self) s.subHalf = (s.subHalf || 0) + q.reward;   // 81절: 리퀘스트는 지금처럼 반기 보조금의 실적에 넣음 (3-5의 13)
       party.forEach((a, i) => { if (a.contract && x.start >= a.contract.start && x.start <= a.contract.end) { ctLog(a.contract, 'done'); ctLog(a.contract, 'net', sp.net[i]); ctLog(a.contract, 'fee', sp.fee[i]); } });
       party.forEach((a, i) => { a.wallet += sp.net[i]; (a.earn = a.earn || []).push({ w: s.week, b: sp.base[i] }); a.earn = a.earn.filter(e => e.w > s.week - (s.cfg.contract ? s.cfg.contract.look : 8)); });
       { const T = QBYID[q.tid]; if (T) for (const r of (T.rewards || []).filter(r => r.p < 30 && r.m !== ENH_STONE)) if (s.R() * 100 < r.p) { s.mats[r.m] = (s.mats[r.m] || 0) + 1; if (!s.knownMats[r.m]) { s.knownMats[r.m] = true; const m = MAT[r.m]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } } }   // 드문 소재(숫돌 5% · 양념 15% …): 성공했을 때 한 번씩 굴림 · 값 없이 창고로
       nqTreat(s, q, party);   // 6-7 「저녁은 내가 살게」
-      const V = qlvOf(s, q.tid), L = QLV(s), mx = (L && L.max) || 3;
-      if (q.lv === 3 && q.boss == null) V.won3 = true;   // ③-J: 그 틀의 Lv 3을 해냄 (보스 조건)
+      const V = q.rq != null ? { lv: 0 } : qlvOf(s, q.tid), L = QLV(s), mx = (L && L.max) || 3;   // 81절: 리퀘스트는 틀의 레벨이 없음 (3-5의 12)
+      if (q.lv === 3 && q.boss == null && q.rq == null) V.won3 = true;   // ③-J: 그 틀의 Lv 3을 해냄 (보스 조건)
       if (q.boss != null) { const B = (s.boss || {})[q.boss]; if (B) { B.state = 'done'; B.doneW = s.week; if (q.boss < 5) set2Open(s, q.boss); const gid = GIFT_BOSS[q.boss]; if (gid) { giftAdd(s, gid, 1, '보스'); log(s, `${J(BOSS_GIVER[q.boss] || '의뢰인', '이', '가')} 고맙다며 ${J(giftOf(gid).name, '을', '를')} 건넸습니다.`, 'success', { gift: { id: gid, n: 1 } }); } if (q.boss >= 5) bossPrize(s, q.boss); } }   // 50절 4-4 [임시 글]
-      else if (q.lv === V.lv && V.lv < mx) { V.lv++; log(s, `「${q.name}」${J(q.name, '이', '가').slice(q.name.length)} Lv${V.lv}로 올랐습니다.`, 'unlock'); }   // ③-D: 열린 레벨과 같은 종이를 해내면 +1
+      else if (q.rq == null && q.lv === V.lv && V.lv < mx) { V.lv++; log(s, `「${q.name}」${J(q.name, '이', '가').slice(q.name.length)} Lv${V.lv}로 올랐습니다.`, 'unlock'); }   // ③-D: 열린 레벨과 같은 종이를 해내면 +1
       for (const a of party) {
         a.done++; gainXp(s, a, xpOf(a));
         const key = q.tid + ':' + q.lv; a.first = a.first || {};
-        if (!a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
-        if (q.boss == null) { if (!a.firstTid) a.firstTid = q.tid; a.lastTid = q.tid; }   // 60절: 처음 해낸 틀(바람) · 가장 최근에 해낸 틀(정착의 소재)
+        if (q.rq == null && !a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
+        if (q.boss == null && q.rq == null) { if (!a.firstTid) a.firstTid = q.tid; a.lastTid = q.tid; }   // 60절: 처음 해낸 틀(바람) · 가장 최근에 해낸 틀(정착의 소재)
         doneAttach(s, a, a.done);   // 2026-12-01 46절 · 17-4: 두 장마다 +1 (화분은 네 장마다 +1 더)
         if (a.grade === s.grade || a.grade < 1) a.ach++;
         tryGradeUp(s, a);
       }
       s.fame = ((s.fame || 0) + (q.fameS != null ? q.fameS : s.cfg.fame.succ[0]) + (hasDeco(s, 'banner') ? DV.fame : 0));
       if (x.escort != null) { const sr = party.find(m => m.id === x.escort); if (sr) { for (const m of party) if (m !== sr) relAdd(s, sr.id, m.id, s.cfg.adv.relQuest || 2); s.stats.escort.ok++; } }   // 동-E: 얻어먹은 밥(6-7)만큼
-      wishPaper(s, q, party);   // 60절 바-E
-      log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰에 성공했습니다.${q.x2 ? ' (×2 보상)' : ''} 길드 수입 ${Math.round(fee + resale)}G.`, 'success', { who: party.map(z => z.name) });
+      if (q.rq == null) wishPaper(s, q, party);   // 60절 바-E · 81절: 리퀘스트는 의뢰서 바람에 세지 않음 (3-5의 12)
+      log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}에 성공했습니다.${q.x2 ? ' (×2 보상)' : ''} 길드 수입 ${Math.round(fee + resale)}G.`, 'success', { who: party.map(z => z.name) });
     } else {
       s.stats.fail++;
       for (const a of party) { gainXp(s, a, xpOf(a)); if (a.contract && x.start >= a.contract.start && x.start <= a.contract.end) ctLog(a.contract, 'fail'); }
-      q.done0 = q.nodes.filter(c => c.done).length; if (passed) q.prev = [...new Set((q.prev || []).concat(party.map(a => a.id)))];   // ③-I: 지난 칸에 done을 찍은 채로 게시판에 돌아옴 — 다음 파티는 남은 칸만
-      q.id = s.nextId++; if (q.boss != null) { const B = (s.boss || {})[q.boss]; if (B) B.state = 'open'; } else s.board.push(q);   // 보스 종이는 리퀘스트 장으로 돌아감
-      log(s, `${J(names(party), '이', '가')} ${qn(q)} 의뢰에 실패했습니다.${passed ? ` (${passed}칸을 지남)` : ''}`, 'fail', { who: party.map(z => z.name) });   // [임시 글] 지난 칸의 수
+      if (q.rq == null) { q.done0 = q.nodes.filter(c => c.done).length; if (passed) q.prev = [...new Set((q.prev || []).concat(party.map(a => a.id)))]; }   // ③-I: 지난 칸에 done을 찍은 채로 게시판에 돌아옴 — 다음 파티는 남은 칸만
+      if (q.rq == null) { q.id = s.nextId++; if (q.boss != null) { const B = (s.boss || {})[q.boss]; if (B) B.state = 'open'; } else s.board.push(q); }   // 보스 종이는 리퀘스트 장으로 돌아감 · 81절: 리퀘스트의 종이는 게시판에 붙이지 않고 아래 reqReturn이 장으로 되돌림 (3-5의 17)
+      log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}에 실패했습니다.${passed ? ` (${passed}칸을 지남)` : ''}`, 'fail', { who: party.map(z => z.name) });   // [임시 글] 지난 칸의 수
     }
+    if (q.rq != null) reqReturn(s, x, ok, party);   // 81절 리-규-C: 해냄 → reqComplete(보상 · 완료 대사 · 해금 · 시험) / 못 함 → 리퀘스트 장으로 되돌림 (3-5의 17)
     for (const a of party) {
       if (onTrip(s, a.id, x)) continue;   // B-10: 남은 다른 원정에 있는 사람은 town으로 되돌리지 않음
       a.state = 'town'; a.until = 0;
@@ -3464,11 +3480,47 @@
     if (r.tut) tutEase(q);   // 튜토리얼 리퀘스트: 첫 의뢰처럼 1마리 · 체력 50% · 공격 70%
     return q;
   }
+  function reqQuestNw(s, r, peek) {   // 81절 리-규-A: 리퀘스트의 종이를 새 의뢰서의 모양으로 — 싸움 = 싸움 칸(새 몬스터 레벨 1) · 찾기 = 일 칸 · 시험 = 주력의 일 칸 하나 (양은 틀 자료 req — node_amounts.js --req)
+    const d = NQ_BY[r.key], si = reqStatI(s, r), RQA = (FRD && FRD.req) || {};
+    const q = { id: peek ? -1 : s.nextId++, nw: true, g: 0, lv: 1, nodes: [], type: REQ_QTYPE_BY[d.id] != null ? REQ_QTYPE_BY[d.id] : REQ_QTYPE[d.type], req: [si == null ? 0 : si], reward: d.rw.gold, posted: s.week,
+      name: reqName(s, r), weeks: d.weeks || 1, side: d.type === 'hunt' ? 'fight' : 'work', fameS: d.rw.fame, fameF: 0, trustS: d.rw.trust, trustF: 1, death: 0, rq: r.id, rqKey: d.id };
+    if (r.trial) { q.trustF = 0; q.fameF = 0; }   // 61절 시-G: 떨어져도 벌 없음 · 죽지 않음
+    if (d.type === 'hunt') {   // 칸 = 두 마리씩 한 무리 [임시] (들개x2 → 칸 하나 · 도적x4 → 칸 둘) · 센 놈(B:)은 한 마리 칸 — 체력 × REQ_CFG.bossHp · 공격 × bossAtk (3-5의 15)
+      const mx = {};
+      for (const f of d.foes) { const b = REQ_MON[f.mon]; if (!b) continue;
+        if (f.boss) { const k = b + '@' + f.name; mx[k] = { b, h: REQ_CFG.bossHp, a: REQ_CFG.bossAtk, name: f.name, boss: true }; for (let i = 0; i < f.count; i++) q.nodes.push({ k: 'M', mon: k, n: 1, waves: 1 }); continue; }
+        for (let left = f.count; left > 0; left -= 2) q.nodes.push({ k: 'M', mon: b, n: Math.min(2, left), waves: 1 }); }
+      if (r.tut && q.nodes.length) {   // 튜토리얼의 쉽게(tutEase와 같은 값): 한 마리 · 체력 50% · 공격 70%
+        const c0 = q.nodes[0], b = mx[c0.mon] ? mx[c0.mon].b : c0.mon; for (const k in mx) delete mx[k];
+        mx[b + '@tut'] = { b, h: 0.5, a: 0.7 }; q.nodes = [{ k: 'M', mon: b + '@tut', n: 1, waves: 1 }]; q.tutorial = true; }
+      if (Object.keys(mx).length) q.mx = mx;
+    } else if (r.trial) { const T = RQA.trial || {}; q.nodes = [{ k: 'W', stat: si == null ? 0 : si, amt: T.amt || 1700 }]; }   // 0장 마: 주사위 대신 일 칸 · 주력(si = 의뢰한 사람의 주력)
+    else { const L = (RQA.list || {})[d.id] || {}, n = L.cells || (q.weeks >= 2 ? 4 : 2), amt = L.amt || 8.5 * ((d.req && d.req[1]) || 15); for (let i = 0; i < n; i++) q.nodes.push({ k: 'W', stat: si == null ? 0 : si, amt }); }   // 0장 라: 요구 능력치(없으면 힘)의 일 칸
+    return q;
+  }
+  const reqReady = (s, a) => !!a && a.alive && a.state === 'town' && !a.train && ['idle', 'rest', 'wait'].includes(a.sub || 'idle') && !onTrip(s, a.id);   // 81절 3-5의 1: 모였는가 = 보스의 예약(bossTick)과 같은 조건
+  const reqFinOk = (s, q, e) => stepsToBeats(s, e.beats) <= nqDead(s) * (q.weeks || 1);   // 81절: 어림이 「기한 안에 끝남」
+  function reqGo(s, r) {   // 81절 리-규-B: 모인 파티가 그 자리에서 떠남 — 대열은 reqSorted · 싸움은 「준비해서 가는 큰일」(o.big) · 찾기는 보통 종이의 사는 법
+    const d = NQ_BY[r.key], party = reqSorted(reqPartyOf(s, r)), q = reqQuestNw(s, r, false);
+    r.state = 'active'; r.qid = q.id; delete r.auto; delete r.holdW;
+    if (r.trial) { const T = s.stats.trial = s.stats.trial || { open: 0, go: 0, ok: 0, first: null }; T.go++; }   // 3-5의 7
+    nqLaunch(s, q, party, { big: d.type === 'hunt', weeks: q.weeks });
+  }
+  function reqBeat(s) {   // 81절 리-규-B: 걸음마다 — 「보내기」를 누른 리퀘스트의 파티가 모두 모였으면 바로 떠남 (게시판의 고름 beatLook보다 먼저)
+    if (!RQN(s)) return;
+    for (const r of reqOf(s).open) {
+      if (r.state !== 'queued' || r.holdW === s.week) continue;   // holdW: 겁쟁이 · 미신가가 이번 주는 미룸 (주의 처음에만 굴림)
+      const party = reqPartyOf(s, r); r.party = party.map(a => a.id);
+      const why = reqSendWhy(s, r); if (why) { r.state = 'open'; delete r.auto; log(s, `「${reqName(s, r)}」 지명 파티가 출발하지 못했습니다. (${why})`, 'sys'); continue; }   // 3-5의 2
+      if (!party.every(a => reqReady(s, a))) continue;
+      reqGo(s, r);
+    }
+  }
   function reqPartyOf(s, r) { return r.party.map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive); }
   const reqPR = (r, d) => r.tut ? [1, 1] : d.party;   // 2026-11-19 튜토리얼 리퀘스트(FT0006)는 1명 · 반드시 성공 (두 명 협동은 다음 리퀘스트 「들개 떼 우두머리」에서)
   function reqPartyRange(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); return r ? reqPR(r, NQ_BY[r.key]) : null; }
   function reqIsCombat(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); return !!(r && isCombat(reqQuest(s, r, true))); }   // 2026-11-19: 전투 리퀘스트는 % 대신 승산 칩
-  function reqPredict(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); if (!r) return null; const party = reqSorted(reqPartyOf(s, r)); return party.length ? (r.sure ? 1 : questP(s, party, reqQuest(s, r, true))) : null; }   // 2026-11-23 사용자: 튜토리얼 다음 「들개 떼 우두머리」(2명)는 성공률 100% (r.sure)
+  function reqPredict(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); if (!r) return null; const party = reqSorted(reqPartyOf(s, r)); if (party.length && RQN(s)) { if (r.sure || r.tut) return 1; const q = reqQuestNw(s, r, true), e = nqEst(s, q, party); return reqFinOk(s, q, e) ? 1 - e.risk : 0; }   /* 81절 3-5의 4: 어림셈 — 기한 안에 끝나면 1 − 어림 위험 · 아니면 0 (봇은 지금처럼 0.6 넘게면 보냄) */ return party.length ? (r.sure ? 1 : questP(s, party, reqQuest(s, r, true))) : null; }   // 2026-11-23 사용자: 튜토리얼 다음 「들개 떼 우두머리」(2명)는 성공률 100% (r.sure)
   const reqOtherOf = (s, r, aid) => reqOf(s).open.find(o => o !== r && o.party.includes(aid) && (o.state === 'open' || o.state === 'queued' || o.state === 'active')) || null;   // 이 모험가가 들어가 있는 다른 리퀘스트
   function reqNomList(s, rid) {   // 지명 창 목록: 조건(★) · 상태 · 수락 확률
     const r = reqOf(s).open.find(x => x.id === rid); if (!r) return [];
@@ -3513,7 +3565,8 @@
   const reqReserved = (s, a) => !!a.train || reqReserved0(s, a) || !!(s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) || bossPlanOf(s, a);   // 2026-11-30 보스 예약자도   // 2026-11-20 던전 예약자도 게시판 의뢰를 받지 않고 기다림   // 보내기를 누른 지명 파티의 예약자 = 돌아와도 게시판 의뢰를 받지 않고 기다림
   function reqSend(s, rid) { const r = reqOf(s).open.find(x => x.id === rid); if (!r || r.state !== 'open' || !reqNominated(NQ_BY[r.key]) || reqSendWhy(s, r)) return false; r.state = 'queued'; return true; }
   function reqLaunchTut(s, rid, sure) {   // 2026-11-23 버그 9: 튜토리얼 리퀘스트는 보내기 즉시 출발 (다음 주를 기다리지 않음). 시뮬 · 관문 1에는 튜토리얼 리퀘스트가 없어 영향 없음
-    const r = reqOf(s).open.find(x => x.id === rid); if (!r || !(r.tut || (sure && r.sure)) || r.state !== 'queued') return false;   // 80절 튜-규-B: sure = 걸음 T7의 리퀘스트(r.sure)도 같은 길로 바로 떠남
+    const r = reqOf(s).open.find(x => x.id === rid); if (!r || !(r.tut || (sure && r.sure)) || r.state !== 'queued') return false;
+    if (RQN(s)) { r.party = reqPartyOf(s, r).map(a => a.id); if (reqSendWhy(s, r) || !reqPartyOf(s, r).every(a => reqReady(s, a))) return false; reqGo(s, r); return true; }   // 81절: 같은 길(reqGo) — 모였으면 바로   // 80절 튜-규-B: sure = 걸음 T7의 리퀘스트(r.sure)도 같은 길로 바로 떠남
     r.party = reqPartyOf(s, r).map(a => a.id); if (reqSendWhy(s, r) || reqWaitOf(s, r).length) return false;
     const party = reqSorted(reqPartyOf(s, r)), q = reqQuest(s, r, false);
     r.state = 'active'; r.qid = q.id; launchSure(s, q, party); return true;
@@ -3528,6 +3581,7 @@
     }
     for (const r of reqOf(s).open) {
       if (r.state !== 'queued') continue;
+      if (RQN(s)) { reqWeekNw(s, r); continue; }   // 81절: 떠나는 것은 걸음마다(reqBeat) — 주의 처음에는 자동 처리의 기한 · 버릇의 미룸만
       r.party = reqPartyOf(s, r).map(a => a.id);
       if (reqSendWhy(s, r)) { r.state = 'open'; log(s, `「${reqName(s, r)}」 지명 파티가 출발하지 못했습니다. (${reqSendWhy(s, r)})`, 'sys'); continue; }
       const wt = reqWaitOf(s, r);
@@ -3545,12 +3599,26 @@
       r.state = 'active'; r.qid = q.id; if (r.trial) { const T = s.stats.trial = s.stats.trial || { open: 0, go: 0, ok: 0, first: null }; T.go++; } if (r.tut || r.sure) launchSure(s, q, party); else launchParty(s, q, party, questP(s, party, q));
     }
   }
+  function reqWeekNw(s, r) {   // 81절 3-2: 주의 처음 — 자동 처리의 기한(autoBy · 지금 그대로 주로 셈) · 겁쟁이 · 미신가의 미룸(걸음마다 다시 굴리지 않음 · 3-5의 6)
+    r.party = reqPartyOf(s, r).map(a => a.id);
+    if (reqSendWhy(s, r)) { r.state = 'open'; delete r.auto; log(s, `「${reqName(s, r)}」 지명 파티가 출발하지 못했습니다. (${reqSendWhy(s, r)})`, 'sys'); return; }
+    const wt = reqWaitOf(s, r);
+    if (wt.length && r.auto && s.week >= (r.autoBy || 0)) { r.state = 'open'; delete r.auto; log(s, `「${reqName(s, r)}」 지명 파티가 출발하지 못했습니다. (${wt[0].name}: ${reqBusy(s, wt[0])})`, 'sys'); return; }
+    const party = reqSorted(reqPartyOf(s, r));
+    if (!r.tut && !r.sure && s.cfg.quirk && party.some(a => a.quirk === 'coward' || a.quirk === 'omen')) {
+      const QC = s.cfg.quirk, q = reqQuestNw(s, r, true), fin = reqFinOk(s, q, nqEst(s, q, party));   // 겁쟁이의 questP < 0.7 → 「어림이 기한 안에 끝남이 아니면」
+      const cw = !fin ? party.find(a => a.quirk === 'coward' && s.R() < qkRisk(s, a, QC.cowardQuit)) : null;
+      const om = !cw && QKr().rainy(s.seed, s.week) ? party.find(a => a.quirk === 'omen' && s.R() < qkRisk(s, a, QC.omenRain)) : null;
+      if (cw) { r.holdW = s.week; qkLog(s, cw, 'cowardQuit', `${J(cw.name, '이', '가')} 「${reqName(s, r)}」 출발 직전에 빠졌습니다. (겁쟁이 · 한 주 뒤 다시 출발)`); return; }
+      if (om) { r.holdW = s.week; qkLog(s, om, 'omenWait', `${J(om.name, '이', '가')} 비가 그칠 때까지 「${reqName(s, r)}」 출발을 미뤘습니다. (미신가 · 한 주 뒤 다시 출발)`); return; }
+    }
+  }
   function reqReturn(s, x, ok, party) {
     const r = reqOf(s).open.find(y => y.id === x.q.rq); if (!r) return;
     if (ok) { reqComplete(s, r, party.filter(Boolean)); return; }
     r.state = 'open'; r.fails = (r.fails || 0) + 1; r.party = r.who != null ? [r.who] : []; delete r.qid;
     if (r.trial) { const a = s.advs.find(y => y.id === r.who); r.retry = s.week + ((s.cfg.trial || {}).retryWeeks || 1); log(s, `${J(a ? a.name : '모험가', '이', '가')} ${GR[(a && a.trial && a.trial.g) || 1]}급 승급 시험에 떨어졌습니다. 한 주 뒤에 다시 볼 수 있습니다.`, 'req', { rq: { key: r.key, ev: 'fail', who: r.who, name: reqName(s, r) } }); return; }   // 61절 시-G [임시 글]
-    reqLog(s, r, 'fail', `리퀘스트 「${reqName(s, r)}」에 실패했습니다. ${failWhy(x && x.fight)} 다시 도전할 수 있습니다.`);   // 2026-11-22 야간 작업 4: 원인 한 줄
+    reqLog(s, r, 'fail', `리퀘스트 「${reqName(s, r)}」에 실패했습니다. ${x && x.nw ? ({ time: '기한 안에 끝내지 못했습니다.', wipe: '파티가 모두 쓰러졌습니다.', retreat: '버티지 못하고 물러났습니다.' }[x.why] || '일을 끝내지 못하고 돌아왔습니다.') : failWhy(x && x.fight)} 다시 도전할 수 있습니다.`);   // 81절: 새 길의 원정은 끝난 까닭(x.why)으로 [임시 글]   // 2026-11-22 야간 작업 4: 원인 한 줄
   }
   function reqWeekly(s) {
     const R = reqOf(s);
@@ -3758,6 +3826,7 @@
     nqBeat(s);            // 2026-11-27 바닥 5: 새 의뢰의 원정이 칸을 한 박자 지남 (끝나면 그 자리에서 정산)
     returns(s, 'beat');   // 3 · 4. 옛 게시판 원정의 귀환 (미리 셈한 결과 · 떠난 때부터 70박자)
     bossTick(s);          // 2026-11-30 보스의 예약: 모였으면 준비에 들어감
+    reqBeat(s);           // 81절 리-규-B: 「보내기」를 누른 리퀘스트 — 모였으면 바로 떠남 (req,nw 1일 때만)
     launchPend(s);        // 준비를 마친 파티가 떠남
     for (const a of s.advs) if (a.alive && a.state === 'injured') { if (a.untilT == null) a.untilT = (a.until || 0) * W; if (s.tick >= a.untilT) { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.untilT = null; a.readyT = s.tick; a.lookT = s.tick; } }   // 5. 부상이 끝남
     trainTick(s);         // 2026-12-01 61절 수-F: 수행을 마침
@@ -4096,7 +4165,7 @@
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
   const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP: PREP.filter(p => !p.up), PREP_ALL: PREP, UP_OF, upCat, ag3On, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
-  Object.assign(api, { SPW, stepsToBeats, MONfor });   // 70절: 화면이 읽을 것 — 한 주의 걸음 · 걸음 → 박자 · 종이 Lv의 몬스터 표(Lv 배수 · 갈래마다의 공격)
+  Object.assign(api, { SPW, stepsToBeats, MONfor, MONq, RQN, reqQuestNw });   // 81절: 리퀘스트의 종이 · 그 종이의 몬스터 표 (화면이 읽을 것)   // 70절: 화면이 읽을 것 — 한 주의 걸음 · 걸음 → 박자 · 종이 Lv의 몬스터 표(Lv 배수 · 갈래마다의 공격)
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장

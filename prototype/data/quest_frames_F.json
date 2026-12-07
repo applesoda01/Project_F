@@ -2423,5 +2423,103 @@
         "mp": 20
       }
     }
+  },
+  "req": {
+    "note": "81절 — 찾기 리퀘스트 · 승급 시험의 일 칸의 양 (node_amounts.js --req --write)",
+    "findK": 0.7,
+    "need0": 15,
+    "list": {
+      "f_req_srch01": {
+        "stat": 3,
+        "need": 22,
+        "cells": 2,
+        "amt": 187
+      },
+      "f_req_srch02": {
+        "stat": 1,
+        "need": 15,
+        "cells": 2,
+        "amt": 127.5
+      },
+      "f_req_srch03": {
+        "stat": 2,
+        "need": 30,
+        "cells": 4,
+        "amt": 255
+      },
+      "f_req_pers01": {
+        "stat": "own",
+        "need": 15,
+        "cells": 4,
+        "amt": 127.5
+      },
+      "f_req_srch04": {
+        "stat": 0,
+        "need": 15,
+        "cells": 2,
+        "amt": 127.5
+      },
+      "f_req_srch05": {
+        "stat": 1,
+        "need": 22,
+        "cells": 2,
+        "amt": 187
+      },
+      "f_req_srch06": {
+        "stat": 3,
+        "need": 26,
+        "cells": 2,
+        "amt": 221
+      },
+      "f_req_train_str": {
+        "stat": 0,
+        "need": 50,
+        "cells": 2,
+        "amt": 425
+      },
+      "f_req_train_dex": {
+        "stat": 1,
+        "need": 50,
+        "cells": 2,
+        "amt": 425
+      },
+      "f_req_train_int": {
+        "stat": 2,
+        "need": 50,
+        "cells": 2,
+        "amt": 425
+      },
+      "f_req_train_wis": {
+        "stat": 3,
+        "need": 50,
+        "cells": 2,
+        "amt": 425
+      },
+      "f_req_train_tec": {
+        "stat": 4,
+        "need": 50,
+        "cells": 2,
+        "amt": 425
+      },
+      "f_req_townc2": {
+        "stat": 3,
+        "need": 15,
+        "cells": 2,
+        "amt": 127.5
+      },
+      "f_req_townc3": {
+        "stat": 0,
+        "need": 15,
+        "cells": 2,
+        "amt": 127.5
+      }
+    },
+    "trial": {
+      "amt": 1705.2,
+      "stat": "core",
+      "cells": 1,
+      "base": 58.9,
+      "up": 2
+    }
   }
 }

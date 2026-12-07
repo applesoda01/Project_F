@@ -549,6 +549,7 @@ if os.path.exists(_qf):
         for e in _ferr: print('  -', e)
         sys.exit(1)
     data['frames'] = {'monsters': _mons, 'frames': _f.get('frames') or [], 'base': _f.get('base') or [], 'bosses': _f.get('bosses') or [], 'fleeBase': _f.get('fleeBase'), 'lvMul': _f.get('lvMul'), 'monLv': _f.get('monLv'), 'chest': _f.get('chest')}   # 70절 · 72절: 종이의 Lv 배수(갈래마다의 공격) · 상자의 양
+    if _f.get('req'): data['frames']['req'] = _f.get('req')   # 81절: 찾기 리퀘스트 · 승급 시험의 일 칸의 양 (node_amounts.js --req --write)
     print(f'새 의뢰의 틀 {len(data["frames"]["frames"])}개 · 몬스터 {len(_mons)}종')
 # 로비 배치 칸 (2026-11-12, tools/lobby_grid_editor.html 로 칠한 값). 없으면 게임은 모든 바닥 칸을 놓기 가능으로 봄
 _lg = os.path.join(DATA, 'lobby_grid.json')
