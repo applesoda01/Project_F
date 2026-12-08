@@ -557,6 +557,14 @@ if os.path.exists(_lg):
     _g = json.load(open(_lg, encoding='utf-8-sig'))
     if len(_g.get('floor', [])) != 14 or any(len(r) != 14 for r in _g['floor']) or len(_g.get('wallL', [])) != 14 or len(_g.get('wallR', [])) != 14: print('  경고: lobby_grid.json 이 바닥 14×14·벽 14칸 형식이 아니라 넣지 않았습니다')
     else: data['lobbyGrid'] = {'floor': _g['floor'], 'wallL': _g['wallL'], 'wallR': _g['wallR']}
+# 로비의 지도 (2026-12-08 개발 92절 · 원정의 시계 원-6): 문 · 줄 · 서성이는 자리 · 자리의 셈 · 걷는 빠르기 · 응대의 박자 — 규칙과 화면이 함께 읽음 (배치 편집기가 쓰는 lobby_grid.json과 따로 둠 — 편집기가 저장할 때 모르는 칸을 지우므로)
+_lm = os.path.join(DATA, 'lobby_map.json')
+if os.path.exists(_lm):
+    _m = json.load(open(_lm, encoding='utf-8-sig')); _m.pop('note', None)
+    _need = ['corners', 'doorOut', 'doorIn', 'line0', 'lineStep', 'lineMax', 'loiter', 'seatAp', 'apClamp', 'walkPx', 'standUp', 'serve', 'serveUp', 'greet']
+    _miss = [k for k in _need if k not in _m]
+    if _miss: print('  오류: lobby_map.json에 없는 칸', _miss); sys.exit(1)
+    data['lobbyMap'] = _m
 # 마을 민가 자리 (2026-11-13, tools/town_editor.html 로 배치한 data/town_houses.csv). [house_id, gx, gy, w, d, 등장 단계(1~5), 지붕색(0~3)]
 _th = os.path.join(DATA, 'town_houses.csv')
 if os.path.exists(_th):
