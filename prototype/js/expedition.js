@@ -116,11 +116,13 @@
     return { x, id: x.q.id, p, done, weeks, left: x.backT != null ? Math.max(0, Math.ceil((x.backT - nowT) / W)) : Math.max(0, x.back - s.week) + (done ? 0 : 1) };
   }
   const advOf = (s, id) => s.advs.find(a => a.id === id);
+  let tipId = null, mX = -1, mY = -1;   // 5-67 P-20: 풍선을 띄운 줄의 원정(q.id) · 마지막 마우스 자리(새로 그린 줄 위에 마우스가 있는지 — :hover는 마우스가 움직여야 바뀜)
+  document.addEventListener('mousemove', ev => { mX = ev.clientX; mY = ev.clientY; }, { passive: true });
   function render() {
     const s = getS(), E = entries(), panel = ui.querySelector('#hudExp');
     ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length})`;
     panel.style.display = E.length ? '' : 'none';
-    list.innerHTML = '';
+    const tipWas = tipId; tipId = null; list.innerHTML = '';   // 5-67 P-20: 줄을 통째로 새로 만들므로, 풍선을 띄운 줄(tipId)이 다시 그려지면 그 줄에 붙여 그대로 두고 · 없으면(원정이 끝나 사라짐 · 목록이 빔) 아래에서 끔
     E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || a.x.back - b.x.back).forEach(e => {
       const x = e.x, q = x.q, party = x.party.map(id => advOf(s, id)).filter(Boolean), lead = party[0];
       const nm = (lead ? lead.name : '?') + (party.length > 1 ? ` 외 ${party.length - 1}` : '');
@@ -138,16 +140,18 @@
         <div class="l2"><div class="pb"><i style="width:${e.p * 100}%"></i>${ticks}</div><span class="left">${leftText(e)}</span><span class="risk ${rc}">${rt}</span></div>`;
       r.onclick = () => open(e.id);
       r.onmouseenter = () => {
-        tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
+        tipId = e.id; tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
         const en = x.fight ? groupName(x.fight.enemies) : null;
         if (x.nw) { const z = e.done ? null : Gm.nqStatus(getS(), x), dd = b => Math.ceil(b / DAYB(getS()));
           tip.innerHTML = `<b>${q.name || '의뢰'}</b> (${GR[q.g]}급 · Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
           return; }
         tip.innerHTML = `<b>${q.name || QTYPE[q.type] + ' 의뢰'}</b> (${GR[q.g]}급 ${QTYPE[q.type]})<br>${q.tutorial ? '첫 의뢰 연습 · 무사히 돌아와요' : `예상 성공률 ${Math.min(100, rate)}%`}<br>${en ? '적: ' + en : '비전투 의뢰'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;
       };
-      r.onmouseleave = () => { tip.style.display = 'none'; };
+      r.onmouseleave = () => { tipId = null; tip.style.display = 'none'; };
       list.appendChild(r);
+      if (tipWas === e.id && r.contains(document.elementFromPoint(mX, mY))) r.onmouseenter();   // 같은 원정의 줄이 다시 그려짐 + 마우스가 그 위 → 글만 새로 · 깜빡이지 않음
     });
+    if (tipId == null) tip.style.display = 'none';   // 5-67 P-20: 올려 둔 줄이 사라졌거나 목록이 비면 풍선도 끔
   }
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
   const leftText = e => e.done ? '귀환' : e.x.nw ? Math.max(0, Math.ceil((e.x.deadT - getS().tick) / DAYB(getS()))) + '일 남음' : e.left <= 1 ? '곧 귀환' : e.left + '주 남음';
