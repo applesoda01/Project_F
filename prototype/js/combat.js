@@ -345,7 +345,9 @@
       else { beats = runs.reduce((t, r) => t + r.beats, 0) / runs.length; left = P.map((u, k) => runs.reduce((t, r) => t + r.left[k], 0) / runs.length); down = runs.every(r => r.down); }
       return { beats, left, front: 1 - left[0], low: Math.min(...left), down };
     }
-    return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate };
+    // 살리기 규-3: 같은 어림셈을 n번 돌린 판 하나하나 (씨앗은 estimate와 같은 estSeed + i × 977 — 처음 두 판은 estimate의 두 판과 같음 · 게임의 주사위를 쓰지 않음 · estMemo도 건드리지 않음)
+    function estimateRuns(P, cells, o, n) { o = o || {}; const sd = estSeed(P, cells, o), runs = []; for (let i = 0; i < (n || EST_SEEDS); i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); return runs; }
+    return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns };
   }
 
   const api = { make, defaultGear, WEAPON, ARMOR, ACC };
