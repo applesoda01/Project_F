@@ -362,6 +362,7 @@
     const s = getS(), R = s.tutR, G = SEQ_GOAL[k] || [0, 0, k];
     T.win({ head: '튜토리얼 완료!', name: G[2], lines: rewLines(R.rew && R.rew[k]) }, () => after(SEQ_GAP, () => {
       const s2 = getS(); V.fin = null; Gm.tutAck(s2, k); root.UI.hud();
+      if (k !== 'T4' && H.save) H.save();   // 5-66 (결정 42-149): 걸음 완료 창의 「확인」(= tutAck) 때 고른 칸에 저장 — T4(장부)는 「월말로 넘김」 뒤의 저장이 있으므로 겹치지 않음 · 불러오면 vUpdate가 다음 걸음부터(T7 뒤는 vIdleSeq가 넘김을 다시)
       if (k === 'T7') { s2.tut.req2Done = true; vPass(); return; }
       V.busy = false;
     }));
