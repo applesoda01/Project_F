@@ -396,21 +396,47 @@
     if (t.awaySp == null) { t.awaySp = wantSp(t); t.sp = Math.max(2, t.awaySp); }
     hold(false); if (bookOpen()) later = () => {};   // 리퀘스트 장이 열린 채면 「책을 닫으면 이어서 진행돼요」 + 닫기를 밝힘 — 닫으면 시간이 흐름
   }
-  function vWin(k) {   // 완료 창 → 확인 → 1.5초 → 규칙에 「닫았다」(T7은 그 뒤 월말로 넘김)
+  function vAck(k) {   // 규칙에 「닫았다」(T7은 그 뒤 월말로 넘김)
+    const s2 = getS(); V.fin = null; Gm.tutAck(s2, k); root.UI.hud();
+    if (k !== 'T4' && H.save) H.save();   // 5-66 (결정 42-149): 걸음 완료 창의 「확인」(= tutAck) 때 고른 칸에 저장 — T4(장부)는 「월말로 넘김」 뒤의 저장이 있으므로 겹치지 않음 · 불러오면 vUpdate가 다음 걸음부터(T7 뒤는 vIdleSeq가 넘김을 다시)
+    if (k === 'T7') { s2.tut.req2Done = true; vPass(); return; }
+    V.busy = false;
+  }
+  function vWin(k, then) {   // 완료 창 → 확인 → (then 또는) 1.5초 → vAck
     const s = getS(), R = s.tutR, G = SEQ_GOAL[k] || [0, 0, k];
-    T.win({ head: '튜토리얼 완료!', name: G[2], lines: rewLines(R.rew && R.rew[k]) }, () => after(SEQ_GAP, () => {
-      const s2 = getS(); V.fin = null; Gm.tutAck(s2, k); root.UI.hud();
-      if (k !== 'T4' && H.save) H.save();   // 5-66 (결정 42-149): 걸음 완료 창의 「확인」(= tutAck) 때 고른 칸에 저장 — T4(장부)는 「월말로 넘김」 뒤의 저장이 있으므로 겹치지 않음 · 불러오면 vUpdate가 다음 걸음부터(T7 뒤는 vIdleSeq가 넘김을 다시)
-      if (k === 'T7') { s2.tut.req2Done = true; vPass(); return; }
-      V.busy = false;
-    }));
+    T.win({ head: '튜토리얼 완료!', name: G[2], lines: rewLines(R.rew && R.rew[k]) }, () => then ? then() : after(SEQ_GAP, () => vAck(k)));
+  }
+  // ---------- 5-83 나 (개발 101절 · 결정 42-194 ~ 42-197 · P-30 · N-15): 튜토리얼 모험가가 문을 열고 들어오는 장면 ----------
+  //   규칙: 「아직 문 밖」 표(a.tutIn) · 길(Gm.tutEnter) · 「다 들어옴」(Gm.tutEnter(s, id, true)) / 화면: 벽시계로 걸음 · 걷는 동안 다른 곳을 누르지 못함
+  let walkEl = null;
+  function walkBlock(on) {
+    if (!walkEl) { walkEl = document.createElement('div'); walkEl.id = 'tutWalk'; walkEl.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:59;cursor:wait;background:transparent';
+      walkEl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (hintEl) { hintEl.classList.remove('shake'); void hintEl.offsetWidth; hintEl.classList.add('shake'); } }, true); }
+    if (on) { if (!walkEl.isConnected) layer().appendChild(walkEl); walkEl.style.display = 'block'; } else if (walkEl) walkEl.style.display = 'none';
+  }
+  const inNow = id => { const a = advOf(id); return !!(a && a.tutIn && a.alive && a.state === 'town'); };
+  function enterScene(aid, then) {   // 문 밖 → 문 안 → 접수대 앞(규칙의 길 · 1배속의 초) → 「다 들어옴」 → then
+    const s = getS(), D = root.Director, path = inNow(aid) && Gm.tutEnter ? Gm.tutEnter(s, aid) : null;
+    const fin = () => { V.walk = null; walkBlock(false); hint(null); const s2 = getS(); if (inNow(aid)) Gm.tutEnter(s2, aid, true); root.UI.hud(); if (then) then(); };
+    if (!path || !D || !D.tutWalk) { fin(); return; }
+    V.walk = aid; walkBlock(true); hint(advName(aid) ? `${advName(aid)} 씨가 들어오고 있어요` : '누군가 들어오고 있어요');   // [임시 글]
+    D.tutWalk(s, aid, path, () => after(0.4, fin));
+  }
+  function vT2Win() {   // 둘째 모험가(42-195 · 유키 19:06 ②): 완료 창 → 확인 → 문으로 들어옴 → FT0005 3 · 4줄 → 이름 짓기 → 1.5초 → tutAck(+ 저장)
+    const t = getS().tut;
+    vWin('T2', () => enterScene(t.aid, () => { t.cur = t.aid; root.UI.say(lines('FT0005', 1).slice(2).concat([{ fn: () => {
+      t.cur = null; const a = advOf(t.aid), D = root.Director;
+      const ack = () => after(SEQ_GAP, () => { if (D && D.tutSettle && !(Gm.TD && Gm.TD(getS()))) D.tutSettle(t.aid); vAck('T2'); });
+      if (root.UI.nameAsk && a) root.UI.nameAsk(a, ack); else ack();
+    } }])); }));
   }
   function vDoneSeq(k) {   // 규칙이 걸음을 닫음 → 닫는 대사(있으면) → 완료 창
-    const s = getS(), t = s.tut; V.fin = k; V.busy = true; t.ph = 'talk'; t.guide = null; unglow(); hint(null);
+    const s = getS(), t = s.tut; vSync(s, t); V.fin = k; V.busy = true; t.ph = 'talk'; t.guide = null; unglow(); hint(null);   // 5-83 나: 규칙이 이 프레임에 들인 둘째(R.aid)를 먼저 읽음(전에는 다음 프레임에 읽어 이름 짓기만 맞았음)
     hold(true); if (t.awaySp != null) { t.sp = t.awaySp; t.awaySp = null; }   // 원정 동안의 2배속을 거둠 (멈추기 전의 배속으로)
     const win = () => vWin(k);
     if (k === 'T1') { V.gw = null; const go = () => { if (vGate(getS())) { after(0.3, go); return; } after(SEQ_GAP, () => say('T1END', 1, win)); }; go(); }   // 10-5 — 「전사가 로비에 들어온 뒤」: 유키 5-61의 vGate(문 밖에서 기다리는 중 · 15초까지)가 풀린 뒤 + 1.5초 [임시]
-    else if (k === 'T2') after(SEQ_GAP, () => { t.cur = t.aid; say('FT0005', 1, () => { t.cur = null; const a = s.advs.find(x => x.id === t.aid); if (root.UI.nameAsk && a) root.UI.nameAsk(a, win); else win(); }); });   // 둘째 모험가 소개 → 이름 짓기
+    else if (k === 'T2' && inNow(t.aid)) after(SEQ_GAP, () => root.UI.say(lines('FT0005', 1).slice(0, 2).concat([{ fn: vT2Win }])));   // 5-83 나: FT0005 1 · 2줄(전사) → 완료 창 → 들어옴 → 3 · 4줄 → 이름 짓기 → tutAck
+    else if (k === 'T2') after(SEQ_GAP, () => { t.cur = t.aid; say('FT0005', 1, () => { t.cur = null; const a = s.advs.find(x => x.id === t.aid); if (root.UI.nameAsk && a) root.UI.nameAsk(a, win); else win(); }); });   // 둘째 모험가 소개 → 이름 짓기 (101절 앞의 저장 — 표 없음)
     else if (k === 'T3') after(1, () => whenClosed(() => say('FT0009', 1, win)));
     else if (k === 'T6' || k === 'T7') { const go = () => { if (root.UI.dlgBusy() || bookOpen()) { after(0.3, go); return; } win(); }; after(0.5, go); }   // 리퀘스트의 완료 카드(대화)가 닫힌 뒤 [임시 — 카드가 대화가 아니면 유키가 맞춤]
     else win();   // T5(FT0013은 걸음 안에서) · T4
@@ -425,7 +451,7 @@
   function vIdleSeq(s, t) {   // 걸음이 열려 있지 않고 장면도 없을 때: 불러온 판의 창 · 넘김을 다시 · 다음 걸음이 열릴 수 없으면(사람이 로비에 없음) 시간을 흘림
     const R = s.tutR; if (R.cur || V.busy || R.end || T.winOn) return;
     const K = SEQ_K(), k = [...K].reverse().find(x => R.done[x] != null && !(R.ack && R.ack[x]));
-    if (k) { V.fin = k; V.busy = true; hold(true); vWin(k); return; }
+    if (k) { V.fin = k; V.busy = true; hold(true); if (k === 'T2' && R.aid != null) vT2Win(); else vWin(k); return; }   // 5-83 나: 둘째는 완료 창부터 — 아직 문 밖이면 들어옴 → 3 · 4줄 → 이름 짓기 → tutAck (이미 들어와 있으면 걸음만 건너뜀)
     if (R.done.T7 != null && !R.pass && !R.passing) { vPass(); return; }
     if (t.pause) hold(false);
   }
@@ -451,6 +477,7 @@
     if (k === 'T1') {
       if (R.went1 || vAway(s, R.wid)) { t.ph = 'away'; hold(false); awayStart(); return; }   // 불러온 판 · 이미 떠난 첫 원정: 돌아올 때까지 지켜봄
       hold(true);
+      if (inNow(R.wid)) { say('FT0001', 1, () => enterScene(R.wid, () => say('FT0002', 1, () => { t.ph = 'board'; }))); return; }   // 5-83 나: FT0001 넷째 줄(「누가 문을 두드리는데요?」) 뒤 문으로 들어옴 → 「다 들어옴」 → FT0002
       { const D = root.Director, a = s.advs.find(x => x.id === R.wid); if (D && a && D.actors && D.actors.has(a.id)) { const st0 = a.state; a.state = 'away'; D.reset(s); a.state = st0; } }   // 새 게임: 규칙이 미리 들인 전사를 로비에서 빼 두었다가 FT0001 뒤에 문으로 들임 (그림만 · 규칙의 값은 그대로)
       say('FT0001', 1, () => { act(() => 0); after(2.5, () => say('FT0002', 1, () => { t.ph = 'board'; })); });
       return;
@@ -467,9 +494,9 @@
     if (open) whenClosed(open);
   }
   function vDone(k) {   // 규칙이 걸음을 닫음 → 닫는 장면(있으면) → 시간이 다시 흐름
-    const s = getS(), t = s.tut;
+    const s = getS(), t = s.tut; vSync(s, t);
     if (k === 'T1') { if (t.awaySp && H.setSpeed) { H.setSpeed(t.awaySp); t.awaySp = null; } vFin(); return; }
-    if (k === 'T2') { t.ph = 'talk'; unglow(); hint(null); after(1.5, () => { t.cur = t.aid; say('FT0005', 1, () => { t.cur = null; const a = s.advs.find(x => x.id === t.aid); if (root.UI.nameAsk && a) root.UI.nameAsk(a, vFin); else vFin(); }); }); return; }   // 둘째 모험가는 규칙이 들임(테이블이 놓인 때) → 소개 → 이름 짓기
+    if (k === 'T2') { t.ph = 'talk'; unglow(); hint(null); after(1.5, () => enterScene(t.aid, () => { t.cur = t.aid; say('FT0005', 1, () => { t.cur = null; const a = s.advs.find(x => x.id === t.aid); if (root.UI.nameAsk && a) root.UI.nameAsk(a, vFin); else vFin(); }); })); return; }   // 둘째 모험가는 규칙이 들임(테이블이 놓인 때) → (5-83 나: 문으로 들어옴) → 소개 → 이름 짓기
     if (k === 'T3') { t.ph = 'talk'; unglow(); hint(null); after(1, () => whenClosed(() => say('FT0009', 1, vFin))); return; }
     if (k === 'T7') t.req2Done = true;
     vFin();
@@ -506,7 +533,7 @@
   }
   function vUpdate(s, t) {
     const R = s.tutR;
-    if (V.s !== s) { V.s = s; V.k = null; V.open = null; V.busy = false; timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
+    if (V.s !== s) { V.s = s; V.k = null; V.open = null; V.busy = false; V.walk = null; walkBlock(false); timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
     vSync(s, t);
     const W0 = WAIT[t.ph];
     if (R.end) { vEnd(s, t); (isSeq(s) ? vGoalSeq : vGoal)(s, t, W0); if (!root.UI.dlgBusy() && glowSel) unglow(); hint(null); return; }
@@ -519,6 +546,7 @@
     (isSeq(s) ? vGoalSeq : vGoal)(s, t, WAIT[t.ph]);
     if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 걸음이 열린 동안 시간 멈춤 (그동안 누른 배속은 기억)
     if (!t.pause && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }
+    if (V.walk != null) { if (glowSel) unglow(); hint(advName(V.walk) ? `${advName(V.walk)} 씨가 들어오고 있어요` : '누군가 들어오고 있어요'); return; }   // 5-83 나: 걷는 몇 초 [임시 글]
     if (later && bookOpen() && !root.UI.dlgBusy() && vFx()) { hint(null); if (glowSel) unglow(); return; }   // 요리 완성 · 수락 도장 연출 뒤에 닫기 안내
     if (later && bookOpen() && !root.UI.dlgBusy()) { hint('책을 닫으면 이어서 진행돼요'); const cs = '#bookRibbon, #popClose'; if (glowSel !== cs) glow(cs); else paintGlow(); return; }
     if (root.UI.dlgBusy()) { hint(null); if (glowSel) unglow(); return; }

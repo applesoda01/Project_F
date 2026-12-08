@@ -230,7 +230,7 @@
     }
     // 4) 방문·첫 방문
     if (!td) for (const a of s.advs) {
-      if (busy.has(a.id) || !a.alive || a.state !== 'town' || D.actors.has(a.id)) continue;
+      if (busy.has(a.id) || !a.alive || a.state !== 'town' || D.actors.has(a.id) || a.tutIn) continue;   // 5-83 나: 「아직 문 밖」은 튜토리얼 장면이 들임(D.tutWalk)
       const ac = actor(a, EXIT); ac.lab = '도착'; T(ac, 'wait', { t: Math.random() * 2 }); enter(ac);
       if (!before.adv.has(a.id)) LAB(ac, '등록 중');
       if (!before.adv.has(a.id)) visitWindow(ac, 'quest', { mode: 'wave', text: Speech.lina('lina_first'), dur: 1.6 }, Speech.line(a, 'first'));
@@ -266,7 +266,7 @@
   D.init = function (s) { D.s = s; D.wk = s.week;   // P-8: 불러온 주를 기억 (첫 기록에서 한꺼번에 끝내지 않게)
     D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
     if (tdOn(s)) { D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); for (const x of s.active) tdTrip(s, x); if (s.advs.some(a => a.lob)) { ruleSync(s, true); return; } }   // 규칙이 아직 아무도 쥐지 않았으면(막 켠 판) 아래처럼 앉혀 두고, 규칙이 쥐면 ruleSync가 넘겨받음   // 5-78: 규칙의 자리 · 단계를 그대로(불러온 판도 같은 박자부터)
-    for (const a of s.advs) if (a.alive && a.state === 'town') {
+    for (const a of s.advs) if (a.alive && a.state === 'town' && !a.tutIn) {   // 5-83 나: 「아직 문 밖」(a.tutIn)은 튜토리얼 장면이 들임
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
     }
@@ -340,14 +340,14 @@
     for (const a of s.advs) {
       const L = a.alive ? G.lobbyOf(s, a.id) : null; let ac = D.actors.get(a.id);
       if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } continue; }   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
-      if (L.ph === 'out') { if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
+      if (L.ph === 'out') { if (L.tutIn && ac && ac.tw) continue; if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
       if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
       const prev = D.tdk.get(a.id), key = L.ph + ':' + L.t0; D.tdk.set(a.id, { ph: L.ph, key, t: prev && prev.key === key ? prev.t : D.t });
       // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
       const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
       if (x && G.tripLeaving(s, x)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
-      ac.lab = L.ph === 'serve' ? (TD_LAB[L.kind] || '응대 중') : L.ph === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : (x && G.tripLeaving(s, x)) ? '출발' : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
+      ac.lab = L.ph === 'serve' ? (TD_LAB[L.kind] || '응대 중') : L.ph === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
       const seat = seatOf(L.spot); if (seat) held.set(seat, a.id); else if (L.ph === 'up' && ac.seat) held.set(ac.seat, a.id);
       if (L.ph === 'walk') {
         const span = Math.max(1e-6, (L.t1 != null ? L.t1 : Tn) - L.t0), f = Math.max(0, Math.min(1, (Tn - L.t0) / span));
@@ -372,6 +372,27 @@
     tdDesk(s, Tn);
   }
   D.ruleSync = ruleSync;
+  // ---------- 5-83 나 (개발 101절 · 결정 42-194 ~ 42-197): 튜토리얼 모험가가 문 밖에서 접수대 앞까지 걸어 들어옴 — 길은 규칙(Gm.tutEnter)이 · 걸음은 화면이 벽시계로 ----------
+  //   끈 판 · 켠 판 모두. 다 오면 done() — 부르는 쪽(tutorial.js)이 Gm.tutEnter(s, id, true)로 「다 들어옴」을 알림
+  function twStep(ac) {
+    const W = ac.tw, e = (performance.now() - W.t0) / 1000; let k = 0, acc = 0;
+    while (k < W.legs.length - 1 && e > acc + W.legs[k].sec) { acc += W.legs[k].sec; k++; }
+    const L = W.legs[k], f = Math.max(0, Math.min(1, (e - acc) / Math.max(1e-6, L.sec))), p = cellPt([L.from[0] + (L.to[0] - L.from[0]) * f, L.from[1] + (L.to[1] - L.from[1]) * f]), dx = p.x - ac.x, mv = Math.hypot(dx, p.y - ac.y);
+    if (mv > 0.01 && mv < 400) { ac.face = faceLeft(dx, ac.face); ac.wf = (ac.wf || 0) + mv / WALK_SPEED * WALK_FPS; }
+    ac.x = p.x; ac.y = p.y; ac.pose = 'walk'; ac.seat = null; ac.sp = null; ac.zMin = null;
+    if (e >= W.sec) { ac.pose = 'stand'; ac.dir = 'back'; const fn = W.done; ac.tw = null; if (fn) fn(ac); }
+  }
+  D.tutWalk = function (s, aid, path, done) {   // path = Gm.tutEnter(s, aid) — { from, at, legs: [{ from, to, sec }], sec }
+    const a = s.advs.find(x => x.id === aid); if (!a || !path || !path.legs || !path.legs.length) { if (done) done(null); return null; }
+    let ac = D.actors.get(aid); if (ac) { release(ac); D.actors.delete(aid); }
+    ac = actor(a, cellPt(path.from)); ac.tasks = []; ac.off = false; ac.out = false; ac.rd = tdOn(s); ac.lab = '도착';
+    ac.tw = { legs: path.legs, sec: path.sec, t0: performance.now(), done };
+    return ac;
+  };
+  D.tutWalking = () => [...D.actors.values()].some(ac => ac.tw);
+  D.tutSettle = function (aid) {   // 끈 판: 다 들어온 뒤 잠시 서 있다가 자리로(옛 「첫 방문」의 settle) — 켠 판은 규칙이 자리를 고름
+    const ac = D.actors.get(aid); if (!ac || ac.rd) return; ac.tasks = []; T(ac, 'wait', { t: 2 }); settle(ac);
+  };
   D.celebrate = function (id) { const ac = D.actors.get(id); if (ac) { ac.fx = D.t + 2.4; say(ac, '힘이 넘친다…!', 2.4); } };
   D.reset = function (s) { D.actors.clear(); D.tdk = new Map(); D.desk = new Set(); D.custK = s ? ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0 : null; D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
   // ---------- 모험가끼리 대화 (2026-11-13 ② 로비 잡담, docs/design/character_talk_v1.md) ----------
@@ -508,6 +529,7 @@
     for (let i = D.timers.length - 1; i >= 0; i--) if (D.timers[i].t <= D.t) { const f = D.timers[i].fn; D.timers.splice(i, 1); f(); }   // 대화 다음 줄
     for (const [id, ac] of D.actors) {
       if (ac.gl) { const G = ac.gl, len = Math.hypot(G.x, G.y), st = 420 * dt; ac.wf = (ac.wf || 0) + st / 150 * 30; if (len <= st) ac.gl = null; else { G.x -= G.x / len * st; G.y -= G.y / len * st; G.face = faceLeft(-G.x, G.face); } }
+      if (ac.tw) { twStep(ac); continue; }   // 5-83 나: 튜토리얼에서 들어오는 사람 — 벽시계로 걸음(배속 · 멈춤과 상관없음)
       let budget = ac.rd ? 0 : mdt;
       while (budget > 0 && ac.tasks.length) {
         const k = ac.tasks[0];
