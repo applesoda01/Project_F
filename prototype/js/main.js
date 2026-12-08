@@ -47,6 +47,9 @@
   }
   let lastSp = 1;   // 스페이스로 다시 재생할 때 돌아갈 배속
   function setSpeed(v) { speed = v; if (v > 0) lastSp = v; UI.setSpeed(v); }
+  // 2026-12-08 5-65 (P-18): 사람이 누른 배속(1 · 2 · 3 키 · 스페이스 · 화면의 배속 단추) — 튜토리얼이 걸음을 열어 시간을 세운 동안(t.pause)에는 기억만 하고(t.sp · 원정이 나가면 그 배속으로) 시간은 흘리지 않음.
+  //   전에는 키마다 setSpeed → 다음 프레임에 튜토리얼이 0으로 되돌려 한 프레임씩 샜음(3 키 80번에 한 주). 원정 중 · 튜토리얼이 끝난 뒤(t.base) · 옛 저장(t 없음)은 그대로. 튜토리얼 · 책 · 창이 부르는 setSpeed는 그대로
+  function userSpeed(v) { const t = s && s.tut; if (v > 0 && t && t.pause && !t.base) { t.sp = v; lastSp = v; UI.setSpeed(0); return; } setSpeed(v); }
   // 2026-12-01 넘김 글 42절 [임시 글]: 돈의 눈금을 바꾸기 전(저장 판 6)의 저장은 열지 않고 까닭을 한 줄로 알림
   const OLD_MONEY_MSG = '돈의 값이 바뀌기 전의 저장이라 이 판에서는 열 수 없습니다.';
   const oldSaveMsg = e => e && e.oldSave ? (e.saveVer === 6 ? OLD_MONEY_MSG : '옛 판의 저장이라 이 판에서는 열 수 없습니다.') : '저장 데이터를 불러오지 못했습니다.';
@@ -78,7 +81,7 @@
   stage.canvas.addEventListener('click', e => { if (window.Town && Town.active) return; Director.tap(stage.toGame(e.clientX, e.clientY)); });   // 2026-11-23 로비 모험가 누르기
   stage.canvas.addEventListener('mousemove', e => { if (window.Town && Town.active) return; const h = Director.hitAt(stage.toGame(e.clientX, e.clientY)); Director.hover = h ? h.id : null; stage.canvas.style.cursor = h ? 'pointer' : ''; });
   stage.canvas.addEventListener('mouseleave', () => { Director.hover = null; stage.canvas.style.cursor = ''; });
-  UI.init(stage, s, { setSpeed, save, load, newGame, slots: () => ({ cur: slot, list: Array.from({ length: SLOTS }, (_, i) => slotInfo(i + 1)) }), saveTo, loadSlot,   // 책 설정 장 오른쪽: 슬롯 3칸 정보 · 칸 골라 저장 / 불러오기 (2026-11-13)
+  UI.init(stage, s, { setSpeed, userSpeed, save, load, newGame, slots: () => ({ cur: slot, list: Array.from({ length: SLOTS }, (_, i) => slotInfo(i + 1)) }), saveTo, loadSlot,   // 책 설정 장 오른쪽: 슬롯 3칸 정보 · 칸 골라 저장 / 불러오기 (2026-11-13)
     changed: () => UI.hud(), promoted: a => Director.celebrate(a.id), town: () => Town.open() });
   Town.init(stage, () => s, {});
   Tutorial.init(() => s, { setSpeed, getSpeed: () => speed, save: () => save(true) });   // 83절: 월말로 넘긴 뒤 저장
@@ -113,9 +116,9 @@
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
     const block = document.querySelector('#placeLay.on, #popBack.open, #slotPick.on, #optPick.on'), talk = UI.dlgBusy && UI.dlgBusy();
-    if (e.code === 'Space') { e.preventDefault(); if (e.repeat || talk || block) return; setSpeed(speed ? 0 : lastSp); return; }   // 눌린 단추가 스페이스로 다시 눌리지 않게 막음
+    if (e.code === 'Space') { e.preventDefault(); if (e.repeat || talk || block) return; userSpeed(speed ? 0 : lastSp); return; }   // 눌린 단추가 스페이스로 다시 눌리지 않게 막음
     const k = { Digit1: 1, Digit2: 2, Digit3: 4, Numpad1: 1, Numpad2: 2, Numpad3: 4 }[e.code];
-    if (k && !block) { e.preventDefault(); setSpeed(k); }
+    if (k && !block) { e.preventDefault(); userSpeed(k); }
   });
 
   // ---------- 시작 화면: 저장 슬롯 고르기 (2026.11) ----------

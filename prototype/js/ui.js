@@ -21,8 +21,9 @@
     stage.ui.innerHTML = document.getElementById('uiTpl').innerHTML;
     q = sel => stage.ui.querySelector(sel);
     // 배속
-    stage.ui.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => hooks.setSpeed(+b.dataset.speed));
-    q('#ppBtn').onclick = () => hooks.setSpeed(curSp > 0 ? 0 : lastSp);
+    const uSp = v => (hooks.userSpeed || hooks.setSpeed)(v);   // 5-65 (P-18): 사람이 누른 배속은 main.js의 userSpeed로(튜토리얼이 시간을 세운 동안은 기억만)
+    stage.ui.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => uSp(+b.dataset.speed));
+    q('#ppBtn').onclick = () => uSp(curSp > 0 ? 0 : lastSp);
     // 기능 버튼 → 팝업
     stage.ui.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => b.dataset.pop === 'gift' ? UI.openGift(null) : UI.open(b.dataset.pop));   // 5-59: 아래 메뉴의 「선물하기」는 골라 둔 사람 없이
     { const gb = q('#goalBox'); if (gb) gb.onclick = e => { { const w = e && e.target.closest && e.target.closest('.goal-w'); if (w) { UI.goalWarnGo(w); return; } }   // 5-64 ②: 경고 줄은 그곳을 엶 · 나머지는 지금처럼 리퀘스트 장
@@ -2341,7 +2342,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   }
   // 화-31: 신입 2 — 로비의 손님 · 견주어 받는 창 · 방출 · 「다음 신입까지」 (63절: newcomerInfo · s.guest · guestTake · guestPass · dismiss · dismissWhy · dismissCost)
   let nwDraft = null;   // { aid, sure }
-  const NW_WHY = { away: '길드에 있을 때만 내보낼 수 있습니다 (원정 · 수행 · 준비 중이 아닐 때)', last: '마지막 한 사람은 내보낼 수 없습니다', owner: '그 사람의 부탁이나 승급 시험이 열려 있습니다', none: '손님이 없습니다' };   // [임시 글]
+  const NW_WHY = { away: '길드에 있을 때만 내보낼 수 있습니다 (원정 · 수행 · 준비 중이 아닐 때)', last: '마지막 한 사람은 내보낼 수 없습니다', owner: '그 사람의 부탁이나 승급 시험이 열려 있습니다', none: '손님이 없습니다', tut: '튜토리얼이 끝난 뒤에 내보낼 수 있습니다' };   // [임시 글] · tut: 5-65 (P-19 · 85절 dismissWhy) [임시 글 — 아키]
+  const nwWhy = w => NW_WHY[w] || '지금은 내보낼 수 없습니다';   // 5-65: 모르는 까닭이 와도 낱말이나 undefined가 보이지 않게 [임시 글]
   const pctOf = x => Math.round((x || 0) * 100);
   const nwCostTxt = () => { const C = Gm.dismissCost(s); return `명성 <b>${fmt(Math.floor(C.fame[0]))} → ${fmt(Math.floor(C.fame[1]))}</b> · 경험자가 올 확률 <b>${pctOf(C.expRate[0])}% → ${pctOf(C.expRate[1])}%</b>`; };
   function nwCard(a, guest) {   // 견주는 칸 하나
@@ -2360,7 +2362,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     h += `<div class="nw-two">${nwCard(g, true)}${nwCard(a, false)}</div>`;
     h += `<div class="nw-cost">${esc(josa(a.name, '을', '를'))} 내보내면: ${nwCostTxt()} <em class="tmp">[임시 글]</em></div>`;
     h += `<div class="nw-go"><button class="ux-btn" data-gst="pass">보내기</button><button class="ux-btn primary ${sure ? 'warn' : ''}" data-gst="take" ${why ? 'disabled' : ''}>${sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 받습니다' : `받기 (${esc(a.name)} 내보냄)`}</button></div>`;
-    if (why) h += `<div class="gf-why">${esc(NW_WHY[why] || why)}</div>`;
+    if (why) h += `<div class="gf-why">${esc(nwWhy(why))}</div>`;
     return h + '</div>';
   }
   function dismissPage(a) {
@@ -2369,7 +2371,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     h += `<div class="nw-cost big">${nwCostTxt()}</div>`;
     h += `<ul class="nw-lose"><li>그 사람과 쌓은 것(레벨 · 애착 ${Math.round(a.attach)} · 동료와의 사이)은 사라집니다.</li><li>장비는 그 사람이 가져갑니다.${rare.length ? ` <b>${rare.join(' · ')}</b>는 창고로 돌아옵니다.` : ''}</li><li>이미 끝낸 리퀘스트와 받은 보상은 그대로입니다.</li><li>빈 자리는 다음 신입이 올 때 채워집니다.</li></ul><em class="tmp">[임시 글]</em>`;
     h += `<div class="nw-go"><button class="ux-btn" data-sub="advs">그만두기</button><button class="ux-btn primary ${sure ? 'warn' : ''}" data-dsm="1" ${why ? 'disabled' : ''}>${sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 내보냅니다' : '방출'}</button></div>`;
-    if (why) h += `<div class="gf-why">${esc(NW_WHY[why] || why)}</div>`;
+    if (why) h += `<div class="gf-why">${esc(nwWhy(why))}</div>`;
     return h + '</div>';
   }
   function nwClick(e) {   // 참이면 처리함
@@ -2379,7 +2381,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (g && g.dataset.gst === 'pass') { const nm = s.guest ? s.guest.adv.name : ''; Gm.guestPass(s); toast(`${josa(nm, '을', '를')} 돌려보냈습니다.`, 'warn'); nwDraft = null; advView = 'detail'; hooks.changed(); renderPopup(); return true; }
     if (!(nwDraft && nwDraft.aid === a.id && nwDraft.sure)) { nwDraft = { aid: a.id, sure: true }; renderPopup(); return true; }
     const r = d ? Gm.dismiss(s, a.id) : Gm.guestTake(s, a.id);
-    if (!r.ok) { toast(NW_WHY[r.why] || '하지 못했습니다.', 'warn'); nwDraft = null; renderPopup(); return true; }
+    if (!r.ok) { toast(r.why ? nwWhy(r.why) : '하지 못했습니다.', 'warn'); nwDraft = null; renderPopup(); return true; }
     if (g) { toast(`${josa(r.adv.name, '이', '가')} 길드에 들어왔습니다. ${josa(a.name, '은', '는')} 길드를 떠났습니다.`, 'grow'); openAdv = r.adv.id; } else { toast(`${josa(a.name, '이', '가')} 길드를 떠났습니다. (명성 ${fmt(Math.floor(r.fame[0]))} → ${fmt(Math.floor(r.fame[1]))})`, 'warn'); openAdv = null; }
     nwDraft = null; advView = 'detail'; hooks.changed(); UI.hud(); renderPopup(); return true;
   }
