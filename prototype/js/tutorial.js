@@ -15,7 +15,7 @@
   st.textContent = `@keyframes tutGlow{0%,100%{box-shadow:0 0 0 3px #ffd75e,0 0 14px 4px #ffcf3faa}50%{box-shadow:0 0 0 5px #fff1b0,0 0 26px 10px #ffcf3fdd}}
 .tutGlow{animation:tutGlow 1.1s ease-in-out infinite!important;position:relative;z-index:12;border-radius:10px}
 .tutHint{position:absolute;left:50%;top:138px;transform:translateX(-50%);z-index:36;background:#3b2a1ee6;color:#fff6dc;font:700 22px/1.4 inherit;font-family:inherit;padding:10px 26px;border-radius:14px;border:2px solid #ffd75e;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
-.tutHint.on{opacity:1}.tutHint.shake{animation:tutShake .4s}@keyframes tutShake{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
+.tutHint.on{opacity:1}.tutHint.low{top:968px}.tutHint.shake{animation:tutShake .4s}@keyframes tutShake{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
 #goalBox.tut{z-index:37;pointer-events:none;cursor:default;border:2px solid #d9a441;box-shadow:0 0 0 3px rgba(255,215,94,.35),0 3px 8px rgba(60,36,16,.22)}
 #tutDim{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:35;pointer-events:none;display:none}#tutDim path{pointer-events:visiblePainted;cursor:not-allowed}
 #tutWin{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.45)}#tutWin.on{display:flex}   /* 5-69: 뒤 화면을 어둡게 — 다른 팝업(#popBack)과 같은 어둡기 */
@@ -98,6 +98,15 @@
     const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn')].filter(el => el && el.getBoundingClientRect().width)
       : area ? [...document.querySelectorAll(area)].filter(el => el.getBoundingClientRect().width) : null;
     dimPaint(want.size && can ? [...want] : null, can && !!glowSel, join);
+    hintDodge([...want]);
+  }
+  // 5-75: 밝힌 칸이 안내 글(위쪽 가운데)과 겹치면 글을 아래로 내림 — 책 오른쪽 쪽의 「← 명부로」가 글 밑에 숨던 것
+  let hintR = null;
+  function hintDodge(els) {
+    if (!hintEl || !hintEl.classList.contains('on') || !els.length) { if (hintEl) hintEl.classList.remove('low'); return; }
+    if (!hintEl.classList.contains('low')) hintR = hintEl.getBoundingClientRect();
+    const hit = !!hintR && els.some(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left < hintR.right && r.right > hintR.left && r.top < hintR.bottom && r.bottom > hintR.top; });
+    hintEl.classList.toggle('low', hit);
   }
 
   // ---------- 2026-12-07 83절 (계산기 · 결정 42-135 · 42-136): 창 하나 — 머리글 · 이름 · 받은 것의 줄들 · 「확인」 ----------
@@ -290,6 +299,8 @@
   const mgOpen = () => { const g = document.getElementById('mgBtn'); const gr = g && g.closest('.grp'); return !!(gr && (gr.matches(':focus-within') || gr.matches(':hover'))); };
   const mgStep = (p, sub) => pop() === p ? null : pop() ? `#bookSub [data-sub="${p}"], #bookMarks [data-ch="mgmt"]` : mgOpen() ? `#mgUp [data-pop="${p}"]` : '#mgBtn';   // 경영 → 하위 메뉴 (책이 열려 있으면 책갈피 · 오른쪽 책갈피)
   const rowOn = id => !!document.querySelector(`.ux-row.on[data-adv="${id}"]`);
+  // 5-75 (P-25 · 결정 42-165): 책 오른쪽 쪽이 계약 제안 · 경력 · 선물 · 점수 쪽이면 「부상」 표시가 그려지지 않아 반짝일 곳이 없었음 → 표시가 없고 「← 명부로」가 있으면 그것을 먼저 밝힘(누르면 명부 쪽 → 표시를 가리킴)
+  const INJ_BACK = '.bk-back [data-sub="advs"]', injBack = () => !document.querySelector('.av-head .ux-tag.injured') && !!document.querySelector(INJ_BACK);
   const req2Of = s => s.req && s.req.open.find(r => r.sure && r.state === 'open');
   const LEDGER_ST = [
     ['.lg-book .sec.in', '수입: 의뢰 수수료 · 판매 같은 들어온 돈이 여기 모여요 (눌러서 넘기기)'],
@@ -309,8 +320,8 @@
     mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else if (pop()) { const sb = ['sell', 'trade'].find(k => document.querySelector(`#bookSub [data-sub="${k}"]`)); return sb ? `#bookSub [data-sub="${sb}"]` : '#bookMarks [data-ch="mgmt"]'; } else return mgStep('sell'); } return null; },   // 5-73 · 5-74 (P-12): 길드 의뢰가 켜진 판(gqOn)은 경영 장의 「소재 관리」 책갈피가 data-sub="trade"라서, sell만 찾던 mgStep이 경영 책갈피만 밝히고 넘어가지 않았음(이미 경영 장이면 누를 곳이 없음) → 있는 쪽(sell · trade)을 밝힘   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
       hint: g => '「경영」 → 「소재 관리」에서 소재를 팔거나 사들일 수 있어요',
       done: g => !!g.sell },
-    injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : '.av-head .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
-      hint: g => pop() === 'advs' && rowOn(g.id) ? '여기 적힌 주가 지나야 다시 의뢰를 나갈 수 있어요 (눌러서 끝)' : '「모험가」 명부에서 다친 모험가를 눌러 상태를 보세요',
+    injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : injBack() ? INJ_BACK : '.av-head .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
+      hint: g => pop() === 'advs' && rowOn(g.id) ? (injBack() ? '「← 명부로」를 눌러 다친 모험가의 상태를 보세요' : '여기 적힌 주가 지나야 다시 의뢰를 나갈 수 있어요 (눌러서 끝)') : '「모험가」 명부에서 다친 모험가를 눌러 상태를 보세요',   // 5-75 (P-25 · 결정 42-165): 「명부로」의 글 [임시 글]
       click: (g, el) => { if (el.closest('.av-head .ux-tag.injured')) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || a.state !== 'injured' || !!g.st; } },
     contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
