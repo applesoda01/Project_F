@@ -95,7 +95,7 @@
     // 2026-11-24 제보 영상: 「경영 → 장부」에서 하위 메뉴가 열리면 장부만 밝히고 경영 칸을 덮어서, 마우스 아래 덮개가 생겨 메뉴(마우스를 올린 동안만 열림)가 닫힘 → 다시 경영을 밝힘 → 무한 반복.
     //   하위 메뉴를 가리킬 때는 경영 칸 + 하위 메뉴 전체를 한 덩어리로 밝혀 둠 (빛나는 테두리는 가리킨 칸에만)
     const GA = t && t.guide && GUIDE[t.guide.k], area = GA && GA.area && want.size ? GA.area(t.guide) : null;   // 5-73 (P-23 · 결정 42-163): 안내 글이 그 칸 전체를 만지라고 하면 빛나는 테두리는 누를 단추에만 두고, 덮개의 구멍은 그 칸 전체로
-    const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn')].filter(el => el && el.getBoundingClientRect().width)
+    const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn, #mgUp .btn .nm')].filter(el => el && el.getBoundingClientRect().width)   // 5-81 (P-33 · 결정 42-193): 칸 오른쪽의 이름표(「장부」 글자)까지 한 덩어리로 — 이름표 쪽으로 비스듬히 올라가면 마우스가 덮개 위로 나가 메뉴(올린 동안만 열림)가 닫혔음
       : area ? [...document.querySelectorAll(area)].filter(el => el.getBoundingClientRect().width) : null;
     dimPaint(want.size && can ? [...want] : null, can && !!glowSel, join);
     hintDodge([...want]);

@@ -192,6 +192,8 @@ body:has(#townUi.on) #goalBox{display:none}
 #hudBR{--cd:56px;--cgap:8px;--cmi:36px}
 #hudBR .up{display:flex;flex-direction:column;align-items:center;gap:var(--cgap);position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);z-index:8;pointer-events:none}
 #hudBR .up::after{content:"";position:absolute;left:-10px;right:-10px;top:100%;height:30px} /* 마우스가 틈을 지나도 닫히지 않게 이어줌 */
+#hudBR .up::before{content:"";position:absolute;left:-14px;right:-140px;top:-10px;bottom:-12px} /* 5-81 (P-33): 이름표(오른쪽 글자) 쪽으로 비스듬히 올라가도 메뉴가 닫히지 않게 — 열린 동안만 받음(.up이 열렸을 때만 pointer-events) */
+#hudBR .grp:last-child .up::before{left:-140px;right:-14px}
 #hudBR .grp:hover .up,#hudBR .grp:focus-within .up{pointer-events:auto}
 #hudBR .up .btn{position:relative;display:block;width:var(--cd);height:var(--cd);padding:0;border:0;border-radius:50%;background:none;color:var(--ink);font:inherit;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(14px) scale(.5);transition:opacity .15s ease .25s,transform .15s ease .25s,filter .1s}
 #hudBR .up .btn:nth-last-child(2){transition-delay:0.28s}#hudBR .up .btn:nth-last-child(3){transition-delay:0.31s}#hudBR .up .btn:nth-last-child(4){transition-delay:0.34s}#hudBR .up .btn:nth-last-child(5){transition-delay:0.37s}#hudBR .up .btn:nth-last-child(6){transition-delay:0.40s}#hudBR .up .btn:nth-last-child(7){transition-delay:0.43s}#hudBR .up .btn:nth-last-child(8){transition-delay:0.46s}
