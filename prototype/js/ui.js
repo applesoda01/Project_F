@@ -198,7 +198,8 @@
       if (ac) { ac.textContent = ' / ' + cap; ac.classList.toggle('full', full); }
       if (ax) { const I = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null; hudTip(ax, `모험가는 ${cap}명까지 받을 수 있어요.` + (I ? `\n다음 신입까지 마을 인구 ${I.need}명 (${I.stair === 1 ? `처음 여섯 사람은 인구 ${Math.round(I.step)}명마다` : `인구가 ${Math.round(((s.cfg.adv || {}).popRate || 0.2) * 100)}% 늘 때마다`} 한 사람)` + (full ? '\n자리가 차 있으면 찾아온 사람은 손님으로 한 주 머물러요.' : '') : '')); } }
     q('#bBoard').textContent = s.board.length; q('#bBoard').hidden = !s.board.length;
-    const np = (s.proposals || []).length; q('#bParty').textContent = np ? '★' + np : ''; q('#bParty').hidden = !np; q('#bPromo').hidden = !np; q('#bPromo').textContent = `전직 제안 ${np}건`;
+    const np = (s.proposals || []).length, ptN = ptsNeedN(); q('#bParty').textContent = ptN ? String(ptN) : np ? '★' + np : ''; q('#bParty').hidden = !ptN && !np;   // 5-83 가 (결정 42-196): 나눌 점수가 있는 사람 수(없으면 전처럼 전직 제안 ★N)
+    { const u = q('#bAdvsUp'); if (u) { u.textContent = ptN || ''; u.hidden = !ptN; } } q('#bPromo').hidden = !np; q('#bPromo').textContent = `전직 제안 ${np}건`;
     if (popup) renderPopup();
   };
   // 주 게이지 끝에 시간대 아이콘이 붙어 함께 움직임: 1·2주(아침·낮)·3주(노을)는 태양, 4주(저녁)는 달. 배경 시간대(lobby_sky.js)와 같은 4주 주기
@@ -1917,6 +1918,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let gfSel = null, gfLast = null;
   // ---------- 2026-12-01 화-27 ~ 화-29: 수행 · 고비의 점수 · 승급 시험 — 규칙(61절)이 오기 전에는 가짜 값 [임시] (명세 2-1 · 2-2 · 8장의 이름) ----------
   const ptsOf = a => Math.max(0, Math.floor((a && a.pts) || 0));
+  const ptsNeedN = () => s ? s.advs.filter(a => a.alive && ptsOf(a) > 0).length : 0;   // 5-83 가: 「모험가」의 빨간 숫자를 세는 곳(한 줄) — 지금은 점수가 있는 사람 모두 · P-34의 답에 따라 「지금 정할 수 있는 사람」(a.state === 'town')으로 바꿀 수 있음
   const mPend = () => Gm.milePending(s);   // 61절
   UI.mPend = mPend;
   const STAT_USE = ['체력 · 치우기', '치명타 · 채집', '마력 · 조사', '회복 · 구호', '공격 속도 · 함정과 상자'];   // 5-9의 [임시 글]
