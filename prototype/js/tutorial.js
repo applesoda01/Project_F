@@ -94,7 +94,9 @@
     if (root.BookFX && root.BookFX.busy && want.size && can) return;
     // 2026-11-24 제보 영상: 「경영 → 장부」에서 하위 메뉴가 열리면 장부만 밝히고 경영 칸을 덮어서, 마우스 아래 덮개가 생겨 메뉴(마우스를 올린 동안만 열림)가 닫힘 → 다시 경영을 밝힘 → 무한 반복.
     //   하위 메뉴를 가리킬 때는 경영 칸 + 하위 메뉴 전체를 한 덩어리로 밝혀 둠 (빛나는 테두리는 가리킨 칸에만)
-    const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn')].filter(el => el && el.getBoundingClientRect().width) : null;
+    const GA = t && t.guide && GUIDE[t.guide.k], area = GA && GA.area && want.size ? GA.area(t.guide) : null;   // 5-73 (P-23 · 결정 42-163): 안내 글이 그 칸 전체를 만지라고 하면 빛나는 테두리는 누를 단추에만 두고, 덮개의 구멍은 그 칸 전체로
+    const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn')].filter(el => el && el.getBoundingClientRect().width)
+      : area ? [...document.querySelectorAll(area)].filter(el => el.getBoundingClientRect().width) : null;
     dimPaint(want.size && can ? [...want] : null, can && !!glowSel, join);
   }
 
@@ -304,7 +306,7 @@
     ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
       hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : lgNeedSum(g) ? '「요약 보기」를 눌러 주세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],   // [임시 글]
       click: (g, el) => { const c = LEDGER_ST[g.st - 1]; if (pop() === 'ledger' && c && el.closest(c[0])) g.st++; }, done: g => pop() === 'ledger' && g.st > LEDGER_ST.length },
-    mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else return mgStep('sell'); } return null; },   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
+    mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else if (pop()) { const sb = ['sell', 'trade'].find(k => document.querySelector(`#bookSub [data-sub="${k}"]`)); return sb ? `#bookSub [data-sub="${sb}"]` : '#bookMarks [data-ch="mgmt"]'; } else return mgStep('sell'); } return null; },   // 5-73 · 5-74 (P-12): 길드 의뢰가 켜진 판(gqOn)은 경영 장의 「소재 관리」 책갈피가 data-sub="trade"라서, sell만 찾던 mgStep이 경영 책갈피만 밝히고 넘어가지 않았음(이미 경영 장이면 누를 곳이 없음) → 있는 쪽(sell · trade)을 밝힘   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
       hint: g => '「경영」 → 「소재 관리」에서 소재를 팔거나 사들일 수 있어요',
       done: g => !!g.sell },
     injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : '.av-head .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
@@ -312,8 +314,10 @@
       click: (g, el) => { if (el.closest('.av-head .ux-tag.injured')) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || a.state !== 'injured' || !!g.st; } },
     contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
+      area: () => document.querySelector('.ct-of') ? '.ct-of' : null,   // 5-73 (P-23): 덮개가 「제안하기」만 열어 두어 기간 · 수수료 · 월 보수 · 지원 한도를 고칠 수 없었음 → 계약 제안 칸 전체를 열어 둠
       hint: g => !document.querySelector('.ct-of') ? '「모험가」 명부에서 모험가를 고르고 「계약 제안」 단추를 눌러 보세요' : '기간 · 보수를 정하고 「제안하기」를 눌러 보세요',
-      done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!a.contract; } },
+      click: (g, el) => { const b = el.closest('.ct-of [data-ct="go"]'); if (b && !b.disabled) g.st = 1; },
+      done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!a.contract || !!g.st || !!Gm.contractWhy(s, a); } },   // 5-73 (P-23): 계약이 맺어질 때만 끝나 거절되면 갇혔음 → 「제안하기」를 한 번 눌러 답(대화)을 들으면 끝(받든 고민하든) · 그 사람과 계약할 수 없게 되어도 끝
     board: { glow: g => { if (!g.st) { if (pop() === 'board') g.st = 1; else return '[data-pop="board"]'; } if (pop() !== 'board') return '[data-pop="board"]';
       if (g.st === 1 && document.querySelector('.mk5-fee') && !document.querySelector('.qb-bars')) g.st = 2;   // 5-56: 새 게시판에는 의뢰 배분 막대가 없음(결정 8-1) → 수수료 걸음으로
       return g.st === 1 ? '.qb-bars' : '.mk5-fee .ct-seg button:not([disabled])'; },   // 잠긴 20% 칸은 눌리지 않으므로 열린 칸만 밝힘
