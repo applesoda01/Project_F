@@ -4,6 +4,7 @@
 //   짓: t1_wander · t1_trip · t2_cancel · t2_name · t3_waste · t3_close · gift · t5_spend · t6_other · t7_one · n_trip1 · n_dlg · n_dismiss6 · n_spend6 · n_other6 · n_hold · n_win · reload
 //   알아 둘 것: 안내가 반짝이는 동안에는 덮개(#tutDim)가 반짝이는 곳 밖을 막음 → 딴짓이 되는 틈은 원정 중 · 대화 중 · 완료 창 · 키보드뿐. 로그의 hit(elementFromPoint)는 이 화면에서 믿을 수 없음 — 눌렸는지는 뒤의 상태(snap)로 봄
 //   12-08에 찾은 것(책 부록 H): P-18 배속 키를 거듭 누르면 서 있어야 할 시간이 흐름(n_hold) · P-19 튜토리얼 모험가를 방출하면 T6 · T7이 끝나지 않음(규칙으로 확인 — n_dismiss6은 책이 열리는 움직임 중에 눌러 빗나감: 기다림을 늘려야 함) · N-13 도중에 새로고침하면 저장이 없음(reload)
+let pw; try { pw = require('playwright'); } catch (e) { pw = require('/opt/npm-tools/node_modules/playwright'); }
 const { chromium } = pw; const fs = require('fs');
 const URL = process.argv[2], OUT = process.argv[3] + '/', SC = process.argv[4], MIN = +process.argv[5] || 9; fs.mkdirSync(OUT, { recursive: true });
 (async () => {
