@@ -32,7 +32,7 @@
         subGrowth: 0.2,                            // 성공 시 유형 능력치 성장
         diff: [1, 1, 1, 1, 1, 1, 1],                // 의뢰 난이도 배수 (등급별): 판정 기준치와 적 체력 · 공격력에 곱함 (2026-11-16)
         bossMult: 1.15,                            // 보스급 기준치 배수
-        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0, trapSteps: 2, moveFirst: 2, goBeats: 0 /* 88절 [임시 이름] */, moveNext: 2   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0, trapSteps: 2, moveFirst: 2, moveNext: 2   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       },
       growth: {
         xpBase: 80, xpGradeMult: 2.0,              // 성공 경험치 = xpBase × mult^등급
@@ -109,7 +109,7 @@
       prep: { on: 0, rate: [0.3, 0.5, 0.7], rateFree: [0.5, 0.7, 0.9], bigRate: [0.1, 0.2, 0.4], easyK: 1, needBeats: 1, needHp: 0.05, innPrice: [2, 3, 4], innPop: [0, 1000, 2000], innVal: 1, sharpen: 0.2, pad: 0.2, seer: 0.2, sharpenUp: 0.4, padUp: 0.4, seerUp: 0.4, potionUp: 2, kitRisk: 0.05 },
       attach: { step: [20, 40, 60, 80, 100], newXp: 0, regularOff: 0, wishAttach: 0 },
       train: { on: 0, beats: 70, gain: [2, 3, 4], price: [10, 15, 20], cap: [30, 55, 75], upN: 10, upStat: 50, maxLv: 2, attach: 1 }, trial: { on: 0, r: 49, retryWeeks: 1 }, skill: { extraRate: 0.2 },   // 2026-12-01 61절: 게임 쪽 (balance.csv가 없으면 끔)   // 2026-12-01 60절: 게임 쪽 (balance.csv가 없으면 끔)
-      meal: { order: 0, spicePrice: 1, signAdd: 3, signPrice: 1, topAdd: 2 }, marta: { first: 6, gap: [4, 6], rarePrice: 3 }, tut: { on: 0, auto: 1, seq: 0, stepGold: 5, bundleGift: 1 },   /* 82절 tut,seq [임시 이름] */ req: { nw: 0, need0: 15, findK: 0.7, trialBase: 58.9, trialUp: 2 },   /* 81절 리퀘스트를 원정의 시계로 [임시 이름] */   /* 80절 튜토리얼 두 묶음 [임시 이름] */   // 2026-12-03 5-25 묶음 「라」: 게임 쪽만 씀 (0 = 옛 식당)
+      meal: { order: 0, spicePrice: 1, signAdd: 3, signPrice: 1, topAdd: 2 }, marta: { first: 6, gap: [4, 6], rarePrice: 3 }, trip: { door: 0 } /* 92절 원정의 시계 [임시 이름] */, tut: { on: 0, auto: 1, seq: 0, stepGold: 5, bundleGift: 1 },   /* 82절 tut,seq [임시 이름] */ req: { nw: 0, need0: 15, findK: 0.7, trialBase: 58.9, trialUp: 2 },   /* 81절 리퀘스트를 원정의 시계로 [임시 이름] */   /* 80절 튜토리얼 두 묶음 [임시 이름] */   // 2026-12-03 5-25 묶음 「라」: 게임 쪽만 씀 (0 = 옛 식당)
       agroup: { need: 12, botKeep: 6, stage3: 1 }, fac: { price: [250, 350, 450], itemPrice: 2, matUses: 1, lvNeed: [30, 60], wage: [0, 0, 0], keepN: 10, keepHp: 0, keepMp: 0, upAdd: 2 },   // 2026-12-01 56절: 게임 쪽만 씀   // 2026-12-01 55절: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       gift: { attach: [2, 4, 8], price: [8, 40, 120], stat: 4, statPrice: 80, floor: 1, likeMult: 2, carSmallKinds: 2, carSmallQty: 2, carGoodRate: 0.3, rarePop: 500, rareGap: [20, 28], rareNotice: 2, rareStat: 2, rareSwap: 0, itemPrice: 3200 },   // 2026-12-01 50절 선물: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       deco: { attach: 1, attachEvery: 1, trust: 1, mat: 1, fame: 1, gold: 5, xp: 5, injury: 1, x2PerMonth: 1, hearthRegen: 2, nearFree: 0, pairFree: 0, nearSeat: 0, pairSeat: 0, pairAttachEvery: 0, pairAttachN: 0 },   // F급 장식 효과 (2026-11-12, guild_interior.md 10-2). 시뮬레이터는 run.deco 목록에 있는 장식만 놓였다고 봄
