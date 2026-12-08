@@ -404,15 +404,28 @@
   function mileGive(s, aid, arr) {
     const a = s.advs.find(x => x.id === aid); if (!a || !a.alive) return { ok: false, why: 'bad' };
     const P = Math.floor(a.pts || 0); if (P <= 0) return { ok: false, why: 'nopts' };
-    if (a.state !== 'town') return { ok: false, why: 'away' };   // 고-D [임시]
     if (!Array.isArray(arr) || arr.length !== 5 || arr.some(n => !(Number.isInteger(n) && n >= 0))) return { ok: false, why: 'bad' };
     const sum = arr.reduce((x, y) => x + y, 0); if (sum < 1 || sum > P) return { ok: false, why: sum < 1 ? 'bad' : 'over' };
-    const cap = s.cfg.growth.statCap; if (arr.some((n, i) => n && a.stats[i] + n > cap)) return { ok: false, why: 'cap' };
+    const cap = s.cfg.growth.statCap, H0 = a.ptsHeld || [0, 0, 0, 0, 0]; if (arr.some((n, i) => n && a.stats[i] + H0[i] + n > cap)) return { ok: false, why: 'cap' };
+    if (a.state !== 'town') {   // 102절 (P-34 · 결정 42-198): 길드 밖(원정 · 수행 · 부상)이면 정해 둠 — 점수는 곧 빠지고(a.pts) 능력치는 돌아오는 순간(ptsHeldBeat) · 가고 있는 원정의 셈은 그대로
+      const Hd = a.ptsHeld = H0.slice(); for (let i = 0; i < 5; i++) Hd[i] += arr[i]; a.pts = P - sum;
+      log(s, `${a.name}의 보너스 ${sum}점을 정해 두었습니다 — 돌아오면 오릅니다. (${arr.map((n, i) => n ? `${STATS[i]} +${n}` : '').filter(Boolean).join(' · ')})`, 'grow', { who: [a.name] });   // [임시 글]
+      return { ok: true, n: sum, left: a.pts, held: true };
+    }
     const by = a.bonusBy = a.bonusBy || [0, 0, 0, 0, 0];
     for (let i = 0; i < 5; i++) if (arr[i]) { a.stats[i] += arr[i]; by[i] += arr[i]; }   // 고-B: a.kept에는 넣지 않음
     a.pts = P - sum; maxOf(s, a);
     log(s, `${a.name}의 보너스 ${sum}점을 나눴습니다. (${arr.map((n, i) => n ? `${STATS[i]} +${n}` : '').filter(Boolean).join(' · ')})`, 'grow', { who: [a.name] });   // [임시 글]
     return { ok: true, n: sum, left: a.pts };
+  }
+  function ptsHeldBeat(s) {   // 102절: 정해 둔 점수 — 그 사람이 길드에 돌아온 박자에 능력치를 올림(넘치는 몫은 나눌 점수로 되돌림)
+    for (const a of s.advs) if (a.ptsHeld) {
+      if (!a.alive) { delete a.ptsHeld; continue; } if (a.state !== 'town') continue;
+      const Hd = a.ptsHeld, cap = s.cfg.growth.statCap, by = a.bonusBy = a.bonusBy || [0, 0, 0, 0, 0]; let n = 0, back = 0; delete a.ptsHeld;
+      for (let i = 0; i < 5; i++) if (Hd[i]) { const v = Math.max(0, Math.min(Hd[i], cap - a.stats[i])); a.stats[i] += v; by[i] += v; n += v; back += Hd[i] - v; }
+      if (back) a.pts = (a.pts || 0) + back; maxOf(s, a);
+      log(s, `${J(a.name, '이', '가')} 돌아와 정해 둔 보너스 ${n}점이 올랐습니다.${back ? ` (한도를 넘은 ${back}점은 다시 나눌 수 있습니다)` : ''}`, 'grow', { who: [a.name] });   // [임시 글]
+    }
   }
   const milePending = s => s.advs.filter(a => a.alive && Math.floor(a.pts || 0) > 0).map(a => ({ id: a.id, pts: Math.floor(a.pts) }));   // 고-E
   // 61절 4장 승급 시험 — a.trial = { g, from } · 그 사람의 리퀘스트 f_req_trial_E (본인 혼자 · 기한 없음 · 떨어지면 trial,retryWeeks 뒤)
@@ -4135,11 +4148,13 @@
     lobbyBeat(s);         // 92절 원정의 시계: 로비의 떠남 · 돌아옴 (trip,door 0이면 아무것도 안 함)
     nqBeat(s);            // 2026-11-27 바닥 5: 새 의뢰의 원정이 칸을 한 박자 지남 (끝나면 그 자리에서 정산)
     returns(s, 'beat');   // 3 · 4. 옛 게시판 원정의 귀환 (미리 셈한 결과 · 떠난 때부터 70박자)
+    ptsHeldBeat(s);       // 102절: 돌아온 사람의 정해 둔 점수 (같은 박자에 다시 떠나기 전에)
     bossTick(s);          // 2026-11-30 보스의 예약: 모였으면 준비에 들어감
     reqBeat(s);           // 81절 리-규-B: 「보내기」를 누른 리퀘스트 — 모였으면 바로 떠남 (req,nw 1일 때만)
     launchPend(s);        // 준비를 마친 파티가 떠남
     for (const a of s.advs) if (a.alive && a.state === 'injured') { if (a.untilT == null) a.untilT = (a.until || 0) * W; if (s.tick >= a.untilT) { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.untilT = null; a.readyT = s.tick; a.lookT = s.tick; } }   // 5. 부상이 끝남
     trainTick(s);         // 2026-12-01 61절 수-F: 수행을 마침
+    ptsHeldBeat(s);       // 102절: 부상 · 수행에서 돌아온 사람
     regen(s);             // 6. 길드 안의 회복
     attachScan(s);        // 2026-12-01 60절 칸-B: 애착의 칸을 넘는 순간
     funBeat(s);           // 2026-11-30 넘김 글 32절: 재미 — 줄어듦 · 장식이 스밈 · 놀기 · 마을 나들이
