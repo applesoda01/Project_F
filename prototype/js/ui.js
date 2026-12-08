@@ -1926,7 +1926,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town';
     const HO = hgOn();   // 살리기 화-1 (6-3): hand,on 1일 때만 오른쪽 칸 「이 사람이 가면」 · 글 — 0이면 지금 그대로
     let h = `<div class="gf-pg pt-pg${HO ? ' hg-on' : ''}"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>${HO ? '레벨이 오를 때마다 받은 점수를 능력치에 나눕니다.' : '고비에서 받은 점수를 능력치에 나눕니다.'} <em class="tmp">[임시 글]</em></span></div>`;
-    h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span></div>`;
+    h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span>${P ? `<button class="ux-btn sm pt-all" data-ptall="1" ${left > 0 && !away ? '' : 'disabled'}>주 능력에 모두</button>` : ''}</div>`;   // 살리기 화-2 ②: 남은 점수를 모두 주 능력에 (− / + 로 하나씩은 그대로)
     if (!P) return h + `<p class="muted gf-none">지금 나눌 점수가 없습니다. ${HO ? `레벨이 오르면 ${hgCfg().lvPts || 3}점을 받습니다.` : '레벨이 고비(3 · 6 · 9 …)에 닿으면 점수를 받습니다.'} <em class="tmp">[임시 글]</em></p></div>`;
     h += '<div class="pt-rows">';
     for (let i = 0; i < 5; i++) { const cur = Math.round(a.stats[i] || 0), n = ptDraft.v[i], mx = Math.floor(capS - (a.stats[i] || 0));
@@ -1934,7 +1934,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
         <span class="v">${cur}${n ? ` → <b>${cur + n}</b>` : ''}</span><span class="bt"><button data-ptv="${i}:-1" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n ? '+' + n : '0'}</b><button data-ptv="${i}:1" ${left <= 0 || n >= mx ? 'disabled' : ''}>+</button></span></div>`; }
     h += '</div>';
     if (HO) h += hgEst(a);
-    h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><button class="ux-btn primary ${ptDraft.sure ? 'warn' : ''}" data-ptok="1" ${used && !away ? '' : 'disabled'}>${ptDraft.sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 정합니다' : `정하기 (${used}점)`}</button></div>`;
+    h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><span class="pt-sure">되돌릴 수 없습니다 <em class="tmp">[임시 글]</em></span><button class="ux-btn primary" data-ptok="1" ${used && !away ? '' : 'disabled'}>정하기 (${used}점)</button></div>`;   // 살리기 화-2 ③: 「한 번 더」를 없앰 — 「정하기」 한 번에 들어감 · 작은 글은 남김
     if (away) h += '<div class="gf-why">길드에 있을 때만 나눌 수 있습니다. <em class="tmp">[임시 글]</em></div>';
     return h + '</div>';
   }
@@ -1970,8 +1970,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const a = s.advs.find(x => x.id === (ptDraft && ptDraft.aid)); if (!a) return false;
     const v = e.target.closest('[data-ptv]'); if (v) { if (v.disabled) return true; const [i, d] = v.dataset.ptv.split(':').map(Number); ptDraft.v[i] = Math.max(0, ptDraft.v[i] + d); ptDraft.sure = false; renderPopup(); return true; }
     if (e.target.closest('[data-ptx]')) { ptDraft = null; advView = 'detail'; renderPopup(); return true; }
+    const all = e.target.closest('[data-ptall]'); if (all) { if (all.disabled) return true; const capS = (s.cfg.growth || {}).statCap || 100, used = ptDraft.v.reduce((x, y) => x + y, 0), room = Math.floor(capS - (a.stats[a.core] || 0)) - ptDraft.v[a.core]; ptDraft.v[a.core] += Math.max(0, Math.min(ptsOf(a) - used, room)); renderPopup(); return true; }   // 살리기 화-2 ②
     const ok = e.target.closest('[data-ptok]'); if (!ok) return false; if (ok.disabled) return true;
-    if (!ptDraft.sure) { ptDraft.sure = true; renderPopup(); return true; }
     const arr = ptDraft.v.slice(), txt = arr.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ');
     { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); if (hgOn() && root.Director && root.Director.flt) arr.forEach((n, i) => { if (n) root.Director.flt(a.id, `${STAT_NM[i]} +${n}`); }); hooks.changed(); }   // 살리기 화-1 7: 책을 닫으면 머리 위에 「민첩 +3」   // 61절 mileGive
     ptDraft = null; advView = ptsOf(a) ? 'pts' : 'detail'; renderPopup(); return true;
@@ -2104,6 +2104,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const GW_KIND = { attach: '애착 선물', stat: '능력치 선물', item: '바꾸는 물건' };
   const gwDesc = g => g.kind === 'attach' ? `애착을 올립니다 — ${['작은', '좋은', '귀한'][g.tier] || ''} 선물 · 좋아하는 사람에게는 더 많이` : g.kind === 'stat' ? `${STAT_NM[g.stat]}을(를) 올립니다 — 받을 때마다 절반` : (ITEM_FX[g.id] || '');   // [임시 글]
   const gwPeople = () => s.advs.filter(a => a.alive && !a.left);
+  UI.openPts = function (aid) { openAdv = aid; advView = 'pts'; ptDraft = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); };   // 살리기 화-2 ①: 로비의 「★+N」 → 그 사람의 「점수 나누기」 쪽
   UI.openGift = function (aid) { gwPin = aid != null ? aid : null; gwPick = gwPin; gfLast = null; gwPop = false; gwFlash = null; UI.open('gift'); };
   UI.giftAny = () => !!s && (Gm.GIFTS || []).some(g => g.kind !== 'item' && ((s.gifts || {})[g.id] || 0) > 0);   // 로비의 「선물」 단추를 띄울지 (가진 선물이 하나도 없으면 띄우지 않음 [임시])
   // 42-141(사용자 23:20 「이건 선물을 준 뒤에 팝업으로 나왔으면 좋겠어」): 건넨 뒤의 반응 = 팝업 — 얼굴 · 한마디 · 「이름 · 선물 · ♥ 좋아하는 선물이었습니다!」 · 오른 값을 크게. 「확인」이나 창 밖을 누르면 닫힘(저절로 닫히지 않음 [임시])

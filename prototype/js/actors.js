@@ -390,7 +390,9 @@
     if (r < 0.4 && G && G.memOf) { const m = G.memOf(s, a).slice().reverse().find(x => TAP_MEM[x.k]); if (m) { const wn = (m.with || []).map(id => (s.advs.find(x => x.id === id) || {}).name).filter(Boolean)[0] || '동료'; return [TAP_MEM[m.k].replace('{q}', m.q || '그 의뢰').replace('{with}', wn), m.k === 'hurt' || m.k === 'fail' ? 'sweat' : 'note']; } }
     const key = a.idleW >= (s.week - 1) && TAP_IDLE[a.idle] ? a.idle : 'rest', rows = TAP_IDLE[key]; return [pick(rows)[a.social != null ? a.social : 1], 'note'];
   }
+  const ptHit = (ac, p) => { const R = ac.ptR; return !!(R && !ac.off && ac.a && ac.a.alive && Math.floor(ac.a.pts || 0) > 0 && p.x >= R.x - 8 && p.x <= R.x + R.w + 8 && p.y >= R.y - 8 && p.y <= R.y + R.h + 8); };   // 살리기 화-2 ①: 명찰 곁 「★+N」(누르는 넓이는 글자보다 8점씩 넉넉히)
   D.hitAt = function (p) { let best = null, bd = 1e9; if (!p) return null;
+    for (const ac of D.actors.values()) if (ptHit(ac, p)) return ac;
     for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive || a.state !== 'town' || ac.tasks.some(k => k.k === 'leave')) continue;
       if (Math.abs(p.x - ac.x) > 40 || p.y < headY(ac) - 14 || p.y > ac.y + 8) continue; const d = Math.abs(p.x - ac.x) + Math.abs(p.y - (ac.y - 70)) * 0.5; if (d < bd) { bd = d; best = ac; } }
     return best; };
@@ -399,6 +401,7 @@
     if (root.UI && ((root.UI.popupName && root.UI.popupName()) || (root.UI.dlgBusy && root.UI.dlgBusy()) || (root.UI.nameBusy && root.UI.nameBusy()))) return false;
     if (root.Town && root.Town.active) return false;
     for (const ac of D.actors.values()) { const R = ac.gbR; if (R && ac.gb > D.t && !ac.off && p.x >= R.x - 4 && p.x <= R.x + R.w + 4 && p.y >= R.y - 4 && p.y <= R.y + R.h + 4) { ac.gb = 0; if (root.UI.openGift) root.UI.openGift(ac.id); return true; } }   // 5-59: 머리 위 「선물」 단추 → 선물하기 창(그 사람이 맨 위)
+    for (const ac of D.actors.values()) if (ptHit(ac, p)) { if (root.UI && root.UI.openPts) root.UI.openPts(ac.id); return true; }   // 살리기 화-2 ①: 「★+N」을 누르면 그 사람의 「점수 나누기」 쪽이 바로
     const best = D.hitAt(p); if (!best) return false;
     const a = best.a; let text, emo;
     const G = root.GuildGame;
@@ -616,7 +619,7 @@
     }
     { const P = Math.floor(a.pts || 0); if (P > 0) {   // 2026-12-01 화-28: 나눌 점수가 있으면 명찰 오른쪽 위에 금빛 「+4」 [임시]
       const tx = `★+${P}`; g.save(); g.font = `800 14px ${FF}`; const w = g.measureText(tx).width + 12, bx = ac.x + NP.dx + 34, by = y0 - 28 - (lab ? 0 : -14);
-      g.fillStyle = '#f2c94c'; g.strokeStyle = '#6b4a10'; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, w, 20, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2616'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, bx + 6, by + 10.5); g.restore(); } }
+      g.fillStyle = '#f2c94c'; g.strokeStyle = '#6b4a10'; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, w, 20, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2616'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, bx + 6, by + 10.5); g.restore(); ac.ptR = { x: bx, y: by, w, h: 20 }; } else ac.ptR = null; }
     if (ac.flts && ac.flts.length) {   // 살리기 화-1 7: 떠오르는 글 (2.4초 · 30점 위로 · 끝에 흐려짐)
       ac.flts = ac.flts.filter(f => D.t < f.until);
       for (const f of ac.flts) { if (D.t < f.t0) continue; const u = (D.t - f.t0) / (f.until - f.t0), al = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1;
