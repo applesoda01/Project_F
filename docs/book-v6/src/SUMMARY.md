@@ -95,6 +95,7 @@
 
 - [개발 순서와 완료 기준](development/README.md)
     - [V6 개편 개발 관리](development/v6.md)
+    - [11/24 이후의 작업과 개선](development/report-1124-1208.md)
     - [1. 기준 확정·저장·정산 기반](development/foundation.md)
     - [2. 계약·지원·배치](development/contracts.md)
     - [3. 거래·의뢰 관리·발주](development/operations.md)
