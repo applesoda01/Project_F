@@ -1335,7 +1335,7 @@
       if (spot) placeBuy(s, f.id, spot); }
   }
   function botDeco(s) {   // 57절 봇-B: 경영 봇 — 사물함을 정비대 옆에 · 벤치를 테이블 세트 옆에 (자리가 있을 때 · 짝은 맞추지 않음)
-    const put = (id, tgts) => { if (placedN(s, id) >= capOf(s, id) || s.gold < decoPrice(s, id)) return;
+    const put = (id, tgts) => { if (placedN(s, id) >= capOf(s, id) || s.gold - decoPrice(s, id) < 100) return;   /* 87절 라(결정 42-154): 사고 나서 100G 남을 때 [임시] — 테이블(autoPlace)과 같게 · botFac은 그대로 */
       for (const t of tgts) for (const c of cellsOf(t.id, t)) { const [x, y] = c.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = { gx: x + dx, gy: y + dy }; if (placeOk(s, id, p)) { placeBuy(s, id, p); return; } } } };
     put('locker', s.place.items.filter(it => it.id === 'fac_forge')); put('bench', s.place.items.filter(it => it.id === 'table'));
   }
@@ -2765,7 +2765,7 @@
     if (x.prepGo) { const P = prepStats(s).pick; if (ok) P.ok = (P.ok || 0) + 1; else P.fail = (P.fail || 0) + 1; }   // 55절 확-3: 준비해서 간 종이의 결과
     const Q = s.cfg.quest, G = s.cfg.growth, A = s.cfg.adv, E = s.cfg.econ, DV = s.cfg.deco, q = x.q;
     const party = x.party.map(id => s.advs.find(a => a.id === id)).filter(Boolean);
-    s.month.quests++; if (q.rq == null || q.nodes.some(c => c.k === 'M')) { s.stats.combat++; if (ok) s.stats.combatWin++; }   // 81절: 싸움 칸이 없는 리퀘스트는 싸움으로 세지 않음 (3-5의 14)
+    s.month.quests++; if (q.nodes.some(c => c.k === 'M')) { s.stats.combat++; if (ok) s.stats.combatWin++; }   // 81절: 싸움 칸이 없는 리퀘스트는 싸움으로 세지 않음 (3-5의 14) · 87절 다(결정 42-154): 게시판 의뢰서도 같게 (옛 길도 싸움이 있을 때만 셌음)
     const real = q.nodes.filter(c => c.k !== 'T'), passed = real.filter(c => c.done).length, mat = baseMatOf(QBYID[q.tid]);
     if (mat && x.mats > 0) { s.mats[mat] = (s.mats[mat] || 0) + x.mats; if (!s.knownMats[mat]) { s.knownMats[mat] = true; const m = MAT[mat]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } }   // 8-2: 지난 칸마다 주 소재 1개 · 값 없이 길드 창고로
     const xpN = G.xpNode || 3.2, gotXp = x.mats > 0 || passed > 0 ? passed * xpN : real.length * xpN * (G.xpNone != null ? G.xpNone : 0.1);
@@ -2778,7 +2778,7 @@
       if (ord) { gqWin(s, ord, q, party); gqClose(s, ord, 'done'); }   // ③-K: 주문한 종이 — 맡아 둔 보상을 모두 파티에 (수수료 0)
       const fee = sp.guild + (hasDeco(s, 'bench') ? DV.gold : 0), resale = RW * E.resaleRate;
       s.gold += fee + resale; s.month.fee += fee; s.month.resale += resale;
-      if (q.rq != null && !q.self) s.subHalf = (s.subHalf || 0) + q.reward;   // 81절: 리퀘스트는 지금처럼 반기 보조금의 실적에 넣음 (3-5의 13)
+      if (!q.self) s.subHalf = (s.subHalf || 0) + q.reward;   // 81절: 리퀘스트는 지금처럼 반기 보조금의 실적에 넣음 (3-5의 13) · 87절 나(결정 42-154): 게시판 의뢰서도 옛 길처럼 — 길드가 주문한 종이(self)는 뺌
       party.forEach((a, i) => { if (a.contract && x.start >= a.contract.start && x.start <= a.contract.end) { ctLog(a.contract, 'done'); ctLog(a.contract, 'net', sp.net[i]); ctLog(a.contract, 'fee', sp.fee[i]); } });
       party.forEach((a, i) => { a.wallet += sp.net[i]; (a.earn = a.earn || []).push({ w: s.week, b: sp.base[i] }); a.earn = a.earn.filter(e => e.w > s.week - (s.cfg.contract ? s.cfg.contract.look : 8)); });
       { const T = QBYID[q.tid]; if (T) for (const r of (T.rewards || []).filter(r => r.p < 30 && r.m !== ENH_STONE)) if (s.R() * 100 < r.p) { s.mats[r.m] = (s.mats[r.m] || 0) + 1; if (!s.knownMats[r.m]) { s.knownMats[r.m] = true; const m = MAT[r.m]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } } }   // 드문 소재(숫돌 5% · 양념 15% …): 성공했을 때 한 번씩 굴림 · 값 없이 창고로
