@@ -1918,26 +1918,28 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let gfSel = null, gfLast = null;
   // ---------- 2026-12-01 화-27 ~ 화-29: 수행 · 고비의 점수 · 승급 시험 — 규칙(61절)이 오기 전에는 가짜 값 [임시] (명세 2-1 · 2-2 · 8장의 이름) ----------
   const ptsOf = a => Math.max(0, Math.floor((a && a.pts) || 0));
-  const ptsNeedN = () => s ? s.advs.filter(a => a.alive && ptsOf(a) > 0).length : 0;   // 5-83 가: 「모험가」의 빨간 숫자를 세는 곳(한 줄) — 지금은 점수가 있는 사람 모두 · P-34의 답에 따라 「지금 정할 수 있는 사람」(a.state === 'town')으로 바꿀 수 있음
+  const ptsNeedN = () => s ? s.advs.filter(a => a.alive && ptsOf(a) > 0).length : 0;   // 5-83 가 · 라(결정 42-198): 「모험가」의 빨간 숫자를 세는 곳(한 줄) — 아직 정하지 않은 점수가 있는 사람(원정 중 포함) · 정해 둔 몫(a.ptsHeld)은 규칙이 a.pts에서 곧 빼므로 셈에서 빠짐
+  const heldOf = a => (a && a.ptsHeld) || null;   // 5-83 라 (개발 102절): 원정 · 수행 · 부상 중에 정해 둔 몫 [5] — 돌아오는 박자에 규칙이 능력치에 더함
+  const heldTxt = a => { const H = heldOf(a); return H ? H.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ') : ''; };
   const mPend = () => Gm.milePending(s);   // 61절
   UI.mPend = mPend;
   const STAT_USE = ['체력 · 치우기', '치명타 · 채집', '마력 · 조사', '회복 · 구호', '공격 속도 · 함정과 상자'];   // 5-9의 [임시 글]
   let ptDraft = null; const PT_WHY = { nopts: '나눌 점수가 없습니다', over: '남은 점수보다 많습니다', cap: '능력치의 끝을 넘습니다', away: '길드에 있을 때만 나눌 수 있습니다', bad: '나누지 못했습니다' };   // [임시 글]   // { aid, v: [5], sure }
   function ptsPage(a) {   // 화-28: 고비의 점수 나누기
     if (!ptDraft || ptDraft.aid !== a.id) ptDraft = { aid: a.id, v: [0, 0, 0, 0, 0], sure: false };
-    const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town';
+    const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town', HD = heldOf(a) || [0, 0, 0, 0, 0];   // 5-83 라: 길드 밖이어도 정할 수 있음(정해 둠) · 한도는 지금 값 + 정해 둔 몫
     const HO = hgOn();   // 살리기 화-1 (6-3): hand,on 1일 때만 오른쪽 칸 「이 사람이 가면」 · 글 — 0이면 지금 그대로
     let h = `<div class="gf-pg pt-pg${HO ? ' hg-on' : ''}"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>${HO ? '레벨이 오를 때마다 받은 점수를 능력치에 나눕니다.' : '고비에서 받은 점수를 능력치에 나눕니다.'} <em class="tmp">[임시 글]</em></span></div>`;
-    h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span>${P ? `<button class="ux-btn sm pt-all" data-ptall="1" ${left > 0 && !away ? '' : 'disabled'}>주 능력에 모두</button>` : ''}</div>`;   // 살리기 화-2 ②: 남은 점수를 모두 주 능력에 (− / + 로 하나씩은 그대로)
+    h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span>${P ? `<button class="ux-btn sm pt-all" data-ptall="1" ${left > 0 ? '' : 'disabled'}>주 능력에 모두</button>` : ''}</div>`;
+    if (heldOf(a)) h += `<div class="pt-held"><b>정해 둠</b> · ${heldTxt(a)} — 돌아오면 오릅니다 <em class="tmp">[임시 글]</em></div>`;   // 5-83 라 2: 정해 둔 값(남은 점수와 가름)   // 살리기 화-2 ②: 남은 점수를 모두 주 능력에 (− / + 로 하나씩은 그대로)
     if (!P) return h + `<p class="muted gf-none">지금 나눌 점수가 없습니다. ${HO ? `레벨이 오르면 ${hgCfg().lvPts || 3}점을 받습니다.` : '레벨이 고비(3 · 6 · 9 …)에 닿으면 점수를 받습니다.'} <em class="tmp">[임시 글]</em></p></div>`;
     h += '<div class="pt-rows">';
-    for (let i = 0; i < 5; i++) { const cur = Math.round(a.stats[i] || 0), n = ptDraft.v[i], mx = Math.floor(capS - (a.stats[i] || 0));
+    for (let i = 0; i < 5; i++) { const cur = Math.round(a.stats[i] || 0), n = ptDraft.v[i], hd = HD[i] || 0, mx = Math.floor(capS - (a.stats[i] || 0) - hd);
       h += `<div class="pt-row ${i === a.core ? 'core' : ''}"><span class="nm"><b>${STAT_NM[i]}</b>${i === a.core ? '<em class="pt-core">주력</em>' : ''}<small>${STAT_USE[i]} <em class="tmp">[임시 글]</em></small></span>
-        <span class="v">${cur}${n ? ` → <b>${cur + n}</b>` : ''}</span><span class="bt"><button data-ptv="${i}:-1" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n ? '+' + n : '0'}</b><button data-ptv="${i}:1" ${left <= 0 || n >= mx ? 'disabled' : ''}>+</button></span></div>`; }
+        <span class="v">${cur}${hd ? `<i class="pt-hd" title="정해 둠 — 돌아오면 오릅니다 [임시 글]">+${hd}</i>` : ''}${n ? ` → <b>${cur + hd + n}</b>` : ''}</span><span class="bt"><button data-ptv="${i}:-1" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n ? '+' + n : '0'}</b><button data-ptv="${i}:1" ${left <= 0 || n >= mx ? 'disabled' : ''}>+</button></span></div>`; }
     h += '</div>';
     if (HO) h += hgEst(a);
-    h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><span class="pt-sure">되돌릴 수 없습니다 <em class="tmp">[임시 글]</em></span><button class="ux-btn primary" data-ptok="1" ${used && !away ? '' : 'disabled'}>정하기 (${used}점)</button></div>`;   // 살리기 화-2 ③: 「한 번 더」를 없앰 — 「정하기」 한 번에 들어감 · 작은 글은 남김
-    if (away) h += '<div class="gf-why">길드에 있을 때만 나눌 수 있습니다. <em class="tmp">[임시 글]</em></div>';
+    h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><span class="pt-sure">되돌릴 수 없습니다${away ? ' · <b>돌아오면 오릅니다</b>' : ''} <em class="tmp">[임시 글]</em></span><button class="ux-btn primary" data-ptok="1" ${used ? '' : 'disabled'}>정하기 (${used}점)</button></div>`;   // 살리기 화-2 ③: 「한 번 더」를 없앰 — 「정하기」 한 번에 들어감 · 작은 글은 남김   // 5-83 라 1: 원정 중이면 누르기 전에 「돌아오면 오릅니다」
     return h + '</div>';
   }
   // ---------- 살리기 화-1 (docs/design/살리기_실험_2026-12-08.md 6-3 · 시안 6-2의 (가) + 고침 셋): 「이 사람이 가면」 — 얹어 보는 점수(ptDraft.v)로 handEst를 다시 불러 그림 ----------
@@ -1972,10 +1974,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const a = s.advs.find(x => x.id === (ptDraft && ptDraft.aid)); if (!a) return false;
     const v = e.target.closest('[data-ptv]'); if (v) { if (v.disabled) return true; const [i, d] = v.dataset.ptv.split(':').map(Number); ptDraft.v[i] = Math.max(0, ptDraft.v[i] + d); ptDraft.sure = false; renderPopup(); return true; }
     if (e.target.closest('[data-ptx]')) { ptDraft = null; advView = 'detail'; renderPopup(); return true; }
-    const all = e.target.closest('[data-ptall]'); if (all) { if (all.disabled) return true; const capS = (s.cfg.growth || {}).statCap || 100, used = ptDraft.v.reduce((x, y) => x + y, 0), room = Math.floor(capS - (a.stats[a.core] || 0)) - ptDraft.v[a.core]; ptDraft.v[a.core] += Math.max(0, Math.min(ptsOf(a) - used, room)); renderPopup(); return true; }   // 살리기 화-2 ②
+    const all = e.target.closest('[data-ptall]'); if (all) { if (all.disabled) return true; const capS = (s.cfg.growth || {}).statCap || 100, used = ptDraft.v.reduce((x, y) => x + y, 0), room = Math.floor(capS - (a.stats[a.core] || 0) - ((heldOf(a) || [])[a.core] || 0)) - ptDraft.v[a.core]; ptDraft.v[a.core] += Math.max(0, Math.min(ptsOf(a) - used, room)); renderPopup(); return true; }   // 살리기 화-2 ②
     const ok = e.target.closest('[data-ptok]'); if (!ok) return false; if (ok.disabled) return true;
     const arr = ptDraft.v.slice(), txt = arr.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ');
-    { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); if (hgOn() && root.Director && root.Director.flt) arr.forEach((n, i) => { if (n) root.Director.flt(a.id, `${STAT_NM[i]} +${n}`); }); hooks.changed(); }   // 살리기 화-1 7: 책을 닫으면 머리 위에 「민첩 +3」   // 61절 mileGive
+    { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } if (r && r.held) { toast(`${a.name}의 점수를 정해 두었습니다 — 돌아오면 오릅니다. (${txt}) [임시 글]`, 'grow'); hooks.changed(); ptDraft = null; advView = 'pts'; renderPopup(); return true; }   // 5-83 라: 길드 밖 — 정해 둔 쪽을 그대로 보임(오를 때 머리 위 글은 heldWatch)
+      toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); if (hgOn() && root.Director && root.Director.flt) arr.forEach((n, i) => { if (n) root.Director.flt(a.id, `${STAT_NM[i]} +${n}`); }); hooks.changed(); }   // 살리기 화-1 7: 책을 닫으면 머리 위에 「민첩 +3」   // 61절 mileGive
     ptDraft = null; advView = ptsOf(a) ? 'pts' : 'detail'; renderPopup(); return true;
   }
   // 화-27: 수행 — TRAIN · trainSeats · trainWhy · trainSend · s.trainLv · s.trainN · a.train (없으면 명세 2-1 · 2-2의 가짜 값)
@@ -3466,7 +3469,14 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (Dlg.shown < Dlg.cur.text.length) { Dlg.shown = Dlg.cur.text.length; q('#dlgText').textContent = Dlg.cur.text; q('#dlgNext').hidden = false; }
     else next();
   };
+  // 5-83 라 (결정 42-198): 정해 둔 몫(a.ptsHeld)이 규칙에서 사라지는 박자(돌아옴) — 로비 머리 위에 「힘 +3」(화-1의 떠오르는 글 · hand,on일 때만 · 화면이 셈하지 않음: 오른 값은 직전 프레임의 정해 둔 몫)
+  const HW = { s: null, m: new Map() };
+  function heldWatch() { if (!s) return; if (HW.s !== s) { HW.s = s; HW.m = new Map(); }
+    for (const a of s.advs) { const h = a.ptsHeld, p = HW.m.get(a.id);
+      if (p && !h && a.alive && a.state === 'town' && hgOn() && root.Director && root.Director.flt) p.forEach((n, i) => { if (n) root.Director.flt(a.id, `${STAT_NM[i]} +${n}`); });
+      if (h) HW.m.set(a.id, h.slice()); else HW.m.delete(a.id); } }
   UI.update = function (dt) { // 글자 타이핑: 초당 약 28자. 다 나오면 8초 뒤 자동으로 넘어감 (게임은 멈추지 않음)
+    heldWatch();
     nmIdle = UI.dlgBusy() ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼
