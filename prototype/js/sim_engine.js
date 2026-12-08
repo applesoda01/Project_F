@@ -32,7 +32,7 @@
         subGrowth: 0.2,                            // 성공 시 유형 능력치 성장
         diff: [1, 1, 1, 1, 1, 1, 1],                // 의뢰 난이도 배수 (등급별): 판정 기준치와 적 체력 · 공격력에 곱함 (2026-11-16)
         bossMult: 1.15,                            // 보스급 기준치 배수
-        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0, trapSteps: 2, moveFirst: 2, moveNext: 2   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
+        firstGrowth: 1, rewardPerLv: 100, partyMaxOver: 1, chestRate: 0, chestAmt: 80, chestOpenK: [2, 1.5, 1], chestStone: 0, chestCoin: 0, set2Amt: 1, mainByBoss: 0, trapSteps: 2, moveFirst: 2, goBeats: 0 /* 88절 [임시 이름] */, moveNext: 2   // 2026-11-27 바닥 5: 게임 쪽만 씀 (설정을 읽으려고 기본값만)
       },
       growth: {
         xpBase: 80, xpGradeMult: 2.0,              // 성공 경험치 = xpBase × mult^등급
