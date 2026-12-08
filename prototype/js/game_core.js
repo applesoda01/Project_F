@@ -1130,7 +1130,7 @@
   function tutSpawn(s, o) {   // 튜토리얼 모험가: 창립 멤버처럼 늘 길드에 머물고, 바로 로비에 있음. male: 남자(로비 그림은 id 홀수 = 남자, 이름은 남자 이름 중에서)
     o = o || {}; if (o.male && s.nextId % 2 === 0) s.nextId++;
     const a = spawnAdv(s, { attach: 20, home: true, core: o.core, quiet: true, desk: true }); a.state = 'town'; a.until = 0;
-    if (TD(s)) lobAtDesk(s, a);   // 99절 (P-30): 튜토리얼 모험가는 리나와 말을 나누며 들어옴 — 첫 장면부터 접수대 앞에 섬(등록을 마친 셈 · 시간이 흐르면 자리로 감)
+    a.tutIn = 1;   // 101절 (P-30 · N-15 · 결정 42-194 ~ 42-197): 「들였지만 아직 문 밖」 — 셈에서는 길드에 있음 · 화면이 장면의 차례에 tutEnter로 들임(끈 판 · 켠 판 모두) · 화면 없이 도는 판은 tutInBeat · nqLaunch가 풂
     if (o.male) { const used = new Set(s.advs.filter(x => x !== a).map(x => x.name)), MALE = '아론 카스 에단 가빈 이반 켄트 마커스 오웬 세스 울릭 웨스 브루노 데인 펠릭 호레이스 잭 레오 네드 피터 사일러스 테오 빅터 노아 벤 조엘 라이언 토빈 다넬 고든'.split(' '), M = NAMES.filter(n => MALE.includes(n) && !used.has(n)); if (M.length) a.name = M[ri(s, M.length)]; }
     log(s, `${a.cls} ${J(a.name, '이', '가')} 길드를 처음 찾아왔습니다.`, 'arrive', { who: [a.name] });
     return a;
@@ -2754,8 +2754,25 @@
       L.run = [{ k: 'walk', to: M.doorIn }, { k: 'slot' }, a === lead ? { k: 'serve', kind: 'back', eid, dur: serveB(s) } : { k: 'waitFor', eid }, { k: 'unslot' }, { k: 'finish' }, { k: 'settle' }];
     }
   }
-  function lobAtDesk(s, a) {   // 99절 (P-30): 리나와 말하는 사람 — 접수대 앞(줄의 첫 칸 line0)에 서 있음 · 줄의 칸은 잡지 않음 · 등록을 마친 셈 · 다음 박자부터 자리를 고름(lobbyBeat의 settle)
-    const M = LMAP(); a.lob = null; const L = lobInit(s, a, true); L.pos = M.line0.slice(); L.reg = true; L.t = s.tick; return L;
+  function lobAtDesk(s, a) {   // 99절 (P-30): 리나와 말하는 사람 — 접수대 앞(줄의 첫 칸 line0)에 서 있음 · 줄의 칸은 잡지 않음 · 등록을 마친 셈 · 다음 박자부터 자리를 고름(lobbyBeat의 settle) · 101절: 「다 들어옴」에서만 부름 · 단계에 「막 찾아옴」(arrive)
+    const M = LMAP(); a.lob = null; const L = lobInit(s, a, true); L.pos = M.line0.slice(); L.reg = true; L.t = s.tick; L.arrive = true; return L;
+  }
+  function tutInDone(s, a) {   // 101절: 「아직 문 밖」 표를 풂 — 켠 판은 접수대 앞(걸어온 뒤와 같은 자리) · 끈 판은 표만 지움(화면의 옛 길이 그림)
+    if (!a || !a.tutIn) return; delete a.tutIn; if (TD(s) && a.alive && a.state === 'town') lobAtDesk(s, a);
+  }
+  function tutEnter(s, aid, done) {   // 101절 · 화면(유키)이 부름: done 없이 = 들어오기 시작 → 길(문 밖 → 문 안 → 접수대 앞)을 돌려줌 · done true = 다 들어옴 → 표를 풀고 lobbyOf를 돌려줌
+    const a = s.advs.find(x => x.id === aid); if (!a) return null;
+    if (done) { tutInDone(s, a); return TD(s) ? lobbyOf(s, aid) : { ph: 'in' }; }
+    const M = LMAP(), P = [M.doorOut, M.doorIn, M.line0], legs = [];
+    for (let i = 1; i < P.length; i++) { const b = lobWalk(P[i - 1], P[i]); legs.push({ from: P[i - 1].slice(), to: P[i].slice(), beats: b, sec: b * 30 / 70 }); }   // sec = 1배속의 초(한 주 70박자 = 30초)
+    return { tutIn: !!a.tutIn, from: P[0].slice(), at: P[P.length - 1].slice(), legs, beats: legs.reduce((x, l) => x + l.beats, 0), sec: legs.reduce((x, l) => x + l.sec, 0) };
+  }
+  function tutInBeat(s) {   // 101절 · stepBeat(박자마다 · 끈 판 · 켠 판): 화면 없이 도는 판의 풂 — 원정을 떠났거나 죽음(ⓐ) · 둘째는 T2 완료 창을 닫은(tutAck) 뒤(ⓑ) · 튜토리얼이 없거나 끝남
+    const R = s.tutR;
+    for (const a of s.advs) if (a.tutIn) {
+      if (!a.alive || a.state !== 'town' || !R || R.end) { tutInDone(s, a); continue; }
+      if (R.aid === a.id && (!R.seq || (R.ack && R.ack.T2))) tutInDone(s, a);
+    }
   }
   function lobGreet(s, a) { const M = LMAP(), L = lobInit(s, a, true); L.busy = 'greet'; L.reg = true; L.run = [{ k: 'walk', to: M.doorIn }, { k: 'slot' }, { k: 'serve', kind: 'greet', eid: 'gr' + a.id, dur: M.greet }, { k: 'unslot' }, { k: 'free' }, { k: 'settle' }]; }
   function lobDrink(s, a) {   // 술 주문(결정 42-175 — 같은 줄): 놀 거리로 술을 산 박자(funBeat)에 줄로 감 — 사서 받는 동안은 새 의뢰서를 잡지 않음
@@ -2764,7 +2781,7 @@
     L.spot = null;
   }
   function lobStart(s, a, st) {   // 단계를 시작: 시작 박자는 앞 단계가 끝난 박자(L.t — 소수) · 끝 박자를 알면 t1
-    const L = a.lob, M = LMAP(), T = L.t, c = Object.assign({ t0: T, t1: null }, st);
+    const L = a.lob, M = LMAP(), T = L.t, c = Object.assign({ t0: T, t1: null }, st); L.arrive = false;   // 101절: 다음 단계를 시작하면 「막 찾아옴」이 끝남
     if (st.k === 'walk') { c.from = L.pos.slice(); c.to = st.to.slice(); c.t1 = T + lobWalk(c.from, c.to); }
     else if (st.k === 'slot') { const S = lobS(s).slots; let i = S.indexOf(null); if (i < 0) { i = S.length; S.push(null); } S[i] = a.id; L.slot = i; const k = Math.min(i, M.lineMax); c.k = 'walk'; c.slot = i; c.from = L.pos.slice(); c.to = [M.line0[0] + M.lineStep[0] * k, M.line0[1] + M.lineStep[1] * k]; c.t1 = T + lobWalk(c.from, c.to); }
     else if (st.k === 'up') { c.t1 = T + M.standUp; }
@@ -2815,6 +2832,7 @@
     const W = BPW(s), seats = new Set(lobbySeats(s).map(z => z.key));
     for (const a of s.advs) {
       if (!a.alive) { if (a.lob && a.lob.slot != null) { lobS(s).slots[a.lob.slot] = null; } if (a.lob) { a.lob.spot = null; a.lob.run = []; a.lob.cur = null; } continue; }
+      if (a.tutIn) continue;   // 101절: 아직 문 밖(화면이 들이는 중) — 자리를 만들지 않음
       if (a.state !== 'town') { if (a.lob && !a.lob.cur && !a.lob.run.length) { a.lob.spot = null; a.lob.out = true; } continue; }   // 원정 · 부상: 로비에 없음
       if (!a.lob) { if (a.joined === s.week) lobGreet(s, a); else lobInit(s, a, false); continue; }   // 처음 쥠: 막 온 사람은 등록(같은 줄 · 42-175) · 그 밖은 자리에
       const L = a.lob;
@@ -2827,12 +2845,14 @@
     { const D = lobS(s).desk; if (D.q.length > 40) D.q = D.q.filter(e => !(e.t1 != null && e.t1 < s.tick - 2 * W)); }   // 마친 응대는 동료가 읽고 난 뒤(두 주 지나) 버림
   }
   function lobbyOf(s, aid) {   // 화면이 읽음 — 지금 단계 { ph: walk | up | idle | serve | waitFor | stand | sit | out, from, to, t0, t1, pos, spot, sit, busy, slot }
-    const a = s.advs.find(x => x.id === aid); if (!a || !a.lob) return null; const L = a.lob, c = L.cur;
+    const a = s.advs.find(x => x.id === aid); if (a && a.tutIn && a.alive && TD(s)) { const M = LMAP(); return { ph: 'out', from: M.doorOut, to: M.doorOut, t0: s.tick, t1: null, pos: M.doorOut.slice(), spot: null, sit: false, busy: null, slot: null, uid: null, kind: 'tutIn', tutIn: true }; }   // 101절: 아직 문 밖 — 화면은 그리지 않음(들이는 장면만 · ruleSync는 건너뜀)
+    if (!a || !a.lob) return null; const L = a.lob, c = L.cur;
     const ph = c ? c.k : L.out ? 'out' : L.sit ? 'sit' : 'stand';
-    return { ph, from: c && c.from ? c.from : L.pos, to: c && c.to ? c.to : L.pos, t0: c ? c.t0 : L.t, t1: c ? c.t1 : null, pos: lobPos(s, L, s.tick), spot: L.spot, sit: L.sit, busy: L.busy, slot: L.slot, uid: L.uid, kind: c && c.kind };
+    return { ph, from: c && c.from ? c.from : L.pos, to: c && c.to ? c.to : L.pos, t0: c ? c.t0 : L.t, t1: c ? c.t1 : null, pos: lobPos(s, L, s.tick), spot: L.spot, sit: L.sit, busy: L.busy, slot: L.slot, uid: L.uid, kind: (c && c.kind) || (L.arrive ? 'arrive' : null) };   // 101절: arrive = 막 찾아옴(이름표 「도착」 · busy 아님)
   }
   const lobbyDesk = s => (s.lob ? { free: s.lob.desk.free, q: s.lob.desk.q.map(e => Object.assign({}, e)) } : null);   // 화면: 리나의 줄(누가 · 언제부터 · 언제까지)
   function nqLaunch(s, q, party, o) {   // ③-G 떠남 · 55절: o.big = 큰일 (보스 · 준비해서 가는 종이): 원정 x = { uid, q, party, startT, deadT, i, cs, mats, ev, rates }
+    for (const m of party) if (m.tutIn) tutInDone(s, m);   // 101절 ⓐ: 아직 문 밖인 사람을 보냄 → 들어온 셈(켠 판은 접수대 앞에서 떠남 — 시간이 선 동안 걸어 들어온 사람의 판과 같게)
     const w0 = party.map(m => m.wallet), C = CB.C, price = C.potionPrice[0];
     const pv = prepOn(s) ? prepBuy(s, q, party, !!(o && o.big) || q.boss != null) : null;   // 55절: 사는 판단 (prep,on 0이면 옛 규칙)
     const ml = pv || nqMeal(s, q, party);
@@ -4111,6 +4131,7 @@
       tutTick(s);   // 80절: 「끝」은 주의 꼬리(신입 · 리퀘스트 · 손님) 앞에서 닫음 — 9주의 첫 박자부터 열림
       stepWeekTail(s);
     }
+    tutInBeat(s);         // 101절: 아직 문 밖인 튜토리얼 모험가의 풂(화면 없이 도는 판)
     lobbyBeat(s);         // 92절 원정의 시계: 로비의 떠남 · 돌아옴 (trip,door 0이면 아무것도 안 함)
     nqBeat(s);            // 2026-11-27 바닥 5: 새 의뢰의 원정이 칸을 한 박자 지남 (끝나면 그 자리에서 정산)
     returns(s, 'beat');   // 3 · 4. 옛 게시판 원정의 귀환 (미리 셈한 결과 · 떠난 때부터 70박자)
@@ -4456,7 +4477,7 @@
   }
   function dateLabel(w) { const y = Math.floor(w / WPY) + 1, m = Math.floor((w % WPY) / WPM) + 1, wk = (w % WPM) + 1; return `${y}년차 ${m}월 ${wk}주`; }
 
-  const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP: PREP.filter(p => !p.up), PREP_ALL: PREP, UP_OF, upCat, ag3On, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
+  const api = { live: false, reqSorted, dgWhy, dgLaunch, dgPlan, dgChoose, dgPending, dgLean, dgCancel, dgOdds, dgCraftWhy, dgCraft, dgGive, dgItems, dgOn, dgDef, hintPeek, hintSaid, reqIsCombat, reqPartyRange, mealBuffOf, POT_BAG, potAttGot, potInfo, potWhy, potBrew, potGiveWhy, potGive, craftInfo, craftWhy, smithCraft, giftItems, gearType, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutEnter, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, mainNeed, MONof, prepKitOld, facLv, feltPrice, nearOf, decoNear, facHelp, decoForm, FORM, keepAdd, AG, FAC, COIN, agStage, agInfo, agGiveWhy, agGive, facWhy, facPrice, facSet, prepGot, innPrice, priceFeel, prepBudget, prepMiss, PREP: PREP.filter(p => !p.up), PREP_ALL: PREP, UP_OF, upCat, ag3On, PREP_SAY, nqEstWith, shopHas, shopNext, wishOf, buyGiveWhy, smithBuyGive, eqItems, fameStepOf, fameNextOf, orderSources, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, decoPrice, GIFTS, giftAmount, giftShown, giftWhy, giftGive, giftBuy, likeHint, likeOf, giftPrice, enhWhy, smithEnhance, enhChance, enhBonusOf, gearName, enhLv, enhSync, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log };
   Object.assign(api, { SPW, stepsToBeats, MONfor, MONq, RQN, reqQuestNw });   // 81절: 리퀘스트의 종이 · 그 종이의 몬스터 표 (화면이 읽을 것)   // 70절: 화면이 읽을 것 — 한 주의 걸음 · 걸음 → 박자 · 종이 Lv의 몬스터 표(Lv 배수 · 갈래마다의 공격)
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
