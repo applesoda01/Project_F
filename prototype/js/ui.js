@@ -51,7 +51,7 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { s = st; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
+  UI.setState = st => { s = st; talkEndQ.length = 0; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
   UI.setSpeed = v => {
@@ -361,7 +361,7 @@
     for (const L of logs) if (/^바르톨 촌장: 이제 마을 사람들도|마을의 부탁을 맡겼습니다|^마르타: 이 집 요리|^마르타: 그 재료/.test(L.text || '')) toast(L.text, 'unlock');   // 화-32 · 화-33: 마르타의 2 · 3단계
     for (const L of logs) if (/한 주 동안 머뭅니다|찾아왔던 .+ 길드를 떠났습니다/.test(L.text || '')) toast(L.text, /머뭅니다/.test(L.text) ? 'unlock' : 'warn');   // 화-31: 손님이 옴 · 떠남 [임시 글]
     for (const e of (s.attachUp || [])) { if (attSeen.has(e)) continue; attSeen.add(e); const a = s.advs.find(x => x.id === e.id), nm = (Gm.attachInfo && a) ? Gm.attachInfo(a).name : ''; if (a) toast(`${a.name} — 길드의 ${(['', '새내기', '단골', '바람', '정착'])[e.step] || nm}이(가) 되었습니다. (애착 ${(Gm.ASTEP ? Gm.ASTEP() : [20, 40, 60, 80])[e.step - 1]})`, 'grow'); }   // 화-26 [임시 글]
-    if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => { if (!popup && (s.picks || []).length) UI.open('picks'); }, 1200); }   // 화-30 [임시 글]
+    if (logs.some(L => L.pick != null)) { toast('보스가 보상을 고르라고 합니다. 「보상 고르기」 창에서 고르세요.', 'unlock'); if (!popup) setTimeout(() => afterTalk(() => { if ((s.picks || []).length) UI.open('picks'); }), 1200); }   // P-24: 1.2초 뒤 · 대화가 모두 끝난 뒤에 엶(전: 대화 중에도 엶)   // 화-30 [임시 글]
     for (const L of logs) if (/승급 시험에 떨어졌습니다/.test(L.text || '')) toast(L.text, 'warn');   // 화-29 ③: 떨어지면 「한 주 뒤에 다시」 (붙으면 지금의 축하 창 — L.gup)
     for (const L of logs) if (L.kind === 'unlock' && (/ Lv \d.*받아도 됩니다/.test(L.text) || /되었습니다!$/.test(L.text) || /^한스가/.test(L.text))) toast(L.text, 'unlock');   // 화-20 시설이 오름(s.facUp) · 화-23 짝 · 한스
     for (const L of logs) {
@@ -379,7 +379,7 @@
       logStag.push([L.text, L.kind]); // 로그박스로 흘려보냄 (알림은 전직 제안만 따로 띄움) — 2026-11-23 빈 시간 3: 한꺼번에 말고 주 앞부분에 나눠서
       if (L.kind === 'promo' && L.text.includes('제안합니다')) toast(L.text, L.kind);
       if (L.kind === 'ledger' && lkOn()) { UI.menuUnlock('mgmt'); if (s.tut.base) UI.menuUnlock('town'); }   // 2026-11-23 메뉴 잠금: 첫 장부 = 경영, 튜토리얼 뒤 첫 장부 = 마을
-      if (L.kind === 'ledger' && UI.autoReport && !(root.Tutorial && root.Tutorial.active())) { lgSel = '@adv'; UI.open('ledger'); }   // 2026-11-24 개선 1: 월말에 저절로 열릴 때는 오른쪽에 모험가 성장 (왼쪽은 돈)   // 2026-11-18: 기본 튜토리얼 중에는 열지 않음 (FT0010에서 장부 안내)   // 월말: 리나 브리핑 대신 장부 창을 보여 준다
+      if (L.kind === 'ledger' && UI.autoReport && !(root.Tutorial && root.Tutorial.active())) afterTalk(() => { if (root.Tutorial && root.Tutorial.active()) return; lgSel = '@adv'; UI.open('ledger'); });   // P-24: 같은 주의 대화가 모두 끝난 뒤에 엶(전: 이 자리에서 바로 열어, 먼저 시작된 대화가 책 뒤에서 기다림)   // 2026-11-24 개선 1: 월말에 저절로 열릴 때는 오른쪽에 모험가 성장 (왼쪽은 돈)   // 2026-11-18: 기본 튜토리얼 중에는 열지 않음 (FT0010에서 장부 안내)   // 월말: 리나 브리핑 대신 장부 창을 보여 준다
       if (L.kind === 'promo' && L.text.includes('제안합니다')) { const nm = L.text.split(/[이가] \d차/)[0]; UI.say(UI.lines('promo_ready', { name: nm })); }
     }
     logPump();
@@ -465,6 +465,10 @@
   }
   UI.rqStamp = rqStamp;   // 시험용
   UI.fxBusy = () => !!(kAnim || kSeq.length || document.querySelector('#pop .rq-stamp') || document.querySelector('.ktoast.on'));   // 2026-11-23 3차 1 · 2: 요리 완성 연출(솥 → 카드 → 리나 토스트) · 수락 도장이 끝날 때까지 튜토리얼 다음 안내(암전)를 미룸
+  // 2026-12-08 P-24(결정 42-164 · 넘김 글 10-10): 대화가 모두 끝난 뒤에 할 일(책 · 창을 여는 것)의 줄. 대화의 마지막 걸음이나 월말이 책을 그 자리에서 열면, 뒤에 줄 서 있던 장면이
+  //   책 뒤에서 기다려(dlgHold) 대화 창은 안 보이는데 UI.dlgBusy()가 책을 닫을 때까지 남았음. 이제는 상단 도착(carOpenQ)과 같은 법 — 대화 · 장면 사이 쉼 · 이름 창 · 완료 카드가 모두 끝나고 책이 닫혀 있을 때 하나씩 엶
+  //   front = 방금 끝난 대화에 딸린 것(던전 칸 · 왕국의 편지)은 먼저, 월말 장부 · 보상 고르기는 그 뒤
+  const talkEndQ = []; const afterTalk = (fn, front) => { if (front) talkEndQ.unshift(fn); else talkEndQ.push(fn); };
   let carOpenQ = false, carSeen = '';   // 2026-11-20 사용자: 상단 도착 대화가 끝나면 상단 화면을 한 번 열고, 하단 경영 메뉴에 '상단' + 빨간 점
   const RQD_MS = 4500, rqdQ = [], rqAfter = []; let rqdEl = null, rqdTimer = 0, rqdOn = false;
   function rqdFace(key, who) {   // 의뢰인 얼굴: NPC 초상(눈 위치 기준으로 잘라 냄) 또는 모험가 SD 얼굴
@@ -763,12 +767,12 @@
     UI.say([{ fn: dgPause }, { name: '바르톨', text: '마스터, 큰일이오! 북쪽 언덕에 굴이 생겼소.' }, { name: '바르톨', text: '밤마다 고블린이 내려와 닭을 물어 간다오.' }, { name: '바르톨', text: '길드에서 그 굴을 좀 맡아 주겠소?' }]);
     UI.say([{ face: 'surprised', text: '고블린 굴… 그거 던전이에요!' }, { face: 'serious', text: '던전은 게시판 의뢰와 달라요.' }, { face: 'smile', text: '우리가 직접 파티를 골라 보내요.' },
       { face: 'smile', text: '갈 때마다 모험가들이 던전을 탐색해 줄 거예요.' }, { face: 'laugh', text: '끝까지 탐색하면 마을도 안심할 거예요!' }, { face: 'worried', text: '다치면 오래 쉬니까 무리는 말아요.' },
-      { fn: () => { dgResume(); rqSel = 'dg'; UI.open('req'); setTimeout(() => { const c = document.querySelector('.bk-rq .rq-dg'); if (c) c.classList.add('flash'); }, 900); } }]);
+      { fn: () => { dgResume(); afterTalk(() => { rqSel = 'dg'; UI.open('req'); setTimeout(() => { const c = document.querySelector('.bk-rq .rq-dg'); if (c) c.classList.add('flash'); }, 900); }, true); } }]);   // P-24: 책은 뒤에 줄 선 장면까지 끝난 뒤에 엶(전: 이 자리에서 바로 엶 → 뒤 장면이 책 뒤에서 기다림)
   }
   function dgRoyalScene() {
     const C = s.cfg.dungeon, d = DGI_() || { name: '던전' };
     UI.say([{ fn: dgPause }, { name: '왕국 사자', text: `「${d.name}」을 정복한 길드가 여기요?` }, { name: '왕국 사자', text: '국왕 폐하께서 노고를 치하하셨소.' }, { name: '왕국 사자', text: `포상금 ${fmt(C.clearGold)}G를 받으시오.` },
-      { face: 'surprised', text: '왕국에서 직접요?! 마스터, 들었어요?' }, { face: 'laugh', text: '이제 왕국도 우리 길드를 알아요!' }, { fn: dgRoyalCard }]);
+      { face: 'surprised', text: '왕국에서 직접요?! 마스터, 들었어요?' }, { face: 'laugh', text: '이제 왕국도 우리 길드를 알아요!' }, { fn: () => afterTalk(dgRoyalCard, true) }]);   // P-24: 편지 카드도 대화가 모두 끝난 뒤(전: 뒤 장면의 대화가 카드 위로 이어졌음)
   }
   function dgRoyalCard() {
     const C = s.cfg.dungeon, d = DGI_() || { name: '던전', items: [] }, D = s.dg || {}, rare = (d.items || []).find(i => i.rare), dish = d.dish, nT = s.advs.filter(a => a.alive && (a.dgTitles || []).includes(d.key)).length;
@@ -3430,6 +3434,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     foodChip();   // 2026-11-23 3차 13번: 리나 옆 남은 음식
     guestChip();   // 화-31
     if (rqdQ.length && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
+    if (talkEndQ.length && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !nmQ.length && !(nmEl && nmEl.classList.contains('on'))) { const f = talkEndQ.shift(); try { f(); } catch (e) { console.error(e); } }   // P-24: 대화가 모두 끝난 뒤에 여는 책 · 창 (한 번에 하나 — 책이 열리면 다음 것은 닫힌 뒤)
     if (carOpenQ && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn) { carOpenQ = false; if (Gm.carHere(s).length || rareHere()) UI.open('car'); }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;
     blinkTick(dt);
