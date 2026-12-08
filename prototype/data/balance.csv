@@ -543,3 +543,8 @@ hand,lvCore,1,hand.on 1: 레벨이 오를 때 저절로 붙는 주 능력에서 
 hand,lvPts,3,hand.on 1: 레벨마다 받는 나눌 점수(growth.mileAuto 1이면 주 능력에 곧바로) [임시] (규-2 ③)
 hand,estRuns,10,hand.on 1: 가망의 셈(handEst)이 돌려 보는 판 수 [임시] (규-3)
 trip,door,0,원정의 시계: 1이면 떠나는 일(자리 → 줄 → 리나의 응대 → 문)과 돌아와 보고하는 일을 규칙이 로비의 지도(data/lobby_map.json)로 진행 · 파티의 마지막 사람이 문을 나간 박자가 원정의 0 · 0 = 지금의 판 [임시 이름] (92절 · 결정 42-168)
+trip,rewardPerLv,16,trip.door 1: 의뢰서의 보상 = 이 값 × 레벨(quest.rewardPerLv 10 대신 · 주문 · 보스 보상도) — 한 번 다녀올 때 받는 것 × 1.6 [임시] (96절 · 결정 42-185 · D-25)
+trip,xpNode,5.1,trip.door 1: 지난 칸마다의 경험치(growth.xpNode 3.2 대신) [임시] (96절)
+trip,fameK,1.6,trip.door 1: 게시판 의뢰서 성공마다의 명성에 곱함(틀의 fameS 1 → 1.6 · 리퀘스트 · 길드가 주문한 종이는 그대로) — 쌓아 두는 몫으로 1씩(42-187) [임시] (96절)
+trip,popK,1.6,trip.door 1: 성공마다의 인구에 곱함(town.perSuccess F 1 → 1.6) — 쌓아 두는 몫으로 [임시] (96절)
+trip,upKeep,100,trip.door 1: 봇이 접수대 업그레이드를 사고 나서 남길 금고(튜토리얼 뒤) [임시] (96절 · 42-188)

@@ -2105,7 +2105,7 @@
     const L = QLV(s), V = qlvOf(s, tid), open = Math.max(1, Math.min(V.lv || 1, (L && L.max) || 3));
     lv = lv || 1 + Math.floor(s.R() * open);   // ③-C: 1 ~ 열린 레벨 가운데 똑같은 확률로 [조정]
     const nodes = f.lv[lv - 1].map(c => f.set === 2 ? amt2(s, c) : Object.assign({}, c));   // 59절 틀-B
-    const per = s.cfg.quest.rewardPerLv || 10;
+    const per = RPL(s);
     return { id: s.nextId++, nw: true, tid, g: 0, lv, nodes, reward: per * lv, name: f.name || (T && T.name), giver: f.giver, side: f.side,
       type: T && T.type >= 0 ? T.type : f.giver, req: [f.work], weeks: 1, posted: s.week, fameS: T && T.fameS, death: T && T.death };
   }
@@ -2183,12 +2183,12 @@
     if (!NWQ(s) || !FRB[tid]) return '주문할 수 없는 의뢰입니다';
     const V = qlvOf(s, tid); if (!(lv >= 1 && lv <= (V.lv || 1))) return `Lv${V.lv || 1}까지 주문할 수 있습니다`;
     if ((s.gq || []).length >= gqMax(s)) return `길드 의뢰는 동시에 ${gqMax(s)}건까지입니다`;
-    const rw = (s.cfg.quest.rewardPerLv || 10) * lv; if (s.gold < rw) return '금고가 모자랍니다';
+    const rw = RPL(s) * lv; if (s.gold < rw) return '금고가 모자랍니다';
     return null;
   }
   function nqOrder(s, tid, lv) {
     const why = nqOrderWhy(s, tid, lv); if (why) return { ok: false, why };
-    const rw = (s.cfg.quest.rewardPerLv || 10) * lv, o = { id: s.uidNext++, kind: 'order', tid, lv, m: null, n: 1, got: 0, reward: rw, hold: rw, hot: false, end: s.week + 9999, g: 0, w: s.week };
+    const rw = RPL(s) * lv, o = { id: s.uidNext++, kind: 'order', tid, lv, m: null, n: 1, got: 0, reward: rw, hold: rw, hot: false, end: s.week + 9999, g: 0, w: s.week };
     s.gold -= rw; (s.gq = s.gq || []).push(o);
     const q = makePaper(s, tid, lv); Object.assign(q, { gq: o.id, gqk: 'order', self: true, fee: 0, x2: false, reward: rw }); s.board.push(q); o.qid = q.id;
     log(s, `${qn(q)} Lv${lv} 의뢰서를 주문했습니다.`, 'gq');   // [임시 글]
@@ -2685,6 +2685,14 @@
   const LEAVING = 1e12;   // 원정의 goT: 아직 문을 나가지 않음(나간 박자가 정해지면 그 값으로)
   const LMAP = () => GD.lobbyMap || null;
   const TD = s => !!(s.cfg.trip && s.cfg.trip.door && LMAP() && NWQ(s));
+  // 96절 (결정 42-185 ~ 42-188): 원정의 시계를 켠 판은 한 번 다녀올 때 받는 것을 늘림(다녀오는 횟수가 1.62 → 0.98로 준 만큼 · D-25의 ㉰) — 값은 trip,* 줄
+  const TV = (s, k, base) => { if (!TD(s)) return base; const v = (s.cfg.trip || {})[k]; return v != null ? v : base; };
+  const RPL = s => TV(s, 'rewardPerLv', s.cfg.quest.rewardPerLv || 10);   // 의뢰서의 보상 = 이 값 × 레벨 (주문 · 보스 보상 · 봇의 주문도 같은 값)
+  function tripCarry(s, k, v) {   // 쌓아 두는 몫(42-187): 1.6처럼 소수인 몫은 따로 쌓아 1이 찰 때마다 1씩 — 보이는 값은 늘 정수 · 평균은 그 값 · 주사위 없음
+    if (!TD(s) || v === Math.floor(v)) return v; const C = s.tripC = s.tripC || {};
+    C[k] = (C[k] || 0) + v; const n = Math.floor(C[k] + 1e-9); C[k] -= n; return n;
+  }
+  const tripFame = (s, q, v) => (q.rq != null || q.self || !v) ? v : tripCarry(s, 'fame', v * TV(s, 'fameK', 1));   // 게시판 의뢰서의 명성(틀의 fameS · 없으면 fame.succ) × trip,fameK — 리퀘스트 · 길드가 주문한 종이는 그대로
   const tripLeaving = (s, x) => !!(x && x.goT != null && s.tick < x.goT);   // 화면: 이 원정의 파티가 아직 로비에서 떠나는 중인가
   function lobbyP(gx, gy) {   // 바닥 칸 → 화면 점 (iso.js의 P와 같은 셈 · 네 모서리는 지도의 값)
     const C = LMAP().corners, T0 = C.T, L0 = C.L, R0 = C.R, B0 = C.B, k = gx * gy / 196;
@@ -2922,7 +2930,7 @@
       if (s.boss[key]) continue;
       if (!b.frames.every(tid => (s.qlv && s.qlv[tid] && s.qlv[tid].won3))) continue;
       const nm = (FRD.monsters[b.mon] || {}).name || '보스';
-      const q = { id: s.nextId++, nw: true, boss: key, tid: b.frames[0], g: 0, lv: 3, nodes: b.nodes.map(c => b.set === 2 ? amt2(s, c) : Object.assign({}, c)), reward: (s.cfg.quest.rewardPerLv || 10) * 3, name: nm, giver: b.giver, side: 'fight', type: b.giver, req: [b.giver], weeks: 1, posted: s.week };
+      const q = { id: s.nextId++, nw: true, boss: key, tid: b.frames[0], g: 0, lv: 3, nodes: b.nodes.map(c => b.set === 2 ? amt2(s, c) : Object.assign({}, c)), reward: RPL(s) * 3, name: nm, giver: b.giver, side: 'fight', type: b.giver, req: [b.giver], weeks: 1, posted: s.week };
       s.boss[key] = { state: 'open', q, at: s.week };
       log(s, `${nm} 의뢰가 리퀘스트 장에 올라왔습니다.`, 'req');   // [임시 글]
     }
@@ -2987,11 +2995,11 @@
     s.month.quests++; if (q.nodes.some(c => c.k === 'M')) { s.stats.combat++; if (ok) s.stats.combatWin++; }   // 81절: 싸움 칸이 없는 리퀘스트는 싸움으로 세지 않음 (3-5의 14) · 87절 다(결정 42-154): 게시판 의뢰서도 같게 (옛 길도 싸움이 있을 때만 셌음)
     const real = q.nodes.filter(c => c.k !== 'T'), passed = real.filter(c => c.done).length, mat = baseMatOf(QBYID[q.tid]);
     if (mat && x.mats > 0) { s.mats[mat] = (s.mats[mat] || 0) + x.mats; if (!s.knownMats[mat]) { s.knownMats[mat] = true; const m = MAT[mat]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } }   // 8-2: 지난 칸마다 주 소재 1개 · 값 없이 길드 창고로
-    const xpN = G.xpNode || 3.2, gotXp = x.mats > 0 || passed > 0 ? passed * xpN : real.length * xpN * (G.xpNone != null ? G.xpNone : 0.1);
+    const xpN = TV(s, 'xpNode', G.xpNode || 3.2), gotXp = x.mats > 0 || passed > 0 ? passed * xpN : real.length * xpN * (G.xpNone != null ? G.xpNone : 0.1);
     const xpOf = a => (x.xpDone ? 0 : gotXp) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1) + (ok && hasDeco(s, 'map') ? DV.xp : 0);
     const lv0 = s.qlv && s.qlv[q.tid] ? s.qlv[q.tid].lv : null;
     if (ok) {
-      s.stats.done++; s.month.success++; s.month.popAdd = (s.month.popAdd || 0) + (s.cfg.town.perSuccess[0] || 0);
+      s.stats.done++; s.month.success++; s.month.popAdd = (s.month.popAdd || 0) + tripCarry(s, 'pop', (s.cfg.town.perSuccess[0] || 0) * TV(s, 'popK', 1));   // 96절: 인구도 같게
       const ord = q.gq != null ? (s.gq || []).find(o => o.id === q.gq) : null;
       const RW = ord ? 0 : q.reward * (q.x2 ? 2 : 1), sp = econSplit(RW, x.rates && x.rates.length === party.length ? x.rates : party.map(m => rateOf(s, m, q)));
       if (ord) { gqWin(s, ord, q, party); gqClose(s, ord, 'done'); }   // ③-K: 주문한 종이 — 맡아 둔 보상을 모두 파티에 (수수료 0)
@@ -3015,7 +3023,7 @@
         if (a.grade === s.grade || a.grade < 1) a.ach++;
         tryGradeUp(s, a);
       }
-      s.fame = ((s.fame || 0) + (q.fameS != null ? q.fameS : s.cfg.fame.succ[0]) + (hasDeco(s, 'banner') ? DV.fame : 0));
+      s.fame = ((s.fame || 0) + tripFame(s, q, q.fameS != null ? q.fameS : s.cfg.fame.succ[0]) + (hasDeco(s, 'banner') ? DV.fame : 0));   // 96절: trip,door 1이면 성공마다의 명성 trip,fame(1.6)을 쌓아 두는 몫으로
       if (x.escort != null) { const sr = party.find(m => m.id === x.escort); if (sr) { for (const m of party) if (m !== sr) relAdd(s, sr.id, m.id, s.cfg.adv.relQuest || 2); s.stats.escort.ok++; } }   // 동-E: 얻어먹은 밥(6-7)만큼
       if (q.rq == null) wishPaper(s, q, party);   // 60절 바-E · 81절: 리퀘스트는 의뢰서 바람에 세지 않음 (3-5의 12)
       log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}에 성공했습니다.${q.x2 ? ' (×2 보상)' : ''} 길드 수입 ${Math.round(fee + resale)}G.`, 'success', { who: party.map(z => z.name) });
@@ -4196,6 +4204,7 @@
   function botStep(s, kind) {
     if (!s._noLog) Object.defineProperty(s, '_noLog', { value: true, writable: true, enumerable: false });   // 77절 타-규-D: 봇 판은 걸음의 기록을 켜지 않음(빠르기 · 저장에 실리지 않는 표지)
     if (kind === 'idle') { autoMain(s); autoBoss(s); return; }
+    if (TD(s) && !tutR(s) && !upg(s, '접수대') && s.gold >= upgCost(s, '접수대') + TV(s, 'upKeep', 100)) upgrade(s, '접수대');   // 96절 (42-188 · D-25 ㉱): 봇이 접수대 업그레이드를 삼 — 튜토리얼 뒤 · 사고 나서 trip,upKeep(100)G 남을 때
     botGuest(s);   // 63절 5장
     autoRequests(s);
     const TOWN = tutMenu(s, 'town'), FACM = tutMenu(s, 'fac');   // 80절 튜-규-D: 그 메뉴가 열린 뒤에만 (대장간 · 선물 = 마을 · 소재 · 시설 · 장식 · 수행 = 시설)
@@ -4213,7 +4222,7 @@
       for (const f of FRD.frames) { const V = qlvOf(s, f.id), lv = V.lv || 1;
         if (s.board.some(q => q.nw && q.tid === f.id && q.lv === lv) || s.active.some(x => x.nw && x.q.tid === f.id && x.q.lv === lv)) { B[f.id] = s.week; continue; }
         if (B[f.id] == null) B[f.id] = s.week;
-        const rw = (s.cfg.quest.rewardPerLv || 10) * lv;
+        const rw = RPL(s) * lv;
         if (s.week - B[f.id] >= 2 && s.gold > rw * 3 && !facSave && !nqOrderWhy(s, f.id, lv)) { nqOrder(s, f.id, lv); B[f.id] = s.week; } }
     }
     if (kind === 'heart') {
