@@ -4090,9 +4090,10 @@
     (s.stats.guest = s.stats.guest || { n: 0, take: 0, pass: 0, left: 0 }).n++;
     log(s, `길드에 자리가 없어, 찾아온 ${g.cls} ${J(g.name, '이', '가')} 한 주 동안 머뭅니다. (Lv ${g.lv})`, 'arrive');   // [임시 글]
   }
-  function dismissWhy(s, aid) {   // 방-A → null이면 내보낼 수 있음 · away(길드에 없음 · 수행 중 · 준비 중) · last(마지막 한 사람) · owner(그 사람의 리퀘스트 · 승급 시험이 열려 있음)
+  function dismissWhy(s, aid) {   // 방-A → null이면 내보낼 수 있음 · away(길드에 없음 · 수행 중 · 준비 중) · last(마지막 한 사람) · tut(튜토리얼이 끝나기 전의 두 사람 · 85절) · owner(그 사람의 리퀘스트 · 승급 시험이 열려 있음)
     const a = s.advs.find(x => x.id === aid); if (!a || !a.alive) return 'away';
     if (a.state === 'quest' || a.train || a.sub === 'prep' || reqReserved(s, a) || reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id)) || Object.values(s.boss || {}).some(B => ['wait', 'prep', 'away'].includes(B.state) && (B.plan || []).includes(a.id))) return 'away';
+    if (s.tutR && !s.tutR.end && (a.id === s.tutR.wid || a.id === s.tutR.aid)) return 'tut';   // 85절 P-19: 튜토리얼이 끝나기 전의 두 사람(T6 · T7이 「두 사람이 모두 로비에」를 기다림) [임시 자리 — away 뒤 · last 앞]
     if (aliveAdvs(s).length <= 1) return 'last';
     if (reqOf(s).open.some(r => r.who === a.id && (r.wish || r.trial))) return 'owner';
     return null;
