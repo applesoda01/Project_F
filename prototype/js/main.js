@@ -70,7 +70,8 @@
     catch (e) { UI.toast(oldSaveMsg(e), 'warn'); }
   }
   // 2026-11-18 튜토리얼: 새 게임은 모험가 0명으로 시작하고 튜토리얼이 첫 전사(FT0002) · 두 번째 모험가(FT0005)를 데려옴 (docs/design/튜토리얼.md)
-  function freshGame() { const c = Sim.defaults(); c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
+  const TEN = /[?&]ten=1/.test(location.search);   // 5-80 ① (결정 42-190): 10분 판을 여는 주소 [임시 이름] — ?ten=1로 연 새 게임만 원정의 시계(trip,door 1) + 나눌 점수(hand,on 1). 주소 없이 연 판 · 기본 스위치는 그대로
+  function freshGame() { const c = Sim.defaults(); if (TEN) { c.trip = Object.assign({}, c.trip, { door: 1 }); c.hand = Object.assign({}, c.hand, { on: 1 }); } c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
   function tutGo() { if (!Tutorial.active()) return false; if (s.tut.started) Tutorial.resume(); else { s.tut.started = true; Tutorial.start(); } return true; }
   function newGame() {
     // 새 게임은 비어 있는 첫 슬롯에서 시작한다 (모두 차 있으면 지금 슬롯을 덮어쓴다)
@@ -247,7 +248,12 @@
 
   // ---------- 루프 ----------
   const TRIP_PEEK = /[?&]trip=1/.test(location.search);   // 5-78: 원정의 시계를 미리 보기 — 주소에 ?trip=1을 붙인 판만 trip,door 1 (사람의 새 게임 · 저장에는 켜지 않음 — 켜는 때는 사용자가 정함)
+  let tenEl = null;   // 5-80 ①: 켠 판(원정의 시계 + 나눌 점수)이면 왼쪽 아래 구석에 「10분 판」 [임시 글] — 저장에 함께 남으므로 주소 없이 이어 해도 보임
+  function tenTag() { const on = !!(s && s.cfg && s.cfg.trip && s.cfg.trip.door && s.cfg.hand && s.cfg.hand.on);
+    if (!tenEl) { if (!on) return; tenEl = document.createElement('div'); tenEl.id = 'tenTag'; tenEl.textContent = '10분 판 [임시 글]'; tenEl.style.cssText = 'position:absolute;left:12px;bottom:6px;z-index:30;font:700 13px var(--hf,sans-serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid #ffd75e;border-radius:9px;padding:2px 9px;pointer-events:none'; }
+    if (!tenEl.isConnected) stage.ui.appendChild(tenEl); tenEl.style.display = on ? '' : 'none'; }
   function frame(now) {
+    tenTag();
     if (TRIP_PEEK && s && s.cfg && !(s.cfg.trip && s.cfg.trip.door)) s.cfg.trip = Object.assign({}, s.cfg.trip, { door: 1 });
     const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
     if (started) s.playSec = (s.playSec || 0) + dt;   // 플레이 시간(초): 일시정지 중에도 흐름, 저장에 함께 기록됨
