@@ -1636,3 +1636,10 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .bk-av .av-list .ux-row .rt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:56px}
 .bk-av .av-list .ux-row .pt-tag{font:800 13px/1 inherit;font-family:inherit;font-style:normal;white-space:nowrap;color:#fff8e0;background:linear-gradient(#e0a52c,#b8761a);border:1px solid #8a5410;border-radius:999px;padding:3px 8px 3px 7px;box-shadow:0 1px 0 rgba(90,50,10,.35),0 0 0 2px rgba(255,214,110,.35);animation:ptTag 1.6s ease-in-out infinite}
 @keyframes ptTag{0%,100%{box-shadow:0 1px 0 rgba(90,50,10,.35),0 0 0 2px rgba(255,214,110,.35)}50%{box-shadow:0 1px 0 rgba(90,50,10,.35),0 0 0 4px rgba(255,214,110,.6)}}
+
+/* 5-83 라 (결정 42-198): 원정 중에 정해 둔 몫 — 「정해 둠 · 힘 +3 — 돌아오면 오릅니다」 [임시] */
+.pt-held{margin:4px 0 6px;padding:5px 10px;border-radius:8px;background:#eaf2fb;border:1px solid #9db8d8;color:#2f4f78;font-size:13.5px}.pt-held b{color:#24467a}
+.pt-pg.hg-on>.pt-held{grid-column:1 / -1}
+.pt-row .v .pt-hd{font-style:normal;font-size:12px;font-weight:700;color:#3a6aa8;margin-left:3px}
+.pt-go .pt-sure b{color:#3a6aa8}
+.pt-pg.hg-on:has(>.pt-held) .hg-est{grid-row:4}
