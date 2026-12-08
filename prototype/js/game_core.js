@@ -2029,6 +2029,30 @@
   //   스위치 req,nw [임시 이름] — 0이면 옛 길 그대로(주의 처음에 떠나 주 끝에 돌아옴). 리퀘스트의 종이는 q.rq(리퀘스트의 id) · q.rqKey로 가름 · 틀(tid)은 없음
   //   몬스터: 옛 몬스터(mon_01 …) 대신 새 몬스터(틀 자료)의 레벨 1 [임시 — 3-5의 16] · 센 놈(B:)과 튜토리얼의 쉽게는 그 종이에만 있는 몬스터(q.mx)로 얹음
   const RQN = s => !!(NWQ(s) && (s.cfg.req || {}).nw);
+  // ---------- 87절 묶음 2 (결정 42-154): 버릇을 새 길(게시판 의뢰서 + 리퀘스트 · nqLaunch → nqBeat → nqEnd)에 얹음 — 스위치 quirk,nw [임시 이름] · 값은 옛 길(launchParty · QK.prep · returns)의 것 그대로 ----------
+  //   0이면 아무 주사위도 더 굴리지 않음(끈 판의 씨앗 · 관문 그대로). 떠날 때 한 번 굴려 원정 x.qkm에 적고, 싸움 칸마다 몸에 얹음 · 돌아올 때 qkReturn · 부상 주(injAdj)
+  const QKN = s => !!(s.cfg.quirk && s.cfg.quirk.nw && QKr());
+  function nqQkLaunch(s, x, party, ml) {   // 옛 launchParty 2878(허세꾼) · QK.prep(겁쟁이 · 이기적 · 대식가 · 다혈질 · 경쟁심) · 2895(비싸움의 배고픔)을 한 번에 — 차례도 옛 길과 같게(사람마다 대식가 → 다혈질 → 경쟁심)
+    const QC = s.cfg.quirk, Q = QKr(), M = {}, ev = [], fight = x.q.nodes.some(c => c.k === 'M'); let risk = party[0].risk;
+    if (party.some(m => m.quirk === 'bluff')) { s.rel = s.rel || {}; for (const b of party) if (b.quirk === 'bluff') for (const m of party) if (m !== b && s.rel[relKey(b.id, m.id)] == null && m.joined >= s.week - 8) m.attach = Math.min(100, m.attach + QC.bluffNew); }   // 허세꾼: 처음 같은 파티가 된 신입(온 지 8주 안) 애착 +
+    const ate = a => ml.ate.has(a.id), dish = !!(ml.dish && ml.eaters != null), bad = (a, b) => relTier(relOf(s, a.id, b.id)) === 'bad', pal = (a, b) => relTier(relOf(s, a.id, b.id)) === 'good', m = a => M[a.id] = M[a.id] || {};
+    if (!fight) { if (dish) for (const a of party) if (a.quirk === 'glutton' && !ate(a) && s.R() < qkRisk(s, a, QC.glutHunger)) { m(a).hunger = true; ev.push({ k: 'hunger', id: a.id }); } }   // 비싸움: 대식가의 배고픔만 (옛 2895)
+    else for (const a of party) { const k = a.quirk; if (!k) continue;   // QK.prep의 줄을 그대로 — 몸 대신 원정에 적어 둠
+      if (k === 'coward' && (x.p != null ? x.p : 1) < 0.4) m(a).flee = QC.cowardFlee;
+      if (k === 'selfish' && !party.some(b => b !== a && pal(a, b))) { m(a).selfP = Q.risk(QC, a, s.week, QC.selfishFlee); m(a).selfAt = QC.selfishAt; }
+      if (k === 'glutton' && dish && !ate(a) && s.R() < Q.risk(QC, a, s.week, QC.glutHunger)) { m(a).hunger = true; ev.push({ k: 'hunger', id: a.id }); }
+      if (k === 'hot') { const b = party.find(y => y !== a && bad(a, y)); if (b && s.R() < Q.risk(QC, a, s.week, QC.hotFight)) { m(a).hot = (m(a).hot || 0) + 1; m(b).hot = (m(b).hot || 0) + 1; ev.push({ k: 'quarrel', id: a.id, with: b.id }); } }
+      if (k === 'rival' && risk < 2 && party.some(b => b !== a && b.grade === a.grade) && s.R() < Q.risk(QC, a, s.week, QC.rivalRush)) { risk = Math.min(2, risk + 1); ev.push({ k: 'rush', id: a.id }); } }
+    x.qkm = M; x.qk = ev; x.qkRisk = risk; x.cov = {}; x.fled = {};
+  }
+  function nqQkUnits(s, x, U) {   // 싸움 칸마다: 떠날 때 굴린 것을 몸에 얹음 (옛 QK.prep가 몸에 하던 그대로 — 배고픔 × · 다툼 − · 겁쟁이의 물러날 선 · 이기적의 확률)
+    if (!x.qkm) return; const QC = s.cfg.quirk;
+    for (const u of U) { const q = x.qkm[u.aid]; if (!q) continue;
+      if (q.hunger) { u.atk *= QC.glutHungerMul; u.hp *= QC.glutHungerMul; u.maxHp *= QC.glutHungerMul; }
+      if (q.hot) u.atk = Math.max(0, u.atk - QC.hotFightAtk * q.hot);
+      if (q.flee) u.flee = q.flee; if (q.selfP) { u.selfP = q.selfP; u.selfAt = q.selfAt; } }
+  }
+  const nqQkStat = (s, x, a) => x && x.qkm && x.qkm[a.id] && x.qkm[a.id].hunger ? s.cfg.quirk.glutHungerMul : 1;   // 비싸움의 배고픔: 판정 능력치 × (옛 2895)
   const REQ_MON = { mon_01: 'dog', mon_02: 'thief', mon_03: 'slime', mon_07: 'boar' };   // 옛 몬스터 → 새 몬스터 (리퀘스트에 나오는 넷은 모두 첫 묶음)
   const MONQC = {};
   function MONq(s, q) {   // 81절: 종이의 몬스터 표 — 리퀘스트의 종이는 q.mx(그 종이의 몬스터: { 키: { b: 바탕 몬스터, h: 체력 배수, a: 공격 배수, name, boss } })를 얹음 · 다른 종이는 MONfor 그대로
@@ -2077,7 +2101,7 @@
   const nqSm = (s, x) => { if (!x) return null; const DB = x.dishBy || null, hd = !!(x.dishSt && x.dishSt.length) || !!DB, inn = x.inn && x.inn.length ? new Set(x.inn) : null; if (!hd && !inn) return null; const ate = new Set(x.ateIds || []), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = (s.cfg.prep || {}).innVal || 0;
     return (a, k) => { let v = 0; if (DB) { const e = DB[a.id]; if (e && e.st.includes(+k)) v += e.val * gb(a); } else if (hd && ate.has(a.id) && x.dishSt.includes(+k)) v += x.dishVal * gb(a); if (inn && inn.has(a.id)) v += iv; return v ? 1 + v / Math.max(1, finalStat(s, a, +k)) : 1; }; };   // 55절 사-G: 여관의 밥 = 다섯 능力치 + prep,innVal   // 밥 = 이번 원정 동안 그 능력치 + (econ.mealMode 1 · 지금 규칙)
   const nqUnits = (s, party, x) => { const sm = nqSm(s, x); return party.map(a => { const u = Object.assign(unitOf(s, a, 0, sm), { aid: a.id }); if (x && x.prep) { const kk = prepGot(x, a.id, 'kit'); if (kk) { x.kitTok = x.kitTok || {}; u.kit = x.kitTok[a.id] = x.kitTok[a.id] || { left: 1, up: kk === 'up', used: 0, again: 0 }; } } return x && x.prep ? prepFx(s, u, 0, prepGot(x, a.id, 'sharpen'), prepGot(x, a.id, 'pad'), prepGot(x, a.id, 'seer')) : u; }).sort((p, q) => (p.row - q.row) || (q.maxHp - p.maxHp)); };
-  const nqStat = (s, a, k, x) => { const sm = nqSm(s, x); return finalStat(s, a, k) * (sm ? sm(a, k) : 1) * (g => g ? 1 + (((s.cfg.prep || {})[g === 'up' ? 'seerUp' : 'seer']) || 0) : 1)(prepGot(x, a.id, 'seer')); };   // 56절 품-F: 점 = 일 칸 · 함정 · 상자를 깎는 몫
+  const nqStat = (s, a, k, x) => { const sm = nqSm(s, x); return (finalStat(s, a, k) + (x && x.qkm && a.quirk === 'coward' && (x.q.type === 2 || x.q.type === 4) ? s.cfg.quirk.cowardStat : 0)) * nqQkStat(s, x, a) * (sm ? sm(a, k) : 1) * (g => g ? 1 + (((s.cfg.prep || {})[g === 'up' ? 'seerUp' : 'seer']) || 0) : 1)(prepGot(x, a.id, 'seer')); };   // 56절 품-F: 점 = 일 칸 · 함정 · 상자를 깎는 몫
   // ③-E 쓰러질 위험 (adv.riskMap [조정]): 나쁜 쪽에서도 30% 넘게 남음 → 2% · 나쁜 쪽에서 0 ~ 30% 남음 → 5 ~ 15% · 나쁜 쪽에서는 쓰러지지만 적힌 양에서는 남음 → 15 ~ 35% · 적힌 양에서도 쓰러짐 → 60%
   function nqRisk(s, eN, eW) {
     const M = s.cfg.adv.riskMap || [0.02, 0.05, 0.15, 0.15, 0.35, 0.6];
@@ -2617,6 +2641,7 @@
     const cb = chestBase(s, q), chest = q.boss == null && q.rq == null && QC.chestRate && s.R() < QC.chestRate ?   /* 81절: 리퀘스트는 상자를 굴리지 않음(3-5의 18) */ { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
     s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: s.tick, deadT: dead, acc: BPW(s) - SPW(s), mv: s.cfg.quest.moveFirst || 0, i: 0, cs: null, mats: 0, ev: [], down: {},
       start: s.week, weeks: wks, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
+    if (QKN(s)) nqQkLaunch(s, s.active[s.active.length - 1], party, ml);   // 87절 묶음 2
     if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
     log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
   }
@@ -2665,7 +2690,7 @@
         if (c.k === 'M') {
           const MON = MONq(s, x.q), enemies = [], waves = [];
           for (const wv of CB.wavesOf(c, MON)) { const ids = []; for (const k of wv) { ids.push(enemies.length); enemies.push(CB.monUnit(MON[k], k)); sn.mon[k] = true; } waves.push(ids); }   // 15-3: 그 몬스터를 만남
-          const U = nqUnits(s, up, x), st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, up[0].risk, { log: !s._noLog });   /* 77절 타-규-A: 걸음의 기록을 켬 (기록은 주사위를 쓰지 않음 — 결과는 그대로) */
+          const U = nqUnits(s, up, x); nqQkUnits(s, x, U); const st = CB.begin(U.map(u => Object.assign(u, { id: u.aid })), enemies, 0, x.qkRisk != null ? x.qkRisk : up[0].risk, { log: !s._noLog });   /* 87절 묶음 2: 버릇(꺼져 있으면 x.qkm · x.qkRisk 없음 = 지금 그대로) */   /* 77절 타-규-A: 걸음의 기록을 켬 (기록은 주사위를 쓰지 않음 — 결과는 그대로) */
           st.waves = waves; st.done = !waves.length;
           if (x.q.sure) { st.sure = true; for (const u of st.P) if (x.dodge && x.dodge[u.id]) u.dodge = true; }   // 81절 · 42-114: 꼭 해내는 리퀘스트 — 「피하는 중」은 원정이 끝날 때까지
           const m0 = CB.monUnit(MON[c.mon], c.mon);
@@ -2682,7 +2707,7 @@
         CB.step(st, s.R);
         if (st.done) {
           if (st.sure) for (const u of st.P) if (u.dodge) (x.dodge = x.dodge || {})[u.id] = true;
-          for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; if (u.kit && x.kitTok) x.kitTok[u.id] = u.kit;   /* 5-38: 저장 → 불러오기 뒤에도 원정의 주머니 표와 같게 */ a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down); if (u.down) x.down[a.id] = true; }
+          for (const u of st.P) { const a = s.advs.find(z => z.id === u.id); if (!a) continue; if (u.kit && x.kitTok) x.kitTok[u.id] = u.kit;   /* 5-38: 저장 → 불러오기 뒤에도 원정의 주머니 표와 같게 */ a.pots = u.pots; if (u.pots2 || a.pots2) a.pots2 = u.pots2 || 0; if (u.used2) { s.stats.potions2 = (s.stats.potions2 || 0) + u.used2; u.used2 = 0; } if (u.mpots != null) a.mpots = u.mpots; s.stats.potions += u.used || 0; u.used = 0; hpBack(s, a, u.hp, u.maxHp, u.mp, u.maxMp, u.down && !(x.qkm && u.fled)); if (u.down) x.down[a.id] = true; if (x.qkm) { if (u.fled && !x.fled[a.id]) { x.fled[a.id] = u.fled; x.qk.push({ k: u.fled === 'selfish' ? 'selfFlee' : 'cowardFlee', id: a.id }); } if (u.covered) x.cov[a.id] = (x.cov[a.id] || 0) + u.covered; } }   /* 87절 묶음 2: 물러난 사람(옛 길처럼 남은 체력 그대로 · 부상 없음) · 감쌈 */
           if (st.result !== 'win') { x.last = { i: x.i, k: 'M', log: st.log, result: st.result }; x.cs = null; nqEnd(s, x, false, st.result); continue; }
           done = true; if (cs.fled < st.E.length) x.mats++;
         }
@@ -2813,13 +2838,14 @@
       a.state = 'town'; a.until = 0;
       if (false) {   // 결정 39-2 · 42-44 (5-38): 구급 주머니는 싸움 안에서 다시 일어나게 함(combat.js) — 돌아올 때 부상을 막는 줄은 끔 (옛: 56절 구-B · 57절 구2-F 그 원정에서 산(받은) 구급 주머니가 부상을 한 번 막음)
         s.stats.kitSaved = (s.stats.kitSaved || 0) + 1; { const K2 = prepStats(s).kit = prepStats(s).kit || { n: 0, by: 0, saved: 0 }; K2.saved++; } log(s, `${J(a.name, '이', '가')} 쓰러졌지만 구급 주머니 덕에 걸어서 돌아왔습니다.`, 'injury', { who: [a.name] });   // [임시 글]
-      } else if (x.down[a.id] && a.alive && !tutR(s)) {   // 쓰러진 사람은 부상 (③-H) · 80절 튜-규-F: 튜토리얼 두 달 동안은 다치지 않음
+      } else if (x.down[a.id] && a.alive && !tutR(s) && !(x.fled && x.fled[a.id])) {   // 쓰러진 사람은 부상 (③-H) · 80절 튜-규-F: 튜토리얼 두 달 동안은 다치지 않음 · 87절 묶음 2: 버릇으로 물러난 사람은 부상 없음(옛 길)
         s.stats.injuries++;
-        const wk = Math.max(1, CB.C.injuryWeeks[0] - (s.built['의무실'] ? CB.C.injuryClinic : 0) - (hasDeco(s, 'fireplace') ? s.cfg.deco.injury : 0));
+        const wk = Math.max(1, CB.C.injuryWeeks[0] - (s.built['의무실'] ? CB.C.injuryClinic : 0) - (hasDeco(s, 'fireplace') ? s.cfg.deco.injury : 0) + (x.qkm ? QKr().injAdj(s.cfg.quirk, a, x.cov[a.id] ? { covered: x.cov[a.id] } : null, x.start) : 0));   // 87절 묶음 2: 술꾼 − · 감싸다 쓰러진 헌신 + (옛 3140)
         s.stats.injWeeks = (s.stats.injWeeks || 0) + wk; a.state = 'injured'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = q.name;
         log(s, `${J(a.name, '이', '가')} 전투에서 쓰러져 부상을 입었습니다. ${wk}주 동안 쉽니다.`, 'injury', { who: [a.name] });
       }
     }
+    if (x.qkm) { for (const id in x.cov) x.qk.push({ k: 'cover', id: +id, n: x.cov[id] }); if (x.qk.length) qkReturn(s, x, party, ok); }   // 87절 묶음 2: 터진 버릇 → 친밀도 · 기록 (옛 3146)
     memQuest(s, x, ok, party, lv0);
     for (const a of party) afterReturn(s, a);
   }
