@@ -250,6 +250,7 @@
       if (L === before.log) break;
       if (L.kind === 'grow' && L.text.includes('급 모험가가 되었습니다')) { const a = s.advs.find(b => L.text.startsWith(b.name)); const ac = a && D.actors.get(a.id); if (ac) say(ac, Speech.line(a, 'gradeup'), 2.4); }
       if (L.kind === 'grow' && L.text.includes('의 레벨이')) { const a = s.advs.find(b => L.text.startsWith(b.name + '의')); const ac = a && D.actors.get(a.id); if (ac && !ac.bubble) say(ac, Speech.line(a, 'levelup'), 2.2); }
+      if (L.kind === 'grow' && L.lvAdv != null && handOn(s)) D.flt(L.lvAdv, 'Lv UP', 'lv');   // 살리기 화-1 7: hand,on 1일 때만 — 레벨이 오른 순간 머리 위 「Lv UP」
       if (L.kind === 'ledger' && root.UI && !root.UI.autoReport) Lina.say(Speech.lina('lina_ledger'), 2.4);
       if (L.kind === 'unlock') Lina.say(Speech.lina('lina_unlock'), 2.4);
       if (L.kind === 'quirk' && L.qev && L.who) { const a = s.advs.find(b => b.name === L.who[0]); const ac = a && D.actors.get(a.id); if (ac && !ac.bubble) say(ac, Speech.line(a, 'qk_' + L.qev), 2.6); }   // 2026-11-20 버릇이 터질 때 한마디 (사용자 결정: 말풍선 + 기록)
@@ -292,6 +293,12 @@
     });
     return true;
   };
+  // 살리기 화-1 7 (docs/design/살리기_실험_2026-12-08.md 6-3): 머리 위에 떠오르는 글 — 「Lv UP」(레벨이 오름) · 「민첩 +3」(점수를 정함). 책이 열려 있으면 닫힌 뒤에 띄움
+  const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
+  D.fltQ = [];
+  D.flt = function (id, text, k) { D.fltQ.push({ id, text, k: k || 'st' }); };
+  function fltTick() { if (!D.fltQ.length || (root.UI && root.UI.popupName && root.UI.popupName())) return; const q = D.fltQ; D.fltQ = [];
+    for (const f of q) { const ac = D.actors.get(f.id); if (!ac || ac.off) continue; const L = (ac.flts = (ac.flts || []).filter(x => D.t < x.until)), t0 = Math.max(D.t, ...L.map(x => x.t0 + 1.2)); L.push({ text: f.text, k: f.k, t0, until: t0 + 2.4 }); } }   // 겹치지 않게 앞의 것보다 1.2초 뒤에
   D.celebrate = function (id) { const ac = D.actors.get(id); if (ac) { ac.fx = D.t + 2.4; say(ac, '힘이 넘친다…!', 2.4); } };
   D.reset = function (s) { D.actors.clear(); D.custK = s ? ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0 : null; D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
   // ---------- 모험가끼리 대화 (2026-11-13 ② 로비 잡담, docs/design/character_talk_v1.md) ----------
@@ -419,7 +426,7 @@
     const ac = pick(L); ac.doze = true; ac.lab = '💤 졸고 있음'; (ac.bubble = { text: 'Zzz…', until: D.t + 2.2, t0: D.t });
   }
   D.update = function (dt) {
-    D.t += dt;
+    D.t += dt; fltTick();
     for (const ac of D.actors.values()) if (ac.doze) { if (ac.a && ac.a.state !== 'town') ac.doze = false; else { ac.lab = '💤 졸고 있음'; if (!ac.bubble || D.t > ac.bubble.until + 2.5) (ac.bubble = { text: 'Zzz…', until: D.t + 1.6, t0: D.t }); } }   // 졸음 유지 (깨우거나 떠나면 끝)
     for (let i = D.timers.length - 1; i >= 0; i--) if (D.timers[i].t <= D.t) { const f = D.timers[i].fn; D.timers.splice(i, 1); f(); }   // 대화 다음 줄
     for (const [id, ac] of D.actors) {
@@ -610,6 +617,11 @@
     { const P = Math.floor(a.pts || 0); if (P > 0) {   // 2026-12-01 화-28: 나눌 점수가 있으면 명찰 오른쪽 위에 금빛 「+4」 [임시]
       const tx = `★+${P}`; g.save(); g.font = `800 14px ${FF}`; const w = g.measureText(tx).width + 12, bx = ac.x + NP.dx + 34, by = y0 - 28 - (lab ? 0 : -14);
       g.fillStyle = '#f2c94c'; g.strokeStyle = '#6b4a10'; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, w, 20, 10); g.fill(); g.stroke(); g.fillStyle = '#3a2616'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, bx + 6, by + 10.5); g.restore(); } }
+    if (ac.flts && ac.flts.length) {   // 살리기 화-1 7: 떠오르는 글 (2.4초 · 30점 위로 · 끝에 흐려짐)
+      ac.flts = ac.flts.filter(f => D.t < f.until);
+      for (const f of ac.flts) { if (D.t < f.t0) continue; const u = (D.t - f.t0) / (f.until - f.t0), al = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1;
+        g.save(); g.globalAlpha = Math.max(0, Math.min(1, al)); g.font = `900 ${f.k === 'lv' ? 22 : 18}px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 5; g.lineJoin = 'round';
+        const fx = ac.x + NP.dx, fy = y0 - 40 - (lab ? 0 : -14) - u * 30; g.strokeStyle = f.k === 'lv' ? '#5a3a08' : '#1e4a14'; g.strokeText(f.text, fx, fy); g.fillStyle = f.k === 'lv' ? '#ffd75e' : '#b8f08a'; g.fillText(f.text, fx, fy); g.restore(); } }
     g.restore(); return (headY(ac) - y0) + 8 + NP.bubbleGap + extra;   // 말풍선 꼬리 끝이 명찰 위 8px 에 오도록
   }
   // 감정 아이콘 (2026-11-18 확정, js/emote.js): 모험가 중심(발과 머리의 가운데) 기준 Emote.POS 자리에 얼굴 말풍선. 명찰과 따로 그림

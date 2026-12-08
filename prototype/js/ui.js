@@ -1971,7 +1971,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const ok = e.target.closest('[data-ptok]'); if (!ok) return false; if (ok.disabled) return true;
     if (!ptDraft.sure) { ptDraft.sure = true; renderPopup(); return true; }
     const arr = ptDraft.v.slice(), txt = arr.map((n, i) => n ? `${STAT_NM[i]} +${n}` : '').filter(Boolean).join(' · ');
-    { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); hooks.changed(); }   // 61절 mileGive
+    { const r = Gm.mileGive(s, a.id, arr); if (r && r.ok === false) { toast(PT_WHY[r.why] || '나누지 못했습니다.', 'warn'); ptDraft.sure = false; renderPopup(); return true; } toast(`${a.name}의 점수를 나눴습니다. (${txt})`, 'grow'); if (hgOn() && root.Director && root.Director.flt) arr.forEach((n, i) => { if (n) root.Director.flt(a.id, `${STAT_NM[i]} +${n}`); }); hooks.changed(); }   // 살리기 화-1 7: 책을 닫으면 머리 위에 「민첩 +3」   // 61절 mileGive
     ptDraft = null; advView = ptsOf(a) ? 'pts' : 'detail'; renderPopup(); return true;
   }
   // 화-27: 수행 — TRAIN · trainSeats · trainWhy · trainSend · s.trainLv · s.trainN · a.train (없으면 명세 2-1 · 2-2의 가짜 값)
