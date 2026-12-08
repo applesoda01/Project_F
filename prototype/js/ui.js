@@ -2666,8 +2666,10 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function facBookHtml() {
     const DE = Gm.DECO, items = [DE.find(d => d.id === 'table')].concat(DE.filter(d => d.id !== 'table')).filter(Boolean);
     if (!items.some(d => d.id === fbSel)) fbSel = items[0].id;
+    const lockWhy = d => d.kind === 'fac' ? (Gm.facWhy(s, d.id) || '') : '리퀘스트 보상', LC = {}; for (const w of items.filter(d => !Gm.capOf(s, d.id)).map(lockWhy)) LC[w] = (LC[w] || 0) + 1;
+    const LW0 = Object.keys(LC).sort((x, y) => LC[y] - LC[x])[0];   // 5-68 ① (42-148): 잠긴 칸에서 가장 많은 얻는 법 — 설비 머리 아래에 한 번
     const dcard = d => { const n = Gm.placedN(s, d.id), cap = Gm.capOf(s, d.id), poor = s.gold < Gm.decoPrice(s, d.id), full = cap > 0 && n >= cap;
-      if (!cap) return `<button class="fc lockd ${d.id === fbSel ? 'sel' : ''}" data-fbs="${d.id}"><i class="mk">잠김</i><span class="ux-slot fb-ic empty"><img src="${DECO_ICON(d.id)}" alt=""><i class="lk"></i></span><b>${d.name}</b><small>${d.kind === 'fac' ? esc(Gm.facWhy(s, d.id) || '') : '리퀘스트 보상'}</small></button>`;
+      if (!cap) { const why = lockWhy(d); return `<button class="fc lockd ${d.id === fbSel ? 'sel' : ''}" data-fbs="${d.id}" title="${esc(why)}"><span class="ux-slot fb-ic empty"><img src="${DECO_ICON(d.id)}" alt=""><i class="lk"></i></span><b>${d.name}</b>${why && why !== LW0 ? `<small>${esc(why)}</small>` : ''}</button>`; }   // 5-68 ①: 「잠김」 딱지 · 얻는 법을 빼고 흐린 그림 + 자물쇠 — 얻는 법이 다른 칸만 글을 남김
       if (d.kind === 'fac' && !n) { const F = (s.fac || {})[d.id] || {}, why = Gm.facWhy(s, d.id); return `<button class="fc ${d.id === fbSel ? 'sel' : ''} ${why ? 'poorc' : 'can'}" data-fbs="${d.id}"><span class="ux-slot fb-ic empty"><img src="${DECO_ICON(d.id)}" alt=""></span><b>${d.name}</b><small>${F.own ? '창고에 있음 — 값 없음' : fmt(Gm.facPrice(s, d.id)) + 'G'}</small></button>`; }   // 화-16 [임시 글]   // 서브 퀘스트 보상으로 열림
       return `<button class="fc ${n ? 'on' : ''} ${d.id === fbSel ? 'sel' : ''} ${!full ? (poor ? 'poorc' : 'can') : ''}" data-fbs="${d.id}"><span class="ux-slot fb-ic ${n ? '' : 'empty'}"><img src="${DECO_ICON(d.id)}" alt=""></span><b>${d.id === 'table' ? '테이블' : d.name}</b><small class="${poor && !full ? 'poor' : ''}">${full ? '모두 놓음' : fmt(Gm.decoPrice(s, d.id)) + 'G'}</small><i class="mk ${n ? 'on' : ''} ${full ? 'full' : ''}">${n}/${cap}</i></button>`; };   // 위 = 놓은 수 / 놓을 수 있는 수
     const d = items.find(x => x.id === fbSel), dn = Gm.placedN(s, d.id), dcap = Gm.capOf(s, d.id), dfull = dcap > 0 && dn >= dcap, placed = s.place.items.filter(it => it.id === d.id);
@@ -2675,7 +2677,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const dinfo = `<div class="fi"><span class="ux-slot fb-ic big"><img src="${DECO_ICON(d.id)}" alt=""></span><div class="tx"><b>${d.name}${dcap ? ` <small>${dn}/${dcap}</small>` : ''}</b><em>${d.id === 'table' ? `1세트 = 2석 · 지금 ${Gm.seatsOf(s)}석 (한 주 식사 ${Gm.seatsOf(s)}명까지)` : (d.fx || d.desc || '')}</em><i>${DECO_WHERE[d.kind] || ''}${dn && d.id !== 'table' ? ' · 적용 중' : ''}${d.id === 'table' && dcap < d.max ? ` · ${dcap + 1}~${d.max}세트는 리퀘스트 보상` : ''}${!dcap ? ' · 리퀘스트 보상' : ''}</i></div><div class="bt">${dbtn}</div></div>`;
     const PR = Object.keys(s.pairs || {}).filter(f => (Gm.FORM || {})[f]), HI = Gm.agInfo ? Gm.agInfo(s, 'hans') : null;   // 화-23: 찾은 짝만 · 한스
     const L2 = (PR.length ? `<div class="fb-pairs"><b>찾은 짝</b>${PR.map(f => `<span>${esc(Gm.FORM[f].name)}</span>`).join('')}</div>` : '') + (HI && HI.stage > 0 ? UI.agHtml(s, 'hans') : '');
-    const L = `<div class="ux-h">설비 <small>테이블 ${Gm.placedN(s, 'table')}/${Gm.capOf(s, 'table')}세트 · 장식 얻음 ${items.slice(1).filter(x => Gm.capOf(s, x.id)).length}/${items.length - 1}종</small></div><div class="fgrid">${items.map(dcard).join('')}</div>${dinfo}`;
+    const L = `<div class="ux-h">설비 <small>테이블 ${Gm.placedN(s, 'table')}/${Gm.capOf(s, 'table')}세트 · 장식 얻음 ${items.slice(1).filter(x => Gm.capOf(s, x.id)).length}/${items.length - 1}종</small></div>${LW0 ? `<div class="fb-lkh">잠긴 것은 ${LW0 === '리퀘스트 보상' ? '리퀘스트 보상으로 얻습니다' : esc(LW0)}</div>` : ''}<div class="fgrid">${items.map(dcard).join('')}</div>${dinfo}`;
     // 오른쪽 = 시설 장부 줄 목록 (2026-11-13 사용자 선택): 지을 수 있음 → 운영 중 → 잠김 · 준비 중(한 줄)
     const G = { run: [], can: [], lock: [] };
     for (const f of ['게시판', '접수대', '주점', '판매창구'].concat(FACS)) {
@@ -2687,10 +2689,12 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       else if (g > s.grade) { k = 'lock'; st = `<span class="fb-soon">${GR[g]}급부터</span>`; }
       else { k = 'can'; st = `<button class="ux-btn sm primary" data-build="${f}" ${s.gold < cost ? 'disabled' : ''}>짓기 <b>${fmt(cost)}G</b></button>`; }
       G[k].push(k === 'lock' ? `<div class="fb-row lock" title="${FAC_FX[f] || ''}">${badge(g)}<span class="tx"><b>${FAC_LABEL[f] || f}</b></span><span class="st">${st}</span></div>`   // 잠김 = 한 줄 (효과는 마우스 오버)
+        : k === 'run' ? `<div class="fb-row run">${badge(g)}<span class="tx"><b>${FAC_LABEL[f] || f}</b>${up}</span><span class="st">${st}</span>${FAC_FX[f] ? `<span class="fb-tipf">${FAC_FX[f]}</span>` : ''}</div>`   // 5-68 ② (42-152): 운영 중 줄은 설명을 빼고 「업그레이드: …」만 — 설명은 줄에 마우스를 올리면 줄 위의 작은 창(줄 높이는 그대로)
         : `<div class="fb-row ${k}">${badge(g)}<span class="tx"><b>${FAC_LABEL[f] || f}</b><em>${FAC_FX[f] || ''}</em>${up}</span><span class="st">${st}</span></div>`);
     }
     const sec = (t, a) => a.length ? `<div class="ux-h">${t} <small>${a.length}</small></div><div class="fb-list">${a.join('')}</div>` : '';
-    const R_ = `<div class="ux-h fb-top">시설 <small>운영 ${G.run.length} · 지을 수 있음 ${G.can.length} · 잠김 ${G.lock.length}</small></div>` + sec('지을 수 있음', G.can) + sec('운영 중', G.run) + (G.lock.length ? `<button class="ux-h fb-fold" data-fblock="1">잠김 · 준비 중 <small>${G.lock.length}</small> <i>${fbLock ? '접기 ▾' : '펼치기 ▸'}</i></button>${fbLock ? `<div class="fb-list fb-lock2">${G.lock.join('')}</div>` : ''}` : '');   // 지을 수 있는 시설을 맨 위에, 잠김은 한 줄짜리 2열
+    const R_ = `<div class="ux-h fb-top">시설</div>`   // 5-68 ③: 머리 줄의 수를 뺌 — 소제목의 수는 그대로
+      + sec('지을 수 있음', G.can) + sec('운영 중', G.run) + (G.lock.length ? `<button class="ux-h fb-fold" data-fblock="1">잠김 · 준비 중 <small>${G.lock.length}</small> <i>${fbLock ? '접기 ▾' : '펼치기 ▸'}</i></button>${fbLock ? `<div class="fb-list fb-lock2">${G.lock.join('')}</div>` : ''}` : '');   // 지을 수 있는 시설을 맨 위에, 잠김은 한 줄짜리 2열
     return `<div class="bk2 bk-fac"><section class="bk-l">${L}</section><section class="bk-r">${R_}${L2 ? `<div class="fb-deco2">${L2}</div>` : ''}</section></div>`;   // 화-23: 찾은 짝 · 한스는 오른쪽 아래
   }
   function facListHtml() {

@@ -1600,3 +1600,8 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .gw-res .say{display:block;word-break:keep-all;font:700 20px MaruBuri,serif;color:#3f5a2c;margin-bottom:2px}.gw-res small{color:#5a6a4a;font-size:14px}.gw-res .lk{font-style:normal;color:#b0451f;font-weight:700}
 .gw-res .amt{font:800 34px MaruBuri,serif;color:#2f7a3a;white-space:nowrap}
 .gw-ok{align-self:center;min-width:140px}
+/* 2026-12-08 5-68 (42-148 · 42-151 ~ 42-153): 시설 쪽 덜어내기 — ① 잠긴 칸은 흐린 그림 + 자물쇠(얻는 법은 머리 아래 한 줄) ② 운영 중 줄의 설명은 줄 위 작은 창(줄 높이는 그대로) */
+.bk-fac .fb-lkh{font-size:14px;color:#7a5a3a;margin:-2px 0 6px 2px}
+.bk-fac .fb-row.run{position:relative}
+.bk-fac .fb-row .fb-tipf{display:none;position:absolute;left:40px;right:6px;bottom:calc(100% + 4px);padding:6px 10px;background:#fffaf0;border:2px solid #6b4527;border-radius:8px;box-shadow:0 3px 8px rgba(40,25,12,.3);font-size:13.5px;line-height:1.4;color:#4a2e17;z-index:6;pointer-events:none}
+.bk-fac .fb-row.run:hover .fb-tipf{display:block}
