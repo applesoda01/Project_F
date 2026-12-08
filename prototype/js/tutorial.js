@@ -18,10 +18,21 @@
 .tutHint.on{opacity:1}.tutHint.shake{animation:tutShake .4s}@keyframes tutShake{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
 #goalBox.tut{z-index:37;pointer-events:none;cursor:default;border:2px solid #d9a441;box-shadow:0 0 0 3px rgba(255,215,94,.35),0 3px 8px rgba(60,36,16,.22)}
 #tutDim{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:35;pointer-events:none;display:none}#tutDim path{pointer-events:visiblePainted;cursor:not-allowed}
-#tutWin{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(18,10,4,.35)}#tutWin.on{display:flex}
-#tutWin .tw-box{min-width:520px;max-width:760px;background:#fff6dc;color:#3b2a1e;border:3px solid #d9a441;border-radius:18px;box-shadow:0 8px 30px rgba(40,22,8,.45);padding:28px 40px 26px;text-align:center;font-family:inherit}
-#tutWin h3{margin:0 0 6px;font-size:34px;color:#8a5a12}#tutWin .tw-name{font-size:24px;font-weight:700;margin-bottom:14px}#tutWin .tw-line{font-size:22px;line-height:1.6}
-#tutWin button{margin-top:20px;font:700 22px/1 inherit;font-family:inherit;padding:12px 44px;border-radius:12px;border:2px solid #8a5a12;background:#ffd75e;color:#3b2a1e;cursor:pointer}`;   /* 83절: 「튜토리얼 완료!」 · 「○○을 받았습니다」 창 — 단순한 모양(유키가 다듬음) */
+#tutWin{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.45)}#tutWin.on{display:flex}   /* 5-69: 뒤 화면을 어둡게 — 다른 팝업(#popBack)과 같은 어둡기 */
+#tutWin .tw-box{position:relative;min-width:560px;max-width:760px;padding:64px 56px 30px;text-align:center;color:#3b2a1e;font-family:inherit;border:46px solid transparent;border-image:url(assets/ui/pop/panel_paper.png) 60 fill/46px stretch;filter:drop-shadow(0 12px 22px rgba(40,22,8,.45));animation:twIn .42s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes twIn{0%{transform:scale(.6) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
+#tutWin .tw-burst{position:absolute;left:50%;top:-58px;width:300px;height:300px;margin-left:-150px;background:url(assets/ui/hud/unlock_burst_2.png) center/contain no-repeat;opacity:.9;pointer-events:none;animation:twSpin 6s linear infinite,twFade .6s ease-out;z-index:-1}
+@keyframes twSpin{to{transform:rotate(360deg)}}@keyframes twFade{from{opacity:0;transform:scale(.4)}}
+#tutWin h3{position:absolute;left:50%;top:-86px;transform:translateX(-50%);margin:0;width:520px;height:78px;box-sizing:border-box;padding:12px 0 0;white-space:nowrap;font:800 32px/40px "MaruBuri",serif;color:#fff6dc;letter-spacing:.04em;text-align:center;text-shadow:0 2px 0 #6e1f17,0 0 6px rgba(60,10,4,.5);background:url(assets/ui/pop/ribbon_red.png) center/100% 100% no-repeat;filter:drop-shadow(0 6px 8px rgba(40,10,4,.35))}   /* 5-69 (42-156): 리본은 그림 · 글자는 두 금색 줄 사이(그림 높이의 16 ~ 67%) */
+#tutWin .tw-name{margin:4px 0 18px;font:800 30px/1.3 "MaruBuri",serif;color:#4a2e17}#tutWin .tw-name::before{content:"✓";display:inline-grid;place-items:center;width:38px;height:38px;margin-right:12px;border-radius:50%;background:#3f8a3a;color:#fff;font:900 24px/1 sans-serif;vertical-align:4px;box-shadow:0 2px 0 #2a5e26;animation:twChk .5s .25s both cubic-bezier(.2,.9,.3,1.6)}
+@keyframes twChk{from{transform:scale(0)}to{transform:none}}
+#tutWin .tw-rows{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin:0 auto;max-width:520px}
+#tutWin .tw-line{display:flex;align-items:center;gap:14px;padding:8px 16px;border-radius:10px;background:rgba(255,250,236,.8);border:1.5px solid #e0cfa8;font:700 22px/1.3 "MaruBuri",serif;text-align:left;animation:twRow .35s both}
+#tutWin .tw-line:nth-child(2){animation-delay:.12s}#tutWin .tw-line:nth-child(3){animation-delay:.24s}#tutWin .tw-line{animation-delay:.42s}#tutWin .tw-line:nth-child(n+2){animation-delay:.54s}
+@keyframes twRow{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+#tutWin .tw-ic{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:10px;background:#f4e6c4;box-shadow:inset 0 0 0 1.5px #d6b77c}#tutWin .tw-ic img{width:38px;height:38px;object-fit:contain}
+#tutWin button{margin-top:24px;font:800 24px/1 "MaruBuri",serif;padding:14px 64px;border-radius:14px;border:2px solid #8a5a12;background:linear-gradient(#ffe48a,#f2c04a);color:#3b2a1e;cursor:pointer;box-shadow:0 4px 0 #8a5a12}#tutWin button:hover{filter:brightness(1.06)}#tutWin button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5a12}
+#tutWin.got .tw-box{min-width:480px}#tutWin.got h3{background-image:url(assets/ui/pop/ribbon_green.png);text-shadow:0 2px 0 #1f4a14,0 0 6px rgba(4,30,4,.5)}`;
   document.head.appendChild(st);
   let hintEl = null;
   // 2026-11-19: 덮개 · 안내 글은 게임 화면 층(.stage-ui, 1920×1080을 창 크기에 맞춰 줄임) 안에 붙임. 전에는 #ui(없음) → body 에 붙어 창이 1920보다 작으면 구멍 자리가 어긋났음
@@ -94,10 +105,18 @@
     if (!winEl) { winEl = document.createElement('div'); winEl.id = 'tutWin'; }
     if (!winEl.isConnected) layer().appendChild(winEl);
     const e = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    winEl.innerHTML = `<div class="tw-box">${o.head ? `<h3>${e(o.head)}</h3>` : ''}${o.name ? `<div class="tw-name">${e(o.name)}</div>` : ''}${(o.lines || []).map(l => `<div class="tw-line">${e(l)}</div>`).join('')}<button type="button" data-tw="ok">${e(o.ok || '확인')}</button></div>`;
-    winEl.classList.add('on'); T.winOn = true;
+    winEl.innerHTML = `<div class="tw-box">${o.name ? '<i class="tw-burst"></i>' : ''}${o.head ? `<h3>${e(o.head)}</h3>` : ''}${o.name ? `<div class="tw-name">${e(o.name)}</div>` : ''}<div class="tw-rows">${(o.lines || []).map(l => { const ic = twIcon(l); return `<div class="tw-line">${ic ? `<span class="tw-ic"><img src="${ic}" alt=""></span>` : ''}<span>${e(l)}</span></div>`; }).join('')}</div><button type="button" data-tw="ok">${e(o.ok || '확인')}</button></div>`;   // 5-62 다: 종이 창 · 리본 머리 · 빛 · ✓ · 받은 것의 그림 [임시]
+    winEl.classList.toggle('got', !o.name); winEl.classList.add('on'); T.winOn = true;
     winEl.querySelector('[data-tw="ok"]').addEventListener('click', ev => { ev.stopPropagation(); winEl.classList.remove('on'); winEl.innerHTML = ''; T.winOn = false; if (then) then(); }, { once: true });
   };
+  function twIcon(line) {   // 5-62 다: 받은 것의 그림 — 글의 앞 이름으로 찾음(금화 · 선물 · 소재 · 향신료) [임시]
+    const t = String(line || ''); if (/^금화/.test(t)) return 'assets/ui/hud/icon_coin.png';
+    const nm = t.replace(/\s*\d+\s*(개|G)?(을|를)?\s*받았습니다.*$/, '').trim(), G = (root.GuildGame && root.GuildGame.GIFTS) || [], g = G.find(x => x.name === nm); if (g) return 'assets/' + g.icon;
+    const D = root.GAME_DATA || {}, L = [].concat((D.content && (D.content.mats || D.content.items)) || [], D.mats || []); const m = Array.isArray(L) ? L.find(x => x && x.name === nm) : null; if (m && (m.icon || m.img)) return 'assets/' + String(m.icon || m.img).replace(/^assets\//, '');
+    if (/향신료/.test(nm)) return 'assets/icons/mat_x019.png';   // 5-69 ④: 튜토리얼이 주는 향신료(mat_x019)의 그림
+    if (/소금|밀가루|물/.test(nm)) return 'assets/ui/hud/mi/meals.png';   // [임시]
+    return 'assets/icons/item_gift_basket.png';
+  }
   // 「○○을 받았습니다」의 을 / 를 — 마지막 글자의 받침으로 (숫자 · 영문은 읽는 소리로: G = 지)
   const OBJ_SOUND = { G: '지', 0: '영', 1: '일', 2: '이', 3: '삼', 4: '사', 5: '오', 6: '육', 7: '칠', 8: '팔', 9: '구' };
   const objJ = w => { const c = String(w).trim().slice(-1), h = OBJ_SOUND[c.toUpperCase()] || c, k = h.charCodeAt(0) - 0xAC00; return k >= 0 && k <= 11171 && k % 28 ? '을' : '를'; };
