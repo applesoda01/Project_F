@@ -186,8 +186,11 @@
       const P = A.starP || [0.65, 0.28, 0.07], h = ((a.id * 2654435761) ^ (s.week * 40503) ^ 0x9e37) >>> 0, u = (h % 10007) / 10007;   // 게임 난수(s.R)를 쓰지 않음 → 다른 결과가 흔들리지 않게
       a.star = o.home ? 1 : u < P[0] ? 1 : u < P[0] + P[1] ? 2 : 3;
       const L0 = o.lv || 1;   // 2026-12-01 63절 사-D · 사-E: 신입의 레벨(newcomerRoll) — 그 레벨까지 자란 채로 옴 · 2026-11-27 바닥 ② · ②-L: 길드 등급의 승급 레벨로 맞춰 주던 것을 끔 (신입 단위에서 「Lv 1 ~ 길드 평균 − 2」로 대신) — 예전: o.home ? 1 : gradeLv[길드 등급]
+      if (HON(s)) { const G = Object.assign({}, s.cfg.growth, { mileAuto: 1 }); while (a.lv < Math.max(1, L0)) { a.lv++; handLvGrow(s, a, G); } }   // 살리기 규-2 ④: 경험자로 온 신입은 지난 레벨만큼을 같은 규칙으로 주 능력에 붙여서 옴(a.pts 0 · 고비 없음)
+      else {
       while (a.lv < Math.max(1, L0)) { a.lv++; const gr = growthOf(a, s), m = starMul(s, a); for (let i = 0; i < 5; i++) a.stats[i] = Math.min(s.cfg.growth.statCap, a.stats[i] + gr[i] * m); }
-      if (a.lv > 1) {   // 63절 사-E: 경험자로 온 신입의 지난 고비는 주력에 붙어서 옴 (mileAuto와 상관없이 · a.pts 0)
+      }
+      if (a.lv > 1 && !HON(s)) {   // 63절 사-E: 경험자로 온 신입의 지난 고비는 주력에 붙어서 옴 (mileAuto와 상관없이 · a.pts 0)
         const G = s.cfg.growth; (G.mileLv || []).forEach((L, k) => { if (L <= a.lv && (G.milePts || [])[k]) { const p = G.milePts[k]; a.bonus = (a.bonus || 0) + p; (a.bonusAt = a.bonusAt || []).push({ lv: L, pts: p, to: a.core, week: s.week }); a.stats[a.core] = Math.min(G.statCap, a.stats[a.core] + p); } }); }   // 61절 고-G: 경험자로 온 신입은 지난 고비의 몫을 주력에 붙여서 옴 (mileAuto 1 — 옛 규칙 — 에서는 지금처럼 없음)
     }
     if (!o.home && QKr()) a.quirk = QKr().roll(s.R, a, s.cfg.quirk);   // 2026-11-20 버릇: 새로 오는 모험가의 30% [임시] (창립 · 튜토리얼 모험가는 없음). 영입할 때 공개 (사용자 결정)
@@ -372,6 +375,18 @@
   function perceived(s, a, p) { const err = Math.max(0, 0.10 - 0.02 * effN(s, '정보실')); return Math.min(1, p * [0.9, 1.0, 1.2][a.risk] + (s.R() * 2 - 1) * err); }
 
   const starMul = (s, a) => s.cfg.adv.starOn !== 0 ? ((s.cfg.adv.starMul || [1, 1.25, 1.5])[(a.star || 1) - 1] || 1) : 1;
+  // ---------- 살리기 실험 1차 (docs/design/살리기_실험_2026-12-08.md 6-1 · 규-1 ~ 규-3) — 스위치 hand,on [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 ----------
+  //   값은 s.cfg.hand가 있으면 그것을, 없으면 balance.csv의 hand 줄을 그대로 읽음(sim_engine.js의 기본값에는 넣지 않음 — 이번 지시의 「하지 않는 것」). 사람의 새 게임은 c.hand = { on: 1 }만 넣어도 나머지는 표의 값
+  const HC = s => Object.assign({}, (GD.balance || {}).hand || {}, s.cfg.hand || {});
+  const HON = s => !!HC(s).on;
+  function handLvGrow(s, a, G) {   // 규-2: 레벨이 하나 오를 때 — ① 주 능력의 저절로 몫에서 lvCore를 뺌(0 아래로 내리지 않음) ② 고비 없음 ③ lvPts점 — mileAuto 0이면 나눌 점수로 · 1이면 주 능력에 곧바로
+    const H = HC(s), gr = growthOf(a, s), sm = starMul(s, a), core = Math.max(0, gr[a.core] * sm - (H.lvCore != null ? H.lvCore : 1));
+    for (let i = 0; i < 5; i++) a.stats[i] = Math.min(G.statCap, a.stats[i] + (i === a.core ? core : gr[i] * sm));
+    const pts = H.lvPts != null ? H.lvPts : 3; if (!pts) return;
+    a.bonus = (a.bonus || 0) + pts;
+    if (G.mileAuto === 0) { (a.bonusAt = a.bonusAt || []).push({ lv: a.lv, pts, to: null, week: s.week }); a.pts = (a.pts || 0) + pts; }
+    else { (a.bonusAt = a.bonusAt || []).push({ lv: a.lv, pts, to: a.core, week: s.week }); a.stats[a.core] = Math.min(G.statCap, a.stats[a.core] + pts); }
+  }
   const NEWXP = [[4, 3], [8, 2], [12, 1.5]];   // 2026-11-24 낮은 레벨 몰림 대책 A안 (30판: 나중 합류 1년 평균 Lv 4.87 → 5.73, 순이익 · 성공률 변화 없음) [임시]
   const catchUp = (s, a) => { const A = s.cfg.adv; if (A.starOn === 0) return 0; const top = Math.max(...s.advs.filter(x => x.alive).map(x => x.lv)); return top - a.lv >= (A.catchGap || 3) ? (A.catchUp != null ? A.catchUp : 0.5) : 0; };   // 따라잡기: 길드 최고 레벨보다 3 이상 낮으면 경험치 +50% [임시]
   // 2026-11-27 바닥 ② · ②-B (11-5): 능력치를 두 몫으로 적음 — a.stats(지금 값) 그대로 읽고, a.kept = 「한 일로 얻은 몫」(수행 · 퀘스트 · 리퀘스트 보상 · 선물). 레벨업 · 고비 보너스는 a.stats만
@@ -467,9 +482,12 @@
       if (a.xp < need) break;
       if (a.lv >= lvCapOf(s, a)) { a.bank += a.xp; a.xp = 0; break; }
       a.xp -= need; a.lv++; if (a.lv % 5 === 0) remember(s, a, 'grow', { what: 'lv', lv: a.lv });
+      if (HON(s)) handLvGrow(s, a, G);   // 살리기 규-2: 레벨마다 나눌 점수 · 고비 없음
+      else {
       const gr = growthOf(a, s), sm = starMul(s, a);
       for (let i = 0; i < 5; i++) a.stats[i] = Math.min(G.statCap, a.stats[i] + gr[i] * sm);
-      mileBonus(s, a);   // 2026-11-27 바닥 ②: 고비 보너스 (최대 체력이 늘면 다음 maxOf에서 늘어난 만큼 지금 체력에도 더해짐)
+      mileBonus(s, a);
+      }   // 2026-11-27 바닥 ②: 고비 보너스 (최대 체력이 늘면 다음 maxOf에서 늘어난 만큼 지금 체력에도 더해짐)
       // 같은 주에 여러 번 오르면 한 줄로 합침 (Lv 1 → 3)
       const lp = s.log.slice(0, 30).find(e => e.week === s.week && e.lvAdv === a.id);
       if (lp) { lp.lvTo = a.lv; lp.text = `${a.name}의 레벨이 올랐습니다. (Lv ${lp.lvFrom} → ${a.lv})`; }
