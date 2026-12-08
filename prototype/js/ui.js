@@ -591,7 +591,9 @@
   function rqEstTag(r, party) {   // 떠나기 전의 어림 — 원정 중의 칩(expedition.js NW_ST · 규칙 nqStatus)과 같은 가름: 기한(80% · 넘음) · 가장 지친 사람의 체력(50% · 30% · 쓰러짐)
     if (!party.length || !Gm.reqQuestNw || !Gm.nqEstWith) return '';
     let st = 'ok';
-    if (!(r.sure || r.tut)) { const q = Gm.reqQuestNw(s, r, true), e = Gm.nqEstWith(s, q, Gm.reqSorted(party)), est = Gm.stepsToBeats(s, e.beats), dead = e.dead || 70, eN = e.eN || {};
+    if (!(r.sure || r.tut)) { const q = Gm.reqQuestNw(s, r, true);
+      if (Gm.nqUnk && Gm.nqUnk(s, q)) return '<span class="rq-p unk">어림 <b>? 처음 보는 몬스터</b></span>';   // 5-77 (P-27 · 결정 42-177): 길드가 만난 적 없는 몬스터가 남은 칸에 있으면 어림은 기준 몬스터로 셈한 것 — 규칙의 가름(nqUnk) 그대로 · 화-1과 같은 글 [임시 글]
+      const e = Gm.nqEstWith(s, q, Gm.reqSorted(party)), est = Gm.stepsToBeats(s, e.beats), dead = e.dead || 70, eN = e.eN || {};
       const hp = eN.down ? 2 : eN.low != null && eN.low < 0.3 ? 2 : eN.low != null && eN.low < 0.5 ? 1 : 0, tm = est > dead ? 2 : est >= dead * 0.8 ? 1 : 0;
       st = Math.max(hp, tm) === 0 ? 'ok' : hp >= tm ? (hp === 2 ? 'crit' : 'hard') : (tm === 2 ? 'late' : 'tight'); }
     const [cl, tx] = RQ_NW_ST[st]; return `<span class="rq-p ${cl}">어림 <b>${tx}</b></span>`;   // [임시 글] 「어림」
