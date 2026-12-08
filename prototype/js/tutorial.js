@@ -95,7 +95,8 @@
     // 2026-11-24 제보 영상: 「경영 → 장부」에서 하위 메뉴가 열리면 장부만 밝히고 경영 칸을 덮어서, 마우스 아래 덮개가 생겨 메뉴(마우스를 올린 동안만 열림)가 닫힘 → 다시 경영을 밝힘 → 무한 반복.
     //   하위 메뉴를 가리킬 때는 경영 칸 + 하위 메뉴 전체를 한 덩어리로 밝혀 둠 (빛나는 테두리는 가리킨 칸에만)
     const GA = t && t.guide && GUIDE[t.guide.k], area = GA && GA.area && want.size ? GA.area(t.guide) : null;   // 5-73 (P-23 · 결정 42-163): 안내 글이 그 칸 전체를 만지라고 하면 빛나는 테두리는 누를 단추에만 두고, 덮개의 구멍은 그 칸 전체로
-    const join = glowSel && /#mgUp/.test(glowSel) ? [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn, #mgUp .btn .nm')].filter(el => el && el.getBoundingClientRect().width)   // 5-81 (P-33 · 결정 42-193): 칸 오른쪽의 이름표(「장부」 글자)까지 한 덩어리로 — 이름표 쪽으로 비스듬히 올라가면 마우스가 덮개 위로 나가 메뉴(올린 동안만 열림)가 닫혔음
+    const avJ = glowSel === '[data-pop="advs"]' && !pop();   // 5-84 가 (「갇히지 않게」 ②): 「모험가」도 올리면 하위 메뉴(명부 · 선물하기)가 열림 — 경영(P-33)과 같이 단추 + 하위 메뉴를 한 덩어리로 열어 둠
+    const join = glowSel && (/#mgUp/.test(glowSel) || avJ) ? (avJ ? [...document.querySelectorAll('.grp > .mb[data-pop="advs"], #avUp .btn, #avUp .btn .nm')] : [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn, #mgUp .btn .nm')]).filter(el => el && el.getBoundingClientRect().width)   // 5-81 (P-33 · 결정 42-193): 칸 오른쪽의 이름표(「장부」 글자)까지 한 덩어리로 — 이름표 쪽으로 비스듬히 올라가면 마우스가 덮개 위로 나가 메뉴(올린 동안만 열림)가 닫혔음
       : area ? [...document.querySelectorAll(area)].filter(el => el.getBoundingClientRect().width) : null;
     dimPaint(want.size && can ? [...want] : null, can && !!glowSel, join);
     hintDodge([...want]);
@@ -138,7 +139,7 @@
   const advOf = id => { const s = getS(); return id == null ? null : (s && s.advs.find(x => x.id === id)) || null; };
   const advName = id => { const s = getS(), a = s && s.advs.find(x => x.id === id); return a ? a.name : ''; };
   function lines(id, part) {
-    const s = getS(), D = (root.GAME_DATA && root.GAME_DATA.tutorial) || {}, P = D[id] || [], L = (s.tut && s.tut.v2 && V2L[id + ':' + (part || 1)]) || P[(part || 1) - 1] || [];   // 튜-화-C: 두 묶음 판은 새로 고른 줄(V2L)
+    const s = getS(), D = (root.GAME_DATA && root.GAME_DATA.tutorial) || {}, P = D[id] || [], L = PTL[id + ':' + (part || 1)] || (s.tut && s.tut.v2 && V2L[id + ':' + (part || 1)]) || P[(part || 1) - 1] || [];   // 5-84 가: 점수 나누기 안내의 줄(PTL)   // 튜-화-C: 두 묶음 판은 새로 고른 줄(V2L)
     const t = s.tut, v = { 전사: advName(t.wid), 모험가: advName(t.cur || t.aid) };
     const sub = x => String(x).replace(/\{(전사|모험가)\}/g, (m, k) => v[k] || m);
     return L.map(l => ({ name: sub(l.name), face: l.face || 'smile', text: sub(l.text), adv: advOf(l.name === '{전사}' ? t.wid : l.name === '{모험가}' ? (t.cur || t.aid) : null) }));   // 11-19: 기록 칸 이름표가 「undefined Lvundefined」로 나와 번호 대신 모험가를 넘김
@@ -315,6 +316,19 @@
   //   → 승급 칸이 없으면 「요약 보기」 단추를 밝히고 그것을 누르라고 알림. 누르면 승급 칸이 그려져 원래 걸음으로 돌아감(멈춘 저장도 같은 길로 풀림)
   const LEDGER_SUM = '.lg-sum-btn[data-lgk=""]';
   const lgNeedSum = g => g.st === LEDGER_ST.length && !document.querySelector('.lg-grade') && !!document.querySelector(LEDGER_SUM);
+  // 5-84 가: 점수 쪽의 단계 — 4 점수 칸(「정하기」가 아직 흐림) · 5 「이 사람이 가면」(한 번 눌러 넘김 · 칸이 없으면 건너뜀) · 6 「정하기」
+  const PT_ADD = '.pt-rows [data-ptv$=":1"]:not([disabled]), .pt-left [data-ptall]:not([disabled])';
+  const ptSt = g => !document.querySelector('[data-ptok]:not([disabled])') ? 4 : (!g.est && document.querySelector('.hg-est')) ? 5 : 6;
+  const PTL = {   // [임시 글] — 사용자가 화면에서 보고 고침
+    'PTS:1': [{ name: '리나', face: 'surprised', text: '{모험가} 씨가 레벨이 올랐어요! 어떤 능력을 키울지는 마스터가 정해요.' }],
+    'PTS:2': [{ name: '리나', face: 'smile', text: '레벨이 오를 때마다 「모험가」에 빨간 숫자가 떠요.' }]
+  };
+  const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
+  function ptsTutWant(s, t) {   // 5-84 가: 처음으로 나눌 점수가 생긴 뒤 · 튜토리얼이 끝난 뒤(t.base) · 다른 대화 · 책 · 창이 없을 때 · hand,on 판에서만 · 한 번만
+    if (!handOn(s) || (t.seen && t.seen.ptsTut != null) || t.guide || t.sitSel) return null;   // (t.ph는 보지 않음 — 「upg」처럼 끝난 뒤에도 남는 기다림이 있음)
+    if (root.UI.dlgBusy() || pop() || T.winOn || document.querySelector('#nmPop.on, #placeLay.on')) return null;
+    return s.advs.find(a => a.alive && Math.floor(a.pts || 0) > 0) || null;
+  }
   const GUIDE = {
     // 4차 3: 장부를 연 뒤 수입 → 지출 → 순이익 → 길드 승급을 차례로 밝히고 설명 (밝힌 칸을 누르면 다음)
     ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
@@ -342,6 +356,22 @@
       click: (g, el) => { if (el.closest('[data-kpp$=":-1"]')) g.st = 1; }, done: g => !!g.st || !document.querySelector('[data-pop="meals"]') },
     gq: { glow: () => pop() === 'req' ? '#bookSub [data-sub="order"]' : pop() === 'order' ? null : '[data-pop="req"]',   // 4차 10
       hint: () => '「리퀘스트」 → 「길드 의뢰」를 열어 보세요', done: () => pop() === 'order' },
+    // 5-84 가 (결정 42-200): 점수 나누기 — 「모험가」(빨간 숫자) → 그 사람 → 「★ 점수 나누기」 → 점수 칸(고르는 것은 플레이어 · 「주 능력에 모두」도 열림) → 「이 사람이 가면」(눌러서 넘기기) → 「정하기」 → 리나의 맺음(fin)
+    //   단계는 화면 상태로 정함(책을 닫거나 다른 쪽을 열면 그 자리에서 다시) · 「남겨 두고 닫기」는 안내를 거둠(다시 걸지 않음) · 남은 점수가 있어도 「정하기」를 누르면 끝
+    pts: { glow: g => { const p = pop(), pg = document.querySelector('.pt-pg');
+        if (p !== 'advs') return p && document.querySelector('#bookSub [data-sub="advs"]') ? '#bookSub [data-sub="advs"]' : '[data-pop="advs"]';   // 같은 장(선물하기)이면 오른쪽 책갈피 「명부」 · 다른 장 · 책이 닫힘이면 「모험가」(책이 열려 있으면 bookSel이 책갈피로)
+        if (rowOn(g.id) && pg) { const st = ptSt(g); return st === 4 ? PT_ADD : st === 5 ? '.hg-est' : '[data-ptok]:not([disabled])'; }
+        if (!rowOn(g.id)) return document.querySelector(INJ_BACK) ? INJ_BACK : `.ux-row[data-adv="${g.id}"]`;   // 옆 쪽(남의 경력 · 선물 · 점수)이 열려 있으면 「← 명부로」부터(P-29와 같은 길)
+        return document.querySelector('.av-acts [data-sub="advs:pts"]') ? '.av-acts [data-sub="advs:pts"]' : document.querySelector(INJ_BACK) ? INJ_BACK : `.ux-row[data-adv="${g.id}"]`; },
+      area: g => { if (pop() !== 'advs' || !rowOn(g.id) || !document.querySelector('.pt-pg')) return null; const st = ptSt(g); return st === 5 ? '.hg-est, [data-ptx]' : '.pt-rows, .pt-left, .pt-go'; },   // 점수 칸 전체를 열어 둠(P-23의 area와 같은 길) · 「남겨 두고 닫기」는 늘 눌림
+      hint: g => { const p = pop(), a = getS().advs.find(x => x.id === g.id), nm = a ? a.name : '';
+        if (p !== 'advs') return '「모험가」를 눌러 명부를 열어 보세요';
+        if (rowOn(g.id) && document.querySelector('.pt-pg')) { const st = ptSt(g); return st === 4 ? '+를 눌러 점수를 줘 보세요' : st === 5 ? '점수를 주면 해낼 수 있는 의뢰가 달라져요 (눌러서 넘기기)' : (a && a.state !== 'town' ? '「정하기」를 눌러 주세요 — 원정 중이라 돌아오면 올라요' : '「정하기」를 눌러 주세요'); }
+        if (!rowOn(g.id)) return document.querySelector(INJ_BACK) ? '「← 명부로」를 눌러 주세요' : `${nm} 씨를 눌러 주세요`;
+        return document.querySelector('.av-acts [data-sub="advs:pts"]') ? '「★ 점수 나누기」를 눌러 주세요' : '「← 명부로」를 눌러 주세요'; },   // [임시 글] 전부
+      click: (g, el) => { if (el.closest('[data-ptx]')) g.x = 1; else if (el.closest('[data-ptok]:not([disabled])')) g.ok = 1; else if (el.closest('.hg-est') && ptSt(g) === 5) g.est = 1; },
+      done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!g.x || !!g.ok || Math.floor(a.pts || 0) < (g.p0 || 1); },
+      fin: g => { if (g.x) return; const s = getS(), a = s.advs.find(x => x.id === g.id); if (!a || !a.alive) return; root.UI.say(lines('PTS', 2), { urgent: true }); } },
     req2: { glow: () => { const s = getS(), r = req2Of(s); if (!r) return null; if (pop() !== 'req') return '[data-pop="req"]'; const card = `[data-rq="${r.id}"]`; if (!document.querySelector(card + '.on')) return card;
         return Gm.reqPartyOf(s, r).length >= 2 ? '[data-rqact="send"]:not([disabled])' : '[data-rqnom]:not(.no):not(.in)'; },
       hint: () => '리퀘스트 장에서 모험가 2명을 지명해 보내 주세요', done: () => !req2Of(getS()) }
@@ -635,9 +665,10 @@
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
       if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
         (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.gq-kinds'; glow('.gq-kinds'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
+      { const pa = ptsTutWant(s, t); if (pa) { (t.seen = t.seen || {}).ptsTut = s.week; t.cur = pa.id; root.UI.say(lines('PTS', 1).concat([{ fn: () => { t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
-        if (!G || G.done(t.guide)) { if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); return; }
+        if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (G && G.fin) G.fin(g0); return; }
         const sel = G.glow(t.guide); t.sitSel = sel || null; if (sel !== glowSel) glow(sel); else paintGlow(); hint(G.hint(t.guide)); return;
       }
       hint(null);
