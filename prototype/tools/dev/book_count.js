@@ -24,7 +24,7 @@ const URL = process.argv[2], OUT = process.argv[3] + '/', WEEKS = +process.argv[
     const imgs = [...pop.querySelectorAll('img')].filter(vis).length; const scroll = [...pop.querySelectorAll('*')].filter(e => vis(e) && e.scrollHeight > e.clientHeight + 30 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).map(e => Math.round(e.scrollHeight / e.clientHeight * 10) / 10);
     return { chunks, chars, nums, clicks: clicks.size, imgs, sizes: [...sizes].sort((a, b) => a - b), colors: colors.size, scroll, title: (document.getElementById('bookTitle') || {}).textContent, head: texts.slice(0, 14).join(' | ') }; });
   const rows = []; let k = 0;
-  const shoot = async (name) => { await p.waitForTimeout(700); const c = await count(); k++; const f = String(k).padStart(2, '0') + '_' + name.replace(/[^\w가-힣]+/g, '_'); await p.screenshot({ path: OUT + f + '.png' }); rows.push(Object.assign({ page: name, file: f }, c)); console.log(name, JSON.stringify(Object.assign({}, c, { head: undefined }))); };
+  const shoot = async (name) => { await p.waitForTimeout(2300); const c = await count();   /* 12-08: 책장을 넘기는 동안(약 1.6초)에는 앞 · 뒤 쪽이 함께 그려져 두 배로 세짐 — 계산기가 M-21에서 찾음 */ k++; const f = String(k).padStart(2, '0') + '_' + name.replace(/[^\w가-힣]+/g, '_'); await p.screenshot({ path: OUT + f + '.png' }); rows.push(Object.assign({ page: name, file: f }, c)); console.log(name, JSON.stringify(Object.assign({}, c, { head: undefined }))); };
   for (const pg of ['board', 'req', 'advs', 'gift', 'fac', 'meals', 'ledger', 'car', 'sell', 'codex', 'log', 'opts']) {
     const ok = await p.evaluate(pg => { try { UI.close(); UI.open(pg); return UI.popupName(); } catch (e) { return 'ERR ' + e.message; } }, pg);
     if (ok !== pg) { console.log(pg, '열리지 않음', ok); continue; }
