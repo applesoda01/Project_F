@@ -246,7 +246,9 @@
   }
 
   // ---------- 루프 ----------
+  const TRIP_PEEK = /[?&]trip=1/.test(location.search);   // 5-78: 원정의 시계를 미리 보기 — 주소에 ?trip=1을 붙인 판만 trip,door 1 (사람의 새 게임 · 저장에는 켜지 않음 — 켜는 때는 사용자가 정함)
   function frame(now) {
+    if (TRIP_PEEK && s && s.cfg && !(s.cfg.trip && s.cfg.trip.door)) s.cfg.trip = Object.assign({}, s.cfg.trip, { door: 1 });
     const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
     if (started) s.playSec = (s.playSec || 0) + dt;   // 플레이 시간(초): 일시정지 중에도 흐름, 저장에 함께 기록됨
     // 2026-11-19 사용자 결정: 아래 대화창(리퀘스트 · 리나 · 침공 등)이 떠 있는 동안 게임 시계를 멈춤. 배속 버튼은 그대로, 대화가 끝나면 쓰던 배속으로 다시 흐름
@@ -260,7 +262,7 @@
     // 화면 속 동작 빠르기: 배속이 오르면 함께 빨라지되 최대 3배 (일시정지면 멈춤 — 기본 튜토리얼 동안은 멈춰 있어도 모험가가 걸어 들어오고 나감)
     const as = speed === 0 && !Tutorial.active() ? 0 : Math.min(3, Math.max(1, speed * 0.6)), adt = dt * as;
     if (window.Invasion) Invasion.check(s);
-    Lobby.update(s, dt); Lina.update(adt); Director.update(adt); UI.update(dt); Tutorial.update(dt); Town.wf = wf; Town.still = still || reduce || !Snd.opt.fx; Town.update(s, dt); Snd.update(s, dt);
+    Lobby.update(s, dt); Lina.update(adt); Director.update(adt, Gm.TD && Gm.TD(s) ? dt * run : undefined); UI.update(dt); Tutorial.update(dt); Town.wf = wf; Town.still = still || reduce || !Snd.opt.fx; Town.update(s, dt); Snd.update(s, dt);   // 5-78 (결정 42-171 · 42-172): 원정의 시계 판은 로비의 움직임이 배속 그대로(dt × 배속) · 말풍선 · 리나의 말은 지금 시계(adt) 그대로
     const g = stage.begin();
     if (Town.active) Town.draw(g, s, T); else Lobby.draw(g, s, T, { debug, still: still || reduce || !Snd.opt.fx, weekFrac: wf });
     requestAnimationFrame(frame);

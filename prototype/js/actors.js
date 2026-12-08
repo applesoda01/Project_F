@@ -37,6 +37,7 @@
     }
     // 2026-11-12 배치 모드: 테이블을 옮기거나 치우면 그 자리에 앉아 있던(가던) 모험가는 일어나 다른 자리를 찾음
     for (const ac of D.actors.values()) {
+      if (ac.rd) { if (ac.seat) ac.seat = map.get(ac.seat) || null; if (ac.sp && ac.sp.seat && !map.has(ac.sp.seat)) ac.sp = null; continue; }   // 5-78: 규칙이 자리를 다시 고름
       const used = [ac.seat, ...ac.tasks.map(k => k.seat), ac.sp && ac.sp.seat].filter(Boolean);
       if (!used.some(x => old.includes(x))) continue;
       if (used.every(x => !old.includes(x) || map.has(x))) {   // 자리가 그대로면 새 자리 객체로만 바꿔 끼움
@@ -180,8 +181,9 @@
     if (newWk) { for (const ac of D.actors.values()) ac.doze = false; D.timers.push({ t: D.t + 6 + Math.random() * 8, fn: dozeTick }); }   // 2026-11-23 로비 누르기: 주 중간에 졸음
     for (const q of [...D.pcol.keys()]) if (!before.active.has(q) && !s.active.some(x => x.q.id === q) && ![...D.actors.values()].some(o => o.pq === q)) D.pcol.delete(q);   // 끝난 파티 색 반납 (이번 주에 돌아오는 파티는 같은 색 유지)
     const after = D.snap(s), busy = new Set(), find = id => s.advs.find(a => a.id === id);
+    const td = tdOn(s);   // 5-78 원정의 시계(trip,door 1): 떠남 · 돌아옴 · 등록 · 술 주문 · 자리는 규칙(lobbyOf)이 쥠 — 아래의 대본(1 · 2 · 3 · 4 · 4-1 · 5)은 쓰지 않고 ruleSync가 그림
     // 1) 귀환
-    for (const [qid, x] of before.active) {
+    if (!td) for (const [qid, x] of before.active) {
       if (after.active.has(qid)) continue;
       const party = x.party.map(find).filter(Boolean);
       const ok = party.some(a => (before.adv.get(a.id) || {}).done < a.done);
@@ -199,6 +201,7 @@
     // 2) 출발 (새로 생긴 진행 의뢰)
     for (const [qid, x] of after.active) {
       if (before.active.has(qid)) continue;
+      if (td) { Board.hold(qid); tdTrip(s, x); continue; }   // 5-78: 리나가 의뢰서를 건넬 때까지 게시판에 남겨 둠 · 파티 색 · 떠날 때의 해낸 수(돌아와 보고할 때 리나의 말)
       Board.hold(qid); // 리나가 떼어 낼 때까지 게시판에 남겨 둠
       const party = x.party.map(find).filter(Boolean), grp = { goAt: null }, qn = x.q && x.q.name;   // grp: 대표가 출발 대화를 마치면 동료도 함께 나감
       party.forEach((a, i) => {
@@ -226,7 +229,7 @@
       if (a.alive && a.state === 'town') settle(ac); else leave(ac);
     }
     // 4) 방문·첫 방문
-    for (const a of s.advs) {
+    if (!td) for (const a of s.advs) {
       if (busy.has(a.id) || !a.alive || a.state !== 'town' || D.actors.has(a.id)) continue;
       const ac = actor(a, EXIT); ac.lab = '도착'; T(ac, 'wait', { t: Math.random() * 2 }); enter(ac);
       if (!before.adv.has(a.id)) LAB(ac, '등록 중');
@@ -235,12 +238,12 @@
     }
     // 4-1) 술 주문 (2026-11-12): 규칙(game_core.js)이 이번 주에 술을 산 모험가(s.drinks)만 식당 창구에서 주문 → 화면과 주점 수입이 일치
     if (newWk) for (const ac of D.actors.values()) ac.food = null;   // 2026-11-16: 지난주 술 주문 표시는 새 주에 지움 (맥주 75% / 먹기 75% 고를 때 씀)
-    for (const id of newWk ? (s.drinks || []) : []) {   // P-8: 이번 주에 술을 산 사람(s.drinks)의 주문은 주가 넘어갈 때 한 번만 (박자마다 다시 주문하러 가지 않게)
+    for (const id of newWk && !td ? (s.drinks || []) : []) {   // P-8: 이번 주에 술을 산 사람(s.drinks)의 주문은 주가 넘어갈 때 한 번만 (박자마다 다시 주문하러 가지 않게)
       const a = find(id), ac = D.actors.get(id); if (!a || !ac || busy.has(id) || goingOut(ac)) continue;
       ac.food = 'beer'; T(ac, 'wait', { t: 1 + Math.random() * 6 }); LAB(ac, '주문 중'); visitWindow(ac, 'meal', { mode: 'talk', text: Speech.lina('lina_drink'), dur: SV }, Speech.line(a, 'drink')); settle(ac);
     }
     // 5) 떠남 (마을 밖으로)
-    for (const [id, ac] of D.actors) {
+    if (!td) for (const [id, ac] of D.actors) {
       if (id < 0) continue; // 시연용 배우
       const a = find(id); if (busy.has(id) || goingOut(ac)) continue;
       if (!a || !a.alive || a.state !== 'town') leave(ac);
@@ -262,6 +265,7 @@
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
   D.init = function (s) { D.s = s; D.wk = s.week;   // P-8: 불러온 주를 기억 (첫 기록에서 한꺼번에 끝내지 않게)
     D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
+    if (tdOn(s)) { D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); for (const x of s.active) tdTrip(s, x); if (s.advs.some(a => a.lob)) { ruleSync(s, true); return; } }   // 규칙이 아직 아무도 쥐지 않았으면(막 켠 판) 아래처럼 앉혀 두고, 규칙이 쥐면 ruleSync가 넘겨받음   // 5-78: 규칙의 자리 · 단계를 그대로(불러온 판도 같은 박자부터)
     for (const a of s.advs) if (a.alive && a.state === 'town') {
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
@@ -299,8 +303,77 @@
   D.flt = function (id, text, k) { D.fltQ.push({ id, text, k: k || 'st' }); };
   function fltTick() { if (!D.fltQ.length || (root.UI && root.UI.popupName && root.UI.popupName())) return; const q = D.fltQ; D.fltQ = [];
     for (const f of q) { const ac = D.actors.get(f.id); if (!ac || ac.off) continue; const L = (ac.flts = (ac.flts || []).filter(x => D.t < x.until)), t0 = Math.max(D.t, ...L.map(x => x.t0 + 1.2)); L.push({ text: f.text, k: f.k, t0, until: t0 + 2.4 }); } }   // 겹치지 않게 앞의 것보다 1.2초 뒤에
+  // ---------- 5-78 원정의 시계의 화면 (명세 「원정의 시계」 6장 · 개발 저녁 편 49절 · 결정 42-168 ~ 42-175 · 42-178) — 스위치 trip,door 1일 때만 ----------
+  //   규칙이 내주는 것만 그림: lobbyOf(단계 · 칸에서 칸으로 · 시작 · 끝 박자) · lobbyDesk(리나의 줄) · x.goT. 화면은 떠남 · 돌아옴의 시간을 만들지 않음
+  //   지금 박자 = s.tick + Director.bf(박자 사이의 몫) → 걷는 사람은 칸을 박자로 이어 그림(배속 그대로). 말풍선 · 대화 · 앉는 움직임만 화면의 것
+  const GMx = () => root.GuildGame;
+  const tdOn = s => !!(s && GMx() && GMx().TD && GMx().TD(s));
+  D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); D.done0 = new Map();   // 사람마다 지난 단계 · 원정 uid → 의뢰 id · 시작한 응대 · 떠날 때 해낸 수
+  const cellPt = c => { const p = P(c[0], c[1]); return { x: p[0], y: p[1] }; };
+  const seatOf = sp => sp && sp.k === 'seat' ? D.seats.find(z => z.cell[0] + ',' + z.cell[1] + z.side === sp.key) || null : null;
+  const qOfUid = (s, uid) => { const x = uid != null && s.active.find(y => y.uid === uid); return x ? x.q.id : D.uidQ.get(uid); };
+  function tdTrip(s, x) { if (!x || x.uid == null) return; D.uidQ.set(x.uid, x.q.id); if (!D.done0.has(x.uid)) D.done0.set(x.uid, Object.fromEntries(x.party.map(id => [id, ((s.advs.find(a => a.id === id) || {}).done) || 0]))); }
+  const TD_LAB = { go: '의뢰 수주 중', back: '보고 중', greet: '등록 중', drink: '주문 중' };
+  function tdDesk(s, Tn) {   // 리나의 응대가 시작되는 박자: 리나의 동작 · 말 · 그 사람의 한마디 · 게시판의 종이를 뗌 / 끝나는 박자: 파티의 대화
+    const Dk = GMx().lobbyDesk(s); if (!Dk) return;
+    for (const e of Dk.q) {
+      if (e.t0 == null || e.t0 > Tn) continue;
+      const a = s.advs.find(b => b.id === e.aid), ac = D.actors.get(e.aid);
+      if (!D.desk.has(e.id + ':s')) { D.desk.add(e.id + ':s'); if (e.t1 != null && e.t1 < Tn - 2) continue;   // 불러온 판의 지난 응대는 다시 보이지 않음
+        const dur = Math.max(0.3, (e.t1 - e.t0) * 30 / 70 / (D.kr || 1));   // 리나의 동작은 글 시계로 돎 — 규칙의 응대 박자와 같은 길이가 되게
+        if (e.kind === 'go') { const uid = +String(e.id).slice(2), qid = qOfUid(s, uid); Lina.request({ mode: 'paper', text: Speech.lina('lina_depart'), dur, onStart: () => { if (qid != null && root.Lobby && root.Lobby.Board) root.Lobby.Board.take(qid); } }); if (ac && a) say(ac, Speech.line(a, 'accept'), 1.6); }
+        else if (e.kind === 'back') { const uid = +String(e.id).slice(2), d0 = D.done0.get(uid), ok = !!(a && d0 && (a.done || 0) > (d0[a.id] || 0)); Lina.request({ mode: ok ? 'happy' : 'talk', text: Speech.lina(ok ? 'lina_success' : 'lina_fail'), dur }); if (ac && a) say(ac, Speech.line(a, ok ? 'success' : 'fail'), 1.6); if (ac) ac.bkOk = ok; }
+        else if (e.kind === 'greet') { Lina.request({ mode: 'wave', text: Speech.lina('lina_first'), dur }); if (ac && a) say(ac, Speech.line(a, 'first'), 1.6); }
+        else if (e.kind === 'drink') { Lina.request({ mode: 'talk', text: Speech.lina('lina_drink'), dur }); if (ac && a) { say(ac, Speech.line(a, 'drink'), 1.6); ac.food = 'beer'; } }
+      }
+      if (e.t1 != null && e.t1 <= Tn && !D.desk.has(e.id + ':e')) { D.desk.add(e.id + ':e'); if (e.t1 < Tn - 2) continue;
+        if (e.kind === 'go' || e.kind === 'back') {   // 42-173: 출발 대화는 걸어가면서(기다리지 않음) · 돌아와서는 보고 뒤 동료와 한마디
+          const uid = +String(e.id).slice(2), x = s.active.find(y => y.uid === uid), mates = s.advs.filter(b => b.id !== e.aid && b.alive && D.actors.get(b.id) && D.actors.get(b.id).pq != null && D.actors.get(b.id).pq === (ac && ac.pq)).map(b => D.actors.get(b.id));
+          if (ac && a) { const d = mates.length ? partyTalk(ac, mates[0], e.kind === 'go' ? 'depart' : (ac.bkOk ? 'return_ok' : 'return_fail'), x && x.q && x.q.name, mates.slice(1)) : -1; if (d < 0 && e.kind === 'go') say(ac, Speech.line(a, 'depart'), 1.8); }
+        }
+      }
+    }
+    if (D.desk.size > 400) D.desk = new Set([...D.desk].slice(-200));
+  }
+  function ruleSync(s, first) {   // 매 프레임: 규칙의 단계를 그대로 그림
+    const G = GMx(), Tn = s.tick + (D.bf || 0), held = new Map();
+    for (const a of s.advs) {
+      const L = a.alive ? G.lobbyOf(s, a.id) : null; let ac = D.actors.get(a.id);
+      if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } continue; }   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
+      if (L.ph === 'out') { if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
+      if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
+      if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
+      const prev = D.tdk.get(a.id), key = L.ph + ':' + L.t0; D.tdk.set(a.id, { ph: L.ph, key, t: prev && prev.key === key ? prev.t : D.t });
+      // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
+      const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
+      if (x && G.tripLeaving(s, x)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
+      ac.lab = L.ph === 'serve' ? (TD_LAB[L.kind] || '응대 중') : L.ph === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : (x && G.tripLeaving(s, x)) ? '출발' : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
+      const seat = seatOf(L.spot); if (seat) held.set(seat, a.id); else if (L.ph === 'up' && ac.seat) held.set(ac.seat, a.id);
+      if (L.ph === 'walk') {
+        const span = Math.max(1e-6, (L.t1 != null ? L.t1 : Tn) - L.t0), f = Math.max(0, Math.min(1, (Tn - L.t0) / span));
+        const c = [L.from[0] + (L.to[0] - L.from[0]) * f, L.from[1] + (L.to[1] - L.from[1]) * f], p = cellPt(c), dx = p.x - ac.x, mv = Math.hypot(dx, p.y - ac.y);
+        if (ac.sp && ac.sp.mode !== 'up') { ac.sp = null; }
+        if (ac.sp && ac.sp.mode === 'up') { ac.xfOut = { t0: D.t, ax: ac.sp.ax, ay: ac.sp.ay, flip: ac.sp.flip }; ac.sp = null; }
+        ac.seat = null; ac.pose = f < 1 ? 'walk' : 'stand'; if (mv > 0.01 && mv < 400) { ac.face = faceLeft(dx, ac.face); ac.wf = (ac.wf || 0) + mv / WALK_SPEED * WALK_FPS; } ac.x = p.x; ac.y = p.y; ac.zMin = null;
+      } else if (L.ph === 'up') {
+        const st = ac.seat || seat; if (st && sheet(ac, 'sit')) { if (!ac.sp) startSit(ac, st, 'up'); ac.sp.mode = 'up'; const span = Math.max(1e-6, (L.t1 || Tn) - L.t0); ac.sp.t = Math.max(0, Math.min(1, (Tn - L.t0) / span)) * (sitN(ac) / I.SIT.fps); ac.pose = 'sit'; }
+        else { const p = cellPt(L.pos); ac.x = p.x; ac.y = p.y; ac.pose = 'stand'; ac.sp = null; }
+      } else if (L.ph === 'sit' && seat && sheet(ac, 'sit')) {
+        if (!ac.sp || ac.sp.seat !== seat) { const sp0 = standPos(ac, seat); ac.x = sp0.x; ac.y = sp0.y; ac.seat = seat; startSit(ac, seat, first || (prev && prev.ph === 'sit') ? 'idle' : 'down'); ac.xfIn = first ? null : D.t; ac.sp.tb = Tn; }
+        if (ac.sp.mode === 'down') { const need = sitN(ac) / I.SIT.fps; ac.sp.t = Math.max(0, (Tn - ac.sp.tb) * 30 / 70); if (ac.sp.t >= need) { ac.sp.mode = 'idle'; ac.sp.t = 0; } }
+        ac.pose = 'sit';
+      } else {   // stand · idle · serve · waitFor · (앉을 그림이 없는 sit)
+        const p = cellPt(L.pos); if (ac.sp) { ac.xfOut = ac.sp.mode !== 'up' ? null : ac.xfOut; ac.sp = null; } ac.seat = null; ac.x = p.x; ac.y = p.y; ac.pose = 'stand'; ac.zMin = null;
+        if (L.ph === 'serve' || L.ph === 'waitFor' || L.slot != null) ac.dir = 'back';
+      }
+    }
+    // 앉는 자리: 규칙의 사람이 쥔 자리는 by를 그 사람으로 · 마을 손님은 남은 자리만(규칙이 자리를 주면 손님은 일어나 돌아감)
+    for (const st of D.seats) { const own = held.get(st); if (own != null) { if (st.by != null && st.by !== own) { const c = D.actors.get(st.by); if (c && c.town) { c.seat = null; c.sp = null; c.pose = 'stand'; c.tasks = [{ k: 'walk', to: EXIT }, { k: 'remove' }]; } } st.by = own; } else if (st.by != null && !(D.actors.get(st.by) || {}).town) st.by = null; }
+    tdDesk(s, Tn);
+  }
+  D.ruleSync = ruleSync;
   D.celebrate = function (id) { const ac = D.actors.get(id); if (ac) { ac.fx = D.t + 2.4; say(ac, '힘이 넘친다…!', 2.4); } };
-  D.reset = function (s) { D.actors.clear(); D.custK = s ? ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0 : null; D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
+  D.reset = function (s) { D.actors.clear(); D.tdk = new Map(); D.desk = new Set(); D.custK = s ? ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0 : null; D.timers = []; D.talk.next = 0; D.pcol.clear(); for (const st of D.seats) st.by = null; for (const l of LOITER) l.by = null; for (const w in D.winUse) D.winUse[w] = []; D.init(s); };
   // ---------- 모험가끼리 대화 (2026-11-13 ② 로비 잡담, docs/design/character_talk_v1.md) ----------
   // 같은 테이블에 앉은 두 사람(식탁, 자리마다 1번) · 서성이는 두 사람(게시판·구경 25%) · 가까이 선 두 사람(잡담 30%).
   // 로비 전체에서 동시에 대화 1개, 끝난 뒤 20~40초 쉼, 한 사람은 60초 안에 다시 대화하지 않음. 줄 간격 1.2초, 말풍선 1.8초
@@ -428,13 +501,14 @@
     const L = [...D.actors.values()].filter(ac => ac.a && ac.a.alive && ac.a.state === 'town' && ac.pose === 'sit' && !ac.doze); if (!L.length) return;
     const ac = pick(L); ac.doze = true; ac.lab = '💤 졸고 있음'; (ac.bubble = { text: 'Zzz…', until: D.t + 2.2, t0: D.t });
   }
-  D.update = function (dt) {
-    D.t += dt; fltTick();
+  D.update = function (dt, mdt) {   // dt: 글의 시계(말풍선 · 대화 — 지금 그대로) · mdt: 움직임의 시계(5-78 원정의 시계 판: 배속 그대로 · 없으면 dt)
+    D.t += dt; fltTick(); if (mdt == null) mdt = dt; if (dt > 0) D.kr = mdt / dt;   // 5-78: 움직임 시계 ÷ 글 시계 (리나의 응대 길이를 글 시계로 옮길 때)
+    if (D.s && tdOn(D.s)) ruleSync(D.s);
     for (const ac of D.actors.values()) if (ac.doze) { if (ac.a && ac.a.state !== 'town') ac.doze = false; else { ac.lab = '💤 졸고 있음'; if (!ac.bubble || D.t > ac.bubble.until + 2.5) (ac.bubble = { text: 'Zzz…', until: D.t + 1.6, t0: D.t }); } }   // 졸음 유지 (깨우거나 떠나면 끝)
     for (let i = D.timers.length - 1; i >= 0; i--) if (D.timers[i].t <= D.t) { const f = D.timers[i].fn; D.timers.splice(i, 1); f(); }   // 대화 다음 줄
     for (const [id, ac] of D.actors) {
       if (ac.gl) { const G = ac.gl, len = Math.hypot(G.x, G.y), st = 420 * dt; ac.wf = (ac.wf || 0) + st / 150 * 30; if (len <= st) ac.gl = null; else { G.x -= G.x / len * st; G.y -= G.y / len * st; G.face = faceLeft(-G.x, G.face); } }
-      let budget = dt;
+      let budget = ac.rd ? 0 : mdt;
       while (budget > 0 && ac.tasks.length) {
         const k = ac.tasks[0];
         if (k.k === 'walk') {

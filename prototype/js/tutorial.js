@@ -378,7 +378,8 @@
   function vSync(s, t) { const R = s.tutR; t.wid = R.wid; t.aid = R.aid; t.qid = R.qid; t.rid = R.r6; }   // 옛 WAIT · 대사가 읽는 이름을 규칙의 것으로
   function vGate(s) {   // 5-61: 걸음을 연 모험가(전사 · 둘째)가 로비 문 밖에서 기다리는 중이면 true — 15초(실제)를 넘기면 더 기다리지 않음
     const D = root.Director, R = s.tutR; if (!D || !D.actors) return false;
-    const off = [R.wid, R.aid].some(id => { const ac = id != null && D.actors.get(id); return !!(ac && ac.off); }); if (!off) return false;
+    const TDs = Gm.TD && Gm.TD(s), DO = TDs && root.GAME_DATA && GAME_DATA.lobbyMap ? GAME_DATA.lobbyMap.doorOut : null;   // 5-78 원정의 시계 판: 문 밖에서 들어오는 걸음(규칙의 돌아옴 첫 단계)이 끝날 때까지
+    const off = [R.wid, R.aid].some(id => { if (id == null) return false; if (TDs) { const L = Gm.lobbyOf(s, id); return !!(L && L.ph === 'walk' && DO && L.from[0] === DO[0] && L.from[1] === DO[1]); } const ac = D.actors.get(id); return !!(ac && ac.off); }); if (!off) return false;
     const now = performance.now(); if (V.gw == null) V.gw = now; return now - V.gw < 15000;
   }
   // ---------- 83절 (계산기 · 결정 42-128 ~ 42-136): 이어서 여는 판(s.tutR.seq) — 걸음이 끝나면 대사 → 완료 창 → 확인 → 1.5초 → Gm.tutAck → 다음 걸음 · T7 뒤 월말로 넘김 → T4 → 맺음말 ----------
