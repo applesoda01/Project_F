@@ -346,8 +346,8 @@
       return { beats, left, front: 1 - left[0], low: Math.min(...left), down };
     }
     // 살리기 규-3: 같은 어림셈을 n번 돌린 판 하나하나 (씨앗은 estimate와 같은 estSeed + i × 977 — 처음 두 판은 estimate의 두 판과 같음 · 게임의 주사위를 쓰지 않음 · estMemo도 건드리지 않음)
-    function estimateRuns(P, cells, o, n) { o = o || {}; const sd = estSeed(P, cells, o), runs = []; for (let i = 0; i < (n || EST_SEEDS); i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); return runs; }
-    return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns };
+    function estimateRuns(P, cells, o, n, seed) { o = o || {}; const sd = seed != null ? seed : estSeed(P, cells, o), runs = [];   /* 규-3-1: seed를 주면 그 주사위로(얹기 전의 몸으로 만든 씨앗 — 앞뒤를 같은 주사위로 견줌) */ for (let i = 0; i < (n || EST_SEEDS); i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); return runs; }
+    return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns, estSeed };
   }
 
   const api = { make, defaultGear, WEAPON, ARMOR, ACC };
