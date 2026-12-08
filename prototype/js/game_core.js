@@ -200,6 +200,7 @@
     if (o.lv > 1 && o.exp) a.career.push({ week: s.week, text: '경험자로 옴' });   // 63절 사-E
     if (o.guest) return a;   // 63절 손-B: 손님 — 길드의 사람 수에 세지 않음 (s.guest에 둠)
     s.advs.push(a);
+    if (TD(s) && !o.desk && a.state === 'town') lobGreet(s, a);   // 99절 (P-30 · 결정 42-192): 원정의 시계를 켠 판은 길드에 들어온 순간 자리를 정함 — 시간이 흐르는 중에 온 사람은 지금처럼 문 밖에서 들어와 등록
     if (!o.quiet) log(s, `${a.cls} ${J(a.name, '이', '가')} 길드를 처음 찾아왔습니다.${a.quirk ? ` (버릇: ${qkName(a.quirk)})` : ''}`, 'arrive', { who: [a.name] });
     return a;
   }
@@ -1128,7 +1129,8 @@
   }
   function tutSpawn(s, o) {   // 튜토리얼 모험가: 창립 멤버처럼 늘 길드에 머물고, 바로 로비에 있음. male: 남자(로비 그림은 id 홀수 = 남자, 이름은 남자 이름 중에서)
     o = o || {}; if (o.male && s.nextId % 2 === 0) s.nextId++;
-    const a = spawnAdv(s, { attach: 20, home: true, core: o.core, quiet: true }); a.state = 'town'; a.until = 0;
+    const a = spawnAdv(s, { attach: 20, home: true, core: o.core, quiet: true, desk: true }); a.state = 'town'; a.until = 0;
+    if (TD(s)) lobAtDesk(s, a);   // 99절 (P-30): 튜토리얼 모험가는 리나와 말을 나누며 들어옴 — 첫 장면부터 접수대 앞에 섬(등록을 마친 셈 · 시간이 흐르면 자리로 감)
     if (o.male) { const used = new Set(s.advs.filter(x => x !== a).map(x => x.name)), MALE = '아론 카스 에단 가빈 이반 켄트 마커스 오웬 세스 울릭 웨스 브루노 데인 펠릭 호레이스 잭 레오 네드 피터 사일러스 테오 빅터 노아 벤 조엘 라이언 토빈 다넬 고든'.split(' '), M = NAMES.filter(n => MALE.includes(n) && !used.has(n)); if (M.length) a.name = M[ri(s, M.length)]; }
     log(s, `${a.cls} ${J(a.name, '이', '가')} 길드를 처음 찾아왔습니다.`, 'arrive', { who: [a.name] });
     return a;
@@ -2751,6 +2753,9 @@
       const L = lobInit(s, a, true); L.pos = M.doorOut.slice(); L.sit = false; L.spot = null; L.cur = null; L.t = s.tick; L.busy = 'back'; L.out = false; L.uid = x.uid; L.reg = true;
       L.run = [{ k: 'walk', to: M.doorIn }, { k: 'slot' }, a === lead ? { k: 'serve', kind: 'back', eid, dur: serveB(s) } : { k: 'waitFor', eid }, { k: 'unslot' }, { k: 'finish' }, { k: 'settle' }];
     }
+  }
+  function lobAtDesk(s, a) {   // 99절 (P-30): 리나와 말하는 사람 — 접수대 앞(줄의 첫 칸 line0)에 서 있음 · 줄의 칸은 잡지 않음 · 등록을 마친 셈 · 다음 박자부터 자리를 고름(lobbyBeat의 settle)
+    const M = LMAP(); a.lob = null; const L = lobInit(s, a, true); L.pos = M.line0.slice(); L.reg = true; L.t = s.tick; return L;
   }
   function lobGreet(s, a) { const M = LMAP(), L = lobInit(s, a, true); L.busy = 'greet'; L.reg = true; L.run = [{ k: 'walk', to: M.doorIn }, { k: 'slot' }, { k: 'serve', kind: 'greet', eid: 'gr' + a.id, dur: M.greet }, { k: 'unslot' }, { k: 'free' }, { k: 'settle' }]; }
   function lobDrink(s, a) {   // 술 주문(결정 42-175 — 같은 줄): 놀 거리로 술을 산 박자(funBeat)에 줄로 감 — 사서 받는 동안은 새 의뢰서를 잡지 않음
