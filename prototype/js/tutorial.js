@@ -301,6 +301,9 @@
   const rowOn = id => !!document.querySelector(`.ux-row.on[data-adv="${id}"]`);
   // 5-75 (P-25 · 결정 42-165): 책 오른쪽 쪽이 계약 제안 · 경력 · 선물 · 점수 쪽이면 「부상」 표시가 그려지지 않아 반짝일 곳이 없었음 → 표시가 없고 「← 명부로」가 있으면 그것을 먼저 밝힘(누르면 명부 쪽 → 표시를 가리킴)
   const INJ_BACK = '.bk-back [data-sub="advs"]', injBack = () => !document.querySelector('.av-head .ux-tag.injured') && !!document.querySelector(INJ_BACK);
+  // 2026-12-08 P-29 (결정 42-184 · 넘김 글 10-12 가): 계약 안내도 같은 길 — 명부의 오른쪽 쪽이 옆 쪽(남의 계약 제안 · 경력 · 점수 · 선물 · 방출)이면 「계약 제안」 단추도 그 사람의 계약 칸도 없어 반짝일 곳이 없었음(갇힘).
+  //   「← 명부로」가 있고, ① 대상이 골라져 있지 않거나(남의 쪽) ② 대상이 골라져 있어도 계약 칸 · 「계약 제안」 단추가 둘 다 없으면 「← 명부로」를 먼저 밝힘 → 상세로 돌아오면 줄 → 「계약 제안」 → 「제안하기」의 옛 길 그대로
+  const ctBack = g => !!document.querySelector(INJ_BACK) && (!rowOn(g.id) || (!document.querySelector('.ct-of') && !document.querySelector('.av-acts [data-sub="advs:contract"]')));
   const req2Of = s => s.req && s.req.open.find(r => r.sure && r.state === 'open');
   const LEDGER_ST = [
     ['.lg-book .sec.in', '수입: 의뢰 수수료 · 판매 같은 들어온 돈이 여기 모여요 (눌러서 넘기기)'],
@@ -324,9 +327,9 @@
       hint: g => pop() === 'advs' && rowOn(g.id) ? (injBack() ? '「← 명부로」를 눌러 다친 모험가의 상태를 보세요' : '여기 적힌 주가 지나야 다시 의뢰를 나갈 수 있어요 (눌러서 끝)') : '「모험가」 명부에서 다친 모험가를 눌러 상태를 보세요',   // 5-75 (P-25 · 결정 42-165): 「명부로」의 글 [임시 글]
       click: (g, el) => { if (el.closest('.av-head .ux-tag.injured')) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || a.state !== 'injured' || !!g.st; } },
-    contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
-      area: () => document.querySelector('.ct-of') ? '.ct-of' : null,   // 5-73 (P-23): 덮개가 「제안하기」만 열어 두어 기간 · 수수료 · 월 보수 · 지원 한도를 고칠 수 없었음 → 계약 제안 칸 전체를 열어 둠
-      hint: g => !document.querySelector('.ct-of') ? '「모험가」 명부에서 모험가를 고르고 「계약 제안」 단추를 눌러 보세요' : '기간 · 보수를 정하고 「제안하기」를 눌러 보세요',
+    contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (ctBack(g)) return INJ_BACK;   /* 2026-12-08 P-29: 옆 쪽이 열려 있어 가리킬 곳이 없으면 「← 명부로」부터 */ if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
+      area: g => rowOn(g.id) && document.querySelector('.ct-of') ? '.ct-of' : null,   // 5-73 (P-23): 덮개가 「제안하기」만 열어 두어 기간 · 수수료 · 월 보수 · 지원 한도를 고칠 수 없었음 → 계약 제안 칸 전체를 열어 둠
+      hint: g => pop() === 'advs' && ctBack(g) ? '「← 명부로」를 눌러 계약할 모험가를 골라 주세요' : pop() !== 'advs' || !document.querySelector('.ct-of') ? '「모험가」 명부에서 모험가를 고르고 「계약 제안」 단추를 눌러 보세요' : '기간 · 보수를 정하고 「제안하기」를 눌러 보세요',   // P-29: 「명부로」의 글 [임시 글] · 책이 닫혀 있을 때(남은 계약 칸이 화면 밖에 있어도)는 첫 글
       click: (g, el) => { const b = el.closest('.ct-of [data-ct="go"]'); if (b && !b.disabled) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!a.contract || !!g.st || !!Gm.contractWhy(s, a); } },   // 5-73 (P-23): 계약이 맺어질 때만 끝나 거절되면 갇혔음 → 「제안하기」를 한 번 눌러 답(대화)을 들으면 끝(받든 고민하든) · 그 사람과 계약할 수 없게 되어도 끝
     board: { glow: g => { if (!g.st) { if (pop() === 'board') g.st = 1; else return '[data-pop="board"]'; } if (pop() !== 'board') return '[data-pop="board"]';
