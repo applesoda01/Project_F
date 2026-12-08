@@ -1922,17 +1922,47 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function ptsPage(a) {   // 화-28: 고비의 점수 나누기
     if (!ptDraft || ptDraft.aid !== a.id) ptDraft = { aid: a.id, v: [0, 0, 0, 0, 0], sure: false };
     const P = ptsOf(a), used = ptDraft.v.reduce((x, y) => x + y, 0), left = P - used, capS = (s.cfg.growth || {}).statCap || 100, away = a.state !== 'town';
-    let h = `<div class="gf-pg pt-pg"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>고비에서 받은 점수를 능력치에 나눕니다. <em class="tmp">[임시 글]</em></span></div>`;
+    const HO = hgOn();   // 살리기 화-1 (6-3): hand,on 1일 때만 오른쪽 칸 「이 사람이 가면」 · 글 — 0이면 지금 그대로
+    let h = `<div class="gf-pg pt-pg${HO ? ' hg-on' : ''}"><div class="gf-who"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><b>${esc(a.name)}</b> Lv ${a.lv} ${STAGE[a.stage]} ${esc(a.cls)}<br>${HO ? '레벨이 오를 때마다 받은 점수를 능력치에 나눕니다.' : '고비에서 받은 점수를 능력치에 나눕니다.'} <em class="tmp">[임시 글]</em></span></div>`;
     h += `<div class="pt-left"><span>나눌 점수 <b>${P}</b></span><span>남은 점수 <b class="${left ? '' : 'z'}">${left}</b></span></div>`;
-    if (!P) return h + '<p class="muted gf-none">지금 나눌 점수가 없습니다. 레벨이 고비(3 · 6 · 9 …)에 닿으면 점수를 받습니다. <em class="tmp">[임시 글]</em></p></div>';
+    if (!P) return h + `<p class="muted gf-none">지금 나눌 점수가 없습니다. ${HO ? `레벨이 오르면 ${hgCfg().lvPts || 3}점을 받습니다.` : '레벨이 고비(3 · 6 · 9 …)에 닿으면 점수를 받습니다.'} <em class="tmp">[임시 글]</em></p></div>`;
     h += '<div class="pt-rows">';
     for (let i = 0; i < 5; i++) { const cur = Math.round(a.stats[i] || 0), n = ptDraft.v[i], mx = Math.floor(capS - (a.stats[i] || 0));
       h += `<div class="pt-row ${i === a.core ? 'core' : ''}"><span class="nm"><b>${STAT_NM[i]}</b>${i === a.core ? '<em class="pt-core">주력</em>' : ''}<small>${STAT_USE[i]} <em class="tmp">[임시 글]</em></small></span>
         <span class="v">${cur}${n ? ` → <b>${cur + n}</b>` : ''}</span><span class="bt"><button data-ptv="${i}:-1" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n ? '+' + n : '0'}</b><button data-ptv="${i}:1" ${left <= 0 || n >= mx ? 'disabled' : ''}>+</button></span></div>`; }
     h += '</div>';
+    if (HO) h += hgEst(a);
     h += `<div class="pt-go"><button class="ux-btn" data-ptx="1">남겨 두고 닫기</button><button class="ux-btn primary ${ptDraft.sure ? 'warn' : ''}" data-ptok="1" ${used && !away ? '' : 'disabled'}>${ptDraft.sure ? '되돌릴 수 없습니다 — 한 번 더 누르면 정합니다' : `정하기 (${used}점)`}</button></div>`;
     if (away) h += '<div class="gf-why">길드에 있을 때만 나눌 수 있습니다. <em class="tmp">[임시 글]</em></div>';
     return h + '</div>';
+  }
+  // ---------- 살리기 화-1 (docs/design/살리기_실험_2026-12-08.md 6-3 · 시안 6-2의 (가) + 고침 셋): 「이 사람이 가면」 — 얹어 보는 점수(ptDraft.v)로 handEst를 다시 불러 그림 ----------
+  //   줄: 이름 · 싸움 / 일(초) · 열 칸 막대(win) · 말(왜 못 해내는가) · 얹은 점수로 바뀐 줄은 연두 바탕 + ▲n / ▼n(숨기지 않음) · 위로. 처음 보는 몬스터가 있는 줄은 막대를 비우고 「? 처음 보는 몬스터」
+  //   규-3-1(개발 1호)의 why · unk가 오면 그것을 씀 — 오기 전에는 화면이 어림(why: 걸린 박자가 기한의 80%를 넘으면 'late' · 아니면 'hp' / unk: s.seen.mon에 없는 몬스터)
+  const hgCfg = () => Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, s.cfg.hand || {});
+  const hgOn = () => !!(Gm.handEst && hgCfg().on);
+  let hgBase = null;   // 얹기 전의 값(사람 · 박자마다 한 번)
+  const HG_WHY = { late: ['mid', '늦을 수 있음'], hp: ['bad', '체력이 모자람'] };   // [임시 글]
+  function hgUnk(e) { if (e.unk != null) return !!e.unk; if (e.kind !== 'fight') return false;
+    const sm = (s.seen && s.seen.mon) || {}, bq = s.board.find(q => q.id === e.id), rq = !bq && s.req && (s.req.open || []).find(r => r.id === e.id);
+    let q = bq; if (!q && rq && Gm.reqQuestNw) { try { q = Gm.reqQuestNw(s, rq, true); } catch (x) { q = null; } }
+    return !!q && (q.nodes || []).some(c => c.k === 'M' && c.mon && !c.done && !sm[c.mon]); }
+  const hgWhy = e => e.why !== undefined ? e.why : e.win >= 1 ? null : e.beats >= (e.dead || 70) * 0.8 ? 'late' : 'hp';
+  function hgEst(a) {
+    let L = [];
+    try { L = Gm.handEst(s, a.id, ptDraft.v) || []; const k = a.id + '|' + s.tick; if (!hgBase || hgBase.k !== k) hgBase = { k, L: Gm.handEst(s, a.id, null) || [] }; } catch (x) { L = []; }
+    let h = '<div class="hg-est"><div class="hg-h">이 사람이 가면 <small>열 판을 돌려 본 어림 <em class="tmp">[임시 글]</em></small></div>';
+    if (!L.length) return h + '<p class="hg-none">지금 이 사람이 갈 수 있는 의뢰서 · 리퀘스트가 없습니다. <em class="tmp">[임시 글]</em></p></div>';
+    const N = 10, rows = L.map(e => { const b = hgBase.L.find(x => x.id === e.id), w = Math.round(e.win * N), unk = hgUnk(e); return { e, w, unk, d: unk || !b ? 0 : w - Math.round(b.win * N) }; });
+    rows.sort((x, y) => (y.d !== 0) - (x.d !== 0) || x.unk - y.unk || x.w - y.w);
+    h += '<div class="hg-rows">';
+    for (const { e, w, d, unk } of rows) {
+      const why = hgWhy(e), [cl, tx] = why ? HG_WHY[why] || HG_WHY.hp : ['ok', '● 순조'];
+      const bar = `<span class="hg-bar">${Array.from({ length: N }, (_, i) => `<i class="${!unk && i < w ? 'on' : ''}"></i>`).join('')}</span>`;
+      const word = unk ? '<span class="hg-unk">? 처음 보는 몬스터 <em class="tmp">[임시 글]</em></span>' : `<span class="rq-p ${cl}">${tx}</span>`;
+      h += `<div class="hg-row${d ? ' chg' : ''}${unk ? ' unk' : ''}"><span class="hg-nm"><b title="${esc(e.name)}">${esc(e.name)}</b><small>${e.kind === 'fight' ? '싸움' : `일 · ${Math.round(e.beats * 30 / 70)}초`}</small></span><span class="hg-v">${bar}${word}${d ? `<em class="hg-d ${d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span></div>`;
+    }
+    return h + '</div></div>';
   }
   function ptsClick(e) {   // 참이면 처리함
     const a = s.advs.find(x => x.id === (ptDraft && ptDraft.aid)); if (!a) return false;

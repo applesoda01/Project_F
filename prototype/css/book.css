@@ -1605,3 +1605,23 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .bk-fac .fb-row.run{position:relative}
 .bk-fac .fb-row .fb-tipf{display:none;position:absolute;left:40px;right:6px;bottom:calc(100% + 4px);padding:6px 10px;background:#fffaf0;border:2px solid #6b4527;border-radius:8px;box-shadow:0 3px 8px rgba(40,25,12,.3);font-size:13.5px;line-height:1.4;color:#4a2e17;z-index:6;pointer-events:none}
 .bk-fac .fb-row.run:hover .fb-tipf{display:block}
+
+/* 살리기 화-1 (6-3): 점수 나누기 쪽의 「이 사람이 가면」 — hand,on 1일 때만(.hg-on) */
+.pt-pg.hg-on{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:start}
+.pt-pg.hg-on>.gf-who,.pt-pg.hg-on>.pt-left,.pt-pg.hg-on>.pt-go,.pt-pg.hg-on>.gf-why,.pt-pg.hg-on>.gf-none{grid-column:1 / -1}
+.pt-pg.hg-on .pt-rows{grid-column:1}.pt-pg.hg-on .hg-est{grid-column:2;grid-row:3}
+.pt-pg.hg-on .pt-row{grid-template-columns:1fr 56px 84px;padding:5px 7px;gap:4px}.pt-pg.hg-on .pt-row .nm small{display:none}.pt-pg.hg-on .pt-row .nm b{font-size:14px}.pt-pg.hg-on .pt-row .v{font-size:14px}
+.hg-est{background:#fbf4e4;border:1px solid #e0cfa8;border-radius:6px;padding:6px 8px}
+.hg-h{font-weight:700;font-size:14px;margin-bottom:4px}.hg-h small{font-weight:400;font-size:10.5px;color:#8a6a44;margin-left:4px}
+.hg-rows{display:flex;flex-direction:column;gap:4px;max-height:262px;overflow:auto}
+.hg-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:3px 4px;border-bottom:1px dashed #e3d3ae}
+.hg-row.chg{background:#eef7e2}.hg-row.unk{background:#f6f0fb}
+.hg-nm{min-width:0}.hg-nm b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hg-nm small{font-size:10.5px;color:#8a6a44}
+.hg-v{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.hg-bar{display:flex;gap:1px}.hg-bar i{width:8px;height:10px;background:#e7dbc0;border:1px solid #cdb98e}.hg-bar i.on{background:#5c8f3a;border-color:#3f6e26}
+.hg-row.unk .hg-bar{opacity:.45}
+.hg-v .rq-p{font-size:11.5px;padding:1px 6px}
+.hg-unk{font-size:11.5px;font-weight:700;color:#6b3fa0}
+.hg-d{font-style:normal;font-size:11px;font-weight:700;color:#3f7a2a}.hg-d.dn{color:#a8442a}
+.hg-none{font-size:12.5px;color:#8a6a44}
+.hg-v .rq-p.ok{color:#3f7a3a}.hg-v .rq-p.mid{color:#b07a16}.hg-v .rq-p.bad{color:#b5452f}
