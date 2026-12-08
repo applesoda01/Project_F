@@ -227,6 +227,6 @@
 "skill.extraRate": 0,
 "time.tripStepsPerWeek": 0,
 "quest.trapSteps": 0,
-"quest.moveFirst": 0, "hand.on": 0, "hand.lvCore": 0, "hand.lvPts": 0, "hand.estRuns": 0, "trip.door": 0, "trip.rewardPerLv": 0, "trip.xpNode": 0, "trip.fameK": 0, "trip.popK": 0, "trip.upKeep": 0,
+"quest.moveFirst": 0, "hand.on": 0, "hand.lvCore": 0, "hand.lvPts": 0, "hand.estRuns": 0, "trip.door": 0, "trip.rewardPerLv": 0, "trip.xpNode": 0, "trip.fameK": 0, "trip.popK": 0, "trip.matK": 0, "trip.upKeep": 0,
 "quest.moveNext": 0
 }

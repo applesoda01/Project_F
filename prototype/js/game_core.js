@@ -2994,6 +2994,7 @@
     const party = x.party.map(id => s.advs.find(a => a.id === id)).filter(Boolean);
     s.month.quests++; if (q.nodes.some(c => c.k === 'M')) { s.stats.combat++; if (ok) s.stats.combatWin++; }   // 81절: 싸움 칸이 없는 리퀘스트는 싸움으로 세지 않음 (3-5의 14) · 87절 다(결정 42-154): 게시판 의뢰서도 같게 (옛 길도 싸움이 있을 때만 셌음)
     const real = q.nodes.filter(c => c.k !== 'T'), passed = real.filter(c => c.done).length, mat = baseMatOf(QBYID[q.tid]);
+    if (x.mats > 0) x.mats = tripCarry(s, 'mat', x.mats * TV(s, 'matK', 1));   // 97절 (결정 42-190 · D-26 ㉠): trip,door 1이면 지난 칸마다 나온 소재 × trip,matK(1.6) — 쌓아 두는 몫으로 정수
     if (mat && x.mats > 0) { s.mats[mat] = (s.mats[mat] || 0) + x.mats; if (!s.knownMats[mat]) { s.knownMats[mat] = true; const m = MAT[mat]; if (m) log(s, `처음 보는 소재를 얻었습니다: ${m.name}`, 'unlock'); } }   // 8-2: 지난 칸마다 주 소재 1개 · 값 없이 길드 창고로
     const xpN = TV(s, 'xpNode', G.xpNode || 3.2), gotXp = x.mats > 0 || passed > 0 ? passed * xpN : real.length * xpN * (G.xpNone != null ? G.xpNone : 0.1);
     const xpOf = a => (x.xpDone ? 0 : gotXp) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1) + (ok && hasDeco(s, 'map') ? DV.xp : 0);

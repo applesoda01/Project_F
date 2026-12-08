@@ -547,4 +547,5 @@ trip,rewardPerLv,16,trip.door 1: 의뢰서의 보상 = 이 값 × 레벨(quest.r
 trip,xpNode,5.1,trip.door 1: 지난 칸마다의 경험치(growth.xpNode 3.2 대신) [임시] (96절)
 trip,fameK,1.6,trip.door 1: 게시판 의뢰서 성공마다의 명성에 곱함(틀의 fameS 1 → 1.6 · 리퀘스트 · 길드가 주문한 종이는 그대로) — 쌓아 두는 몫으로 1씩(42-187) [임시] (96절)
 trip,popK,1.6,trip.door 1: 성공마다의 인구에 곱함(town.perSuccess F 1 → 1.6) — 쌓아 두는 몫으로 [임시] (96절)
+trip,matK,1.6,trip.door 1: 원정 하나가 지난 칸마다 들고 오는 소재에 곱함 — 쌓아 두는 몫으로 정수(42-187과 같은 꼴) [임시] (97절 · 결정 42-190 · D-26 ㉠)
 trip,upKeep,100,trip.door 1: 봇이 접수대 업그레이드를 사고 나서 남길 금고(튜토리얼 뒤) [임시] (96절 · 42-188)
