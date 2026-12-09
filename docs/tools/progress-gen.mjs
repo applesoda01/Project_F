@@ -1,13 +1,16 @@
-// V6 진행판을 짓습니다 — docs/progress/v6.json → docs/book-v6/src/progress.md
-// 쓰는 법: node docs/tools/progress-gen.mjs   (그 뒤에 책을 다시 짓습니다)
+// 진행판을 짓습니다 — docs/progress/<판>.json → docs/book-<판>/src/progress.md
+// 쓰는 법: node docs/tools/progress-gen.mjs        (V6 — 지금까지와 같음)
+//         node docs/tools/progress-gen.mjs v7     (V7 — 2026-12-09 · 석 달마다 침공)
+// 그 뒤에 책을 다시 짓습니다.
 // 상태를 바꿀 때는 v6.json의 "status" 한 줄만 고칩니다. 합계와 진행도는 여기서 다시 셉니다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const src = path.join(root, 'docs', 'progress', 'v6.json');
-const out = path.join(root, 'docs', 'book-v6', 'src', 'progress.md');
+const VER = /^v\d+$/.test(process.argv[2] || '') ? process.argv[2] : 'v6';   // 2026-12-09: 판을 고를 수 있게 (넘기지 않으면 v6 — 지금까지와 같음)
+const src = path.join(root, 'docs', 'progress', VER + '.json');
+const out = path.join(root, 'docs', 'book-' + VER, 'src', 'progress.md');
 const D = JSON.parse(fs.readFileSync(src, 'utf8'));
 
 const ST = {
@@ -26,10 +29,12 @@ const all = D.groups.flatMap(g => g.mids.flatMap(m => m.subs));
 const T = count(all), inScope = all.length - T.later;
 
 let h = '';
-h += '# V6 진행판\n\n';
+h += `# ${VER.toUpperCase()} 진행판\n\n`;
 h += `> **쓴 때: ${D.updated} · 기준 커밋 \`${D.commit}\`** — 이 쪽이 진행의 원본입니다. 일이 넘어가거나 끝날 때마다 아키(A세션)가 고쳐 올립니다.\n`;
 h += `> **끝의 표지:** ${D.milestone}\n`;
-h += '> 원본 자료: 저장소의 `docs/progress/v6.json`. 이 쪽은 `node docs/tools/progress-gen.mjs`가 그 자료에서 짓습니다(합계를 손으로 세지 않음).\n\n';
+h += `> 원본 자료: 저장소의 \`docs/progress/${VER}.json\`. 이 쪽은 \`node docs/tools/progress-gen.mjs${VER === 'v6' ? '' : ' ' + VER}\`가 그 자료에서 짓습니다(합계를 손으로 세지 않음).\n`;
+if (D.intro) h += D.intro.map(x => '> ' + x + '\n').join('');
+h += '\n';
 
 h += '<div class="pf-key">\n\n**지금 한 줄**\n\n';
 h += `- 표지 안의 소분류 **${inScope}개** 가운데 **완료 ${T.done}** · 작업중 ${T.doing} · 넘김 ${T.handed} · 명세 필요 ${T.spec} · 논의 필요 ${T.talk} — 진행도 **${pct(T.done, inScope)}**\n`;
@@ -63,8 +68,11 @@ h += '## 지은 뒤에 다시 볼 것 (셈에 넣지 않음)\n\n| 무엇 | 언�
 for (const w of D.watch) h += `| ${w.what} | ${w.when} | ${w.ref} |\n`;
 h += '\n## 고친 기록\n\n| 때 | 무엇 |\n| --- | --- |\n';
 for (const l of D.log.slice().reverse()) h += `| ${l.at} | ${l.what} |\n`;
+if (D.foot) h += '\n' + D.foot.map(x => '- ' + x + '\n').join('');   // 2026-12-09: 판마다의 맺음 줄
+else {
 h += '\n- 번호만 적힌 근거(「26-36」 · 「17-4」)는 결정 기록 `docs/design/시간과_미니뷰_2026-11-26.md`의 번호입니다. 「넘김 글 NN절」은 `docs/handoff_2026-11-27_opus_개발.md`, 「유키 화-N」은 `docs/handoff_2026-12-01_유키_화면.md`입니다.\n';
 h += '- 묶음 「가」 ~ 「자」는 남은 일을 짓는 차례로 묶은 것입니다 — [V6 개편 개발 관리](development/v6.md) 맨 위의 표.\n';
+}
 
 fs.writeFileSync(out, h);
-console.log(`진행판을 지었습니다: 소분류 ${inScope} · 완료 ${T.done} (${pct(T.done, inScope)}) · 작업중 ${T.doing} · 넘김 ${T.handed} · 명세 필요 ${T.spec} · 논의 필요 ${T.talk}`);
+console.log(`${VER.toUpperCase()} 진행판을 지었습니다: 소분류 ${inScope} · 완료 ${T.done} (${pct(T.done, inScope)}) · 작업중 ${T.doing} · 넘김 ${T.handed} · 명세 필요 ${T.spec} · 논의 필요 ${T.talk}`);

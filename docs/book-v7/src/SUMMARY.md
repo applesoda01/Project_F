@@ -2,7 +2,7 @@
 
 [들어가며](README.md)
 [이 책을 읽는 법](reading.md)
-[V6 진행판](progress.md)
+[V7 진행판](progress.md)
 [석 달마다 침공 (V7)](raid/README.md)
 [새 설계 한눈에 (V6)](v6-overview.md)
 [버전 이력](versions.md)
