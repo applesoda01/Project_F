@@ -99,11 +99,13 @@
   const seen0 = new Map();   // 원정별 처음 목록에 보인 순간의 실제 진행률 (8 ⓐ, 2026-11-19)
   const outside = x => { const G = root.GuildGame, s0 = getS && getS(); if (G && G.TD && s0 && G.TD(s0)) return !G.tripLeaving(s0, x);   // 5-78: 원정의 시계 판은 규칙의 goT(파티의 마지막 사람이 문을 나간 박자)에 줄을 올림
     return !(root.Director && root.Director.actors && x.party.some(id => root.Director.actors.has(id))); };
-  const shown = s => s.active.filter(outside);
+  const shown = s => s.active.filter(x => !x.endWait && outside(x));   /* 105절 답 (P-4): 켠 판의 「돌아오는 중」(규칙의 끝 장면 박자 x.endWait)은 끝난 줄(done)로 — 아래 entries */
+  const tdS = s => { const G = root.GuildGame; return !!(G && G.TD && s && G.TD(s)); };
   function entries() {
     const s = getS(), out = [];
     for (const x of shown(s)) out.push(entry(s, x, false));
     for (const gh of ghosts.values()) out.push(entry(s, gh.x, true));
+    for (const x of s.active) if (x.endWait && !ghosts.has(x.q.id)) out.push(entry(s, x, true));   /* 105절 답: 끝 장면은 규칙이 쥔 4박자 안에서만 — 규칙이 원정을 닫으면 줄 · 장면이 함께 닫힘(drawScene이 줄을 못 찾으면 close) */
     if (seen0.size > 40) { const live = new Set(s.active.map(x => x.uid != null ? 'u' + x.uid : 'q' + x.q.id)); for (const k of [...seen0.keys()]) if (!live.has(k)) seen0.delete(k); }
     return out;
   }
@@ -1016,7 +1018,8 @@
     // 귀환 감지: 지난 프레임에 있던 원정이 사라지면 2.2초(배속 반영) 동안 "귀환"으로 남김
     const now = new Map(shown(s).map(x => [x.q.id, x])); let changed = false;
     const all = new Set(s.active.map(x => x.q.id));
-    for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id)) { ghosts.set(id, { x, doneAt: clock }); rets.set(id, stepClock); } changed = true; }   // 귀환했을 때만 '귀환' 표시
+    for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id) && !tdS(s)) { ghosts.set(id, { x, doneAt: clock }); rets.set(id, stepClock); } changed = true; }   /* 귀환했을 때만 '귀환' 표시 · 105절 답: 켠 판은 화면이 따로 남기는 「귀환」(2.2초 · 12초)을 두지 않음 — 끝 장면은 규칙의 x.endWait 동안만 */
+    if (tdS(s)) { const ew = s.active.filter(x => x.endWait).map(x => x.q.id).join(','); if (ew !== X.ew0) { X.ew0 = ew; changed = true; } }
     for (const [id, c] of rets) if (stepClock - c > RET_MAX + 1) rets.delete(id);
     for (const id of now.keys()) if (!known.has(id)) changed = true;
     known.clear(); for (const [id, x] of now) known.set(id, x);

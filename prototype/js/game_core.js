@@ -2914,6 +2914,7 @@
     if (!NWQ(s)) return;
     for (const x of s.active.slice()) {
       if (!x.nw || x.end) continue;
+      if (x.endWait) { if (s.tick >= x.endWait.t) nqEnd0(s, x, x.endWait.ok, x.endWait.why); continue; }   // 105절 답: 끝 장면의 박자가 다 차면 정산 · 돌아옴(칸 · 기한 · 전멸은 다시 보지 않음)
       if (x.goT != null && s.tick < x.goT) continue;   // 88절: 떠나는 중 — 첫 걸음 · 기한 · 칸은 문을 나간 뒤부터
       const party = x.party.map(id => s.advs.find(a => a.id === id)), up = party.filter(a => a && a.alive && !x.down[a.id]);
       if (!up.length) { nqEnd(s, x, false, 'wipe'); continue; }
@@ -3025,7 +3026,12 @@
       log(s, `${J(host.name, '이', '가')} ${b.name}에게 ${dish.name}${J(dish.name, '을', '를').slice(dish.name.length)} 샀습니다.`, 'meal', { who: [host.name, b.name] }); }   // [임시 글]
   }
   // ③-H 정산 · ③-I 실패한 종이
-  function nqEnd(s, x, ok, why) {
+  function nqEnd(s, x, ok, why) {   // 105절 답 (P-4 · 결정 42-203 · 42-205): 원정의 시계를 켠 판은 끝 장면의 박자(trip,endB 4)까지 원정의 길이 — 그동안 「돌아오는 중」(x.endWait · s.active에 남음 · 그 사람은 원정 중) · 다 차면 nqBeat가 nqEnd0(정산 · 돌아옴)
+    const K = TD(s) ? TV(s, 'endB', 0) : 0;
+    if (K > 0 && !x.end && !x.endWait) { x.endWait = { ok: !!ok, why: why || null, t0: s.tick, t: s.tick + K }; return; }
+    return nqEnd0(s, x, ok, why);
+  }
+  function nqEnd0(s, x, ok, why) {
     if (x.end) return; x.end = true; x.ok = !!ok; x.why = why || null; s.active = s.active.filter(y => y !== x);
     if (x.prepGo) { const P = prepStats(s).pick; if (ok) P.ok = (P.ok || 0) + 1; else P.fail = (P.fail || 0) + 1; }   // 55절 확-3: 준비해서 간 종이의 결과
     const Q = s.cfg.quest, G = s.cfg.growth, A = s.cfg.adv, E = s.cfg.econ, DV = s.cfg.deco, q = x.q;
