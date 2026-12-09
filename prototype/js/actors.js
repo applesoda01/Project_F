@@ -336,9 +336,9 @@
     if (D.desk.size > 400) D.desk = new Set([...D.desk].slice(-200));
   }
   function ruleSync(s, first) {   // 매 프레임: 규칙의 단계를 그대로 그림
-    const G = GMx(), Tn = s.tick + (D.bf || 0), held = new Map();
+    const G = GMx(), Tn = s.tick - 1 + (D.bf || 0), held = new Map();   /* 105절 답 2 (P-38): 화면의 지금 = 규칙이 마지막으로 셈한 박자 + 박자 사이의 몫 — stepBeat는 박자 k를 s.tick = k로 셈하고 끝에 k + 1로 올리므로, 그 결과(떠남 · 끊음 · 돌아옴이 k에 시작)는 화면의 k부터 그려야 맞음(전: k + 1부터 그려 1박자 늦게 알고 뜀) */
     for (const a of s.advs) {
-      const L = a.alive ? G.lobbyOf(s, a.id) : null; let ac = D.actors.get(a.id);
+      const L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
       if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } continue; }   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
       if (L.ph === 'out') { if (L.tutIn && ac && ac.tw) continue; if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
@@ -346,7 +346,7 @@
       const prev = D.tdk.get(a.id), key = L.ph + ':' + L.t0; D.tdk.set(a.id, { ph: L.ph, key, t: prev && prev.key === key ? prev.t : D.t });
       // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
       const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
-      if (x && G.tripLeaving(s, x)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
+      if (x && G.tripLeaving(s, x, Tn)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
       ac.lab = L.ph === 'serve' ? (TD_LAB[L.kind] || '응대 중') : L.ph === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
       const seat = seatOf(L.spot); if (seat) held.set(seat, a.id); else if (L.ph === 'up' && ac.seat) held.set(ac.seat, a.id);
       if (L.ph === 'walk') {

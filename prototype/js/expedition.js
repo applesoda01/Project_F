@@ -97,7 +97,7 @@
   // ---------- 목록 ----------
   // C작업 (2026-11-12): 의뢰를 수락해도 파티원이 아직 로비에 있으면(리나에게 접수 → 문으로 걸어 나가는 중) 목록에 올리지 않음. 모두 건물을 나간 뒤에 표시
   const seen0 = new Map();   // 원정별 처음 목록에 보인 순간의 실제 진행률 (8 ⓐ, 2026-11-19)
-  const outside = x => { const G = root.GuildGame, s0 = getS && getS(); if (G && G.TD && s0 && G.TD(s0)) return !G.tripLeaving(s0, x);   // 5-78: 원정의 시계 판은 규칙의 goT(파티의 마지막 사람이 문을 나간 박자)에 줄을 올림
+  const outside = x => { const G = root.GuildGame, s0 = getS && getS(); if (G && G.TD && s0 && G.TD(s0)) return !G.tripLeaving(s0, x, s0.tick - 1 + ((root.Director && root.Director.bf) || 0));   // 5-78: 원정의 시계 판은 규칙의 goT(파티의 마지막 사람이 문을 나간 박자)에 줄을 올림
     return !(root.Director && root.Director.actors && x.party.some(id => root.Director.actors.has(id))); };
   const shown = s => s.active.filter(x => !x.endWait && outside(x));   /* 105절 답 (P-4): 켠 판의 「돌아오는 중」(규칙의 끝 장면 박자 x.endWait)은 끝난 줄(done)로 — 아래 entries */
   const tdS = s => { const G = root.GuildGame; return !!(G && G.TD && s && G.TD(s)); };

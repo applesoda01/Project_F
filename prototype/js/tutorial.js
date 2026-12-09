@@ -324,8 +324,9 @@
     'PTS:2': [{ name: '리나', face: 'smile', text: '레벨이 오를 때마다 「모험가」에 빨간 숫자가 떠요.' }]
   };
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
+  let ptsSay = null;   /* 105절 답 2 (P-39): 점수 안내의 첫 대사가 떠 있는 사람(저장에 남지 않음) — 「본 것」(seen.ptsTut)은 안내(guide)가 서는 때에 함께 적음 · 대사 중에 저장 → 불러오면 다시 걸림 */
   function ptsTutWant(s, t) {   // 5-84 가: 처음으로 나눌 점수가 생긴 뒤 · 튜토리얼이 끝난 뒤(t.base) · 다른 대화 · 책 · 창이 없을 때 · hand,on 판에서만 · 한 번만
-    if (!handOn(s) || (t.seen && t.seen.ptsTut != null) || t.guide || t.sitSel) return null;   // (t.ph는 보지 않음 — 「upg」처럼 끝난 뒤에도 남는 기다림이 있음)
+    if (!handOn(s) || (t.seen && t.seen.ptsTut != null) || ptsSay != null || t.guide || t.sitSel) return null;   // (t.ph는 보지 않음 — 「upg」처럼 끝난 뒤에도 남는 기다림이 있음)
     if (root.UI.dlgBusy() || pop() || T.winOn || document.querySelector('#nmPop.on, #placeLay.on')) return null;
     return s.advs.find(a => a.alive && Math.floor(a.pts || 0) > 0) || null;
   }
@@ -663,11 +664,12 @@
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !root.UI.dlgBusy()) t.guide = { k: 'req2' };   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
-      if (t.pause && !(t.guide && t.guide.k === 'pts') && !(t.cur != null && t.seen && t.seen.ptsTut === s.week && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
+      if (t.pause && !(t.guide && t.guide.k === 'pts') && !(ptsSay != null && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
       else if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 103절 ①: 점수 안내 동안 배속을 눌러도 다시 세움(기본 튜토리얼과 같은 법)
       if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
         (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.gq-kinds'; glow('.gq-kinds'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
-      { const pa = ptsTutWant(s, t); if (pa) { (t.seen = t.seen || {}).ptsTut = s.week; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
+      if (ptsSay != null && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'pts')) ptsSay = null;   // 105절 답 2 (P-39): 대사가 사라졌는데(불러오기 · 넘김) 안내가 서지 않았으면 다시 걸 수 있게
+      { const pa = ptsTutWant(s, t); if (pa) { ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
         if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림

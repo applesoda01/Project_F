@@ -2708,7 +2708,7 @@
     C[k] = (C[k] || 0) + v; const n = Math.floor(C[k] + 1e-9); C[k] -= n; return n;
   }
   const tripFame = (s, q, v) => (q.rq != null || q.self || !v) ? v : tripCarry(s, 'fame', v * TV(s, 'fameK', 1));   // 게시판 의뢰서의 명성(틀의 fameS · 없으면 fame.succ) × trip,fameK — 리퀘스트 · 길드가 주문한 종이는 그대로
-  const tripLeaving = (s, x) => !!(x && x.goT != null && s.tick < x.goT);   // 화면: 이 원정의 파티가 아직 로비에서 떠나는 중인가
+  const tripLeaving = (s, x, T) => !!(x && x.goT != null && (T != null ? T : s.tick) < x.goT);   // 105절 답 2: T = 화면의 지금(로비와 같은 시계)   // 화면: 이 원정의 파티가 아직 로비에서 떠나는 중인가
   function lobbyP(gx, gy) {   // 바닥 칸 → 화면 점 (iso.js의 P와 같은 셈 · 네 모서리는 지도의 값)
     const C = LMAP().corners, T0 = C.T, L0 = C.L, R0 = C.R, B0 = C.B, k = gx * gy / 196;
     return [T0[0] + gx / 14 * (R0[0] - T0[0]) + gy / 14 * (L0[0] - T0[0]) + k * (B0[0] - R0[0] - L0[0] + T0[0]),
@@ -2857,9 +2857,33 @@
     lobStepAll(s);
     { const D = lobS(s).desk; if (D.q.length > 40) D.q = D.q.filter(e => !(e.t1 != null && e.t1 < s.tick - 2 * W)); }   // 마친 응대는 동료가 읽고 난 뒤(두 주 지나) 버림
   }
-  function lobbyOf(s, aid) {   // 화면이 읽음 — 지금 단계 { ph: walk | up | idle | serve | waitFor | stand | sit | out, from, to, t0, t1, pos, spot, sit, busy, slot }
+  function lobPeek(s, a, L, T) {   // 105절 답 2 (P-38 · 결정 42-206): 화면의 지금(T = 박자 + 박자 사이의 몫)에 이미 시작된 단계를 미리 셈 — 규칙의 상태는 건드리지 않음(읽기만). 규칙은 단계를 박자가 찰 때 넘기므로(lobStepAll) 다음 다리를 화면이 늦게 알던 것
+    const c = L.cur; let pos = L.pos.slice(), sit = L.sit, t = L.t;
+    if (c) { if (c.t1 == null || c.t1 > T) return null; if (c.k === 'walk') { pos = c.to.slice(); if (c.sitAt) sit = true; } else if (c.k === 'up') sit = false; else if (c.k === 'out') return null; t = c.t1; }
+    else if (!L.run.length) return null;
+    const M = LMAP();
+    for (let i = 0; i < L.run.length && i < 16; i++) {
+      const st = L.run[i]; let n = null;
+      if (st.k === 'walk' || st.k === 'settle' || st.k === 'slot') {
+        let to = st.to, sitAt = !!st.sitAt, spot = null, slot = null;
+        if (st.k === 'settle') { spot = spotFree(s, a); to = spotPt(s, spot); sitAt = spot.k === 'seat'; }   // 규칙이 그 박자에 고를 자리(지금 고르면 같음 — 그사이 남이 먼저 쥐면 다를 수 있음)
+        else if (st.k === 'slot') { const S = lobS(s).slots; slot = S.indexOf(null); if (slot < 0) slot = S.length; const k = Math.min(slot, M.lineMax); to = [M.line0[0] + M.lineStep[0] * k, M.line0[1] + M.lineStep[1] * k]; }
+        n = { k: 'walk', from: pos.slice(), to: to.slice(), t0: t, t1: t + lobWalk(pos, to), sitAt, spot, slot };
+      } else if (st.k === 'up') n = { k: 'up', t0: t, t1: t + M.standUp };
+      else if (st.k === 'idle') n = { k: 'idle', t0: t, t1: t + st.d };
+      else if (st.k === 'serve' || st.k === 'waitFor') return { k: st.k, from: pos, to: pos, t0: t, t1: null, sit, kind: st.kind || null };   // 응대가 시작되는 때는 리나의 줄이 정함 — 그 자리에 서 있음
+      else if (st.k === 'out') return { k: 'out', from: pos, to: pos, t0: t, t1: null, sit: false };
+      else continue;   // unslot · free · finish — 그 자리에서(움직임 없음)
+      if (n.t1 > T) return Object.assign(n, { sit: n.k === 'up' ? sit : false });
+      if (n.k === 'walk') { pos = n.to.slice(); if (n.sitAt) sit = true; } else if (n.k === 'up') sit = false; t = n.t1;
+    }
+    return { k: 'rest', from: pos, to: pos, t0: t, t1: null, sit };
+  }
+  function lobbyOf(s, aid, T) {   // 105절 답 2: T(화면의 지금 · 박자)를 주면 규칙이 아직 넘기지 않은 단계도 그때의 것으로(lobPeek) — 없으면 지금처럼   // 화면이 읽음 — 지금 단계 { ph: walk | up | idle | serve | waitFor | stand | sit | out, from, to, t0, t1, pos, spot, sit, busy, slot }
     const a = s.advs.find(x => x.id === aid); if (a && a.tutIn && a.alive && TD(s)) { const M = LMAP(); return { ph: 'out', from: M.doorOut, to: M.doorOut, t0: s.tick, t1: null, pos: M.doorOut.slice(), spot: null, sit: false, busy: null, slot: null, uid: null, kind: 'tutIn', tutIn: true }; }   // 101절: 아직 문 밖 — 화면은 그리지 않음(들이는 장면만 · ruleSync는 건너뜀)
     if (!a || !a.lob) return null; const L = a.lob, c = L.cur;
+    const pk = T != null && T >= s.tick - 1 ? lobPeek(s, a, L, T) : null;
+    if (pk) { const ph = pk.k === 'rest' ? (pk.sit ? 'sit' : 'stand') : pk.k; return { ph, from: pk.from || pk.to || L.pos, to: pk.to || pk.from || L.pos, t0: pk.t0, t1: pk.t1, pos: pk.to || L.pos, spot: pk.spot || L.spot, sit: pk.k === 'rest' ? pk.sit : L.sit, busy: L.busy, slot: pk.slot != null ? pk.slot : L.slot, uid: L.uid, kind: pk.kind || null, peek: true }; }
     const ph = c ? c.k : L.out ? 'out' : L.sit ? 'sit' : 'stand';
     return { ph, from: c && c.from ? c.from : L.pos, to: c && c.to ? c.to : L.pos, t0: c ? c.t0 : L.t, t1: c ? c.t1 : null, pos: lobPos(s, L, s.tick), spot: L.spot, sit: L.sit, busy: L.busy, slot: L.slot, uid: L.uid, kind: (c && c.kind) || (L.arrive ? 'arrive' : null) };   // 101절: arrive = 막 찾아옴(이름표 「도착」 · busy 아님)
   }
