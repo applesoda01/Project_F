@@ -259,7 +259,7 @@
     if (started) s.playSec = (s.playSec || 0) + dt;   // 플레이 시간(초): 일시정지 중에도 흐름, 저장에 함께 기록됨
     // 2026-11-19 사용자 결정: 아래 대화창(리퀘스트 · 리나 · 침공 등)이 떠 있는 동안 게임 시계를 멈춤. 배속 버튼은 그대로, 대화가 끝나면 쓰던 배속으로 다시 흐름
     // 2026-11-19 사용자 결정(책 V2 7장 대조): 마을 화면에 들어가 있는 동안도 시계 멈춤 — 침공 중(Invasion.on)에는 흐름
-    const run = (UI.dlgBusy && UI.dlgBusy()) || (Town.active && !(window.Invasion && Invasion.on)) || (s.tut && s.tut.pause) ? 0 : speed;   // 105절 답 2: 튜토리얼 · 점수 안내가 시간을 세운 동안(t.pause)은 배속 키를 눌러도 한 박자도 흐르지 않음(전: 다음 장면에 다시 세우기 전 한 박자가 흘렀음)
+    const run = (UI.dlgBusy && UI.dlgBusy()) || (Town.active && !(window.Invasion && Invasion.on)) || (s.tut && s.tut.pause) || (Tutorial.sitHold && Tutorial.sitHold()) ? 0 : speed;   // 105절 답 2: 튜토리얼 · 점수 안내가 시간을 세운 동안(t.pause)은 배속 키를 눌러도 한 박자도 흐르지 않음(전: 다음 장면에 다시 세우기 전 한 박자가 흘렀음)
     const bm = BEAT_MS(), W = Gm.BPW(s), wf = Math.min(1, ((s.tick || 0) % W + acc / bm) / W);   // 주 막대 = (그 주에서 지난 박자 + 쌓인 몫) ÷ 70
     if (run > 0) { acc += dt * 1000 * run; let hud = false; while (acc >= bm) { acc -= bm; if (step()) hud = true; if (s.main && s.main.state === 'live') { acc = 0; break; } } if (hud) UI.hud(); }
     UI.weekBar(wf);

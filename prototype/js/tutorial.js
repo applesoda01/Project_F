@@ -82,12 +82,15 @@
     if (!root.UI.popupName || !root.UI.popupName() || !root.UI.chapterOf) return sel;
     return sel.replace(/\[data-pop="([\w:-]+)"\]/g, (m, p) => { const ch = root.UI.chapterOf(p); return ch ? `#bookMarks [data-ch="${ch}"]` : m; });
   }
+  let sitNoT = 0;   // 105절 덧붙임의 답 2: 덮개의 빛나는 곳이 없던 시간(초)
+  const apOpen = () => !!(root.UI.autoPop && pop() === root.UI.autoPop);   // 105절 덧붙임: 게임이 저절로 연 책(월말 결산 · 상단)이 열려 있음 — 그 위에는 덮개를 띄우지 않음(「닫기」 · Esc)
+  T.sitHold = () => { const s = getS(), t = s && s.tut; return !!(t && t.base && t.sitSel && sitNoT < 0.6 && !apOpen()); };   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207): 어두운 덮개(한 곳만 빛남)가 떠 있으면 게임 시간이 섬 — main.js가 읽는 한 줄(상황 안내 · 여러 단계 안내 · 2명 리퀘스트 안내 모두 t.sitSel을 탐) */
   function paintGlow() {
     const want = new Set(glowSel ? document.querySelectorAll(bookSel(glowSel)) : []);
     for (const el of document.querySelectorAll('.tutGlow')) if (!want.has(el)) el.classList.remove('tutGlow');
     for (const el of want) el.classList.add('tutGlow');
     const s = getS(), t = s && s.tut, W = t && !t.base && WAIT[t.ph];
-    const cw = !!(later && bookOpen() && t && !t.base), sit = !!(t && t.base && t.sitSel && glowSel === t.sitSel);   // sit: 2026-11-23 2차 1번 C안 — 상황별 안내도 누를 때까지 암전 + 빛남   // 2026-11-23 2차 5 · 6: 「책을 닫으면 이어서 진행돼요」 동안은 닫기만 밝힘
+    const cw = !!(later && bookOpen() && t && !t.base), sit = !!(t && t.base && t.sitSel && glowSel === t.sitSel && sitNoT < 0.6 && !apOpen());   // sit: 2026-11-23 2차 1번 C안 — 상황별 안내도 누를 때까지 암전 + 빛남   // 2026-11-23 2차 5 · 6: 「책을 닫으면 이어서 진행돼요」 동안은 닫기만 밝힘
     const can = (cw || sit || (W && W.dim !== false)) && !glowUntil && !document.querySelector('#placeLay.on') && !(root.UI.dlgBusy && root.UI.dlgBusy());
     // 2026-11-23 버그 2: 책이 펼쳐지는 · 넘어가는 동안은 덮개를 새로 켜거나 구멍을 옮기지 않음. 3차 3번: 끄는 것(덮을 단계가 아님)은 책 연출 중에도 바로 — 책을 닫는 동안 옛 구멍이 남지 않게
     if (root.BookFX && root.BookFX.busy && cw) { dimPaint(null); return; }   // 3차 3번 (찰나의 흔적): 닫기를 누르면 표지가 덮이는 연출(약 0.5초) 동안 책이 아직 열린 상태라 닫기 구멍이 남았음 → 연출이 시작되면 바로 끔
@@ -298,7 +301,7 @@
   // 2026-11-23 3차 5 · 6 · 7 · 9 · 17: 여러 단계로 가리키는 안내 — 누를 곳을 차례로 밝히고(암전 + 빛남), 다 끝나면 끝. 단계는 화면 상태로 정함(눌러서 넘어감)
   const pop = () => root.UI.popupName && root.UI.popupName();
   const mgOpen = () => { const g = document.getElementById('mgBtn'); const gr = g && g.closest('.grp'); return !!(gr && (gr.matches(':focus-within') || gr.matches(':hover'))); };
-  const mgStep = (p, sub) => pop() === p ? null : pop() ? `#bookSub [data-sub="${p}"], #bookMarks [data-ch="mgmt"]` : mgOpen() ? `#mgUp [data-pop="${p}"]` : '#mgBtn';   // 경영 → 하위 메뉴 (책이 열려 있으면 책갈피 · 오른쪽 책갈피)
+  const mgStep = (p, sub) => pop() === p ? null : pop() ? (root.UI.chapterOf && root.UI.chapterOf(pop()) === 'mgmt' ? `#bookSub [data-sub="${p}"]` : `#bookSub [data-sub="${p}"], #bookMarks [data-ch="mgmt"]`) : mgOpen() ? `#mgUp [data-pop="${p}"]` : '#mgBtn';   // 경영 → 하위 메뉴 (책이 열려 있으면 책갈피 · 오른쪽 책갈피)
   const rowOn = id => !!document.querySelector(`.ux-row.on[data-adv="${id}"]`);
   // 5-75 (P-25 · 결정 42-165): 책 오른쪽 쪽이 계약 제안 · 경력 · 선물 · 점수 쪽이면 「부상」 표시가 그려지지 않아 반짝일 곳이 없었음 → 표시가 없고 「← 명부로」가 있으면 그것을 먼저 밝힘(누르면 명부 쪽 → 표시를 가리킴)
   const INJ_BACK = '.bk-back [data-sub="advs"]', injBack = () => !document.querySelector('.av-head .ux-tag.injured') && !!document.querySelector(INJ_BACK);
@@ -324,10 +327,11 @@
     'PTS:2': [{ name: '리나', face: 'smile', text: '레벨이 오를 때마다 「모험가」에 빨간 숫자가 떠요.' }]
   };
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
+  const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on'));   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
   let ptsSay = null;   /* 105절 답 2 (P-39): 점수 안내의 첫 대사가 떠 있는 사람(저장에 남지 않음) — 「본 것」(seen.ptsTut)은 안내(guide)가 서는 때에 함께 적음 · 대사 중에 저장 → 불러오면 다시 걸림 */
   function ptsTutWant(s, t) {   // 5-84 가: 처음으로 나눌 점수가 생긴 뒤 · 튜토리얼이 끝난 뒤(t.base) · 다른 대화 · 책 · 창이 없을 때 · hand,on 판에서만 · 한 번만
     if (!handOn(s) || (t.seen && t.seen.ptsTut != null) || ptsSay != null || t.guide || t.sitSel) return null;   // (t.ph는 보지 않음 — 「upg」처럼 끝난 뒤에도 남는 기다림이 있음)
-    if (root.UI.dlgBusy() || pop() || T.winOn || document.querySelector('#nmPop.on, #placeLay.on')) return null;
+    if (blockedNow()) return null;
     return s.advs.find(a => a.alive && Math.floor(a.pts || 0) > 0) || null;
   }
   const GUIDE = {
@@ -374,11 +378,14 @@
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!g.x || !!g.ok || Math.floor(a.pts || 0) < (g.p0 || 1); },
       fin: g => { if (g.x) return; const s = getS(), a = s.advs.find(x => x.id === g.id); if (!a || !a.alive) return; root.UI.say(lines('PTS', 2), { urgent: true }); } },
     req2: { glow: () => { const s = getS(), r = req2Of(s); if (!r) return null; if (pop() !== 'req') return '[data-pop="req"]'; const card = `[data-rq="${r.id}"]`; if (!document.querySelector(card + '.on')) return card;
-        return Gm.reqPartyOf(s, r).length >= 2 ? '[data-rqact="send"]:not([disabled])' : '[data-rqnom]:not(.no):not(.in)'; },
+        if (Gm.reqPartyOf(s, r).length >= 2) return '[data-rqact="send"]:not([disabled])';
+        const nomOk = s.gold >= 0 && [...document.querySelectorAll('[data-rqnom]:not(.no):not(.in)')].some(el => { const a = s.advs.find(z => z.id === +el.dataset.rqnom); return a && s.gold >= (Gm.scoutFee ? Gm.scoutFee(s, r, a) : 0); });   // 105절 덧붙임의 답 2 (42-209): 눌러서 나아갈 곳 — 지명이 돈으로 막히면 빛낼 곳이 없음
+        return nomOk ? '[data-rqnom]:not(.no):not(.in)' : null; },
       hint: () => '리퀘스트 장에서 모험가 2명을 지명해 보내 주세요', done: () => !req2Of(getS()) }
   };
   function situational() {
     const s = getS(), t = s.tut;
+    if (blockedNow() || t.guide || t.sitSel) return false;   // 105절 덧붙임: 가로막는 것 · 다른 안내가 있으면 「본 것」으로 적지 않고 다음 주에 다시 봄
     for (const [id, test, fx, sel, who] of SIT) {
       if (t.seen[id] != null || SIT_OFF.has(id)) continue;   // 튜-화-E: 끈 안내는 건너뜀(본 것으로 적지 않음)
       let ok = false; try { ok = test(s); } catch (e) { ok = false; }
@@ -662,8 +669,9 @@
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
-      if (!t.guide && !t.req2Done && req2Of(s) && !root.UI.dlgBusy()) t.guide = { k: 'req2' };   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
+      if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow()) t.guide = { k: 'req2' };   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
+      if (t.sitSel && !root.UI.dlgBusy()) { const live = [...document.querySelectorAll(bookSel(t.sitSel))].some(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled; }); sitNoT = live ? 0 : sitNoT + dt; } else sitNoT = 0;   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207 · 42-209): 장면마다 — 눌러서 나아갈 빛나는 곳이 0.6초 넘게 없으면 덮개를 띄우지 않고 시간도 세우지 않음(책이 넘어가는 찰나는 셈하지 않음) */
       if (t.pause && !(t.guide && t.guide.k === 'pts') && !(ptsSay != null && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
       else if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 103절 ①: 점수 안내 동안 배속을 눌러도 다시 세움(기본 튜토리얼과 같은 법)
       if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
