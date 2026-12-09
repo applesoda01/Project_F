@@ -34,3 +34,9 @@ test('v6 also keeps all v1 pages and original content except reviewed replacemen
   assert.deepEqual(audit.failures, []);
   assert.ok(audit.pages.length > 60, 'Audit all chapters, not only economics');
 });
+
+test('v7 also keeps all v1 pages and original content except reviewed replacements', () => {
+  const audit = auditPreservation('docs/book-v7/src', 'docs/tools/book-preservation-exceptions-v3.json');
+  assert.deepEqual(audit.failures, []);
+  assert.ok(audit.pages.length > 60, 'Audit all chapters, not only economics');
+});

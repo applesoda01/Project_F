@@ -1,0 +1,315 @@
+<!DOCTYPE HTML>
+<html data-book-version="v7" lang="ko" class="light" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>부록 G. V6 버그 목록 - Project_F 기획 안내서 v7 — 석 달마다 침공</title>
+
+
+        <!-- Custom HTML head -->
+        <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+
+        <meta name="description" content="이세계 모험가 길드(가칭) — 처음 읽는 사람을 위한 기획 안내서">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/custom.css">
+
+    <link rel="stylesheet" href="../../_book-ui.css">
+</head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('light')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../index.html">들어가며</a></li><li class="chapter-item expanded affix "><a href="../reading.html">이 책을 읽는 법</a></li><li class="chapter-item expanded affix "><a href="../progress.html" class="book-toc-change" data-book-change="progress.html" aria-haspopup="dialog" title="V6 대비 변경 요약 보기">V6 진행판<span class="book-change-tag" aria-hidden="true">변경</span></a></li><li class="chapter-item expanded affix "><a href="../raid/index.html" class="book-toc-change" data-book-change="raid/index.html" aria-haspopup="dialog" title="V6 대비 변경 요약 보기">석 달마다 침공 (V7)<span class="book-change-tag" aria-hidden="true">변경</span></a></li><li class="chapter-item expanded affix "><a href="../v6-overview.html">새 설계 한눈에 (V6)</a></li><li class="chapter-item expanded affix "><a href="../changes.html">변경 비교표: v1 → v2</a></li><li class="chapter-item expanded affix "><li class="spacer"></li><li class="chapter-item expanded "><a href="../ch01/index.html"><strong aria-hidden="true">1.</strong> 이 게임은</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch01/concept.html"><strong aria-hidden="true">1.1.</strong> 한 장으로 보는 게임</a></li><li class="chapter-item expanded "><a href="../ch01/numbers.html"><strong aria-hidden="true">1.2.</strong> 핵심 수치 다섯 가지</a></li><li class="chapter-item expanded "><a href="../ch01/scope.html"><strong aria-hidden="true">1.3.</strong> 프로토타입 범위와 현재 상태</a></li><li class="chapter-item expanded "><a href="../ch01/references.html"><strong aria-hidden="true">1.4.</strong> 레퍼런스 게임</a></li><li class="chapter-item expanded "><a href="../ch01/platform.html"><strong aria-hidden="true">1.5.</strong> 플랫폼과 로드맵</a></li><li class="chapter-item expanded "><a href="../ch01/principles.html"><strong aria-hidden="true">1.6.</strong> 새 설계 01 · 원칙 다섯</a></li></ol></li><li class="chapter-item expanded "><a href="../ch02/index.html"><strong aria-hidden="true">2.</strong> 한 판의 흐름</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch02/loop.html"><strong aria-hidden="true">2.1.</strong> 핵심 루프: 한 주에 일어나는 일</a></li><li class="chapter-item expanded "><a href="../ch02/time.html"><strong aria-hidden="true">2.2.</strong> 시간: 주 · 달 · 해</a></li><li class="chapter-item expanded "><a href="../ch02/first-year.html"><strong aria-hidden="true">2.3.</strong> 첫해 진행표</a></li><li class="chapter-item expanded "><a href="../ch02/timeline-v6.html"><strong aria-hidden="true">2.4.</strong> 새 설계 02 · 40주 진행표</a></li></ol></li><li class="chapter-item expanded "><a href="../ch03/index.html"><strong aria-hidden="true">3.</strong> 모험가</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch03/stats.html"><strong aria-hidden="true">3.1.</strong> 능력치 · 레벨 · 등급</a></li><li class="chapter-item expanded "><a href="../ch03/jobs.html"><strong aria-hidden="true">3.2.</strong> 직업과 전직</a></li><li class="chapter-item expanded "><a href="../ch03/skills.html"><strong aria-hidden="true">3.3.</strong> 스킬과 성장 경로</a></li><li class="chapter-item expanded "><a href="../ch03/personality.html"><strong aria-hidden="true">3.4.</strong> 성향과 애착도</a></li><li class="chapter-item expanded "><a href="../ch03/lifecycle.html"><strong aria-hidden="true">3.5.</strong> 합류 · 계약 · 파티 · 사망과 계승</a></li><li class="chapter-item expanded "><a href="../ch03/talk.html"><strong aria-hidden="true">3.6.</strong> 모험가끼리 대화 · 몸 상태 · 칭호</a></li><li class="chapter-item expanded "><a href="../ch03/training.html"><strong aria-hidden="true">3.7.</strong> 새 설계 09 · 수행</a></li><li class="chapter-item expanded "><a href="../ch03/milestones.html"><strong aria-hidden="true">3.8.</strong> 새 설계 14 · 모험가의 고비</a></li><li class="chapter-item expanded "><a href="../ch03/attachment.html"><strong aria-hidden="true">3.9.</strong> 새 설계 11 · 애착</a></li><li class="chapter-item expanded "><a href="../ch03/newcomers.html"><strong aria-hidden="true">3.10.</strong> 새 설계 12 · 신입 모험가</a></li><li class="chapter-item expanded "><a href="../ch03/idle-adventurers.html"><strong aria-hidden="true">3.11.</strong> 새 설계 13 · 노는 모험가</a></li><li class="chapter-item expanded "><a href="../ch03/fun.html"><strong aria-hidden="true">3.12.</strong> 새 설계 · 재미</a></li></ol></li><li class="chapter-item expanded "><a href="../ch04/index.html"><strong aria-hidden="true">4.</strong> 의뢰와 퀘스트</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch04/board.html"><strong aria-hidden="true">4.1.</strong> 의뢰 유입과 게시판</a></li><li class="chapter-item expanded "><a href="../ch04/judge.html"><strong aria-hidden="true">4.2.</strong> 의뢰 유형과 성공 판정</a></li><li class="chapter-item expanded "><a href="../ch04/requests.html"><strong aria-hidden="true">4.3.</strong> 리퀘스트(서브 퀘스트)</a></li><li class="chapter-item expanded "><a href="../ch04/requests-list.html"><strong aria-hidden="true">4.4.</strong> F급 리퀘스트 28개와 의뢰인</a></li><li class="chapter-item expanded "><a href="../ch04/nomination.html"><strong aria-hidden="true">4.5.</strong> 지명 퀘스트</a></li><li class="chapter-item expanded "><a href="../ch04/main.html"><strong aria-hidden="true">4.6.</strong> 메인 퀘스트</a></li><li class="chapter-item expanded "><a href="../ch04/quest-material-map.html"><strong aria-hidden="true">4.7.</strong> 새 설계 17 · 퀘스트와 소재의 지도</a></li><li class="chapter-item expanded "><a href="../ch04/quest-structure.html"><strong aria-hidden="true">4.8.</strong> 새 설계 10 · 15 · 의뢰</a></li><li class="chapter-item expanded "><a href="../ch04/time-and-miniview.html"><strong aria-hidden="true">4.9.</strong> 새 설계 · 시간과 미니뷰</a></li></ol></li><li class="chapter-item expanded "><a href="../ch05/index.html"><strong aria-hidden="true">5.</strong> 전투</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch05/rules.html"><strong aria-hidden="true">5.1.</strong> 전투 규칙</a></li><li class="chapter-item expanded "><a href="../ch05/departure.html"><strong aria-hidden="true">5.2.</strong> 출발 판단과 성공률</a></li><li class="chapter-item expanded "><a href="../ch05/invasion.html"><strong aria-hidden="true">5.3.</strong> 침공: 다리를 지켜라</a></li><li class="chapter-item expanded "><a href="../ch05/extra.html"><strong aria-hidden="true">5.4.</strong> 습격 · 마인 · 무술 대회</a></li></ol></li><li class="chapter-item expanded "><a href="../ch06/index.html"><strong aria-hidden="true">6.</strong> 아이템</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch06/gear.html"><strong aria-hidden="true">6.1.</strong> 장비</a></li><li class="chapter-item expanded "><a href="../ch06/potion.html"><strong aria-hidden="true">6.2.</strong> 물약과 소재</a></li><li class="chapter-item expanded "><a href="../ch06/cooking.html"><strong aria-hidden="true">6.3.</strong> 요리</a></li><li class="chapter-item expanded "><a href="../ch06/gear-v6.html"><strong aria-hidden="true">6.4.</strong> 새 설계 · 장비와 강화</a></li><li class="chapter-item expanded "><a href="../ch06/shops-skills-v6.html"><strong aria-hidden="true">6.5.</strong> 새 설계 · 마을 가게와 스킬</a></li><li class="chapter-item expanded "><a href="../ch06/gifts-v6.html"><strong aria-hidden="true">6.6.</strong> 새 설계 · 선물</a></li><li class="chapter-item expanded "><a href="../ch06/rewards-v6.html"><strong aria-hidden="true">6.7.</strong> 새 설계 · 받는 물건</a></li></ol></li><li class="chapter-item expanded "><a href="../ch07/index.html"><strong aria-hidden="true">7.</strong> 길드와 마을</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch07/facilities.html"><strong aria-hidden="true">7.1.</strong> 시설</a></li><li class="chapter-item expanded "><a href="../ch07/housing.html"><strong aria-hidden="true">7.2.</strong> 길드 내부 꾸미기</a></li><li class="chapter-item expanded "><a href="../ch07/town.html"><strong aria-hidden="true">7.3.</strong> 마을과 인구</a></li><li class="chapter-item expanded "><a href="../ch07/dining.html"><strong aria-hidden="true">7.4.</strong> 새 설계 03 · 식당 개편</a></li><li class="chapter-item expanded "><a href="../ch07/maintenance.html"><strong aria-hidden="true">7.5.</strong> 새 설계 04 · 정비대</a></li><li class="chapter-item expanded "><a href="../ch07/fortune-teller.html"><strong aria-hidden="true">7.6.</strong> 새 설계 19 · 점술가</a></li><li class="chapter-item expanded "><a href="../ch07/herb-facility.html"><strong aria-hidden="true">7.7.</strong> 새 설계 05 · 약초 시설</a></li><li class="chapter-item expanded "><a href="../ch07/town-customers.html"><strong aria-hidden="true">7.8.</strong> 새 설계 06 · 마을 손님</a></li><li class="chapter-item expanded "><a href="../ch07/placement.html"><strong aria-hidden="true">7.9.</strong> 새 설계 07 · 시설을 놓을 자리</a></li><li class="chapter-item expanded "><a href="../ch07/grow-with-use.html"><strong aria-hidden="true">7.10.</strong> 새 설계 08 · 쓰면 조금씩 오름</a></li></ol></li><li class="chapter-item expanded "><a href="../ch08/index.html"><strong aria-hidden="true">8.</strong> 길드 승급</a></li><li class="chapter-item expanded "><a href="../ch09/index.html"><strong aria-hidden="true">9.</strong> 경제</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch09/market.html"><strong aria-hidden="true">9.1.</strong> V4 소재 시장과 식당 순환</a></li><li class="chapter-item expanded "><a href="../ch09/flow.html"><strong aria-hidden="true">9.2.</strong> 돈의 흐름 한눈에 보기</a></li><li class="chapter-item expanded "><a href="../ch09/income.html"><strong aria-hidden="true">9.3.</strong> 길드 수입</a></li><li class="chapter-item expanded "><a href="../ch09/spending.html"><strong aria-hidden="true">9.4.</strong> 길드 지출</a></li><li class="chapter-item expanded "><a href="../ch09/adventurer.html"><strong aria-hidden="true">9.5.</strong> 모험가의 지갑</a></li><li class="chapter-item expanded "><a href="../ch09/measure.html"><strong aria-hidden="true">9.6.</strong> v1 기준 측정: 첫해 100판</a></li><li class="chapter-item expanded "><a href="../ch09/ledger.html"><strong aria-hidden="true">9.7.</strong> 장부와 관문 1</a></li><li class="chapter-item expanded "><a href="../ch09/issues.html"><strong aria-hidden="true">9.8.</strong> 알려진 문제와 열린 질문</a></li><li class="chapter-item expanded "><a href="../ch09/purchase-judgment.html"><strong aria-hidden="true">9.9.</strong> 새 설계 18 · 모험가가 물건을 사는 판단</a></li><li class="chapter-item expanded "><a href="../ch09/money-design.html"><strong aria-hidden="true">9.10.</strong> 새 설계 · 돈의 설계</a></li><li class="chapter-item expanded "><a href="../ch09/item-sums-v6.html"><strong aria-hidden="true">9.11.</strong> 새 설계 · 값의 합과 살림</a></li></ol></li><li class="chapter-item expanded "><a href="../ch10/index.html"><strong aria-hidden="true">10.</strong> 화면</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch10/flow.html"><strong aria-hidden="true">10.1.</strong> 화면 흐름</a></li><li class="chapter-item expanded "><a href="../ch10/book.html"><strong aria-hidden="true">10.2.</strong> 길드 업무 일지(책 UI)</a></li><li class="chapter-item expanded "><a href="../ch10/miniview.html"><strong aria-hidden="true">10.3.</strong> 원정 미니 뷰</a></li><li class="chapter-item expanded "><a href="../ch10/hud.html"><strong aria-hidden="true">10.4.</strong> HUD · 대화 · 침공 화면</a></li><li class="chapter-item expanded "><a href="../ch10/visual.html"><strong aria-hidden="true">10.5.</strong> 비주얼과 사운드</a></li><li class="chapter-item expanded "><a href="../ch10/blocked-list.html"><strong aria-hidden="true">10.6.</strong> 새 설계 16 · 막힘 알림</a></li></ol></li><li class="chapter-item expanded "><a href="../ch11/index.html"><strong aria-hidden="true">11.</strong> 세계관과 이야기</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../ch11/ending.html"><strong aria-hidden="true">11.1.</strong> 엔딩 · 마왕 · 간부</a></li><li class="chapter-item expanded "><a href="../ch11/characters.html"><strong aria-hidden="true">11.2.</strong> 인물과 이름</a></li></ol></li><li class="chapter-item expanded "><a href="../development/index.html"><strong aria-hidden="true">12.</strong> 개발 순서와 완료 기준</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../development/v6.html"><strong aria-hidden="true">12.1.</strong> V6 개편 개발 관리</a></li><li class="chapter-item expanded "><a href="../development/report-1124-1208.html"><strong aria-hidden="true">12.2.</strong> 11/24 이후의 작업과 개선</a></li><li class="chapter-item expanded "><a href="../development/foundation.html"><strong aria-hidden="true">12.3.</strong> 1. 기준 확정·저장·정산 기반</a></li><li class="chapter-item expanded "><a href="../development/contracts.html"><strong aria-hidden="true">12.4.</strong> 2. 계약·지원·배치</a></li><li class="chapter-item expanded "><a href="../development/operations.html"><strong aria-hidden="true">12.5.</strong> 3. 거래·의뢰 관리·발주</a></li><li class="chapter-item expanded "><a href="../development/validation.html"><strong aria-hidden="true">12.6.</strong> 4. 보조금·통합 검증</a></li><li class="chapter-item expanded "><a href="../development/later.html"><strong aria-hidden="true">12.7.</strong> 5. 후속 사업과 보류 범위</a></li></ol></li><li class="chapter-item expanded "><li class="spacer"></li><li class="chapter-item expanded "><a href="../appendix/glossary.html"><strong aria-hidden="true">13.</strong> 부록 A. 용어집</a></li><li class="chapter-item expanded "><a href="../appendix/values.html"><strong aria-hidden="true">14.</strong> 부록 B. 주요 설정값</a></li><li class="chapter-item expanded "><a href="../appendix/pending.html"><strong aria-hidden="true">15.</strong> 부록 C. 결정 대기 목록</a></li><li class="chapter-item expanded "><a href="../appendix/sources.html"><strong aria-hidden="true">16.</strong> 부록 D. 원본 문서 지도</a></li><li class="chapter-item expanded "><a href="../appendix/ideas.html"><strong aria-hidden="true">17.</strong> 부록 E. 아이디어</a></li><li class="chapter-item expanded "><a href="../appendix/ideas_2026-11-19.html"><strong aria-hidden="true">18.</strong> 부록 E. 아이디어 메모 (2026-11-19)</a></li><li class="chapter-item expanded "><a href="../plan/index.html"><strong aria-hidden="true">19.</strong> 부록 F. 개편안 19항목이 옮겨 간 자리</a></li><li class="chapter-item expanded "><a href="../appendix/bugs.html" class="active"><strong aria-hidden="true">20.</strong> 부록 G. V6 버그 목록</a></li><li class="chapter-item expanded "><a href="../appendix/playbugs_2026-12-07.html"><strong aria-hidden="true">21.</strong> 부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Project_F 기획 안내서 v7 — 석 달마다 침공</h1>
+
+                    <div class="right-buttons">
+<nav class="book-version-menu" aria-label="문서 버전"><select id="book-version-select" aria-label="문서 버전 선택"><option value="../../v1/index.html">V1 원본 (첫 페이지)</option><option value="../../v2/index.html">V2 개선안 (첫 페이지)</option><option value="../../v3/index.html">V3 반영판 (첫 페이지)</option><option value="../../v4/index.html">V4 시장 제안판 (첫 페이지)</option><option value="../../v5/index.html">V5 경영 · 육성 개편안 (첫 페이지)</option><option value="../../v6/appendix/bugs.html">V6 개편 반영판</option><option value="bugs.html" selected>V7 석 달마다 침공</option></select><a href="../versions.html">버전 이력</a></nav>
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/applesoda01/Project_F" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+<p class="book-version-status">V7 석 달마다 침공 · V6을 2026-12-09의 모습으로 보존하고, 사용자가 12-09에 낸 새 방향(석 달마다 침공 · 척후 · 약점 1.5배 · 육성 > 경영)과 유키에게 줄 지시문을 새 장으로 넣은 판. 청록 목차·본문을 클릭하면 V6 대비 변경 요약을 볼 수 있습니다. 진행판과 부록 H는 당분간 V6에서 고칩니다. 새 규칙은 게임 미반영이고 값은 모두 [임시]입니다.</p>
+                        <h1 id="부록-g-v6-버그-목록"><a class="header" href="#부록-g-v6-버그-목록">부록 G. V6 버그 목록</a></h1>
+<blockquote>
+<p><strong>상태: 운영 중 (2026-12-01 시작) · 적는 사람: 버그를 찾은 세션 · 고친 세션은 「상태」와 「고친 커밋」을 채웁니다.</strong></p>
+<p>V6를 짓고 확인하는 동안 찾은 버그를 한 곳에 모읍니다. 설계를 바꾸는 일이나 값의 조정은 여기에 적지 않습니다 — 그것은 <a href="../progress.html">V6 진행판</a>과 <a href="pending.html">부록 C. 결정 대기 목록</a>의 몫입니다.</p>
+<p>사용자가 게임을 직접 해 보며 찾은 것은 <a href="playbugs_2026-12-07.html">부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)</a>에 따로 모읍니다(다 모은 뒤 한꺼번에 고침).</p>
+</blockquote>
+<div class="pf-key">
+<p><strong>이 쪽의 세 줄</strong></p>
+<ul>
+<li>한 줄이 버그 하나입니다. 번호는 <code>B-</code> 뒤에 붙는 차례 번호이고, 한 번 붙인 번호는 바꾸지 않습니다.</li>
+<li>상태는 넷입니다 — <strong>열림</strong>(아직 고치지 않음) · <strong>고치는 중</strong> · <strong>고침</strong>(커밋이 올라옴) · <strong>안 고침</strong>(까닭을 적음).</li>
+<li>고칠 세션은 지금 맡은 줄을 따릅니다 — 규칙 파일(<code>game_core.js</code> · <code>combat.js</code> · <code>data/</code> · <code>tools/</code>)은 규칙 줄, 화면 파일(<code>ui.js</code> · <code>expedition.js</code> · <code>css/</code> · <code>index.html</code> · <code>title.html</code>)은 화면 줄.</li>
+</ul>
+</div>
+<h2 id="바뀐-곳"><a class="header" href="#바뀐-곳">바뀐 곳</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>때</th><th>무엇</th><th>누가</th></tr></thead><tbody>
+<tr><td>2026-12-01 21:39</td><td>이 쪽을 새로 만듦 · B-1 ~ B-5를 적음</td><td>유키 (사용자 21:38 「v6 버그리스트 항목을 만들어주면 좋을거 같아」)</td></tr>
+<tr><td>2026-12-01 21:48</td><td>B-1을 고침 — 「열린 것」에서 「고친 것」으로 옮김</td><td>유키 (아키 21:47)</td></tr>
+<tr><td>2026-12-01 22:55</td><td>B-6을 고침 · B-7을 적고 고침</td><td>유키 (아키 22:45)</td></tr>
+<tr><td>2026-12-02 01:02</td><td>B-8을 적고 고침</td><td>유키 (밤의 차례 중 스스로 찾음)</td></tr>
+<tr><td>2026-12-02 15:14</td><td>B-9를 고침 — 「열린 것」에서 「고친 것」으로 옮김</td><td>유키 (넘김 글 5-20 · 고친 그림은 아키)</td></tr>
+</tbody></table>
+</div>
+<h2 id="적는-법"><a class="header" href="#적는-법">적는 법</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>칸</th><th>적을 것</th></tr></thead><tbody>
+<tr><td>번호</td><td><code>B-1</code>부터 차례로</td></tr>
+<tr><td>찾은 때</td><td>날짜와 시각 · 찾은 세션</td></tr>
+<tr><td>자리</td><td>파일과 화면 (예: <code>title.html</code> · 처음 여는 화면)</td></tr>
+<tr><td>증상</td><td>사람이 보는 것 한 줄</td></tr>
+<tr><td>다시 보는 법</td><td>따라 하면 다시 나오는 차례</td></tr>
+<tr><td>까닭</td><td>아는 만큼 (모르면 「모름」)</td></tr>
+<tr><td>무게</td><td><strong>높음</strong>(진행이 막힘 · 저장이 깨짐) · <strong>중간</strong>(보이는 것이 틀림 · 기능 하나가 멈춤) · <strong>낮음</strong>(보기에만 거슬림)</td></tr>
+<tr><td>상태 · 고친 커밋</td><td>위의 넷 가운데 하나 · 커밋 해시</td></tr>
+</tbody></table>
+</div>
+<h2 id="목록"><a class="header" href="#목록">목록</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>번호</th><th>찾은 때</th><th>자리</th><th>증상</th><th style="text-align: center">무게</th><th>상태</th><th>고친 커밋</th></tr></thead><tbody>
+<tr><td>B-1</td><td>12-01 21:36 · 유키</td><td><code>prototype/title.html</code> · 처음 여는 화면의 배경</td><td>첫 그림을 그릴 때 오류가 한 줄 나고, 배경의 움직임(구름 · 깃발 · 새)이 멈출 수 있음</td><td style="text-align: center">중간</td><td>고침</td><td><code>0a55c01</code></td></tr>
+<tr><td>B-2</td><td>12-01 21:26 · 유키</td><td><code>ui.js</code> · 리퀘스트 장의 카드</td><td>모험가의 부탁(바람) 카드에 「세스 · undefined」가 보임</td><td style="text-align: center">낮음</td><td>고침</td><td><code>dd8aa18</code></td></tr>
+<tr><td>B-3</td><td>12-01 21:26 · 유키</td><td><code>ui.js</code> · 리퀘스트 장을 처음 열 때</td><td>왼쪽의 보스 칸은 골라져 있는데 오른쪽 쪽이 「리퀘스트를 고르면 …」으로 비어 있음</td><td style="text-align: center">중간</td><td>고침</td><td><code>dd8aa18</code></td></tr>
+<tr><td>B-4</td><td>12-01 21:28 · 유키</td><td><code>book.css</code> · 리퀘스트 장의 왼쪽 쪽</td><td>큰일(보스) 칸이 4건 이상이면 「받은 리퀘스트」 목록이 눌려 카드가 거의 보이지 않음</td><td style="text-align: center">중간</td><td>고침</td><td><code>dd8aa18</code></td></tr>
+<tr><td>B-5</td><td>12-01 21:35 · 유키</td><td><code>index.html</code> · 알림(<code>#toasts</code>)</td><td>긴 알림이 윗줄(금고 · 명성) 밑으로 들어가 앞부분이 가려짐 — 1366과 1920 모두</td><td style="text-align: center">낮음</td><td>고침 ([임시] 자리)</td><td><code>9e6d36d</code></td></tr>
+<tr><td>B-6</td><td>12-01 22:43 · 아키(시험 세션이 찾고 코드에서 확인)</td><td><code>game_core.js</code> · <code>giftWhy</code> · <code>botGift</code> · 선물 창</td><td>선물을 건네는 길이 새 물건(62절 · <code>kind: 'item'</code> — 별의 조각 · 비전서 · 술 · 소개장)을 막지 않음 → 마음 봇이 받은 물건을 선물로 건네 없애고, 능력치에 NaN이 적힘(<code>statGain</code>에 능력치 번호가 없음) · 바람(「선물을 받고 싶다」)까지 채움. 화면의 선물 창에서도 건넬 수 있음. 그래서 62절 마음 봇의 확-3(62.7 / 62.9주)은 믿을 수 없음</td><td style="text-align: center">높음</td><td>고침</td><td><code>7ded7ae</code></td></tr>
+<tr><td>B-7</td><td>12-01 22:45 · 아키(B-6과 함께 볼 것)</td><td><code>smithy.js</code> · 대장간 선물 탭의 레어 장비</td><td>더 좋은 무기 · 장신구를 낀 사람에게 레어(F급 + 덤)를 건네면 묻지 않고 내려감</td><td style="text-align: center">중간</td><td>고침 ([임시] 글)</td><td><code>9c28af8</code></td></tr>
+<tr><td>B-8</td><td>12-02 00:58 · 유키</td><td><code>ui.js</code> 전체 (수행을 마친 알림의 줄)</td><td>65절 나(화면) 커밋 <code>6d3472e</code>에서 줄 끝의 닫는 괄호가 주석 뒤로 들어가 <code>ui.js</code>가 문법 오류로 읽히지 않음 → 게임 화면이 뜨지 않음(올린 00:57부터 고친 00:59까지 약 2분)</td><td style="text-align: center">높음</td><td>고침</td><td><code>2121cbd</code></td></tr>
+<tr><td>B-9</td><td>12-02 11:14 · 아키(그림 요청을 쓰다가)</td><td><code>prototype/assets/npc/npc_*_stand.webp</code> · <code>_blink.webp</code> (사람 그림 열 장)</td><td>흰 옷 · 눈의 흰자 · 밝은 곳이 반투명(마젠타를 지울 때 함께 옅어짐 — 반투명한 점의 몫 헤르만 18.6% · 굼바 13.0% · 세실리아 12.5% · 바르톨 4.0%) → 뒤의 판 색이 비침 · 마르타의 바구니의 보라 포도는 지워져 구멍</td><td style="text-align: center">중간</td><td>고침</td><td><code>199ad66</code></td></tr>
+<tr><td>B-10</td><td>12-02 17:44 · 아키(봇 판의 불변식 훑기)</td><td><code>game_core.js</code> · <code>reqBusy</code>(3081줄) · <code>nqEnd</code>(2444줄 근처) · 리퀘스트 출발</td><td><strong>한 모험가가 원정 둘에 동시에 나감.</strong> 새 의뢰서로 떠난 사람의 <code>until</code>은 「떠난 주 + 1」인데 새 의뢰서는 박자로 끝나 다음 주로 넘어갈 수 있음 → 주가 바뀌는 순간 <code>reqBusy</code>가 「돌아왔다」고 보고 리퀘스트(옛 방식)를 출발시킴 → 같은 박자에 새 의뢰서가 끝나며 <code>state</code>를 <code>town</code>으로 되돌림 → 리퀘스트에 나가 있는 채로 또 새 종이를 골라 떠남. 경영 · 마음 봇 20판씩 72주에서 주 끝마다 세면 460번 안팎(한 판에 23번쯤) · 가만히 봇은 0</td><td style="text-align: center">높음</td><td>고침 (G1 570 → 549G [임시 · 사용자 승인 18:02])</td><td><code>e6a5375</code></td></tr>
+<tr><td>B-11</td><td>12-02 18:01 · 아키(장부 대조)</td><td><code>game_core.js</code> · 길드 의뢰(<code>nqOrder</code> 1891줄 · <code>gqClose</code> · 933줄) · 월 마감의 <code>net</code></td><td><strong>돈이 새는 곳은 없음.</strong> 다만 장부와 금고의 달이 어긋남: 길드 의뢰의 보수는 주문할 때 금고에서 빠지는데 장부에는 의뢰가 끝나는 달에 적힘 → 경영 봇 10판에서 180달 가운데 52달이 「금고가 바뀐 양 ≠ 장부」(한 판에 2,300G쯤이 달을 넘어 적힘). 함께: 월 마감의 <code>net</code>(G1이 보는 「운영 순이익」)에 선물 산 돈(<code>giftBuy</code>)이 빠짐 — 마음 봇 한 판 761G. 장부 화면은 선물을 지출에 넣어 셈하므로 화면은 맞음</td><td style="text-align: center">낮음</td><td>열림 — 판단 필요(보증금을 장부에 어떻게 보일지 · <code>net</code>에서 선물을 일부러 뺀 것인지)</td><td>—</td></tr>
+<tr><td>B-12</td><td>12-03 11:39 · 사용자(항목 보기 툴에서 봄)</td><td>미니뷰 · 로비(어느 쪽인지 아직 모름) · <code>prototype/viewer.html</code></td><td><strong>모험가가 순간이동하는 등 움직임의 문제가 여럿 보임</strong>(사용자 「애들이 순간이동한다던지 여러가지 문제가 있어」). 게임의 문제인지 항목 보기 툴에서만 그런지 · 어느 화면 · 어느 때인지는 아직 받지 못함 — <strong>사용자: 나중에 고침 · 지금은 전투에 집중</strong></td><td style="text-align: center">—</td><td>—</td><td>받음 — 자세한 것을 받은 뒤</td></tr>
+<tr><td>B-13</td><td>12-03 14:06 · 아키(유적 그림을 얹어 보다가)</td><td><code>prototype/js/expedition.js</code> · 미니뷰의 바닥(319 ~ 321줄 둘레)</td><td><strong>바닥의 위 타일과 아래 타일 사이에 8px의 틈이 있어 뒤의 로비가 비침</strong> — 위 타일은 <code>SURF − 16</code>에서 44px(끝 <code>SURF + 28</code>) · 아래 타일은 <code>SURF + 36</code>에서 시작. 화면에서는 「…와 교전 중」 글 뒤로 로비의 바닥 빛이 띠로 보임. 일부러 둔 것인지는 모름</td><td style="text-align: center">낮음</td><td>—</td><td>받음 — 미니뷰 개선(결정 42절) 때 함께</td></tr>
+</tbody></table>
+</div>
+<h2 id="열린-것의-자세한-내용"><a class="header" href="#열린-것의-자세한-내용">열린 것의 자세한 내용</a></h2>
+<h3 id="b-11--장부와-금고의-달이-어긋남-12-02-1801--아키opus"><a class="header" href="#b-11--장부와-금고의-달이-어긋남-12-02-1801--아키opus">B-11 · 장부와 금고의 달이 어긋남 (12-02 18:01 · 아키(Opus))</a></h3>
+<ul>
+<li><strong>재는 법:</strong> <code>prototype/tools/dev/ledger_check.js</code> — 봇 판에서 <code>s.gold</code>를 바꾼 줄과 장부(<code>s.month</code>의 돈 칸)를 바꾼 줄을 한 판 평균으로 견줌.</li>
+<li><strong>나온 것(경영 · 마음 10판씩):</strong> 금고를 바꾸는 줄은 모두 장부에도 같은 값으로 적힘 — <strong>새는 돈은 없음.</strong> 어긋나는 것은 둘뿐:
+<ol>
+<li>길드 의뢰: <code>nqOrder</code>(1891줄)에서 보수를 금고에서 맡아 두고(한 판 −2,311G), 장부는 의뢰가 끝날 때(933줄 · −2,298G) · 남은 것은 <code>gqClose</code>(925줄)에서 돌려줌(+10G). 그래서 주문한 달의 장부 순이익이 금고보다 좋게 보이고, 끝난 달에 거꾸로.</li>
+<li>선물: <code>giftBuy</code>(1386줄)는 <code>s.month.giftBuy</code>에 적히지만 월 마감의 <code>net</code>(2946줄 근처 · G1의 「운영 순이익」)에 들지 않음(건설 · 강화처럼). 장부 화면(<code>ui.js</code> <code>LG_OUT</code>)은 선물을 지출로 넣어 셈하므로 플레이어가 보는 값은 맞음.</li>
+</ol>
+</li>
+<li><strong>판단할 것(정하지 않음):</strong> ① 맡겨 둔 보수를 장부에 「맡긴 돈」으로 그 달에 보일지, 지금처럼 끝난 달에 적을지 ② <code>net</code>에서 선물을 뺀 것이 일부러인지(건설 · 강화와 같은 「쌓아 두는 돈」으로 봄) — 넣으면 G1이 마음 봇 판에서 움직임(G1은 봇을 쓰지 않아 지금 값은 그대로일 것 [어림]).</li>
+</ul>
+<h2 id="고친-것의-기록"><a class="header" href="#고친-것의-기록">고친 것의 기록</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>번호</th><th>고친 것</th></tr></thead><tbody>
+<tr><td>B-1</td><td>첫 그림에서 브라우저가 넘겨 준 시각이 미리 잰 <code>last</code>보다 일러 <code>dt</code>가 음수 → <code>t</code>가 0 아래 → <code>flag_-1</code>을 찾다 멈춤. <code>dt</code>를 <code>Math.max(0, …)</code>으로 막음(<code>title.html</code> · 배경의 <code>frame</code>). 1920 · 1366에서 오류 없음 · 배경이 움직이는 것을 확인</td></tr>
+<tr><td>B-2</td><td>리퀘스트 종류의 이름표(<code>RQ_TYPE</code>)에 <code>wish: '부탁'</code>이 없었음 — 넣음</td></tr>
+<tr><td>B-3</td><td>고른 칸을 정하기 전에 「보스 쪽을 보일지」를 먼저 셈 — 정한 뒤에 다시 셈</td></tr>
+<tr><td>B-4</td><td>목록이 줄어들 수 있게(<code>flex: 0 1 auto</code>) 되어 있었음 — 줄지 않게 하고 왼쪽 쪽 전체를 굴림</td></tr>
+<tr><td>B-5</td><td>알림의 자리를 윗줄 아래로 내림 — 1920: 위에서 126px · 1600 이하: 104px [임시]</td></tr>
+<tr><td>B-6</td><td><code>giftWhy</code>의 맨 앞에서 <code>kind: 'item'</code>을 막음(「선물로 건넬 수 없는 물건입니다 — 쓰는 창에서 씁니다」) → <code>giftGive</code>도 막히고(바람도 채우지 않음), <code>botGift</code>는 건넬 사람이 없어 건너뜀. <code>statGain</code>은 능력치 번호가 없거나 값이 NaN이면 아무것도 적지 않음. 옛 저장은 불러올 때 빈 칸을 지움. 마음 봇 10판 72주: 고치기 전 물건 37개가 선물로 나가 31명에 빈 칸 → 고친 뒤 0 · 물건을 쓴 수 0 → 19. 화면의 선물 창은 물건을 「쓰는 창」(<code>itemUse</code>)으로만 보냄 — 「건네기」 단추는 애착 · 능력치 선물에만 있어 고칠 것 없음. 62절 확-3을 다시 잼: 넘김 글 저녁 편 29-1절(지금 판 64.9 / PRIZE0 64.1주). 씨앗 검사 달라진 것 없음</td></tr>
+<tr><td>B-7</td><td>규칙에 읽기만 하는 <code>rareDrop(s, a, id)</code> → <code>{ what, from, to }</code>를 더함(지금 낀 것과 레어를 낀 뒤의 공격력 · 장신구의 덤을 견줌). 대장간 선물 탭이 내려가는 사람에게 「…에게는 지금보다 내려갑니다 — 공격력 89 → 75 · 지금 낀 것은 사라집니다」를 보이고 단추를 「한 번 더 누르면 건넵니다」로 바꿈. 봇(62절 5장)은 F급 동안 레어를 건네므로 내려가지 않음</td></tr>
+<tr><td>B-8</td><td>주석을 줄 끝으로 옮김. 까닭: 한 줄 고침에서 「…;   // 주석」을 줄 가운데에 끼워 같은 줄의 뒤(닫는 괄호)가 주석이 됨. 화-31 · B-7 때도 같은 실수를 문법 검사로 잡았으나 이번에는 검사 없이 올림. <strong>앞으로 화면 파일을 고친 뒤에는 <code>node --check</code>와 페이지를 한 번 열어 오류가 없는지 본 뒤에 올림.</strong></td></tr>
+<tr><td>B-9</td><td>아키가 고친 그림(<code>archive/art_source/npc_b9_fix/</code> · <code>fix_b9.py</code>)을 게임의 같은 이름에 덮어씀(코드는 그대로). 고친 법: ① 그림 바깥(알파 0)에서 물들여 바깥을 찾고 그 안쪽은 불투명으로(팔과 몸 사이처럼 안쪽에 갇힌 완전 투명 30px 이상은 진짜 구멍이라 그대로) ② 마젠타 빛 빼기 — <code>s = min(빨강, 파랑) − 초록</code>이 0보다 크면 빨강 · 파랑에서 <code>s</code>를 뺌. 안쪽 반투명의 몫: 헤르만 10.7 → 1.0% · 굼바 8.3 → 1.8% · 세실리아 7.3 → 1.7%(남은 것은 가장자리 2px). 마르타의 바구니는 보라 포도가 아니라 청포도 · 잎이 초록 바탕과 함께 지워진 것이어서 원본을 맞춰 그 자리만 원본 색으로 채움(<code>marta_grapes.py</code>). 대화창에서 열 사람을 어두운 판 위에 열어 눈 · 흰 옷이 비치지 않음을 확인</td></tr>
+<tr><td>B-10</td><td><code>game_core.js</code>에 <code>onTrip(s, id, but)</code>(다른 원정의 파티에 있는가)을 더함 · <code>reqBusy</code>는 <code>until</code> 또는 <code>onTrip</code>이면 원정 중 · <code>nqEnd</code>는 다른 원정에 남은 사람을 town으로 되돌리지 않음 · <code>dgAuto</code>는 고친 뒤 0번이라 그대로(유키 · 5-23). 불변식(<code>invariant_check.js</code>) 경영 · 마음 20판 0번. <strong>값이 움직임:</strong> G1 570 → 549G · 씨앗 금고 3,152 → 2,849 · 성공 466 → 431 · 경영 봇 E급 58.2주(29판) → 66.6주(13판) — 버그가 길드의 걸음을 부풀리고 있었음(Fable 재료 10장)</td></tr>
+</tbody></table>
+</div>
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../plan/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../appendix/playbugs_2026-12-07.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../plan/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../appendix/playbugs_2026-12-07.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/mermaid-init.js"></script>
+
+
+    </div>
+    <script type="application/json" id="book-change-data" data-book-root="../" data-from="V6" data-to="V7">{"progress.html":{"title":"V6 진행판","items":[{"before":"기존 「V6 진행판」 설명","after":"「V6 진행판」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"versions.html":{"title":"버전 이력","items":[{"before":"기존 「버전 이력」 설명","after":"「버전 이력」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"raid/index.html":{"title":"석 달마다 침공 — 키운 것을 쓸 곳 (2026-12-09 · 아키)","items":[{"before":"V6에는 이 문서가 없습니다.","after":"0. 사용자의 말 (2026-12-09 · 때의 차례 그대로) · 1. 그림 (사용자가 17:12에 「문서로 기록」하라고 하신 표) · 2. 지금의 침공 — 코드에서 읽은 것 (아키 · 12-09 17:11 · prototype/js/game_core.js 3988 ~ 4121줄 · invasion.js · combat.js ) 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]}}</script>
+<dialog id="book-change-dialog" aria-labelledby="book-change-title"><button type="button" class="dialog-close" aria-label="변경 요약 닫기">×</button><h2 id="book-change-title">V6 대비 변경 요약</h2><div id="book-change-body"></div><div class="dialog-actions"><a id="book-change-open" href="bugs.html">문서 열기</a><a href="../changes.html">전체 변경 비교표</a></div></dialog><script src="../../_book-ui.js"></script>
+</body>
+</html>

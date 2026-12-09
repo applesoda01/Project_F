@@ -25,6 +25,9 @@
 [data-book-version="v6"] { --book-change-color: #b35c00; --book-change-fill: #fff4e5; }
 [data-book-version="v6"].navy, [data-book-version="v6"].coal, [data-book-version="v6"].ayu { --book-change-color: #ffb86b; --book-change-fill: #3a2a14; }
 [data-book-version="v6"].rust { --book-change-color: #8f4a00; --book-change-fill: #f3e6d3; }
+[data-book-version="v7"] { --book-change-color: #0f7b6c; --book-change-fill: #e6f5f2; }
+[data-book-version="v7"].navy, [data-book-version="v7"].coal, [data-book-version="v7"].ayu { --book-change-color: #5fd4c0; --book-change-fill: #13302b; }
+[data-book-version="v7"].rust { --book-change-color: #0b5f53; --book-change-fill: #dcefeb; }
 .chapter li a.book-toc-change:link,
 .chapter li a.book-toc-change:visited,
 .chapter li a.book-toc-change.active,

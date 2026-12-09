@@ -80,6 +80,10 @@ test('real books preserve v1 and provide portable version links, including new c
   assert.match(v6, /<html[^>]*data-book-version="v6"/);
   assert.match(v6, /<option[^>]+selected>V6 개편 반영판/);
   assert.match(v6, /data-from="V5" data-to="V6"/);
+  const v7 = readFileSync(join(output, 'v7/raid/index.html'), 'utf8');
+  assert.match(v7, /<html[^>]*data-book-version="v7"/);
+  assert.match(v7, /<option[^>]+selected>V7 석 달마다 침공/);
+  assert.match(v7, /data-from="V6" data-to="V7"/);
   assert.match(readFileSync(join(output, 'v5/ch06/cooking.html'), 'utf8'), /<option value="\.\.\/\.\.\/v6\/ch06\/cooking.html">V6 개편 반영판/);
   for (const removed of ['proposal', 'ch03/contracts.html', 'ch04/commission.html', 'ch06/ownership.html']) {
     assert.equal(existsSync(join(output, 'v2', removed)), false);
