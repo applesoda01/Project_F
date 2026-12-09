@@ -311,7 +311,7 @@
   UI.growSnap = function () {
     if (!s) return null; const A = new Map(), Q = new Map();
     for (const a of s.advs) if (a.alive) A.set(a.id, { lv: a.lv, xp: a.xp, st: [0, 1, 2, 3, 4].map(i => statInt(a, i)), state: a.state });
-    for (const x of s.active || []) for (const id of x.party || []) Q.set(id, { q: x.q, ok: x.ok });
+    for (const x of s.active || []) for (const id of x.party || []) Q.set(id, { q: x.q, ok: x.endWait ? x.endWait.ok : x.ok });   /* 105절 답 3: 끝 박자 동안의 결과 */
     return { A, Q };
   };
   let gcQ = [], gcOn = 0;

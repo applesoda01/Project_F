@@ -100,6 +100,7 @@
   const outside = x => { const G = root.GuildGame, s0 = getS && getS(); if (G && G.TD && s0 && G.TD(s0)) return !G.tripLeaving(s0, x, s0.tick - 1 + ((root.Director && root.Director.bf) || 0));   // 5-78: 원정의 시계 판은 규칙의 goT(파티의 마지막 사람이 문을 나간 박자)에 줄을 올림
     return !(root.Director && root.Director.actors && x.party.some(id => root.Director.actors.has(id))); };
   const shown = s => s.active.filter(x => !x.endWait && outside(x));   /* 105절 답 (P-4): 켠 판의 「돌아오는 중」(규칙의 끝 장면 박자 x.endWait)은 끝난 줄(done)로 — 아래 entries */
+  const xOk = x => x.endWait ? x.endWait.ok : x.ok, xWhy = x => x.endWait ? x.endWait.why : x.why;   /* 105절 답 3 (P-41 · 결정 42-208): 끝 박자 동안 결과는 규칙의 x.endWait에만 있음(x.ok · x.why는 정산 뒤에 섬) — 끝난 줄을 그리는 곳은 모두 이 둘로 읽음 */
   const tdS = s => { const G = root.GuildGame; return !!(G && G.TD && s && G.TD(s)); };
   function entries() {
     const s = getS(), out = [];
@@ -569,7 +570,7 @@
       if (ready(im)) { const z = D.PX * s; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, Math.round(x - z / 2), Math.round(y - z / 2), z, z); g.restore(); } }
   }
   function nwEnd(v, x) {   // 타4-화-G · H: 원정이 끝난 뒤의 화면 — 전리품 · 쓰러지는 몸 · 상자가 끝나면 시작 · 떠나도 되면 true
-    const E = v.end || (v.end = { e: null, ok: x.ok !== false, wipe: x.why === 'wipe' }), G = FX4.G, H = FX4.H;
+    const E = v.end || (v.end = { e: null, ok: xOk(x) !== false, wipe: xWhy(x) === 'wipe' }), G = FX4.G, H = FX4.H;
     if (E.e == null) { const EN = v.enemies.concat(v.dead || []); if (v.lootQ || v.loot || !EN.every(dieReady) || EN.some(m => m.drop || m.ap)) return false; E.e = 0; }
     E.e += GDT / STEP_S; const dn = v.actors.filter(a => a.down);
     const dustAt = E.ok ? G.MSG + H.AT : E.wipe ? 0 : H.AT; E.msg = E.e >= (E.ok ? G.MSG : E.wipe ? H.SMK : 0);   // 이긴 판은 깡충 뒤에 글 · 모두 쓰러진 판은 모두 사라진 뒤에 글
@@ -627,6 +628,7 @@
   function drawScene(dt) {
     const v = view, e = entries().find(o => o.id === v.id); if (!e) { close(); return; }
     // 2026-11-23 3차 16: 던전은 방마다 구간을 나눠(질문 지점 DG_AT 사이) 그 방 싸움을 구간 안에서 끝까지 보여 줌 → 「방 클리어!」 뒤에 선택지
+    { const w = e.x.endWait; v.endF = w ? (getS().tick - 1 + ((root.Director && root.Director.bf) || 0) - w.t0) / Math.max(1, w.t - w.t0) : null; }   /* 105절 답 3: 끝 장면의 몫(0 → 1 · 로비와 같은 시계) — 0.6부터는 마지막 칸의 장면이 남아 있어도 끝의 글(63절의 자리) */
     const x = e.x, seg = dgSeg(x); let p = seg ? Math.max(0, Math.min(1, (e.p - seg[0]) / (seg[1] - seg[0]))) : e.p;
     const h1 = HIT1S && v.combat && !v.nw ? (v.h1 = v.h1 || h1Plan(v, e, seg)) : null;   // 화-38: 켜면 옛 길의 싸움을 한 라운드 = 한 걸음으로
     if (v.replay) { const RP = h1 ? Math.max(DG_REPLAY, h1.R * 0.7 / (0.85 - MEET_END)) : DG_REPLAY; v.replay.t += realDt; p = Math.min(1, 0.3 + 0.7 * v.replay.t / RP); if (v.replay.t > RP + 0.8) v.replay.done = true; }   // 화-38 가-D: 다시 보기도 라운드마다 실제 1초   // 미니 뷰를 늦게 열었으면 그 방 싸움을 처음부터 다시 보여 준 뒤 질문
@@ -637,7 +639,7 @@
       if (v.stop && d0 > 0) { const S = v.stop; if (S.t > 0) { const u = Math.min(d0, S.t); S.t -= u; k = (d0 - u) / d0; } else { const ex = Math.min(S.debt, d0 * 0.15); S.debt -= ex; k = (d0 + ex) / d0; if (S.debt <= 1e-6) v.stop = null; } }
       if (k !== 1) { dt *= k; GDT *= k; } }   // 10-2 · 타-화-B: 끝 칸의 마지막 걸음은 그 장면(닿음 · 쓰러짐)을 낸 뒤에 돌아감   // 2026-11-27 6-나 ④-A: 새 의뢰는 지금 칸을 그대로 보여 줌 (「이동」 장면 없음)
     if (v.dgLp0 == null && seg) v.dgLp0 = p;
-    const ok = v.nw ? x.ok !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = h1 && !v.replay ? h1.phase(p) : phaseOf(p, !!x.fight);
+    const ok = v.nw ? xOk(x) !== false : x.dgP && !x.dgP.done ? true : x.ok != null ? x.ok : (x.fight ? x.fight.win : true), ph = h1 && !v.replay ? h1.phase(p) : phaseOf(p, !!x.fight);
     if (ph !== v.phase && v.phaseT >= 0.5 / Math.max(speed, 1) || v.phase === null) {
       const was = v.phase; v.phase = ph; v.phaseT = 0;
       if (!v.nw && was && ph === 'meet' && v.combat) v.enemies.forEach((m, k) => { if (!m.work) { m.ap = { e: -FX4.A.GAP * (k + 1) }; m.apk = k; } });   // 4차 A(옛 길): 만나는 때에 앞의 놈부터 차례로 튀어 오름
@@ -825,7 +827,7 @@
     else if (ok) msg = downN.length ? `의뢰 성공! (${josa(downN.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다';
     else if (x.fight && x.fight.result === 'wipe') msg = '전원 쓰러졌다…';
     else msg = downN.length ? `${josa(downN.join(', '), '이', '가')} 쓰러졌다… 후퇴!` : '더 버티기 어렵다… 후퇴!';
-    if (v.nw) { if (!e.done) v.msgPrev = v.nwMsg; msg = v.end && !v.end.msg ? (v.msgPrev || '') : v.nwMsg || ''; }   // 4차 G · H: 끝의 글은 깡충 뒤(모두 쓰러진 판은 모두 사라진 뒤)에
+    if (v.nw) { if (!e.done) v.msgPrev = v.nwMsg; msg = v.end && !v.end.msg && !(v.endF >= 0.6) ? (v.msgPrev || '') : v.nwMsg || ''; }   // 4차 G · H: 끝의 글은 깡충 뒤(모두 쓰러진 판은 모두 사라진 뒤)에
     ui.querySelector('#expMsg').textContent = msg;
   }
   // ---------- 새 의뢰의 미니뷰 (2026-11-27 6-나 ④-A · 7-1) ----------
@@ -902,7 +904,7 @@
         v.lootQ = { t: v.ps ? v.ps.e : 0, im: nwMatIm(v, x), pos: LAST.k !== 'M' && wk ? { x: wk.cx != null ? wk.cx : wk.x + 24, y: wk.fy != null ? wk.fy : SURF } : null }; if (LAST.k === 'M') v.lastDie = null; }
       v.mats0 = x.mats; }
     if (x.i > v.nwI) { const j = x.i - 1, cj = x.q.nodes[j];   // 옛 저장 · 기록을 끈 판(x.last가 없음): 기록이 없으니 깎인 체력으로 지어냄(10-2의 처음 모습)
-      if (!LAST && cj && cj.done && !v.nwSaw.has(j) && dnN === v.nwDn && !(e.done && x.ok === false) && nwGhost(v, x, j, s, F)) { const up = v.actors.filter(a => !a.down), many = up.length > 1 && v.enemies.length > 1;
+      if (!LAST && cj && cj.done && !v.nwSaw.has(j) && dnN === v.nwDn && !(e.done && xOk(x) === false) && nwGhost(v, x, j, s, F)) { const up = v.actors.filter(a => !a.down), many = up.length > 1 && v.enemies.length > 1;
         nwPlay(v, cj.k === 'M' && up.length ? v.enemies.map((m, i) => ({ t: 'hit', by: up[many ? i % up.length : 0].id, to: m.idx, hp: 0, d: Math.round(m.maxHp) })) : [], { hold: true, k: cj.k, gh: true }); }
       v.nwI = x.i; }
     v.nwDn = dnN;
@@ -948,7 +950,7 @@
     // 문구 [임시 글]
     const dots = '.'.repeat(1 + Math.floor(v.t * 2) % 3), dn = v.actors.filter(a => a.down).map(a => a.name);
     const ghMsg = nwHold(v) ? (v.ps.k === 'M' ? `${josa(groupName(v.enemies.filter(m => !m.work && !m.preB).map(m => ({ name: m.n }))) || '?', '과', '와')} 교전 중` : v.ps.k === 'W' ? `${F.workName || '일'} 중${dots}` : `함정을 푸는 중${dots}`) : null;   // 10-2: 새 글 없음 — 그 칸이 보였다면 떴을 글 그대로
-    v.nwMsg = ghMsg ? ghMsg : e.done ? (x.ok ? (dn.length ? `의뢰 성공! (${josa(dn.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다') : x.why === 'time' ? '기한이 지나 돌아갑니다…' : x.why === 'wipe' ? '전원 쓰러졌다…' : '더 버티기 어렵다… 후퇴!')
+    v.nwMsg = ghMsg && !(v.endF >= 0.6) ? ghMsg : e.done ? (xOk(x) ? (dn.length ? `의뢰 성공! (${josa(dn.join(', '), '은', '는')} 부상)` : '의뢰 성공! 길드로 돌아갑니다') : xWhy(x) === 'time' ? '기한이 지나 돌아갑니다…' : xWhy(x) === 'wipe' ? '전원 쓰러졌다…' : '더 버티기 어렵다… 후퇴!')
       : !cs ? `다음 곳으로 가는 중${dots}` : st ? (dn.length ? `${josa(dn.join(', '), '이', '가')} 쓰러졌다!` : `${josa(groupName(v.enemies.filter(m => m.hp > 0 && !m.preB).map(m => ({ name: m.n }))) || v.enemies[0].n, '과', '와')} 교전 중`)
       : cs.k === 'W' ? `${F.workName || '일'} 중${dots}` : cs.k === 'C' ? `보물상자를 여는 중${dots}` : `함정을 푸는 중${dots}`;   // 상자의 글은 4-1에서 정해짐
     nwStrip(v, e, F);
