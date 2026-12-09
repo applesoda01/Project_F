@@ -3383,7 +3383,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   //   이름 짓기(#nmPop) · 왕국의 편지(#royLay) · 계약 결산과 길드 승급 카드(.gupG) · 모험가 승급 카드(#gupLay) · 리퀘스트 완료 카드(#rqdLay). 새 창을 지으면 여기에 더함
   //   대화의 장면이 시작될 때(첫 줄 대기)와 장면 사이 쉼에서 이것이 참이면 책이 열려 있을 때와 같이 미룸 → 창이 닫힌 뒤에 대화가 뜸(전: 계약 결산 카드 · 이름 창 뒤에서 대화가 함께 떴음)
   const WIN_UP = '#nmPop.on, #royLay, .gupG, #gupLay.on, #rqdLay.on';
-  const winUp = () => !!document.querySelector(WIN_UP);
+  const winUp = () => !!document.querySelector(WIN_UP); UI.winUp = winUp;   // 103절 ③: 떠오르는 글(actors.js)도 이것을 읽음
   const dlgHold = () => (!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent();   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (!lines || !lines.length) return;

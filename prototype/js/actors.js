@@ -301,7 +301,7 @@
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
   D.fltQ = [];
   D.flt = function (id, text, k) { D.fltQ.push({ id, text, k: k || 'st', t: D.t }); };
-  function fltTick() { if (!D.fltQ.length || (root.UI && root.UI.popupName && root.UI.popupName())) return; const q = D.fltQ; D.fltQ = [];
+  function fltTick() { if (!D.fltQ.length || (root.UI && root.UI.popupName && root.UI.popupName()) || (root.UI && root.UI.winUp ? root.UI.winUp() : document.querySelector('#nmPop.on'))) return;   // 103절 ③: 화면을 가로막는 창(이름 짓기 · 승급 카드 · 리퀘스트 완료 카드 … — ui.js의 winUp)이 떠 있으면 닫힌 뒤에 띄움(책과 같은 법) const q = D.fltQ; D.fltQ = [];
     for (const f of q) { const ac = D.actors.get(f.id); if (!ac || ac.off || ac.tw) { if (D.t - (f.t == null ? D.t : f.t) < 20) D.fltQ.push(f); continue; }   /* 5-83 라: 돌아오는 사람이 아직 로비에 없으면(문 밖 · 들어오는 중) 20초까지 기다렸다가 띄움 */ const L = (ac.flts = (ac.flts || []).filter(x => D.t < x.until)), t0 = Math.max(D.t, ...L.map(x => x.t0 + 1.2)); L.push({ text: f.text, k: f.k, t0, until: t0 + 2.4 }); } }   // 겹치지 않게 앞의 것보다 1.2초 뒤에
   // ---------- 5-78 원정의 시계의 화면 (명세 「원정의 시계」 6장 · 개발 저녁 편 49절 · 결정 42-168 ~ 42-175 · 42-178) — 스위치 trip,door 1일 때만 ----------
   //   규칙이 내주는 것만 그림: lobbyOf(단계 · 칸에서 칸으로 · 시작 · 끝 박자) · lobbyDesk(리나의 줄) · x.goT. 화면은 떠남 · 돌아옴의 시간을 만들지 않음

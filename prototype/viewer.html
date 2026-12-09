@@ -191,9 +191,10 @@ body:has(#townUi.on) #goalBox{display:none}
 #hudBR .grp{position:relative;display:block}
 #hudBR{--cd:56px;--cgap:8px;--cmi:36px}
 #hudBR .up{display:flex;flex-direction:column;align-items:center;gap:var(--cgap);position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);z-index:8;pointer-events:none}
-#hudBR .up::after{content:"";position:absolute;left:-10px;right:-10px;top:100%;height:30px} /* 마우스가 틈을 지나도 닫히지 않게 이어줌 */
-#hudBR .up::before{content:"";position:absolute;left:-14px;right:-140px;top:-10px;bottom:-12px} /* 5-81 (P-33): 이름표(오른쪽 글자) 쪽으로 비스듬히 올라가도 메뉴가 닫히지 않게 — 열린 동안만 받음(.up이 열렸을 때만 pointer-events) */
-#hudBR .grp:last-child .up::before{left:-140px;right:-14px}
+#hudBR .up::after{content:"";position:absolute;left:-10px;right:calc(-1 * var(--lw,10px));top:100%;height:30px;clip-path:polygon(0 0,100% 0,calc(var(--cd) + 30px) 100%,0 100%)} /* 마우스가 틈을 지나도 닫히지 않게 이어줌 · 103절 ②: 위는 이름표의 폭(--lw)까지 · 아래로 갈수록 좁힌 쐐기 — 단추에서 이름표 쪽으로 비스듬히 올라가는 틈 · 옆 단추는 덮지 않음 */
+#hudBR .up::before{content:"";position:absolute;left:-14px;right:calc(-1 * var(--lw,140px));top:-10px;bottom:-12px} /* 5-81 (P-33): 이름표(오른쪽 글자) 쪽으로 비스듬히 올라가도 메뉴가 닫히지 않게 — 열린 동안만 받음(.up이 열렸을 때만 pointer-events) */
+#hudBR .grp:last-child .up::before{left:calc(-1 * var(--lw,140px));right:-14px} /* 103절 ② (P-35 · 결정 42-201): 받는 자리를 정해진 140px이 아니라 그 메뉴의 가장 긴 이름표의 폭(--lw · 아래 스크립트가 잼)까지 — 「설정」의 「월간 보고 자동 표시 켬」 */
+#hudBR .grp:last-child .up::after{left:calc(-1 * var(--lw,10px));right:-10px;clip-path:polygon(0 0,100% 0,100% 100%,calc(100% - var(--cd) - 30px) 100%)}
 #hudBR .grp:hover .up,#hudBR .grp:focus-within .up{pointer-events:auto}
 #hudBR .up .btn{position:relative;display:block;width:var(--cd);height:var(--cd);padding:0;border:0;border-radius:50%;background:none;color:var(--ink);font:inherit;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(14px) scale(.5);transition:opacity .15s ease .25s,transform .15s ease .25s,filter .1s}
 #hudBR .up .btn:nth-last-child(2){transition-delay:0.28s}#hudBR .up .btn:nth-last-child(3){transition-delay:0.31s}#hudBR .up .btn:nth-last-child(4){transition-delay:0.34s}#hudBR .up .btn:nth-last-child(5){transition-delay:0.37s}#hudBR .up .btn:nth-last-child(6){transition-delay:0.40s}#hudBR .up .btn:nth-last-child(7){transition-delay:0.43s}#hudBR .up .btn:nth-last-child(8){transition-delay:0.46s}
@@ -560,4 +561,9 @@ body:not(.dev) #devToggle,body:not(.dev) #dev,body:not(.dev) #titleSkip,body:not
 <script src="tools/viewer/gen_list.js"></script><script src="tools/viewer/pre.js"></script>
 <script src="js/main.js"></script>
 <script src="tools/viewer/viewer.js"></script>
+<script>/* 103절 ② (P-35 · 결정 42-201): 올리면 열리는 메뉴(모험가 · 경영 · 설정)마다 가장 긴 이름표의 폭을 재어 --lw로 — 마우스를 받는 자리(.up::before · ::after)가 그 폭까지. 이름표의 글이 바뀌어도(켬 · 끔) 올릴 때마다 다시 잼 */
+(function () { function fit(g) { var up = g.querySelector('.up'); if (!up) return; var m = 0; up.querySelectorAll('.nm').forEach(function (n) { m = Math.max(m, n.offsetWidth); }); if (m) up.style.setProperty('--lw', (m + 34) + 'px'); }
+  function all() { document.querySelectorAll('#hudBR .grp').forEach(fit); }
+  document.addEventListener('pointerover', function (e) { var g = e.target && e.target.closest && e.target.closest('#hudBR .grp'); if (g) fit(g); }, true);
+  addEventListener('load', all); addEventListener('resize', all); if (document.fonts && document.fonts.ready) document.fonts.ready.then(all); })();</script>
 </body></html>
