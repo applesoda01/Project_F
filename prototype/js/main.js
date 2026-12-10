@@ -72,7 +72,7 @@
   // 2026-11-18 튜토리얼: 새 게임은 모험가 0명으로 시작하고 튜토리얼이 첫 전사(FT0002) · 두 번째 모험가(FT0005)를 데려옴 (docs/design/튜토리얼.md)
   const TEN = /[?&]ten=1/.test(location.search);   // 5-80 ① (결정 42-190): 10분 판을 여는 주소 [임시 이름] — ?ten=1로 연 새 게임만 원정의 시계(trip,door 1) + 나눌 점수(hand,on 1). 주소 없이 연 판 · 기본 스위치는 그대로
   const V7 = /[?&]v7=1/.test(location.search);   // 106절 0 (결정 42-216): V7을 여는 주소 [임시 이름] — ?v7=1로 연 새 게임만 ?ten=1의 둘(trip,door · hand,on) + V7 묶음의 스위치(이 묶음 = plan,on). 주소 없이 연 판 · ?ten=1만 붙인 판은 그대로
-  function freshGame() { const c = Sim.defaults(); if (TEN || V7) { c.trip = Object.assign({}, c.trip, { door: 1 }); c.hand = Object.assign({}, c.hand, { on: 1 }); } if (V7) { c.plan = Object.assign({}, c.plan, { on: 1 }); c.raid = Object.assign({}, c.raid, { on: 1 }); c.grow = Object.assign({}, c.grow, { on: 1 }); } /* 106절 0 (결정 42-216): ?v7=1의 새 게임 = ?ten=1 + plan,on 1 + raid,on 1(107절) + grow,on 1(108절) */ else if (/[?&]trip=1/.test(location.search)) c.trip = Object.assign({}, c.trip, { door: 1 }); /* 5-83 다: ?trip=1의 새 게임도 첫 박자부터 켬(첫 모험가를 들일 때 꺼져 있던 것) — 불러온 판은 frame의 TRIP_PEEK 그대로 */ c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
+  function freshGame() { const c = Sim.defaults(); if (TEN || V7) { c.trip = Object.assign({}, c.trip, { door: 1 }); c.hand = Object.assign({}, c.hand, { on: 1 }); } if (V7) { c.plan = Object.assign({}, c.plan, { on: 1 }); c.raid = Object.assign({}, c.raid, { on: 1, lines: 1 }); c.grow = Object.assign({}, c.grow, { on: 1 }); } /* 106절 0 (결정 42-216): ?v7=1의 새 게임 = ?ten=1 + plan,on 1 + raid,on 1(107절) + grow,on 1(108절) + raid,lines 1(109절) */ else if (/[?&]trip=1/.test(location.search)) c.trip = Object.assign({}, c.trip, { door: 1 }); /* 5-83 다: ?trip=1의 새 게임도 첫 박자부터 켬(첫 모험가를 들일 때 꺼져 있던 것) — 불러온 판은 frame의 TRIP_PEEK 그대로 */ c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
   function tutGo() { if (!Tutorial.active()) return false; if (s.tut.started) Tutorial.resume(); else { s.tut.started = true; Tutorial.start(); } return true; }
   function newGame() {
     // 새 게임은 비어 있는 첫 슬롯에서 시작한다 (모두 차 있으면 지금 슬롯을 덮어쓴다)
@@ -90,6 +90,7 @@
   if (window.Speech && Speech.bind) Speech.bind(() => s);   // 2026-11-18 기억 대화 · 친밀도
   Gm.live = true;   // 게임 화면: 침공은 마을 화면에서 차례마다 보여 줌 (검증 · 시뮬레이터는 한 번에 처리)
   if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });
+  if (window.Defense) Defense.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 109절 나: 방어선 셋의 방어전
   Expedition.init(stage, () => s); // 원정 현황 패널 + 미니 뷰 (expedition.js)
   const q = sel => stage.ui.querySelector(sel);
   q('#dWeek').onclick = () => { step(); UI.hud(); };
@@ -262,13 +263,14 @@
     // 2026-11-19 사용자 결정(책 V2 7장 대조): 마을 화면에 들어가 있는 동안도 시계 멈춤 — 침공 중(Invasion.on)에는 흐름
     const run = (UI.dlgBusy && UI.dlgBusy()) || (Town.active && !(window.Invasion && Invasion.on)) || (s.tut && s.tut.pause) || (Tutorial.sitHold && Tutorial.sitHold()) ? 0 : speed;   // 105절 답 2: 튜토리얼 · 점수 안내가 시간을 세운 동안(t.pause)은 배속 키를 눌러도 한 박자도 흐르지 않음(전: 다음 장면에 다시 세우기 전 한 박자가 흘렀음)
     const bm = BEAT_MS(), W = Gm.BPW(s), wf = Math.min(1, ((s.tick || 0) % W + acc / bm) / W);   // 주 막대 = (그 주에서 지난 박자 + 쌓인 몫) ÷ 70
-    if (run > 0) { acc += dt * 1000 * run; let hud = false; while (acc >= bm) { acc -= bm; if (step()) hud = true; if ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live')) { acc = 0; break; } } if (hud) UI.hud(); }
+    if (run > 0) { acc += dt * 1000 * run; let hud = false; while (acc >= bm) { acc -= bm; if (step()) hud = true; if ((s.main && s.main.state === 'live') || (s.raid && (s.raid.st === 'live' || s.raid.st === 'place'))) { acc = 0; break; } } if (hud) UI.hud(); }
     UI.weekBar(wf);
     Director.bf = Math.min(1, acc / bm);   // 2026-11-27 6-나 ④-C: 박자 사이의 몫 (로비 막대가 부드럽게 차오르게)
     Expedition.update(dt, wf, run);
     // 화면 속 동작 빠르기: 배속이 오르면 함께 빨라지되 최대 3배 (일시정지면 멈춤 — 기본 튜토리얼 동안은 멈춰 있어도 모험가가 걸어 들어오고 나감)
     const as = speed === 0 && !Tutorial.active() ? 0 : Math.min(3, Math.max(1, speed * 0.6)), adt = dt * as;
     if (window.Invasion) Invasion.check(s);
+    if (window.Defense) Defense.check(s);   // 109절 나
     Lobby.update(s, dt); Lina.update(adt); Director.update(adt, Gm.TD && Gm.TD(s) ? dt * run : undefined); UI.update(dt); Tutorial.update(dt); Town.wf = wf; Town.still = still || reduce || !Snd.opt.fx; Town.update(s, dt); Snd.update(s, dt);   // 5-78 (결정 42-171 · 42-172): 원정의 시계 판은 로비의 움직임이 배속 그대로(dt × 배속) · 말풍선 · 리나의 말은 지금 시계(adt) 그대로
     const g = stage.begin();
     if (Town.active) Town.draw(g, s, T); else Lobby.draw(g, s, T, { debug, still: still || reduce || !Snd.opt.fx, weekFrac: wf });

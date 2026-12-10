@@ -1,0 +1,218 @@
+/* 109절 나 (2026-12-10 · 개발 1호 · 결정 42-229 ~ 42-233 · 42-255 ~ 42-261): 작은 침공의 방어선 셋 — 「/」 판의 방어전 화면
+   - raid,lines 1인 작은 침공에서만. 규칙은 game_core.js(raidLineNext · raidLineView · raidFixBar · mainBuy)가 정하고, 이 파일은 그 기록(segs)을 판 위에 보여 줌
+   - 판: 임시 백보드 3840×2200 (assets/defense/backboard_1210.jpg — 없으면 길 · 강 · 다리 · 마을을 도형으로 그림)
+   - 자리: 칸 → 판 x = 3273.6 + (gx − gy) × 42.48 · y = −227.6 + (gx + gy) × 24.64 (docs/design/mockups/backboard_1210/README.md)
+   - 카메라: 보이는 화면의 왼쪽 위 모서리가 판의 (0, 1120) ↔ (1920, 0) 사이를 길을 따라서만 움직임 · 끌기 · 미니맵 · 싸움이 시작될 때와 선이 뚫릴 때 저절로(손으로 넘긴 지 3초 안이면 끌려가지 않음 [임시])
+   - 싸우는 동안의 손은 속도와 넘겨 보기뿐(42-233) · 물결 사이에 정비 창 · 마지막에 결과 창 */
+(function (root) {
+  'use strict';
+  const DF = { on: false };
+  let stage = null, getS = null, hooks = {}, cv = null, g = null, ui = null, mm = null, st = null, raf = 0, last = 0;
+  const BW = 3840, BH = 2200, VW = 1920, VH = 1080;
+  const BOARD = { src: 'assets/defense/backboard_1210.jpg', ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
+    spawn: [10, 79], line: [66, 42, 18], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 20.3], gate: 15, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 20.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11] };
+  const B = (gx, gy) => [BOARD.ox + (gx - gy) * BOARD.dx, BOARD.oy + (gx + gy) * BOARD.dy];
+  const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; };
+  // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
+  const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], sexOf = a => (a.id % 2 ? 'm' : 'f');
+  const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
+  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52] };
+  const IM = {}; const im = src => { if (!IM[src]) { const i = new Image(); i.src = src; IM[src] = i; } return IM[src]; };
+  const ready = i => i && i.complete && i.naturalWidth > 0;
+  const advSheet = (k, a) => a === 'fall' ? { im: im('assets/expedition_sd/' + k + '_fall.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: 16, once: true }
+    : a === 'attack' && SDATK[k] ? { im: im('assets/expedition_sd/' + k + '_' + SDATK[k] + '.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: 16 }
+    : { im: im('assets/lobby_iso/chr/' + k + '_idle.webp'), fw: 160, fh: 200, cols: 12, n: 36, ax: 80, ay: 197, st: 129, fps: 12 };
+  const monSheet = (k, act) => ({ im: im('assets/expedition_sd/mon_' + k + '_' + act + '.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: act === 'idle' ? 10 : 16, once: act === 'fall' });
+  function blit(sh, t, x, y, h, flip, alpha) {
+    if (!sh || !ready(sh.im)) return false; const sc = h / sh.st, f = sh.once ? Math.min(sh.n - 1, Math.floor(t * sh.fps)) : Math.floor(t * sh.fps) % sh.n;
+    g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+    g.drawImage(sh.im, (f % sh.cols) * sh.fw, Math.floor(f / sh.cols) * sh.fh, sh.fw, sh.fh, -sh.ax * sc, -sh.ay * sc, sh.fw * sc, sh.fh * sc); g.restore(); return true;
+  }
+  // ---------- 카메라 ----------
+  const cam = { t: 0, hand: -99 };
+  const camXY = t => [VW * t, 1120 * (1 - t)];
+  const camFor = (px, py) => Math.max(0, Math.min(1, ((px - VW / 2) / VW + (1 - (py - VH / 2) / 1120)) / 2));
+  function camTo(L, force) { if (!force && st && st.t - cam.hand < 3) return; const p = B(10, BOARD.line[L]); st.camGoal = camFor(p[0], p[1]); }
+  const now = () => st.t;
+  // ---------- 상태 ----------
+  function begin(s) {
+    const G = root.GuildGame, v = G.mainLiveView(s); if (!v || !v.lines) return;
+    DF.on = true; st = { s, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'play', total: v.total, title: v.title, camGoal: null, bar: v.bar, town: v.town, townMax: v.townMax, barMax: v.barMax, broken: v.byLine.map(l => l.broke), wave: v.wave };
+    st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
+    if (root.UI && root.UI.close) root.UI.close();
+    if (!img.src) img.src = BOARD.src;
+    build(); document.body.classList.add('invOn');
+    for (const l of v.byLine) l.units.forEach((u, k) => { const adv = s.advs.find(a => a.id === u.id), key = CLS[u.core] + '_' + sexOf(adv || u); const p = B(BOARD.advGx(k), BOARD.line[l.L]);
+      st.actors.set(u.id, { id: u.id, adv, name: u.name, k: key, L: l.L, x: p[0], y: p[1], hp: u.hp, maxHp: u.maxHp, down: u.down, anim: 'idle', at0: 0, flash: 0, glow: 0, downT: null }); });
+    cam.t = 0; camTo(0, true); cam.t = st.camGoal;
+    banner(`${v.title}!`, `방어선 셋에 ${v.units.length}명이 섭니다`, 2.4);
+    setTimeout(() => { if (DF.on && st && st.s === s) nextWave(); }, 1400);
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function finish() {
+    const prev = st ? st.prevSpeed : 1; DF.on = false; st = null; cancelAnimationFrame(raf);
+    document.body.classList.remove('invOn'); if (cv) cv.style.display = 'none'; if (ui) ui.style.display = 'none';
+    if (hooks.setSpeed) hooks.setSpeed(prev || 1); if (root.UI && root.UI.hud) root.UI.hud(); if (hooks.save) hooks.save(true);
+  }
+  function nextWave() {
+    const G = root.GuildGame, s = st.s, v = G.mainLiveView(s); if (!v) { st.phase = 'result'; showResult(); return; }
+    st.wave = v.wave; for (const u of v.units) { const a = st.actors.get(u.id); if (a) { a.hp = u.hp; a.maxHp = u.maxHp; a.down = u.down; a.downT = null; } }
+    const nx = v.next; banner(nx && nx.boss ? '우두머리가 옵니다!' : `${v.wave + 1}번째 물결`, nx ? `${nx.name}${nx.boss ? '' : ' ×' + nx.n}${nx.sky ? ' · 하늘로' : ''}` : '', 2.0);
+    const r = G.mainNextWave(s); if (!r) { st.phase = 'result'; showResult(); return; }
+    st.res = r; st.q = r.segs.slice(); st.foes = []; st.phase = 'play'; setTimeout(() => { if (DF.on) seg(); }, 900);
+  }
+  function banner(text, sub, dur) { st.banner = { text, sub, t0: now(), t1: now() + (dur || 2.2) }; }
+  function num(x, y, text, color) { st.nums.push({ x: x + (Math.random() * 16 - 8), y, text, color, t0: now() }); }
+  const foeSpot = (L, i, n, boss, sky) => { if (boss) return B(10, BOARD.foeGy[L] + 0.6); const per = 3, row = Math.floor(i / per), k = i % per, m = Math.min(per, n - row * per); const p = B(10 + (k - (m - 1) / 2) * 0.95, BOARD.foeGy[L] + row * 0.9); return sky ? [p[0], p[1]] : p; };
+  function walk(o, to, dur) { o.from = [o.x, o.y]; o.to = to; o.m0 = now(); o.m1 = now() + dur; }
+  function seg() {
+    const sg = st.q.shift(); st.seg = sg; st.ev = []; st.ei = 0; const RD = 0.42;
+    if (!sg) { const r = st.res; if (r.done) { st.phase = 'result'; setTimeout(showResult, 600); } else { st.phase = 'prep'; showPrep(); } return; }
+    if (sg.kind === 'line') {
+      camTo(sg.line); const n = sg.foes.filter(e => !e.boss).length, old = st.foes.filter(f => !f.dead);
+      st.foes = sg.foes.map((e, i) => { const sd = MONSD[e.sd || e.mon] || MONSD.mon_04; ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
+        const f = { i, name: e.name, boss: !!e.boss, sky: !!e.sky, sd, hp: e.hp, maxHp: e.maxHp || e.hp, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, x: 0, y: 0 };
+        const o = old[i]; if (o) { f.x = o.x; f.y = o.y; f.maxHp = o.maxHp; } else if (e.sky) { const p = B(BOARD.sky[0], BOARD.sky[1]); f.x = p[0]; f.y = p[1]; } else { const p = B(BOARD.spawn[0] + ((i % 3) - 1) * 0.9, (sg.line === 0 ? BOARD.spawn[1] : BOARD.foeGy[sg.line] + 10) + Math.floor(i / 3) * 0.8); f.x = p[0]; f.y = p[1]; }
+        walk(f, foeSpot(sg.line, i, n, f.boss, f.sky), e.sky && !o ? 3.2 : 2.2); return f; });
+      for (const u of sg.units) { const a = st.actors.get(u.id); if (a) { a.hp = u.hp; a.maxHp = u.maxHp; } }
+      const pre = 2.4, byR = new Map(); for (const e of sg.log || []) { if (e.t === 'wave') continue; if (!byR.has(e.r)) byR.set(e.r, []); byR.get(e.r).push(e); }
+      for (const [r, L] of byR) L.forEach((e, j) => st.ev.push({ at: now() + pre + ((r || 1) - 1) * RD + (j / L.length) * RD * 0.9, e }));
+      st.ev.sort((a, b) => a.at - b.at); st.segEnd = (st.ev.length ? st.ev[st.ev.length - 1].at : now() + pre) + 0.9;
+    } else if (sg.kind === 'broken') { st.broken[sg.line] = sg.wave; banner(`${root.GuildGame.LINE_NAME[sg.line]}가 뚫렸습니다!`, `남은 ${sg.n}마리가 다음 선으로`, 2.0); if (sg.line < 2) camTo(sg.line + 1); st.segEnd = now() + 1.6; }
+    else if (sg.kind === 'pass') { camTo(sg.line); const n = st.foes.filter(f => !f.dead).length;   // 뚫린 · 빈 선을 그냥 지나감
+      if (!st.foes.length) { st.foes = Array.from({ length: sg.n }, (_, i) => ({ i, sd: MONSD.mon_04, hp: 1, maxHp: 1, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, ...(() => { const p = B(BOARD.spawn[0] + ((i % 3) - 1) * 0.9, BOARD.spawn[1] + Math.floor(i / 3) * 0.8); return { x: p[0], y: p[1] }; })() })); }
+      st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(Math.min(2, sg.line + 1), k, n, f.boss, f.sky), 2.4)); st.segEnd = now() + 2.6; }
+    else if (sg.kind === 'town') { camTo(2); banner('몬스터가 마을로 들어왔습니다!', `마을의 내구 −${sg.hit}`, 2.2);
+      st.foes.filter(f => !f.dead).forEach((f, k) => { walk(f, B(10 + ((k % 3) - 1) * 0.8, BOARD.gate - 1), 2.0); f.fade = now() + 2.0; }); st.townTo = sg.town; st.segEnd = now() + 2.8; }
+    else st.segEnd = now() + 0.2;
+  }
+  function apply(e) {
+    const fo = i => st.foes.find(f => f.i === i), ac = id => st.actors.get(id);
+    if (e.t === 'hit') { const a = ac(e.by), f = fo(e.to); if (a) { a.anim = 'attack'; a.at0 = now(); a.atkEnd = now() + 0.55; } if (f) { f.hp = e.hp; f.flash = 0.25; num(f.x, f.y - (f.boss ? 70 : 44) - (f.sky ? 40 : 0), String(e.d), e.c ? '#ffe36b' : '#fff'); if (e.hp <= 0 && !f.dead) { f.dead = true; f.act = 'fall'; f.mt = 0; } } }
+    else if (e.t === 'hurt') { const a = ac(e.to); if (a) { a.hp = e.hp; a.flash = 0.25; num(a.x, a.y - 66, '−' + e.d, '#ff6b5b'); } }
+    else if (e.t === 'down') { const a = ac(e.to); if (a) { a.down = true; a.hp = 0; a.anim = 'fall'; a.at0 = now(); a.downT = now(); } }
+    else if (e.t === 'rise') { const a = ac(e.to); if (a) { a.down = false; a.hp = e.hp; a.anim = 'idle'; a.glow = 0.6; a.downT = null; num(a.x, a.y - 66, '일어남!', '#9fe0a0'); } }
+    else if (e.t === 'heal' || e.t === 'potion') { const a = ac(e.to); if (a) { a.hp = e.hp; a.glow = 0.5; num(a.x, a.y - 66, '+' + e.d, '#7be08a'); } }
+    else if (e.t === 'bar') st.bar = e.hp;
+    else if (e.t === 'barBroken') { st.bar = 0; banner('방책이 무너졌습니다!', '이제 적이 한꺼번에 덤빕니다', 1.8); }
+  }
+  // ---------- 갱신 · 그리기 ----------
+  function loop(ts) {
+    if (!DF.on || !st) return; const dt = Math.min(0.1, (ts - last) / 1000) * st.sp; last = ts; st.t += dt;
+    if (st.camGoal != null) { const d = st.camGoal - cam.t; cam.t += Math.abs(d) < 0.002 ? d : d * Math.min(1, dt * 3 / st.sp); }
+    for (const o of [...st.foes, ...st.actors.values()]) if (o.to) { const k = Math.min(1, (now() - o.m0) / Math.max(0.01, o.m1 - o.m0)); o.x = o.from[0] + (o.to[0] - o.from[0]) * k; o.y = o.from[1] + (o.to[1] - o.from[1]) * k; if (k >= 1) o.to = null; }
+    for (const f of st.foes) { f.mt += dt; f.flash = Math.max(0, f.flash - dt); if (f.act === 'attack' && f.mt > 1) f.act = 'idle'; if (f.dead && f.mt > 1.2) f.alpha = Math.max(0, f.alpha - dt * 1.5); if (f.fade && now() > f.fade) f.alpha = Math.max(0, f.alpha - dt * 2); }
+    for (const a of st.actors.values()) { a.flash = Math.max(0, a.flash - dt); a.glow = Math.max(0, a.glow - dt); if (a.anim === 'attack' && now() > (a.atkEnd || 0)) a.anim = 'idle'; }
+    if (st.townTo != null && st.town > st.townTo) st.town = Math.max(st.townTo, st.town - dt * 20);
+    while (st.ei < st.ev.length && st.ev[st.ei].at <= now()) apply(st.ev[st.ei++].e);
+    st.nums = st.nums.filter(n => now() - n.t0 < 1.1);
+    if (st.phase === 'play' && st.seg && now() >= st.segEnd) seg();
+    draw(); hud(); raf = requestAnimationFrame(loop);
+  }
+  function drawBoard(cx, cy) {
+    if (imgOk) { g.drawImage(img, cx, cy, VW, VH, 0, 0, VW, VH); return; }
+    g.fillStyle = '#7fa65a'; g.fillRect(0, 0, VW, VH);   // 그림이 없을 때: 길 · 강 · 다리 · 숲 · 마을을 도형으로 (임시)
+    const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => { const q = B(p[0], p[1]); i ? g.lineTo(q[0] - cx, q[1] - cy) : g.moveTo(q[0] - cx, q[1] - cy); }); g.closePath(); g.fill(); };
+    poly([[-30, 72], [60, 72], [60, 90], [-30, 90]], '#4f7a3c'); poly([[-30, 44], [60, 44], [60, 47.5], [-30, 47.5]], '#5b8fc4');
+    poly([[BOARD.road[0], 2], [BOARD.road[1], 2], [BOARD.road[1], 82], [BOARD.road[0], 82]], '#c9a46a'); poly([[8.6, 43.6], [11.4, 43.6], [11.4, 47.9], [8.6, 47.9]], '#8a6a44');
+    poly([[-30, 2], [60, 2], [60, 14], [-30, 14]], 'rgba(150,110,80,.55)');
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; for (let k = 0; k <= 90; k += 4) { const a = B(-30, k), b = B(60, k); g.beginPath(); g.moveTo(a[0] - cx, a[1] - cy); g.lineTo(b[0] - cx, b[1] - cy); g.stroke(); const c = B(k - 30, -5), d = B(k - 30, 95); g.beginPath(); g.moveTo(c[0] - cx, c[1] - cy); g.lineTo(d[0] - cx, d[1] - cy); g.stroke(); }
+  }
+  function draw() {
+    const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
+    const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
+    BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); });
+    { const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
+    { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
+    const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a }))].sort((p, q) => p.y - q.y);
+    for (const o of list) {
+      if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore();
+        let sh = monSheet(f.sd[0], f.act); if (!ready(sh.im)) sh = monSheet(f.sd[0], 'idle'); if (!blit(sh, f.mt, x, y - lift, h, true, f.alpha)) { g.fillStyle = '#c0453a'; g.fillRect(x - 10, y - lift - 20, 20, 20); }
+        if (!f.dead && f.hp < f.maxHp) bar(x, y - lift - h * 1.15, f.boss ? 70 : 40, f.hp / f.maxHp, '#d0453a'); }
+      else { const a = o.a, H = 62, x = a.x - cx, y = a.y - cy; let sh = advSheet(a.k, a.down ? 'fall' : a.anim); if (!ready(sh.im)) sh = advSheet(a.k, 'idle');
+        g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, 20, 6, 0, 0, Math.PI * 2); g.fill(); g.restore();
+        if (!blit(sh, now() - a.at0, x, y, H, true)) { g.fillStyle = a.down ? '#556' : '#3a6fb0'; g.fillRect(x - 10, y - 40, 20, 40); }
+        if (a.flash > 0) { g.fillStyle = 'rgba(255,40,30,.3)'; g.fillRect(x - 14, y - 60, 28, 60); }
+        if (a.down) { const k = a.downT == null ? 0 : Math.min(1, (now() - a.downT) / (8 * 0.42)); bar(x, y - 46, 34, k, '#8fd0ff'); }   // 누운 사람: 차오르는 작은 막대 → 40%에 일어남
+        else if (a.hp < a.maxHp) bar(x, y - H - 8, 38, a.hp / a.maxHp, '#5aa34a'); }
+    }
+    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = '800 20px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x - cx, n.y - cy - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x - cx, n.y - cy - k * 30); g.restore(); }
+    if (st.banner && now() < st.banner.t1) { const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4); g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(0, 190, VW, b.sub ? 104 : 74); g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, 960, 242); if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore(); }
+    drawMini(cx, cy);
+  }
+  function bar(x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, k)), 5); }
+  const MS = 288 / BW;   // 미니맵: 판을 줄인 것 (288 × 165)
+  function drawMini(cx, cy) {
+    const m = mm.getContext('2d'); m.clearRect(0, 0, mm.width, mm.height); m.fillStyle = '#6f9450'; m.fillRect(0, 0, mm.width, mm.height);
+    const poly = (pts, col) => { m.fillStyle = col; m.beginPath(); pts.forEach((p, i) => { const q = B(p[0], p[1]); i ? m.lineTo(q[0] * MS, q[1] * MS) : m.moveTo(q[0] * MS, q[1] * MS); }); m.closePath(); m.fill(); };
+    poly([[-30, 44], [60, 44], [60, 47.5], [-30, 47.5]], '#5b8fc4'); poly([[9, 2], [11, 2], [11, 82], [9, 82]], '#d8b67a'); poly([[-30, 2], [60, 2], [60, 14], [-30, 14]], '#9a7a5a');
+    for (const a of st.actors.values()) { m.fillStyle = a.down ? '#8aa0c0' : '#2a6fd8'; m.fillRect(a.x * MS - 3, a.y * MS - 3, 6, 6); }   // 아군 = 파란 네모
+    for (const f of st.foes) if (!f.dead && f.alpha > 0.2) { m.fillStyle = '#d8342a'; m.fillRect(f.x * MS - 3, f.y * MS - 3, 6, 6); }   // 적 = 빨간 네모
+    m.strokeStyle = '#fff'; m.lineWidth = 2; m.strokeRect(cx * MS, cy * MS, VW * MS, VH * MS);
+  }
+  // ---------- DOM (위 띠 · 미니맵 · 속도 · 창) ----------
+  const CSS = `#defCv{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6;cursor:grab}
+#defUi{position:absolute;inset:0;z-index:7;pointer-events:none;font-family:inherit}
+#defUi .df-top{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 14px;border-radius:12px;background:rgba(34,22,13,.85);color:#fbf1dc;font-size:15px;pointer-events:auto}
+#defUi .df-g{min-width:150px}#defUi .df-g b{display:block;font-size:13px}#defUi .df-g i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}#defUi .df-g i u{display:block;height:100%;background:#5aa34a}
+#defUi .df-g.brk b{color:#ff9a8a}#defUi .df-g.emp b{color:#a99}#defUi .df-w{font-weight:700;color:#e8cfa0}
+#defUi .df-mini{position:absolute;right:18px;bottom:18px;border:3px solid #7a5032;border-radius:8px;pointer-events:auto;cursor:pointer}
+#defUi .df-sp{position:absolute;left:18px;bottom:18px;display:flex;gap:6px;pointer-events:auto}#defUi .df-sp button{font:inherit;padding:6px 12px;border-radius:8px;border:2px solid #7a5032;background:#fff6e6;cursor:pointer}#defUi .df-sp button.on{background:#e8b44a}
+#defUi .df-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:720px;max-width:900px;max-height:820px;overflow:auto;padding:18px 22px;border-radius:14px;background:linear-gradient(#fff6e6,#f3e2c2);border:3px solid #7a5032;color:#3b2a1e;pointer-events:auto;font-size:16px}
+#defUi .df-panel h3{margin:0 0 6px;font-size:24px}#defUi .df-ln{margin:10px 0;padding:8px 10px;border:1px solid rgba(110,72,36,.3);border-radius:8px}#defUi .df-ln h4{margin:0 0 6px;font-size:17px}
+#defUi .df-row{display:grid;grid-template-columns:1.3fr 1.6fr auto;gap:10px;align-items:center;padding:3px 0}#defUi .df-hp{height:12px;border-radius:6px;background:rgba(110,72,36,.18);overflow:hidden}#defUi .df-hp u{display:block;height:100%;background:#5aa34a}
+#defUi .df-panel button{font:inherit;padding:4px 10px;border-radius:8px;border:2px solid #7a5032;background:#fffaf0;cursor:pointer}#defUi .df-panel button:disabled{opacity:.4;cursor:default}#defUi .df-go{font-size:18px!important;font-weight:700;background:linear-gradient(#f6d27a,#e3a93c)!important;margin-top:10px}`;
+  function build() {
+    if (!cv) { const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
+      cv = document.createElement('canvas'); cv.id = 'defCv'; cv.width = VW; cv.height = VH; stage.ui.appendChild(cv); g = cv.getContext('2d');
+      ui = document.createElement('div'); ui.id = 'defUi'; stage.ui.appendChild(ui); ui.addEventListener('click', onClick);
+      let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: cam.t }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => { if (!drag || !st) return; const k = cv.getBoundingClientRect().width / VW || 1, dx = (e.clientX - drag.x) / k, dy = (e.clientY - drag.y) / k; cam.t = Math.max(0, Math.min(1, drag.t - (dx / VW - dy / 1120) / 2)); st.camGoal = null; cam.hand = st.t; });   // 끌기: 길을 따라서만
+      cv.addEventListener('pointerup', () => { drag = null; }); }
+    cv.style.display = 'block'; ui.style.display = 'block';
+    ui.innerHTML = '<div class="df-top"></div><canvas class="df-mini" width="288" height="165"></canvas><div class="df-sp"><button data-df="sp" data-v="1" class="on">×1</button><button data-df="sp" data-v="2">×2</button><button data-df="sp" data-v="4">×4</button></div><div class="df-slot"></div>';
+    mm = ui.querySelector('.df-mini'); mm.addEventListener('click', e => { if (!st) return; const r = mm.getBoundingClientRect(), k = r.width / 288, x = (e.clientX - r.left) / k / MS, y = (e.clientY - r.top) / k / MS; cam.t = camFor(x, y); st.camGoal = null; cam.hand = st.t; });   // 미니맵을 누르면 그곳으로
+  }
+  function hud() {
+    const el = ui && ui.querySelector('.df-top'); if (!el || !st) return; const N = root.GuildGame.LINE_NAME;
+    const sum = L => { let h = 0, m = 0, n = 0; for (const a of st.actors.values()) if (a.L === L) { n++; m += a.maxHp; h += a.down ? 0 : Math.max(0, a.hp); } return { h, m, n }; };
+    el.innerHTML = [0, 1, 2].map(L => { const o = sum(L), brk = st.broken[L] != null, emp = !o.n; return `<div class="df-g ${brk ? 'brk' : emp ? 'emp' : ''}"><b>${N[L]} ${brk ? '· 뚫림' : emp ? '· 비어 있음' : `${Math.round(o.h)} / ${Math.round(o.m)}`}${L === 1 ? ` · 방책 ${Math.round(st.bar)}` : ''}</b><i><u style="width:${brk || emp ? 0 : Math.round(o.h / Math.max(1, o.m) * 100)}%"></u></i></div>`; }).join('')
+      + `<div class="df-g"><b>마을 ${Math.round(st.town)} / ${st.townMax}</b><i><u style="width:${Math.round(st.town / st.townMax * 100)}%;background:#c98a2e"></u></i></div><span class="df-w">${Math.min(st.wave + 1, st.total)} / ${st.total} 물결</span>`;
+    // 게이지 = 그 선에 선 사람의 체력의 합 (규칙이 준 기록을 재생한 값)
+  }
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  function showPrep() {   // 정비 창 — 방어선별로 묶음 · 2차에 방책 고치기 · 다음 물결의 길
+    const G = root.GuildGame, v = G.mainLiveView(st.s); if (!v) return; st.bar = v.bar; st.town = v.town; st.wave = v.wave;
+    const nx = v.next, way = nx ? (nx.sky == null ? '?' : nx.sky ? '하늘로 옵니다(1 · 2차를 건너뜀)' : '땅으로 옵니다') : '';
+    const row = u => `<div class="df-row"><span><b>${u.name}</b> <small>${u.cls} Lv ${u.lv}${u.fav ? ' · 유리' : ''}${u.down ? ' · 다시 일어남' : ''}</small></span><span class="df-hp"><u style="width:${Math.round(u.hp / u.maxHp * 100)}%"></u></span><span>물약 <b>${u.pots}</b> <button data-df="pot" data-id="${u.id}" data-n="1" ${u.pots >= 3 || st.s.gold < v.price ? 'disabled' : ''}>+</button><button data-df="pot" data-id="${u.id}" data-n="-1" ${u.pots <= 0 ? 'disabled' : ''}>−</button></span></div>`;
+    const fixWhy = v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다 (지금 ${v.fixGot}개)` : null;
+    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>정비 — ${v.wave}번째 물결을 지났습니다</h3><p>다음: <b>${nx ? `${nx.name}${nx.boss ? ' (우두머리)' : ' ×' + nx.n}` : ''}</b> · 오는 길 <b>${way}</b> · 마을 ${v.town} / ${v.townMax}</p>`
+      + v.byLine.map(l => `<div class="df-ln"><h4>${l.name}${l.broke != null ? ` — ${l.broke + 1}번째 물결에 뚫림 (이번 침공에 다시 서지 않음)` : !l.units.length ? ' — 비어 있음' : ''}${l.L === 1 ? ` · 방책 ${Math.round(v.bar)} / ${v.barMax} <button data-df="fix" ${fixWhy ? `disabled title="${fixWhy}"` : ''}>방책 고치기 (가지 ${v.fixNeed} → +${v.fixAdd})</button>${fixWhy ? ` <small>${fixWhy}</small>` : ''}` : ''}</h4>${l.broke == null ? l.units.map(row).join('') : ''}</div>`).join('')
+      + `<p><small>물약 1개 ${v.price}G (금고 ${fmt(st.s.gold)}G) · 선을 옮기거나 싸우는 동안 손을 쓸 수는 없습니다</small></p><button class="df-go" data-df="go">${v.wave + 1}번째 물결 맞서기</button></div>`;
+  }
+  function showResult() {   // 결과 창 — 세 단계 · 받은 것 · 선마다 한 줄 · 잘된 것과 모자랐던 것
+    const R = (st.s.raid && st.s.raid.result) || {}, L = (R.lines && R.lines.lines) || [], H = { full: '완승!', narrow: '신승', lose: '피해' }[R.kind] || '';
+    const got = R.kind === 'full' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}` : R.kind === 'narrow' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b>` : `마을이 피해를 입었습니다 · 인구 −${R.pop}명`;
+    const held = L.filter(l => l.who.length && l.broke == null), best = L.slice().sort((a, b) => b.kills - a.kills)[0], worst = L.filter(l => l.broke != null).sort((a, b) => a.broke - b.broke)[0];
+    const note = `${best && best.kills ? `잘된 것: ${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
+    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p><button class="df-go" data-df="end">확인</button></div>`;
+  }
+  function onClick(e) {
+    const b = e.target.closest('[data-df]'); if (!b || !st || b.disabled) return; const k = b.dataset.df, G = root.GuildGame;
+    if (k === 'sp') { st.sp = +b.dataset.v; ui.querySelectorAll('[data-df="sp"]').forEach(x => x.classList.toggle('on', x === b)); }
+    else if (k === 'pot') { if (G.mainBuy(st.s, +b.dataset.id, +b.dataset.n) && root.UI && root.UI.hud) root.UI.hud(); showPrep(); }
+    else if (k === 'fix') { const r = G.raidFixBar(st.s); if (!r.ok && root.UI && root.UI.toast) root.UI.toast(r.why, 'warn'); showPrep(); }
+    else if (k === 'go') { ui.querySelector('.df-slot').innerHTML = ''; nextWave(); }
+    else if (k === 'end') finish();
+  }
+  DF.check = function (s) {   // 화면의 고리가 프레임마다: 작은 침공이 방어선 판으로 열리면 시작 · 배치를 기다리면 배치 화면을 엶
+    if (!s || !s.raid) return; const G = root.GuildGame;
+    if (!DF.on && s.raid.st === 'live' && s.raid.run && s.raid.run.lines) begin(s);
+    else if (s.raid.st === 'place' && root.UI && root.UI.raidPlaceOpen && !(root.UI.popupName && root.UI.popupName())) root.UI.raidPlaceOpen();
+  };
+  DF.view = () => st ? { t: st.t, cam: cam.t, camXY: camXY(cam.t), phase: st.phase, actors: [...st.actors.values()].map(a => ({ id: a.id, L: a.L, x: a.x, y: a.y, hp: a.hp, down: a.down })), foes: st.foes.filter(f => !f.dead && f.alpha > 0.2).map(f => ({ x: f.x, y: f.y, sky: f.sky })), bar: st.bar, town: st.town, broken: st.broken.slice(), imgOk } : null;   // 시험용: 화면이 그린 것
+  DF._prep = () => { if (st && st.phase === 'prep') showPrep(); };   // 시험용: 정비 창을 다시 그림
+  DF.init = function (st0, getState, h) { stage = st0; getS = getState; hooks = h || {}; };
+  DF.B = B; DF.BOARD = BOARD;
+  root.Defense = DF;
+})(this);

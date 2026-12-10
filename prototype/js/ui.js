@@ -700,9 +700,20 @@
     const rows = v.roster.map(a => `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;padding:4px 2px;border-bottom:1px solid rgba(110,72,36,.15)"><span><b>${esc(a.name)}</b> <small>${esc(a.cls)} Lv ${a.lv}${a.scouting ? ' · 정찰 중' : !a.ready ? ' · 그날 없음' : ''}</small></span><span>${a.fav ? '<em style="font-style:normal;padding:1px 8px;border-radius:8px;background:#dcebd0;color:#3d6b2c">유리</em>' : ''}</span></div>`).join('');
     return `<div class="rq-head"><div><b>${v.name ? esc(v.name) : '정체 모를 무리'}</b><span>정찰 ${v.scout} / 3 · ${v.left}주 뒤 · ${v.k + 1}번째 침공</span></div></div>
       <div class="ux-h">차례</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${W}</div>${boss}${fav}${odds}
-      <div style="display:flex;gap:8px;margin:10px 0"><button class="ux-btn primary" data-rdgo="order">침공 대비 의뢰</button><button class="ux-btn" data-rdgo="board">게시판 편성</button></div>
+      <div style="display:flex;gap:8px;margin:10px 0"><button class="ux-btn primary" data-rdgo="order">침공 대비 의뢰</button><button class="ux-btn" data-rdgo="board">게시판 편성</button>${v.lines ? `<button class="ux-btn" data-rdgo="place" ${v.lines.open ? '' : 'disabled title="침공 3일 전부터 세울 수 있습니다"'}>방어선에 세우기</button>` : ''}</div>
       <div class="ux-h">모험가 <small>${v.favCls ? '유리한 사람부터' : ''}</small></div>${rows}`;
   }
+  let rdPlace = false;   /* 109절 6: 리퀘스트 장의 침공 쪽이 배치 화면인가 */
+  function raidPlaceHtml(v) {   /* 109절 6 · 시안 03-4: 방어선 셋(선마다 4칸 · 지형의 한 줄 풀이) · 모험가 표 · 선마다 뚫릴 확률 · 「시작」 [임시 글] */
+    const X = v.lines, desc = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다'], byL = [0, 1, 2].map(L => v.roster.filter(r => r.line === L)), n = v.roster.filter(r => r.line != null).length;
+    const box = L => `<div style="margin:6px 0;padding:6px 8px;border:1px solid rgba(110,72,36,.3);border-radius:8px;background:rgba(255,250,240,.7)"><b>${esc(X.names[L])}</b> <small>${desc[L]}</small>${X.brk ? ` <small style="color:${X.brk[L] >= 60 ? '#9a3b26' : '#6b4a2e'}">· 뚫릴 확률 ${X.brk[L]}%</small>` : ''}<div style="display:flex;gap:4px;margin-top:4px">${Array.from({ length: X.max }, (_, k) => { const r = byL[L][k]; return `<span style="flex:1;padding:3px 4px;border:1px dashed #c9a46a;border-radius:6px;font-size:13px;min-height:20px">${r ? `${esc(r.name)}${r.fav ? ' <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}` : ''}</span>`; }).join('')}</div></div>`;
+    const row = r => `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;padding:3px 0;border-bottom:1px solid rgba(110,72,36,.15)"><span><b>${esc(r.name)}</b> <small>${esc(r.cls)} Lv ${r.lv}${r.fav ? ' · <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}${!r.ready ? ' · 그날 없음' : ''}</small></span><span>${[0, 1, 2].map(L => `<button class="ux-btn sm${r.line === L ? ' primary' : ''}" data-rpl="${r.id}:${L}" ${X.open && r.ready ? '' : 'disabled'}>${L + 1}차</button>`).join('')}<button class="ux-btn sm" data-rpl="${r.id}:x" ${X.open && r.line != null ? '' : 'disabled'}>빼기</button></span></div>`;
+    return `<div class="rq-head"><div><b>방어선에 세우기</b><span>${X.wait ? '<b style="color:#9a3b26">몬스터가 코앞입니다 — 한 명 이상 세우고 「시작」</b>' : `${v.left}주 뒤 · 선마다 ${X.max}명까지 · 한 사람은 한 선에만`}</span></div></div>
+      ${[0, 1, 2].map(box).join('')}${X.dist ? `<p style="margin:4px 0">대비도 <b>완승 ${X.dist.full}% · 신승 ${X.dist.narrow}% · 피해 ${X.dist.lose}%</b> <small>(지금 세운 대로 · 안 세운 선은 그냥 지나감)</small></p>` : '<p style="margin:4px 0;color:#7a5c3c"><small>정찰하면 선마다 뚫릴 확률이 보입니다</small></p>'}
+      <div style="display:flex;gap:8px;margin:6px 0">${X.wait ? `<button class="ux-btn primary" data-rpbegin="1" ${n ? '' : 'disabled title="한 명 이상 세워야 시작할 수 있습니다"'}>시작</button>` : '<button class="ux-btn" data-rdgo="back">← 침공 쪽으로</button>'}</div>
+      <div class="ux-h">모험가 <small>유리한 사람부터 · 세운 ${n}명</small></div>${v.roster.map(row).join('')}`;
+  }
+  UI.raidPlaceOpen = () => { rqSel = 'raid'; rdPlace = true; UI.open('req'); };   /* 109절 1: 안 세운 채 침공의 박자 — 배치 화면을 엶 (defense.js가 부름) */
   function mainCardHtml() {   // 메인 퀘스트(침공) 카드: 리퀘스트 장 맨 위 (2026-11-16)
     if (!Gm.mainView) return ''; const m = Gm.mainView(s); if (m.state === 'none' || m.state === 'done') return '';
     const waves = m.waves.map(w => `${esc(w.name)} ${w.boss ? '(보스)' : '×' + w.n}`).join(' → ');
@@ -720,7 +731,7 @@
     const V = Gm.reqView(s), R = Gm.reqOf(s), hints = Gm.reqHints(s, 2);
     if (rqSel === 'dg' && !dgShown()) rqSel = null;
     const isBoss = () => typeof rqSel === 'string' && rqSel[0] === 'b' && (s.boss || {})[rqSel.slice(1)] && s.boss[rqSel.slice(1)].state !== 'done';   // 2026-11-30 보스 자리 (넘김 글 30절 지시 1)
-    const RV = Gm.raidView ? Gm.raidView(s) : null, rvOn = !!(RV && RV.st === 'notice');   /* 107절 5 · 시안 03-2: 예고가 있는 동안 침공 카드가 「큰일」로 */
+    const RV = Gm.raidView ? Gm.raidView(s) : null, rvOn = !!(RV && (RV.st === 'notice' || RV.st === 'place'));   /* 109절: 배치를 기다리는 동안도 · 107절 5 · 시안 03-2: 예고가 있는 동안 침공 카드가 「큰일」로 */
     if (rqSel === 'raid' && !rvOn) rqSel = null;
     if (!isBoss() && rqSel !== 'dg' && rqSel !== 'raid' && !V.some(v => v.r.id === rqSel)) { rqSel = (rvOn ? 'raid' : null) || bossFirst() || (V[0] ? V[0].r.id : dgShown() ? 'dg' : null); rqMsg = ''; }
     const bossOk = isBoss();   // 화-25: 처음 열 때 고른 보스의 쪽이 바로 보이게
@@ -730,7 +741,7 @@
     for (const v of V) L += `<button class="rq-card ${v.r.id === rqSel ? 'on' : ''} ${v.lock ? 'lock' : ''} gv-${v.d.giver}" data-rq="${v.r.id}"><i class="gv">${RQ_GIVER[v.d.giver]}</i><span class="tx"><b>${trialWho(v) ? `<span class="ux-face rq-tf" style="${faceStyle(trialWho(v), 26, 140, 13)}"></span>` : ''}${isTrial(v) ? '<i class="rq-trial">승급 시험</i>' : ''}${esc(v.name)}</b><em>${esc(v.giver)} · ${RQ_TYPE[v.d.type]}${v.d.type === 'town' ? ` ${v.r.stage}/2` : ''}</em></span>${stTxt(v)}</button>`;
     if (!V.length) L += '<div class="rq-none">지금은 받은 리퀘스트가 없습니다.<br>마을과 길드가 자라면 사람들이 찾아옵니다.</div>';
     L += `</div><div class="ux-h rq-hh">소문 <small>아직 오지 않은 리퀘스트</small></div><div class="rq-hints">${hints.length ? hints.map(h => `<div class="rq-hint"><b>???</b>${esc(h.hint)}</div>`).join('') : '<div class="rq-hint">들려오는 소문이 없습니다.</div>'}</div>`;
-    if (rqSel === 'raid' && rvOn) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${raidPageHtml(RV)}</section></div>`;
+    if (rqSel === 'raid' && rvOn) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${RV.lines && (rdPlace || RV.lines.wait) ? raidPlaceHtml(RV) : raidPageHtml(RV)}</section></div>`;   /* 109절 6: 배치 화면 */
     if (rqSel === 'dg') return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${dgPageHtml()}</section></div>`;
     if (bossOk) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${bossPageHtml(+rqSel.slice(1))}</section></div>`;
     const v = V.find(x => x.r.id === rqSel);
@@ -3299,8 +3310,10 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (popup === 'advs' && advView === 'gift') { const a = s.advs.find(x => x.id === openAdv); if (a && itemClick(e, a)) return; if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return; } }   // 화-30
       if (popup === 'picks') { const k = e.target.closest('[data-pk]'); if (k) { const [i, v] = k.dataset.pk.split(':'), p = (s.picks || [])[+i], val = p && (p.kind === 'rareA' ? +v : v), r = Gm.pickTake(s, +i, val); toast(r.ok ? `${pickName(p, val)}을(를) 받았습니다.${p.kind !== 'item' ? ' 대장간의 선물에서 건넬 수 있습니다.' : ' 명부의 선물에서 쓸 수 있습니다.'}` : '고르지 못했습니다.', r.ok ? 'unlock' : 'warn'); hooks.changed(); if (!(s.picks || []).length) UI.close(); else renderPopup(); return; } if (e.target.closest('[data-pklater]')) { UI.close(); return; } }   // 화-30
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
-      const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rdgo], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
-      if (t.dataset.rdgo) { if (t.dataset.rdgo === 'order') { rdOn = true; UI.open('order'); } else UI.open('board'); return; }   /* 107절 5 */
+      const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rdgo], [data-rpl], [data-rpbegin], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
+      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'order') { rdOn = true; UI.open('order'); } else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else UI.open('board'); return; }   /* 107절 5 · 109절 6 */
+      if (t.dataset.rpl) { const [id, L] = t.dataset.rpl.split(':'), r = Gm.raidPlace(s, +id, L === 'x' ? null : +L); if (!r.ok) toast(r.why, 'warn'); renderPopup(); return; }   /* 109절 6: 사람을 눌러 선에 넣고 뺌 */
+      if (t.dataset.rpbegin) { const r = Gm.raidBegin(s); if (!r.ok) { toast(r.why, 'warn'); return; } rdPlace = false; UI.close(); return; }   /* 109절 1: 「시작」 */
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }
       if (t.dataset.rqmore) { rqNomMore = !rqNomMore; renderPopup(); return; }
       if (t.dataset.rqact) { rqAct(t.dataset.rqact); return; }

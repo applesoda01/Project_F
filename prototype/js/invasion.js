@@ -168,7 +168,7 @@
   }
   function begin(s) {
     const v = root.GuildGame.mainLiveView(s); if (!v) return;
-    IV.on = true; st = { raid: !!v.raid, title: v.title, s, t: 0, actors: new Map(), foes: [], q: [], nums: [], banner: null, castle: 1, castleShown: false, sp: 1, phase: 'play', events: [], ei: 0 };
+    IV.on = true; st = { raid: !!v.raid, title: v.title, total: v.total, s, t: 0, actors: new Map(), foes: [], q: [], nums: [], banner: null, castle: 1, castleShown: false, sp: 1, phase: 'play', events: [], ei: 0 };
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close();
     document.body.classList.add('invOn');
@@ -224,7 +224,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     ui.innerHTML = '<div class="iv-top"></div><div class="iv-slot"></div>'; ui.classList.add('on');
   }
   function hud() {
-    if (!ui || !st) return; const v = root.GuildGame.mainLiveView(st.s), w = st.waveIdx != null ? st.waveIdx : (v ? v.wave : 0), tot = v ? v.total : root.GuildGame.MAIN_CFG.waves.length;   /* 107절: 침공마다 차례 수 */
+    if (!ui || !st) return; const v = root.GuildGame.mainLiveView(st.s), w = st.waveIdx != null ? st.waveIdx : (v ? v.wave : 0), tot = v ? v.total : st.total || root.GuildGame.MAIN_CFG.waves.length;   /* M-15: 끝난 뒤(규칙의 run이 지워짐)에도 시작 때의 차례 수 */   /* 107절: 침공마다 차례 수 */
     ui.querySelector('.iv-top').innerHTML = `${st.raid ? st.title : '메인 퀘스트 「다리를 지켜라」'} <small>${Math.min(w + 1, tot)} / ${tot}차</small> <span><button data-iv="sp" data-v="1" class="${st.sp === 1 ? 'on' : ''}">×1</button> <button data-iv="sp" data-v="2" class="${st.sp === 2 ? 'on' : ''}">×2</button> <button data-iv="sp" data-v="4" class="${st.sp === 4 ? 'on' : ''}">×4</button> <button data-iv="h1" class="${h1On() ? 'on' : ''}" title="싸움을 한 라운드에 1초로 보입니다 (느낌을 보는 임시 단추 · 다음 구간부터 · 규칙은 그대로)">1초 묶음</button></span>`;   // 화-38 [임시 글]
   }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
@@ -343,7 +343,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
   function label(g, x, y, t, col) { g.save(); g.font = '700 14px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
   function smoke(g, x, y, t) { g.save(); for (let i = 0; i < 9; i++) { const k = ((t * 0.5 + i / 9) % 1), r = 20 + k * 60; g.globalAlpha = 0.45 * (1 - k); g.fillStyle = '#3a3330'; g.beginPath(); g.arc(x + Math.sin(i * 2.3) * 70 + k * 20, y - k * 160, r, 0, Math.PI * 2); g.fill(); } g.restore(); }
 
-  IV.check = function (s) { if (!IV.on && s && ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live')) && root.Town) begin(s); };   /* 107절: 작은 침공도 같은 화면 */
+  IV.check = function (s) { if (!IV.on && s && ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live' && !(s.raid.run && s.raid.run.lines))) &&  root.Town) begin(s); };   /* 109절: 방어선 판은 defense.js가 */   /* 107절: 작은 침공도 같은 화면 */
   IV.init = function (st0, getState, h) { stage = st0; getS = getState; hooks = h || {}; };
   root.Invasion = IV;
 })(this);

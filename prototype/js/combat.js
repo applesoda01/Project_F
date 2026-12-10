@@ -77,11 +77,11 @@
       P.sort((x, y) => POS[x.core] - POS[y.core] || y.maxHp - x.maxHp);                 // 자동 배치: 맨 앞 → 맨 뒤
       const E = enemies.map((e, i) => ({ i, name: e.name, mon: e.mon, hp: e.hp, maxHp: e.hp, atk: e.atk, def: e.def || 0, boss: !!e.boss, gauge: 0, speed: e.speed || 1, crit: e.crit || 0 }));   // 2026-11-27 바닥 5 (16-3): 몬스터의 빠르기 · 치명타 (옛 몬스터는 1 · 0)
       if (DB && DB.on && DB.rare && P.some(u => u.rare)) for (const u of P) if (!u._rp) { u.atk *= 1 + DB.rareParty; u._rp = 1; }   // 2026-11-20 레어 장신구: 같은 파티 전원 공격 + (방을 이어 가도 한 번만)
-      const normal = E.filter(e => !e.boss), bosses = E.filter(e => e.boss), gs = groupMax(g), waves = [];   // 물결은 적의 순번(i)으로 적음 (저장할 수 있게)
+      const X = opt.x || null, normal = E.filter(e => !e.boss), bosses = E.filter(e => e.boss), gs = X && X.bar && X.bar.hp > 0 ? X.bar.limit : groupMax(g), waves = [];   /* 109절 2: 방어선의 싸움(opt.x)만 — 방책이 서 있으면 한 번에 limit마리 */   // 물결은 적의 순번(i)으로 적음 (저장할 수 있게)
       for (let k = 0; k < normal.length; k += gs) waves.push(normal.slice(k, k + gs).map(e => e.i));
       for (const b of bosses) waves.push([b.i]);
       return { P, E, waves, g, potHeal: C.potionHeal[g], retreat: C.retreatHp[leaderRisk], maxRounds: opt.maxRounds || 0,
-        totalMax: P.reduce((t, u) => t + u.maxHp, 0), round: 0, wi: 0, open: false, selfChecked: false, result: null, done: waves.length === 0, log: opt.log ? [] : null };
+        totalMax: P.reduce((t, u) => t + u.maxHp, 0), round: 0, wi: 0, open: false, selfChecked: false, result: null, done: waves.length === 0, log: opt.log ? [] : null, ...(X ? { x: X } : {}) };   /* 109절: opt.x를 주지 않으면 상태의 모양도 지금 그대로 */
     }
 
     // 한 라운드. 물결이 바뀌는 일(새 물결 알림 · 물결을 다 잡은 뒤의 판정)도 여기서 함. 끝나면 st.done
@@ -93,6 +93,7 @@
       const push = e => { if (st.log) st.log.push(Object.assign({ r: st.round }, e)); };
       const vary = () => 1 + (rnd() * 2 - 1) * C_.dmgVar;
       const strike = (u, mult, tgt, k) => {                      // 한 번의 타격: (공격 × 배율 × 흔들림 [× 치명타]) − 방어, 0 미만이면 0
+        if (st.x && st.x.ambush && !u._amb) { mult *= st.x.ambush; u._amb = 1; }   /* 109절 2: 숲 어귀 — 그 싸움에서 각자의 첫 공격 × ambush */
         let d = u.atk * mult * vary() * ((u.vs && tgt.mon && u.vs[tgt.mon]) || 1), crit = 0;   // 2026-11-20 세트 3부위: 그 던전 몬스터 상대 ×
         if (rnd() < u.crit) { d *= C_.critMult; crit = 1; }
         const dealt = Math.max(0, d - (u.core === 2 || k === 'pierce' ? 0 : tgt.def)) * (u.dmgMul || 1); tgt.hp -= dealt;   /* 107절 1: 작은 침공의 유리한 직업 — 주는 피해 × (없으면 1) */    // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시 · 62절 꿰뚫기도
@@ -116,7 +117,7 @@
             if (x.ally) {                                        // 아군 행동
               if (x.down) continue;
               { const need = x.core === 3 ? C_.healMp : skillMp(x.core); if (x.mpots > 0 && x.maxMp > 0 && x.mp < need) { x.mpots--; x.mp = Math.min(x.maxMp, x.mp + x.maxMp * st.potHeal); push({ t: 'mpotion', to: x.id, mp: Math.round(x.mp) }); } }   // 2026-12-01 56절 마-B: 마력 물약 (스킬 한 번의 값이 모자라면 · 행동은 그대로)
-              const hurt = P.filter(p => !p.down && p.hp < p.maxHp * 0.5).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0];
+              const hurt = P.filter(p => (st.x && st.x.downRegen ? !p.fled : !p.down) && p.hp < p.maxHp * 0.5).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0];
               if (x.heal && hurt && x.mp >= C_.healMp) { x.mp -= C_.healMp; const before = hurt.hp; hurt.hp = Math.min(hurt.maxHp, hurt.hp + x.heal); push({ t: 'heal', by: x.id, to: hurt.id, hp: hurt.hp, d: Math.round(hurt.hp - before), mp: Math.round(x.mp) }); continue; }
               const t0 = front(W); if (!t0) break;
               const cost = skillMp(x.core);
@@ -149,6 +150,7 @@
             }
           }
         }
+        if (st.x) xRound(st, push);   /* 109절 2: 방어선 — 누운 사람이 차오름 · 기다리는 적이 방책을 침 */
         let left = alive();
         if (!st.selfChecked && left < st.totalMax * (P.find(u => u.selfP)?.selfAt || 0)) { st.selfChecked = true; for (const u of P) if (u.selfP && !u.down && rnd() < u.selfP) { u.down = true; u.fled = 'selfish'; push({ t: 'flee', to: u.id, why: 'selfish' }); left -= u.hp; } }   // 2026-11-20 이기적: 파티가 기울면 혼자 후퇴 (전투당 1번 판정, 이기적이 있을 때만 난수)
         if (!P.some(u => !u.down)) st.result = 'wipe';
@@ -163,6 +165,23 @@
       }
       if (st.result) st.done = true;
       return st;
+    }
+
+    function xRound(st, push) {   // 109절 2 [임시]: 방어선의 한 바퀴 끝 — ① 선이 버티는 동안 누운 사람은 최대 체력의 downRegen씩 차올라 reviveAt에서 일어남 ② 방책이 서 있는 동안 끼지 못한 적이 한 마리마다 hit씩 침 → 0이면 제한이 풀려 모두 싸움
+      const X = st.x, P = st.P;
+      if (X.downRegen && P.some(u => !u.down)) for (const u of P) if (u.down && !u.fled) { u.hp = Math.min(u.maxHp, u.hp + u.maxHp * X.downRegen); if (u.hp >= u.maxHp * (X.reviveAt || 0.4)) { u.down = false; u.rose = (u.rose || 0) + 1; push({ t: 'rise', to: u.id, hp: Math.round(u.hp) }); } }
+      const B = X.bar; if (!B || B.hp <= 0) return;
+      const wait = []; for (let k = st.wi + 1; k < st.waves.length; k++) for (const i of st.waves[k]) if (!st.E[i].boss && st.E[i].hp > 0) wait.push(i);
+      if (!wait.length) return;
+      B.hp = Math.max(0, B.hp - (B.hit || 2) * wait.length); push({ t: 'bar', hp: B.hp });
+      if (B.hp > 0) return;
+      const cur = st.waves[st.wi] || [], keep = st.waves.slice(0, st.wi), rest = st.waves.slice(st.wi + 1), boss = rest.filter(w => w.some(i => st.E[i].boss)), norm = rest.filter(w => !w.some(i => st.E[i].boss));
+      st.waves = keep.concat([cur.concat(...norm)], boss); push({ t: 'barBroken' });
+    }
+    function fightX(units, enemies, g, R, wantLog, X) {   // 109절 2: 방어선 하나의 싸움 — 물러남 · 30바퀴 제한 없이 「모두 쓰러지거나 다 잡을 때까지」. X = { ambush, bar: { hp, limit, hit }, downRegen, reviveAt } (바뀐 방책의 내구는 X.bar.hp에 남음)
+      const rnd = R || mulberry(20261111), st = begin(units, enemies, g, 2, { log: wantLog, maxRounds: 0, x: X }); st.retreat = 0;
+      let guard = 0; while (!st.done && guard++ < 3000) step(st, rnd); if (!st.done) { st.result = 'stall'; st.done = true; }
+      const r = end(st); for (const u of r.units) if (units[u.k]) u.a = units[u.k].a; return r;
     }
 
     // 결과 — 옛 fight가 돌려주던 모양 그대로
@@ -347,7 +366,7 @@
     }
     // 살리기 규-3: 같은 어림셈을 n번 돌린 판 하나하나 (씨앗은 estimate와 같은 estSeed + i × 977 — 처음 두 판은 estimate의 두 판과 같음 · 게임의 주사위를 쓰지 않음 · estMemo도 건드리지 않음)
     function estimateRuns(P, cells, o, n, seed) { o = o || {}; const sd = seed != null ? seed : estSeed(P, cells, o), runs = [];   /* 규-3-1: seed를 주면 그 주사위로(얹기 전의 몸으로 만든 씨앗 — 앞뒤를 같은 주사위로 견줌) */ for (let i = 0; i < (n || EST_SEEDS); i++) runs.push(estRun(P, cells, o, mulberry(sd + i * 977))); return runs; }
-    return { ok: !!C, C, unit, fight, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns, estSeed };
+    return { ok: !!C, C, unit, fight, fightX, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns, estSeed };
   }
 
   const api = { make, defaultGear, WEAPON, ARMOR, ACC };
