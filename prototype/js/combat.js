@@ -95,7 +95,7 @@
       const strike = (u, mult, tgt, k) => {                      // 한 번의 타격: (공격 × 배율 × 흔들림 [× 치명타]) − 방어, 0 미만이면 0
         let d = u.atk * mult * vary() * ((u.vs && tgt.mon && u.vs[tgt.mon]) || 1), crit = 0;   // 2026-11-20 세트 3부위: 그 던전 몬스터 상대 ×
         if (rnd() < u.crit) { d *= C_.critMult; crit = 1; }
-        const dealt = Math.max(0, d - (u.core === 2 || k === 'pierce' ? 0 : tgt.def)); tgt.hp -= dealt;   // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시 · 62절 꿰뚫기도
+        const dealt = Math.max(0, d - (u.core === 2 || k === 'pierce' ? 0 : tgt.def)) * (u.dmgMul || 1); tgt.hp -= dealt;   /* 107절 1: 작은 침공의 유리한 직업 — 주는 피해 × (없으면 1) */    // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시 · 62절 꿰뚫기도
         push({ t: 'hit', by: u.id, to: tgt.i, hp: Math.max(0, tgt.hp), c: crit, k, d: Math.round(dealt), mp: Math.round(u.mp) });
       };
       const front = list => list.find(e => e.hp > 0);

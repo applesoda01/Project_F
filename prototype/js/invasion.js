@@ -76,7 +76,7 @@
   function mkFoes(list, at, fromSpawn) {
     const n = list.filter(e => !e.boss).length;
     st.foes = list.map((e, i) => {
-      const sd = MONSD[e.mon] || MONSD.mon_04; ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
+      const sd = MONSD[e.sd || e.mon] || MONSD.mon_04;   /* 107절: 작은 침공은 빌려 쓴 그림(e.sd) */ ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
       const f = { i, name: e.name, boss: !!e.boss, sd, hp: e.hp, maxHp: e.hp, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, x: 0, y: 0, to: null };
       const xy = foeSpot(at, i, n, f.boss);
       if (fromSpawn) { const s0 = P(SPAWN[0] + ((i % 3) - 1) * 0.9, SPAWN[1] + Math.floor(i / 3) * 0.8); f.x = s0[0]; f.y = s0[1]; moveTo(f, xy, 2.0 + (i % 3) * 0.15); } else { f.x = xy[0]; f.y = xy[1]; }
@@ -168,14 +168,14 @@
   }
   function begin(s) {
     const v = root.GuildGame.mainLiveView(s); if (!v) return;
-    IV.on = true; st = { s, t: 0, actors: new Map(), foes: [], q: [], nums: [], banner: null, castle: 1, castleShown: false, sp: 1, phase: 'play', events: [], ei: 0 };
+    IV.on = true; st = { raid: !!v.raid, title: v.title, s, t: 0, actors: new Map(), foes: [], q: [], nums: [], banner: null, castle: 1, castleShown: false, sp: 1, phase: 'play', events: [], ei: 0 };
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close();
     document.body.classList.add('invOn');
     if (root.Town && !root.Town.active) root.Town.open();
     for (const u of v.units) { const adv = s.advs.find(a => a.id === u.id), a = mkActor(u, adv); st.actors.set(u.id, a); const g0 = P(GUILD[0] + (Math.random() - 0.5), GUILD[1] + (Math.random() - 0.5)); a.x = g0[0]; a.y = g0[1]; }
     buildUi(); hud();
-    banner('몬스터가 다리로 쳐들어옵니다!', `모험가 ${v.units.length}명이 다리를 지킵니다`, 2.4);
+    banner(st.raid ? `${st.title}!` : '몬스터가 다리로 쳐들어옵니다!', `모험가 ${v.units.length}명이 다리를 지킵니다`, 2.4);   /* 107절: 작은 침공의 이름 [임시 글] */
     linaSay('lina_iv_start', 0.3); say('iv_start', null, 1.6);
     setTimeout(() => { if (IV.on && st && st.s === s) nextWave(); }, 1200);
   }
@@ -224,8 +224,8 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     ui.innerHTML = '<div class="iv-top"></div><div class="iv-slot"></div>'; ui.classList.add('on');
   }
   function hud() {
-    if (!ui || !st) return; const v = root.GuildGame.mainLiveView(st.s), w = st.waveIdx != null ? st.waveIdx : (v ? v.wave : 0), tot = root.GuildGame.MAIN_CFG.waves.length;
-    ui.querySelector('.iv-top').innerHTML = `메인 퀘스트 「다리를 지켜라」 <small>${Math.min(w + 1, tot)} / ${tot}차</small> <span><button data-iv="sp" data-v="1" class="${st.sp === 1 ? 'on' : ''}">×1</button> <button data-iv="sp" data-v="2" class="${st.sp === 2 ? 'on' : ''}">×2</button> <button data-iv="sp" data-v="4" class="${st.sp === 4 ? 'on' : ''}">×4</button> <button data-iv="h1" class="${h1On() ? 'on' : ''}" title="싸움을 한 라운드에 1초로 보입니다 (느낌을 보는 임시 단추 · 다음 구간부터 · 규칙은 그대로)">1초 묶음</button></span>`;   // 화-38 [임시 글]
+    if (!ui || !st) return; const v = root.GuildGame.mainLiveView(st.s), w = st.waveIdx != null ? st.waveIdx : (v ? v.wave : 0), tot = v ? v.total : root.GuildGame.MAIN_CFG.waves.length;   /* 107절: 침공마다 차례 수 */
+    ui.querySelector('.iv-top').innerHTML = `${st.raid ? st.title : '메인 퀘스트 「다리를 지켜라」'} <small>${Math.min(w + 1, tot)} / ${tot}차</small> <span><button data-iv="sp" data-v="1" class="${st.sp === 1 ? 'on' : ''}">×1</button> <button data-iv="sp" data-v="2" class="${st.sp === 2 ? 'on' : ''}">×2</button> <button data-iv="sp" data-v="4" class="${st.sp === 4 ? 'on' : ''}">×4</button> <button data-iv="h1" class="${h1On() ? 'on' : ''}" title="싸움을 한 라운드에 1초로 보입니다 (느낌을 보는 임시 단추 · 다음 구간부터 · 규칙은 그대로)">1초 묶음</button></span>`;   // 화-38 [임시 글]
   }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
   function showPrep() {
@@ -239,6 +239,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
       <div class="iv-foot"><span class="iv-note">물약 1개 ${v.price}G (금고에서) · 체력이 떨어지면 스스로 마십니다 · 한 사람 3개까지<br>금고 ${fmt(s.gold)}G${v.castle ? ` · 영주의 성은 이미 한 번 버텼습니다` : ''}</span><button class="iv-go" data-iv="go">${v.wave + 1}차 맞서기 ▶</button></div></div>`;
   }
   function showResult() {
+    if (st.raid) return showRaidResult();   /* 107절 2: 작은 침공의 결과 — 완승 · 신승 · 피해 */
     const s = st.s, R = (s.main && s.main.result) || {}, ok = !!R.win;
     say(ok ? 'iv_win' : 'iv_lose', null, 0, true);
     const lt = root.Speech ? root.Speech.lina(ok ? 'lina_iv_win' : 'lina_iv_lose') : '';   // 리나 한마디는 결과 창 안에 (창이 길드 앞 말풍선을 가림)
@@ -250,6 +251,18 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     ui.querySelector('.iv-slot').innerHTML = `<div class="iv-panel iv-res ${ok ? 'win' : 'lose'}"><h3>${ok ? '다리를 지켜 냈습니다!' : '영주의 성이 무너졌습니다'}</h3>${body}${linaP}<button class="iv-go" data-iv="end">확인</button></div>`;
     if (ok && root.UI && root.UI.gradeUp) { /* 승급 카드는 확인 뒤 */ }
   }
+  function showRaidResult() {   // 107절 2 [임시 글]: 결과 창에 세 단계 가운데 하나와 받은 것
+    const s = st.s, R = (s.raid && s.raid.result) || {}, ok = !!R.win;
+    say(ok ? 'iv_win' : 'iv_lose', null, 0, true);
+    const lt = ok ? '해냈어요, 마스터! 마을이 무사해요.' : '다들 돌아와서 다행이에요… 다음엔 꼭 막아요.'; if (root.UI && root.UI.chat) root.UI.chat('리나', lt, 'lina');   /* 107절 [임시 글]: 끝 침공의 리나 대사(승급 이야기)는 쓰지 않음 */
+    const linaP = lt ? `<p class="iv-lina"><b>리나</b> “${lt}”</p>` : '', H = { full: '완승!', narrow: '신승', lose: '피해' }[R.kind] || '';
+    const body = R.kind === 'full' ? `<p>다리 앞에서 모두 막아 냈습니다.</p><p>왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}</p>`
+      : R.kind === 'narrow' ? `<p>영주의 성까지 밀렸지만 다시 일어나 막아 냈습니다.</p><p>왕궁의 보상 <b>${fmt(R.gold)}G</b></p>`
+      : `<p>막지 못했습니다. 마을이 피해를 입었습니다.</p><p>인구 −${R.pop}명</p>${R.dead && R.dead.length ? `<p><b>${R.dead.join(', ')}</b> — 돌아오지 못했습니다</p>` : ''}`;
+    const down = R.down ? `<p>쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다.</p>` : '';
+    ui.querySelector('.iv-slot').innerHTML = `<div class="iv-panel iv-res ${ok ? 'win' : 'lose'}"><h3>${esc0(R.name || '')} — ${H}</h3>${body}${down}${linaP}<button class="iv-go" data-iv="end">확인</button></div>`;
+  }
+  const esc0 = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function onClick(e) {
     const b = e.target.closest('[data-iv]'); if (!b || !st) return;
     const k = b.dataset.iv;
@@ -257,7 +270,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     if (k === 'h1' && root.Expedition && root.Expedition.setHit1s) { root.Expedition.setHit1s(!h1On()); hud(); }   // 화-38
     else if (k === 'pot') { if (root.GuildGame.mainBuy(st.s, +b.dataset.id, +b.dataset.n) && root.UI && root.UI.hud) root.UI.hud(); showPrep(); }
     else if (k === 'go') { ui.querySelector('.iv-slot').innerHTML = ''; st.phase = 'play'; nextWave(); }
-    else if (k === 'end') { const win = st.s.main && st.s.main.state === 'done'; finish(); if (win && root.UI && root.UI.gradeUp) root.UI.gradeUp(1); }
+    else if (k === 'end') { const win = !st.raid && st.s.main && st.s.main.state === 'done'; finish();   /* 107절: 작은 침공은 승급 카드 없음 */ if (win && root.UI && root.UI.gradeUp) root.UI.gradeUp(1); }
   }
 
   // ---------- 갱신 · 그리기 (마을 화면이 부름) ----------
@@ -330,7 +343,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
   function label(g, x, y, t, col) { g.save(); g.font = '700 14px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
   function smoke(g, x, y, t) { g.save(); for (let i = 0; i < 9; i++) { const k = ((t * 0.5 + i / 9) % 1), r = 20 + k * 60; g.globalAlpha = 0.45 * (1 - k); g.fillStyle = '#3a3330'; g.beginPath(); g.arc(x + Math.sin(i * 2.3) * 70 + k * 20, y - k * 160, r, 0, Math.PI * 2); g.fill(); } g.restore(); }
 
-  IV.check = function (s) { if (!IV.on && s && s.main && s.main.state === 'live' && root.Town) begin(s); };
+  IV.check = function (s) { if (!IV.on && s && ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live')) && root.Town) begin(s); };   /* 107절: 작은 침공도 같은 화면 */
   IV.init = function (st0, getState, h) { stage = st0; getS = getState; hooks = h || {}; };
   root.Invasion = IV;
 })(this);
