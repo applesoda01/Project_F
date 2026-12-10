@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>목록 | 이세계 모험가 길드 · 개선 기획서</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span>이세계 모험가 길드</span><span class="tag v">초안 3</span><span class="tag">dev/v6 기준</span><span class="tag">2026-12-09</span><span class="tag">로컬 보관</span></div>
+<h1>개선 기획서: 길드의 환경이 모험가를 키운다</h1><p>의뢰 편성 · 시설 투자 · 침공(예고 · 준비 · 방어전)으로 간접 육성을 눈에 보이게 한다</p></header>
+<div class="sum"><b class="h">한 줄 요약</b><p>마스터는 <b>의뢰의 비율과 시설</b>만 정하고, 모험가는 그 환경을 따라 스스로 자란다. 침공이 그 방향을 쓰는 곳이다.</p></div>
+<div class="list">
+<a href="01_quest_plan.html"><span class="num">01</span><span><b>의뢰 편성</b><span class="d">게시판을 어떤 유형으로 채울지 주마다 정한다. 수수료가 육성과 수입을 가른다</span></span><span class="tag">새로 만듦</span></a>
+<a href="02_facility.html"><span class="num">02</span><span><b>시설: 투자 · 유지비 · 노후화</b><span class="d">시설마다 키우는 능력이 있고, 유지비를 못 대면 낡는다</span></span><span class="tag">값 · 규칙 고침</span></a>
+<a href="03_invasion_prep.html"><span class="num">03</span><span><b>침공 ① 예고와 준비</b><span class="d">8주 전 예고, 등록 모험가 살피기, 정찰, 사전 작전, 배치</span></span><span class="tag">새로 만듦</span></a>
+<a href="04_invasion_defense.html"><span class="num">04</span><span><b>침공 ② 방어전 (디펜스)</b><span class="d">방어선 셋을 지킨다. 지금의 침공 화면과 나란히 견줌</span></span><span class="tag">값 · 규칙 고침</span></a>
+<a href="05_growth.html"><span class="num">05</span><span><b>성장과 화면 표시</b><span class="d">레벨업의 자동 몫을 환경으로 옮기고, 자란 까닭을 보인다</span></span><span class="tag">값 · 규칙 고침</span></a>
+<a href="06_changes.html"><span class="num">06</span><span><b>기존 규칙에서 바뀌는 것</b><span class="d">기존 기획서 · 코드 자리와 나란히 놓은 대조표</span></span><span class="tag">대조표</span></a>
+<a href="07_ideas.html"><span class="num">07</span><span><b>기타 아이디어</b><span class="d">아직 정하지 않은 생각을 모아 둔다. 모험가마다 스킬을 다르게</span></span><span class="tag">아이디어</span></a>
+</div>
+
+<h2>왜 고치는가</h2>
+<div class="tw"><table><tr><th>문제 (2026-12-07 분석)</th><th>값</th><th>뜻</th></tr><tr><td>아무것도 안 해도 금고가 더 남는다</td><td>3,817G 대 721G</td><td>돈이 모자라지 않아 고를 것이 없다</td></tr><tr><td>결정 22가지 가운데 결과를 바꾸는 것</td><td>2가지</td><td>나머지 손은 무게가 없다</td></tr><tr><td>맨몸 모험가의 전투 의뢰 성공률</td><td>91%</td><td>키우지 않아도 된다</td></tr><tr><td>레벨업만으로 붙는 주 능력</td><td>+1 / 레벨</td><td>환경이 무엇이든 똑같이 자란다</td></tr><tr><td>침공을 받고 오기까지</td><td>2주</td><td>방향을 돌릴 틈이 없다</td></tr></table></div>
+<h2>전체 흐름</h2>
+<figure>
+<svg viewBox="0 0 760 250" width="100%" role="img" aria-label="그림 1. 침공 예고에서 편성과 투자, 모험가의 성장, 방어전, 보상으로 이어지는 고리">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a7d6c" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="10" y="30" width="150" height="64" rx="8" fill="#f3d3c9" stroke="#8a2e1c"/><text x="85" y="57" fill="#5a1e12" font-weight="700">침공 예고</text><text x="85" y="78" fill="#7a3a2c" font-size="12.5">8주 전 · 간격 16주</text>
+<rect x="205" y="30" width="150" height="64" rx="8" fill="#ffe7a3" stroke="#a8792a"/><text x="280" y="57" fill="#3b2207" font-weight="700">편성과 투자</text><text x="280" y="78" fill="#5a3a08" font-size="12.5">의뢰 비율 · 시설</text>
+<rect x="400" y="30" width="150" height="64" rx="8" fill="#efe3c8" stroke="#8a735a"/><text x="475" y="57" fill="#3b2a1e" font-weight="700">모험가의 성장</text><text x="475" y="78" fill="#5a4a3a" font-size="12.5">스스로 고르고 자람</text>
+<rect x="595" y="30" width="150" height="64" rx="8" fill="#f3d3c9" stroke="#8a2e1c"/><text x="670" y="57" fill="#5a1e12" font-weight="700">방어전</text><text x="670" y="78" fill="#7a3a2c" font-size="12.5">어느 선에서 막았나</text>
+<rect x="205" y="160" width="345" height="56" rx="8" fill="#dcebd2" stroke="#4f8a3c"/><text x="377" y="184" fill="#24471a" font-weight="700">경영: 수수료 · 매출 − 유지비</text><text x="377" y="203" fill="#335d26" font-size="12.5">모자라서 고르게 된다</text>
+</g>
+<g stroke="#8a7d6c" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+<line x1="160" y1="62" x2="201" y2="62"/><line x1="355" y1="62" x2="396" y2="62"/><line x1="550" y1="62" x2="591" y2="62"/>
+<path d="M670 94 L670 188 L554 188"/><path d="M280 160 L280 98"/><path d="M475 94 L475 156"/>
+</g>
+<g font-size="12.5" fill="#8a7d6c"><text x="684" y="150">보상 · 피해</text><text x="290" y="134">쓸 돈</text><text x="485" y="130">수수료</text></g>
+</svg>
+<figcaption><b>그림 1</b> 노란 칸은 마스터의 손, 갈색 칸은 모험가가 스스로 하는 일, 붉은 칸은 침공, 초록 칸은 돈이다. 마스터의 손은 환경을 거쳐서만 모험가에게 닿는다.</figcaption>
+</figure>
+<div class="steps">
+<div><i>8주 전</i><b>침공 예고</b>흐릿하게 뜬다</div>
+<div><i>키우는 기간</i><b>정찰 · 편성 · 시설</b>방향을 돌린다</div>
+<div><i>준비 기간</i><b>사전 작전 · 배치</b>규모를 깎고 세운다</div>
+<div><i>침공</i><b>방어전</b>방어선 셋을 지킨다</div>
+<div><i>뒤</i><b>결과</b>어느 선에서 막았나</div>
+</div>
+
+<h2>한눈에: 무엇이 바뀌나</h2>
+<div class="tw"><table><tr><th>갈래</th><th>지금</th><th>개선</th><th>문서</th></tr><tr><td>의뢰</td><td>저절로 붙음 · 수수료 한 요율</td><td>유형별 칸과 수수료를 주마다 정함</td><td><a href="01_quest_plan.html">01</a></td></tr><tr><td>시설</td><td>품삯 10 · 15 · 20G · 성장 효과 약함</td><td>시설마다 키우는 능력 · 유지비 · 노후화</td><td><a href="02_facility.html">02</a></td></tr><tr><td>침공 준비</td><td>받으면 2주 뒤 · 알려 주는 것 없음</td><td>8주 전 예고 · 정찰 · 사전 작전 · 배치</td><td><a href="03_invasion_prep.html">03</a></td></tr><tr><td>방어전</td><td>전원이 다리 앞 한 곳</td><td>방어선 셋 · 뚫리면 다음 선으로</td><td><a href="04_invasion_defense.html">04</a></td></tr><tr><td>성장</td><td>레벨업 +1이 거의 전부</td><td>의뢰 · 시설 · 적성으로 옮김, 까닭이 보임</td><td><a href="05_growth.html">05</a></td></tr></table></div>
+<h2>제안 도입 순서</h2>
+<div class="tw"><table><tr><th>차례</th><th>넣는 것</th><th>까닭</th></tr><tr><td>1</td><td>침공 예고 + 정찰 + 등록 모험가 살피기 + 의뢰 편성</td><td>이것만으로 "예고 → 방향을 돌림 → 결과"가 한 바퀴 돈다. 방어전은 지금 것에 유리한 직업 ×1.5만 넣는다</td></tr><tr><td>2</td><td>성장 몫 옮기기 + 모험가 카드</td><td>레벨업의 자동 몫을 줄여야 편성이 먹힌다</td></tr><tr><td>3</td><td>방어선 셋 + 배치 + 정비</td><td>방어전을 디펜스로 바꾼다</td></tr><tr><td>4</td><td>사전 작전</td><td>리퀘스트 틀 위에 얹는다. 둘째 침공부터</td></tr><tr><td>5</td><td>시설의 성장 효과 → 유지비 · 노후화</td><td>효과를 먼저 살리고 유지비를 올린다</td></tr><tr><td>6</td><td>적성 · 식당 메뉴 · 마을 투자</td><td>같은 축에 얹는다</td></tr></table></div>
+<h2>읽을 때</h2>
+<ul class="w"><li>수치는 전부 조정 전 <b>가정값</b>이다. "지금" 칸의 값만 2026-12-09의 코드와 V6 기획서에서 확인했다.</li><li>화면 시안은 게임의 그림 · 글꼴 · 이름을 쓴다. <code>prototype/assets</code>를 읽으므로 이 폴더를 옮기면 그림이 빠진다.</li><li>기존 기획서와 코드는 손대지 않았다. 이 폴더는 제안이다.</li></ul>
+<p>배지: <span class="st new">새로 만듦</span><span class="st fix">값 · 규칙 고침</span><span class="st keep">그대로</span><span class="st old">기존</span>(지금 게임에 이미 있는 시스템. 옆에 기존 기획서 링크) · 말머리: ▶ 핵심 · ※ 주의 · ☐ 정할 것</p>
+<h2>정한 것 (2026-12-09)</h2>
+<div class="tw"><table><tr><th>갈래</th><th>정한 것</th><th>문서</th></tr><tr><td>의뢰 편성</td><td>편성은 <b>주마다</b>. 유형과 능력의 짝은 표대로. <b>길드 의뢰는 그대로 두고 편성을 얹는다</b></td><td><a href="01_quest_plan.html#a4">01</a></td></tr><tr><td>시설</td><td>시설과 능력의 짝은 표대로. 유지비의 폭은 밸런스를 맞추면서 정한다</td><td><a href="02_facility.html#a4">02</a></td></tr><tr><td>침공 준비</td><td>준비는 <b>길드 의뢰</b>로 푼다(침공 대비는 <b>따로 2건</b>). 막으면 <b>왕궁의 보상</b>. 배치는 <b>마스터가 직접</b>. 방어선마다 <b>최대 4명</b>, 한 사람은 <b>한 선에만</b>. 첫 침공은 모험가 수를 본다</td><td><a href="03_invasion_prep.html#a6">03</a></td></tr><tr><td>방어전</td><td>방어선은 <b>3개</b>. 성직자는 선에 서서 <b>싸움 중에 힐</b>. 선마다 맞는 직업은 <b>침공 몬스터가 정한다</b></td><td><a href="04_invasion_defense.html#a6">04</a></td></tr></table></div>
+</div></body></html>
