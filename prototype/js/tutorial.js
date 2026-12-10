@@ -324,10 +324,15 @@
   const ptSt = g => !document.querySelector('[data-ptok]:not([disabled])') ? 4 : (!g.est && document.querySelector('.hg-est')) ? 5 : 6;
   const PTL = {   // [임시 글] — 사용자가 화면에서 보고 고침
     'PTS:1': [{ name: '리나', face: 'surprised', text: '{모험가} 씨가 레벨이 올랐어요! 어떤 능력을 키울지는 마스터가 정해요.' }],
-    'PTS:2': [{ name: '리나', face: 'smile', text: '레벨이 오를 때마다 「모험가」에 빨간 숫자가 떠요.' }]
+    'PTS:2': [{ name: '리나', face: 'smile', text: '레벨이 오를 때마다 「모험가」에 빨간 숫자가 떠요.' }],
+    'PLN:1': [{ name: '리나', face: 'smile', text: '마스터, 이제 게시판을 어떤 의뢰로 채울지 정할 수 있어요.' }, { name: '리나', face: 'smile', text: '「의뢰」를 열어 보세요.' }],   // 106절 4 (42-218) [임시 글]
+    'PLN:2': [{ name: '리나', face: 'smile', text: '유형마다 칸 수와 수수료를 정하면 다음 주부터 그대로 붙어요. 같은 유형을 자주 다녀온 모험가는 그 능력이 자라요.' }]
   };
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
   const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on'));   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
+  const planOn = s => !!(Gm.PLON && Gm.PLON(s));   /* 106절 4 (V7 · plan,on · 결정 42-218): 리나가 「의뢰」 장을 한 번 짚음 */
+  let planSay = false;   // 리나의 편성 대사가 떠 있음(저장에 남지 않음 — 「본 것」은 안내가 서는 때에 적음 · P-39와 같은 꼴)
+  function planTutWant(s, t) { return planOn(s) && !(t.seen && t.seen.planTut != null) && !planSay && !t.guide && !t.sitSel && !blockedNow(); }   // 튜토리얼이 끝난 뒤(t.base) · 다른 대화 · 책 · 창이 없을 때 · 한 번만 · 점수 안내 다음
   let ptsSay = null;   /* 105절 답 2 (P-39): 점수 안내의 첫 대사가 떠 있는 사람(저장에 남지 않음) — 「본 것」(seen.ptsTut)은 안내(guide)가 서는 때에 함께 적음 · 대사 중에 저장 → 불러오면 다시 걸림 */
   function ptsTutWant(s, t) {   // 5-84 가: 처음으로 나눌 점수가 생긴 뒤 · 튜토리얼이 끝난 뒤(t.base) · 다른 대화 · 책 · 창이 없을 때 · hand,on 판에서만 · 한 번만
     if (!handOn(s) || (t.seen && t.seen.ptsTut != null) || ptsSay != null || t.guide || t.sitSel) return null;   // (t.ph는 보지 않음 — 「upg」처럼 끝난 뒤에도 남는 기다림이 있음)
@@ -377,6 +382,7 @@
       click: (g, el) => { if (el.closest('[data-ptx]')) g.x = 1; else if (el.closest('[data-ptok]:not([disabled])')) g.ok = 1; else if (el.closest('.hg-est') && ptSt(g) === 5) g.est = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!g.x || !!g.ok || Math.floor(a.pts || 0) < (g.p0 || 1); },
       fin: g => { if (g.x) return; const s = getS(), a = s.advs.find(x => x.id === g.id); if (!a || !a.alive) return; root.UI.say(lines('PTS', 2), { urgent: true }); } },
+    plan: { glow: () => pop() !== 'board' ? '[data-pop="board"]' : null, hint: () => '「의뢰」를 눌러 보세요', done: () => pop() === 'board', fin: () => root.UI.say(lines('PLN', 2), { urgent: true }) },   /* 106절 4: 「의뢰」 단추를 가리킴 — 덮개 동안 시간이 섬(42-207 · sitHold) · 누를 곳이 없으면 덮개 없음(42-209 · sitNoT) [임시 글] */
     req2: { glow: () => { const s = getS(), r = req2Of(s); if (!r) return null; if (pop() !== 'req') return '[data-pop="req"]'; const card = `[data-rq="${r.id}"]`; if (!document.querySelector(card + '.on')) return card;
         if (Gm.reqPartyOf(s, r).length >= 2) return '[data-rqact="send"]:not([disabled])';
         const nomOk = s.gold >= 0 && [...document.querySelectorAll('[data-rqnom]:not(.no):not(.in)')].some(el => { const a = s.advs.find(z => z.id === +el.dataset.rqnom); return a && s.gold >= (Gm.scoutFee ? Gm.scoutFee(s, r, a) : 0); });   // 105절 덧붙임의 답 2 (42-209): 눌러서 나아갈 곳 — 지명이 돈으로 막히면 빛낼 곳이 없음
@@ -678,6 +684,8 @@
         (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.gq-kinds'; glow('.gq-kinds'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
       if (ptsSay != null && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'pts')) ptsSay = null;   // 105절 답 2 (P-39): 대사가 사라졌는데(불러오기 · 넘김) 안내가 서지 않았으면 다시 걸 수 있게
       { const pa = ptsTutWant(s, t); if (pa) { ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
+      if (planSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'plan')) planSay = false;   // 대사가 사라졌는데(불러오기) 안내가 서지 않았으면 다시 걸 수 있게
+      if (planTutWant(s, t)) { planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
         if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림

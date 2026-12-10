@@ -131,7 +131,7 @@
     return { base, fee, net, guild: fee.reduce((x, y) => x + y, 0) };
   }
   // 2026-11-17 경제 개편 V2 결정 11 (5단계): 의뢰별 수수료. 의뢰에 붙은 수수료 → 등급 칸 수수료 → 기본 수수료 순. 선택지 10 · 15 · 20% [임시], 15% = 집무실 · 20% = 게시판 업그레이드 뒤
-  const questFee = (s, q) => q && q.fee != null ? q.fee : q && s.gradeFee && s.gradeFee[q.g] != null ? s.gradeFee[q.g] : feeRate(s);
+  const questFee = (s, q) => q && q.fee != null ? q.fee : q && s.plan && plQ(q) && PLON(s) && s.plan.fee[q.giver] != null ? s.plan.fee[q.giver] : q && s.gradeFee && s.gradeFee[q.g] != null ? s.gradeFee[q.g] : feeRate(s);
   const rateOf = (s, a, q) => a.contract ? a.contract.rate : questFee(s, q);   // 개인 수수료: 계약 모험가 = 계약 수수료, 자유 = 그 의뢰의 수수료
   const feeBase0 = s => s.cfg.econ.feeBase != null ? s.cfg.econ.feeBase : 0.1;
   function feeOptions(s) { const O = s.cfg.econ.feeOpt || [0.1, 0.15, 0.2], b = feeBase0(s); return O.filter(r => r <= b + 1e-9 || (r < 0.2 - 1e-9 ? !!s.built['집무실'] : upg(s, '게시판'))); }   // 2026-11-19 결정 42: 기본(10%) 이하(5%)는 처음부터 · 15% = 집무실 · 20% = 게시판 업그레이드
@@ -2128,7 +2128,58 @@
   function boardFill(s) {   // ③-C: 주가 바뀌는 박자에 — 게시판에도 없고 원정 중도 아닌 틀마다 한 장 · 만료 없음
     if (!NWQ(s)) return;
     nqWarnWeekly(s);   // ③-M: 지난 한 주 동안 아무도 못 간 종이
+    if (PLON(s) && !tutR(s)) { planFill(s); return; }   /* 106절 1 (V7 · plan,on 1 · 결정 42-217): 튜토리얼이 끝난 뒤의 주 바뀜부터는 편성대로 — 튜토리얼 동안은 아래의 지금 규칙 그대로 */
     for (const f of FRD.frames) { if (f.set === 2 && !(s.set2 && s.set2[f.giver] != null)) continue; if (paperTaken(s, f.id)) continue; const q = makePaper(s, f.id); /* 59절 열-B */ if (q) { markX2(s, q); s.board.push(q); } }
+  }
+  // ---------- 106절 V7 의뢰 편성 (docs/book-v7/src/improve/01-quest-plan.md · 결정 42-216 ~ 42-219) — 스위치 plan,on [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 ----------
+  //   값은 s.cfg.plan이 있으면 그것을, 없으면 balance.csv의 plan 줄을 그대로 읽음(HC의 꼴 · sim_engine.js의 기본값에는 넣지 않음). 사람의 새 게임은 ?v7=1이 c.plan = { on: 1 }만 넣음
+  const PLC = s => Object.assign({}, (GD.balance || {}).plan || {}, s.cfg.plan || {});
+  const PLON = s => !!PLC(s).on && NWQ(s);
+  const plQ = q => !!(q && q.nw && q.gq == null && q.rq == null && q.boss == null && q.giver >= 0 && q.giver < 5);   // 편성의 종이 = 틀의 종이(길드 의뢰 · 리퀘스트 · 보스 밖)
+  function planOf(s) { const C = PLC(s), n0 = C.start != null ? C.start : 2; if (!s.plan) s.plan = { n: [n0, n0, n0, n0, n0], fee: [null, null, null, null, null] }; return s.plan; }   // 옛 저장에 없으면 처음의 편성으로
+  const planCap = (s, t) => { const C = PLC(s); return s.set2 && s.set2[t] != null ? (C.capBoss != null ? C.capBoss : 5) : (C.cap != null ? C.cap : 3); };   // [임시] 한도: 처음 3 · 그 의뢰인의 첫 보스 뒤 5
+  function planWhy(s, t, n) {   // 칸 수를 n으로 할 수 있는가 — 까닭의 글은 규칙이 줌 [임시 글]
+    if (!PLON(s)) return '의뢰 편성이 꺼져 있습니다'; if (!(t >= 0 && t < 5) || !Number.isInteger(n)) return '없는 유형입니다';
+    const C = PLC(s), P = planOf(s), mx = C.typeMax != null ? C.typeMax : 5, sl = C.slots != null ? C.slots : 10, cap = planCap(s, t);
+    if (n < 0) return '0칸 아래로는 줄일 수 없습니다';
+    if (n <= P.n[t]) return null;   // 줄이는 것은 언제나 됨
+    if (n > mx) return `한 유형은 ${mx}칸까지입니다`;
+    if (n > cap) return `이 의뢰인은 ${cap}칸까지입니다`;
+    if (P.n.reduce((a, b) => a + b, 0) - P.n[t] + n > sl) return `칸이 모자랍니다 (모두 ${sl}칸)`;
+    return null;
+  }
+  function planSet(s, t, n) { const why = planWhy(s, t, n); if (why) return { ok: false, why }; planOf(s).n[t] = n; return { ok: true }; }   // 다음 주 바뀜부터 먹음
+  function planFee(s, t, r) { if (!PLON(s)) return { ok: false, why: '의뢰 편성이 꺼져 있습니다' }; if (!(t >= 0 && t < 5)) return { ok: false, why: '없는 유형입니다' }; if (!feeOk(s, r)) return { ok: false, why: feeLock(s, r) || '고를 수 없는 요율입니다' }; planOf(s).fee[t] = r; return { ok: true }; }   // 새로 출발하는 의뢰부터 (출발한 의뢰는 출발 때 요율)
+  function planFill(s) {   // 106절 1: 유형마다 「게시판 + 잡힘(s.pend) + 가는 중(s.active)」의 편성 종이를 칸 수에 맞춤 [임시 — 세는 법 · 칸을 줄였을 때]
+    const P = planOf(s), open = FRD.frames.filter(f => !(f.set === 2 && !(s.set2 && s.set2[f.giver] != null)));
+    const held = q => (s.pend || []).filter(p => p.boss == null && p.q === q).length;
+    const nOf = tid => s.board.filter(q => plQ(q) && q.tid === tid).length + (s.pend || []).filter(p => p.boss == null && plQ(p.q) && p.q.tid === tid).length + s.active.filter(x => x.nw && plQ(x.q) && x.q.tid === tid).length;
+    for (let t = 0; t < 5; t++) {
+      const want = P.n[t], onB = s.board.filter(q => plQ(q) && q.giver === t);
+      let have = onB.length + (s.pend || []).filter(p => p.boss == null && plQ(p.q) && p.q.giver === t).length + s.active.filter(x => x.nw && plQ(x.q) && x.q.giver === t).length;
+      if (have > want) for (const q of onB.filter(q => !held(q)).sort((a, b) => a.posted - b.posted || a.id - b.id)) { if (have <= want) break; s.board.splice(s.board.indexOf(q), 1); have--; }   // 칸을 줄였을 때: 아무도 잡지 않은 것 가운데 오래 붙은 것부터 뗌
+      const fr = open.filter(f => f.giver === t); if (!fr.length) continue;
+      while (have < want) {   // 그 유형의 열린 틀 가운데 지금 가장 적게 붙어 있는 틀부터 · 같으면 s.R()로
+        const c = fr.map(f => nOf(f.id)), m = Math.min(...c), C = fr.filter((f, i) => c[i] === m), f = C.length > 1 ? C[Math.floor(s.R() * C.length)] : C[0];
+        const q = makePaper(s, f.id); if (!q) break; markX2(s, q); s.board.push(q); have++;
+      }
+    }
+  }
+  function planView(s) {   // 106절 4: 「의뢰」 장이 읽는 문 하나 — 화면은 셈하지 않음
+    if (!PLON(s)) return null; const C = PLC(s), P = planOf(s), sl = C.slots != null ? C.slots : 10, mx = C.typeMax != null ? C.typeMax : 5, L = QLV(s), sum = P.n.reduce((a, b) => a + b, 0);
+    const rows = [0, 1, 2, 3, 4].map(t => {
+      const fr = FRD.frames.filter(f => f.giver === t && !(f.set === 2 && !(s.set2 && s.set2[f.giver] != null)));
+      const avgLv = fr.length ? fr.reduce((a, f) => a + (1 + Math.max(1, Math.min(qlvOf(s, f.id).lv || 1, (L && L.max) || 3))) / 2, 0) / fr.length : 1;
+      const fee = P.fee[t] != null ? P.fee[t] : questFee(s, { nw: true, giver: t, g: 0 });
+      return { t, name: QTYPE[t], stat: STATS[t], n: P.n[t], cap: Math.min(planCap(s, t), mx), fee, est: Math.round(P.n[t] * RPL(s) * avgLv * fee), upWhy: planWhy(s, t, P.n[t] + 1), dnWhy: planWhy(s, t, P.n[t] - 1) };
+    });
+    return { rows, sum, slots: sl, feeOpts: feeOptions(s), est: rows.reduce((a, r) => a + r.est, 0), grow: rows.map(r => sum ? r.n / sum : 0) };
+  }
+  function planGrow(s, a, q, t0) {   // 106절 3: 같은 유형 every번마다 그 유형의 능력 +gain — 편성의 종이 + 길드 의뢰로 붙인 종이(42-219) · 리퀘스트 · 보스는 세지 않음 [임시]
+    if (!PLON(s) || q.rq != null || q.boss != null) return; const t = t0 != null ? t0 : q.giver != null ? q.giver : q.req && q.req[0]; if (!(t >= 0 && t < 5)) return;
+    const C = PLC(s), ev = C.every || 3, gn = C.gain != null ? C.gain : 1, N = a.plN = a.plN || [0, 0, 0, 0, 0]; N[t]++;
+    if (N[t] % ev) return; const d = statGain(s, a, t, gn); (a.plUp = a.plUp || []).push({ w: s.week, tick: s.tick, t, n: N[t], d });
+    log(s, `${J(a.name, '이', '가')} ${QTYPE[t]} 의뢰를 ${N[t]}번째 해내 ${STATS[t]} +${gn}`, 'grow', { who: [a.name] });   // [임시 글] · 로비의 한 줄과 카드의 까닭은 2단계에서
   }
   const nqLeft = q => q.nodes.filter(c => !c.done);
   const nqSm = (s, x) => { if (!x) return null; const DB = x.dishBy || null, hd = !!(x.dishSt && x.dishSt.length) || !!DB, inn = x.inn && x.inn.length ? new Set(x.inn) : null; if (!hd && !inn) return null; const ate = new Set(x.ateIds || []), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = (s.cfg.prep || {}).innVal || 0;
@@ -3087,6 +3138,7 @@
         a.done++; gainXp(s, a, xpOf(a));
         const key = q.tid + ':' + q.lv; a.first = a.first || {};
         if (q.rq == null && !a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
+        planGrow(s, a, q);   /* 106절 3 (plan,on 1): 같은 유형 3번마다 +1 */
         if (q.boss == null && q.rq == null) { if (!a.firstTid) a.firstTid = q.tid; a.lastTid = q.tid; }   // 60절: 처음 해낸 틀(바람) · 가장 최근에 해낸 틀(정착의 소재)
         doneAttach(s, a, a.done);   // 2026-12-01 46절 · 17-4: 두 장마다 +1 (화분은 네 장마다 +1 더)
         if (a.grade === s.grade || a.grade < 1) a.ach++;
@@ -3406,6 +3458,7 @@
           a.done++;
           gainXp(s, a, (G.xpBase * Math.pow(G.xpGradeMult, q.g) + (hasDeco(s, 'map') ? DV.xp : 0)) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1));   // 2026-11-20 버릇: 이기적 · 경쟁심 경험치 +
           statGain(s, a, q.type, Q.subGrowth);   // 2026-11-27 ②-B: 퀘스트로 얻은 몫은 a.kept에도
+          if (q.gq != null) planGrow(s, a, q, q.type);   /* 106절 3 (plan,on 1 · 42-219): 옛 길로 정산되는 길드 의뢰(납품 · 사냥터 · 정찰 · 순찰 · 일손 · 훈련)도 한 번으로 — 그 종이의 유형으로 */
           doneAttach(s, a, a.done);   // 46절: 옛 종이도 같은 셈
           if (q.g >= a.grade + 1 || (q.g >= a.grade && a.grade === s.grade)) a.ach++;
           tryGradeUp(s, a);
@@ -4534,5 +4587,6 @@
   Object.assign(api, { rareDrop, trainGainTxt, custDish, custFacItem, townOpenCheck, dishTownSet });   // 66절   // B-7
   Object.assign(api, { newcomerInfo, newcomerRoll, popNextOf, dismiss, dismissWhy, dismissCost, guestTake, guestPass });   // 63절 신입 2
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
+  Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);
