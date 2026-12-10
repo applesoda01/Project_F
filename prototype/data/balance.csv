@@ -578,3 +578,8 @@ raid,winGold,300,raid.on 1: 완승(성으로 한 번도 밀리지 않음)의 왕
 raid,winFame,3,raid.on 1: 완승의 명성 [임시]
 raid,winTrust,2,raid.on 1: 완승의 신뢰 [임시]
 raid,narrowGold,150,raid.on 1: 신승(성으로 밀린 적이 있음)의 왕궁 보상 [임시]
+grow,on,0,V7 2단계 성장(108절 · 결정 42-235 · 42-236): 1이면 레벨업의 저절로 몫을 줄이고 손의 점수는 고비에만 · 별은 주 능력의 성장에만 · 오른 까닭을 적음 · 0 = 지금의 판 [임시 이름] (?v7=1의 새 게임만 켬)
+grow,lvMul,0.5,grow.on 1: 레벨업의 저절로 몫 = growthOf × 이것 (주 능력 +0.5 · 나머지 +0.2) [임시]
+grow,handMode,1,grow.on 1: 손의 점수 — 1 = 고비 레벨(growth.mileLv)에만 grow.milePts · 2 = 레벨마다 hand.lvPts · 0 = 없음 [임시]
+grow,milePts,3|3|3|3|3|3,grow.on 1 · handMode 1: 고비 레벨마다 나눌 점수(끈 판의 growth.milePts와 따로) [임시]
+grow,keepWeeks,8,grow.on 1: 「오른 까닭」을 몇 주 남기는가 [임시]

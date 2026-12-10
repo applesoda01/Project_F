@@ -186,7 +186,8 @@
       const P = A.starP || [0.65, 0.28, 0.07], h = ((a.id * 2654435761) ^ (s.week * 40503) ^ 0x9e37) >>> 0, u = (h % 10007) / 10007;   // 게임 난수(s.R)를 쓰지 않음 → 다른 결과가 흔들리지 않게
       a.star = o.home ? 1 : u < P[0] ? 1 : u < P[0] + P[1] ? 2 : 3;
       const L0 = o.lv || 1;   // 2026-12-01 63절 사-D · 사-E: 신입의 레벨(newcomerRoll) — 그 레벨까지 자란 채로 옴 · 2026-11-27 바닥 ② · ②-L: 길드 등급의 승급 레벨로 맞춰 주던 것을 끔 (신입 단위에서 「Lv 1 ~ 길드 평균 − 2」로 대신) — 예전: o.home ? 1 : gradeLv[길드 등급]
-      if (HON(s)) { const G = Object.assign({}, s.cfg.growth, { mileAuto: 1 }); while (a.lv < Math.max(1, L0)) { a.lv++; handLvGrow(s, a, G); } }   // 살리기 규-2 ④: 경험자로 온 신입은 지난 레벨만큼을 같은 규칙으로 주 능력에 붙여서 옴(a.pts 0 · 고비 없음)
+      if (GON(s)) { while (a.lv < Math.max(1, L0)) { a.lv++; growLvUp(s, a, s.cfg.growth, true); } }   /* 108절 1: 경험자로 온 신입 — 같은 규칙 · 그 사이의 고비 점수는 주 능력에 곧바로 */
+      else if (HON(s)) { const G = Object.assign({}, s.cfg.growth, { mileAuto: 1 }); while (a.lv < Math.max(1, L0)) { a.lv++; handLvGrow(s, a, G); } }   // 살리기 규-2 ④: 경험자로 온 신입은 지난 레벨만큼을 같은 규칙으로 주 능력에 붙여서 옴(a.pts 0 · 고비 없음)
       else {
       while (a.lv < Math.max(1, L0)) { a.lv++; const gr = growthOf(a, s), m = starMul(s, a); for (let i = 0; i < 5; i++) a.stats[i] = Math.min(s.cfg.growth.statCap, a.stats[i] + gr[i] * m); }
       }
@@ -380,6 +381,38 @@
   //   값은 s.cfg.hand가 있으면 그것을, 없으면 balance.csv의 hand 줄을 그대로 읽음(sim_engine.js의 기본값에는 넣지 않음 — 이번 지시의 「하지 않는 것」). 사람의 새 게임은 c.hand = { on: 1 }만 넣어도 나머지는 표의 값
   const HC = s => Object.assign({}, (GD.balance || {}).hand || {}, s.cfg.hand || {});
   const HON = s => !!HC(s).on;
+  // ---------- 108절 V7 2단계: 성장 몫 옮기기 · 별 · 오른 까닭 (docs/book-v7/src/improve/05-growth.md · 결정 42-235 · 42-236) — 스위치 grow,on [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 ----------
+  const GRC = s => Object.assign({}, (GD.balance || {}).grow || {}, s.cfg.grow || {});
+  const GON = s => !!GRC(s).on;
+  function grewAdd(s, a, i, d, why) { if (!d) return; (a.grew = a.grew || []).push({ w: s.week, t: s.tick, i, d, why }); }   // 108절 3: 언제 · 어느 능력 · 얼마 · 까닭
+  function growStat(s, a, i, v, why, star, txt) {   // 108절 2 · 3: 성장의 문 — grow,on 0이면 statGain 그대로. 1이면 주 능력에만 별의 덤(따로 한 줄 「별」) · 까닭을 적음 · +1 이상이면 머리 위 한 줄
+    if (!GON(s)) return statGain(s, a, i, v);
+    let d = statGain(s, a, i, v); grewAdd(s, a, i, d, why); let e = 0;
+    if (star && i === a.core) { const m = starMul(s, a); if (m > 1) { e = statGain(s, a, i, v * (m - 1)); grewAdd(s, a, i, e, '별'); } }
+    if (star && d + e >= 1 - 1e-9) { const r = x => Math.round(x * 10) / 10, t = txt || `${why}에서 ${STATS[i]} +${r(d)}`; log(s, `${a.name} — ${t}${e ? ` ★+${r(e)}` : ''}`, 'grow', { who: [a.name], grewAdv: a.id, grewTxt: `${t}${e ? ' ★' : ''}` }); }   // [임시 글]
+    return d + e;
+  }
+  function growLvUp(s, a, G, direct) {   // 108절 1: 레벨이 오를 때 — 저절로 몫 = growthOf × lvMul (별은 주 능력에만) · 손의 점수는 handMode대로 (direct = 경험자로 온 신입: 고비 점수를 주 능력에 곧바로)
+    const C = GRC(s), gr = growthOf(a, s), k = C.lvMul != null ? C.lvMul : 0.5;
+    for (let i = 0; i < 5; i++) { const v = gr[i] * k; if (!v) continue; const b = a.stats[i]; a.stats[i] = Math.min(G.statCap, b + v); grewAdd(s, a, i, a.stats[i] - b, '레벨업');
+      if (i === a.core) { const m = starMul(s, a); if (m > 1) { const b2 = a.stats[i]; a.stats[i] = Math.min(G.statCap, b2 + v * (m - 1)); grewAdd(s, a, i, a.stats[i] - b2, '별'); } } }
+    const mode = C.handMode != null ? C.handMode : 1, L = G.mileLv || [], P = C.milePts || [3, 3, 3, 3, 3, 3], ki = L.indexOf(a.lv);
+    const pts = mode === 1 ? (ki >= 0 ? P[ki] || 0 : 0) : mode === 2 ? (HC(s).lvPts != null ? HC(s).lvPts : 3) : 0; if (!pts) return;
+    a.bonus = (a.bonus || 0) + pts;
+    if (direct) { (a.bonusAt = a.bonusAt || []).push({ lv: a.lv, pts, to: a.core, week: s.week }); a.stats[a.core] = Math.min(G.statCap, a.stats[a.core] + pts); }
+    else { (a.bonusAt = a.bonusAt || []).push({ lv: a.lv, pts, to: null, week: s.week }); a.pts = (a.pts || 0) + pts; }
+  }
+  function growWeekly(s) { if (!GON(s)) return; const K = GRC(s).keepWeeks != null ? GRC(s).keepWeeks : 8; for (const a of s.advs) if (a.grew && a.grew.length) a.grew = a.grew.filter(g => g.w > s.week - K); }   // 8주보다 오래된 줄은 지움
+  function growOf(s, a, W) {   // 108절 3 읽는 문(한 사람): 지난 W(4)주의 능력마다의 합과 까닭별 나뉨
+    W = W || 4; const sum = [0, 0, 0, 0, 0], by = [{}, {}, {}, {}, {}];
+    for (const g of a.grew || []) if (g.w > s.week - W) { sum[g.i] += g.d; by[g.i][g.why] = (by[g.i][g.why] || 0) + g.d; }
+    const r = x => Math.round(x * 10) / 10; return { sum: sum.map(r), by: by.map(o => Object.entries(o).map(([why, d]) => ({ why, d: r(d) })).sort((x, y) => y.d - x.d)), top: sum.some(v => v > 0) ? sum.indexOf(Math.max(...sum)) : null };
+  }
+  function growGuild(s, W) {   // 108절 3 읽는 문(길드): 지난 W(4)주에 길드 전체가 얻은 성장을 능력 다섯으로 나눈 비율(합 100) · 없으면 null
+    W = W || 4; const sum = [0, 0, 0, 0, 0]; for (const a of s.advs) if (a.alive) for (const g of a.grew || []) if (g.w > s.week - W) sum[g.i] += g.d;
+    const T = sum.reduce((x, y) => x + y, 0); if (!(T > 0)) return null; const p = sum.map(v => Math.floor(v / T * 100)); let left = 100 - p.reduce((x, y) => x + y, 0);
+    sum.map((v, i) => [v / T * 100 - p[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (left > 0) { p[i]++; left--; } }); return p;   // 합 100 (큰 나머지부터)
+  }
   function handLvGrow(s, a, G) {   // 규-2: 레벨이 하나 오를 때 — ① 주 능력의 저절로 몫에서 lvCore를 뺌(0 아래로 내리지 않음) ② 고비 없음 ③ lvPts점 — mileAuto 0이면 나눌 점수로 · 1이면 주 능력에 곧바로
     const H = HC(s), gr = growthOf(a, s), sm = starMul(s, a), core = Math.max(0, gr[a.core] * sm - (H.lvCore != null ? H.lvCore : 1));
     for (let i = 0; i < 5; i++) a.stats[i] = Math.min(G.statCap, a.stats[i] + (i === a.core ? core : gr[i] * sm));
@@ -413,7 +446,7 @@
       return { ok: true, n: sum, left: a.pts, held: true };
     }
     const by = a.bonusBy = a.bonusBy || [0, 0, 0, 0, 0];
-    for (let i = 0; i < 5; i++) if (arr[i]) { a.stats[i] += arr[i]; by[i] += arr[i]; }   // 고-B: a.kept에는 넣지 않음
+    for (let i = 0; i < 5; i++) if (arr[i]) { a.stats[i] += arr[i]; by[i] += arr[i]; if (GON(s)) grewAdd(s, a, i, arr[i], '직접'); }   /* 108절 3: 손의 점수 = 「직접」 */   // 고-B: a.kept에는 넣지 않음
     a.pts = P - sum; maxOf(s, a);
     log(s, `${a.name}의 보너스 ${sum}점을 나눴습니다. (${arr.map((n, i) => n ? `${STATS[i]} +${n}` : '').filter(Boolean).join(' · ')})`, 'grow', { who: [a.name] });   // [임시 글]
     return { ok: true, n: sum, left: a.pts };
@@ -422,7 +455,7 @@
     for (const a of s.advs) if (a.ptsHeld) {
       if (!a.alive) { delete a.ptsHeld; continue; } if (a.state !== 'town') continue;
       const Hd = a.ptsHeld, cap = s.cfg.growth.statCap, by = a.bonusBy = a.bonusBy || [0, 0, 0, 0, 0]; let n = 0, back = 0; delete a.ptsHeld;
-      for (let i = 0; i < 5; i++) if (Hd[i]) { const v = Math.max(0, Math.min(Hd[i], cap - a.stats[i])); a.stats[i] += v; by[i] += v; n += v; back += Hd[i] - v; }
+      for (let i = 0; i < 5; i++) if (Hd[i]) { const v = Math.max(0, Math.min(Hd[i], cap - a.stats[i])); a.stats[i] += v; by[i] += v; n += v; back += Hd[i] - v; if (GON(s)) grewAdd(s, a, i, v, '직접'); }
       if (back) a.pts = (a.pts || 0) + back; maxOf(s, a);
       log(s, `${J(a.name, '이', '가')} 돌아와 정해 둔 보너스 ${n}점이 올랐습니다.${back ? ` (한도를 넘은 ${back}점은 다시 나눌 수 있습니다)` : ''}`, 'grow', { who: [a.name] });   // [임시 글]
     }
@@ -473,7 +506,7 @@
     for (const a of s.advs) {
       if (!a.train || a.train.k === 'scout' || s.tick + 1 < a.train.until) continue;   /* 107절 3: 정찰은 raidBeat가 */    // 그 박자가 끝날 때 닿으면 (보낸 때부터 70박자째) if (!a.alive) { delete a.train; continue; }
       const C = TC(s), T = TRAIN_BY[a.train.k], lv = a.train.lv || 1, cap = C.cap[lv - 1], v = Math.max(0, Math.min(C.gain[lv - 1], cap - a.stats[T.stat]));
-      const got = v > 0 ? statGain(s, a, T.stat, v) : 0; delete a.train; maxOf(s, a);
+      const got = v > 0 ? growStat(s, a, T.stat, v, T.names[lv - 1], true) : 0; delete a.train; maxOf(s, a);   /* 108절 2: 수행 — 주 능력이면 별 [임시] */
       if (C.attach) a.attach = Math.min(100, a.attach + C.attach);
       const N = s.trainN = s.trainN || {}; N[T.k] = (N[T.k] || 0) + 1; a.trainDone = (a.trainDone || 0) + 1;
       log(s, `${J(a.name, '이', '가')} ${T.names[lv - 1]}${J(T.names[lv - 1], '을', '를').slice(T.names[lv - 1].length)} 마쳤습니다. (${STATS[T.stat]} ${trainGainTxt(got, C.gain[lv - 1])})`, 'grow', { who: [a.name] });   // [임시 글] · 65절 나: 수는 정수로 (셈은 그대로)
@@ -496,7 +529,8 @@
       if (a.xp < need) break;
       if (a.lv >= lvCapOf(s, a)) { a.bank += a.xp; a.xp = 0; break; }
       a.xp -= need; a.lv++; if (a.lv % 5 === 0) remember(s, a, 'grow', { what: 'lv', lv: a.lv });
-      if (HON(s)) handLvGrow(s, a, G);   // 살리기 규-2: 레벨마다 나눌 점수 · 고비 없음
+      if (GON(s)) growLvUp(s, a, G);   /* 108절 1 (grow,on 1): handLvGrow · 지금 갈래 대신 이 규칙 하나 */
+      else if (HON(s)) handLvGrow(s, a, G);   // 살리기 규-2: 레벨마다 나눌 점수 · 고비 없음
       else {
       const gr = growthOf(a, s), sm = starMul(s, a);
       for (let i = 0; i < 5; i++) a.stats[i] = Math.min(G.statCap, a.stats[i] + gr[i] * sm);
@@ -1513,7 +1547,7 @@
     const a = s.advs.find(x => x.id === aid), why = giftWhy(s, a, id); if (why) return { ok: false, why };
     const g = giftOf(id), amt = giftAmount(s, a, id), liked = g.kind === 'attach' && likeOf(s, a) === id, first = !((a.gifted || {})[id]);
     s.gifts[id]--; (a.gifted = a.gifted || {})[id] = (a.gifted[id] || 0) + 1;
-    let got = amt; if (g.kind === 'attach') { const b = a.attach; a.attach = Math.min(100, a.attach + amt); got = a.attach - b; } else { got = statGain(s, a, g.stat, amt); maxOf(s, a); }
+    let got = amt; if (g.kind === 'attach') { const b = a.attach; a.attach = Math.min(100, a.attach + amt); got = a.attach - b; } else { got = growStat(s, a, g.stat, amt, '선물', false); maxOf(s, a); }   /* 108절 2: 선물에는 별이 붙지 않음 [임시] */
     const knew = a.likeKnown; if (liked) a.likeKnown = true;
     const st = s.stats.gift = s.stats.gift || { in: {}, inBy: {}, given: 0, attach: 0, stat: 0 }; st.given++; if (g.kind === 'attach') st.attach += got; else st.stat += got;
     log(s, `${J(a.name, '이', '가')} 마스터에게 ${J(g.name, '을', '를')} 선물받았습니다. (${g.kind === 'attach' ? '애착' : STATS[g.stat]} +${got})${liked ? ' — 아주 좋아합니다!' : ''}`, 'grow', { who: [a.name] });   // [임시 글]
@@ -2178,8 +2212,8 @@
   function planGrow(s, a, q, t0) {   // 106절 3: 같은 유형 every번마다 그 유형의 능력 +gain — 편성의 종이 + 길드 의뢰로 붙인 종이(42-219) · 리퀘스트 · 보스는 세지 않음 [임시]
     if (!PLON(s) || q.rq != null || q.boss != null) return; const t = t0 != null ? t0 : q.giver != null ? q.giver : q.req && q.req[0]; if (!(t >= 0 && t < 5)) return;
     const C = PLC(s), ev = C.every || 3, gn = C.gain != null ? C.gain : 1, N = a.plN = a.plN || [0, 0, 0, 0, 0]; N[t]++;
-    if (N[t] % ev) return; const d = statGain(s, a, t, gn); (a.plUp = a.plUp || []).push({ w: s.week, tick: s.tick, t, n: N[t], d });
-    log(s, `${J(a.name, '이', '가')} ${QTYPE[t]} 의뢰를 ${N[t]}번째 해내 ${STATS[t]} +${gn}`, 'grow', { who: [a.name] });   // [임시 글] · 로비의 한 줄과 카드의 까닭은 2단계에서
+    if (N[t] % ev) return; const d = growStat(s, a, t, gn, QTYPE[t], true, `${QTYPE[t]} ${N[t]}번째 — ${STATS[t]} +${gn}`);   /* 108절 2 · 3: 별은 주 능력일 때 · 머리 위 한 줄 */ (a.plUp = a.plUp || []).push({ w: s.week, tick: s.tick, t, n: N[t], d });
+    if (!GON(s)) log(s, `${J(a.name, '이', '가')} ${QTYPE[t]} 의뢰를 ${N[t]}번째 해내 ${STATS[t]} +${gn}`, 'grow', { who: [a.name] });   /* 108절: grow,on이면 growStat이 한 줄 */   // [임시 글] · 로비의 한 줄과 카드의 까닭은 2단계에서
   }
   const nqLeft = q => q.nodes.filter(c => !c.done);
   const nqSm = (s, x) => { if (!x) return null; const DB = x.dishBy || null, hd = !!(x.dishSt && x.dishSt.length) || !!DB, inn = x.inn && x.inn.length ? new Set(x.inn) : null; if (!hd && !inn) return null; const ate = new Set(x.ateIds || []), gb = a => a.quirk === 'glutton' ? s.cfg.quirk.glutBuff : 1, iv = (s.cfg.prep || {}).innVal || 0;
@@ -2406,8 +2440,8 @@
     for (let i = 0; i < (n || 1); i++) {
       U[cat] = (U[cat] || 0) + 1; if (U[cat] % N !== 0) continue;
       let what = null, v = 0, txt = '';
-      if (cat === 'meal' && dish && dish.stats && dish.stats.length) { const k = dish.stats[(U[cat] / N - 1) % dish.stats.length]; v = statGain(s, a, k, 1); what = k; st.stat[k] += v; txt = `${J(STATS[k], '이', '가')} +1`; }   // 몸-C: 둘이면 번갈아
-      else if (KEEP_STAT[cat] != null) { const k = KEEP_STAT[cat]; v = statGain(s, a, k, 1); what = k; st.stat[k] += v; txt = `${J(STATS[k], '이', '가')} +1`; }
+      if (cat === 'meal' && dish && dish.stats && dish.stats.length) { const k = dish.stats[(U[cat] / N - 1) % dish.stats.length]; v = growStat(s, a, k, 1, facName(KEEP_SRC[cat]), true); what = k; st.stat[k] += v; txt = `${J(STATS[k], '이', '가')} +1`; }   /* 108절 2: 시설 — 주 능력이면 별 [임시] */   // 몸-C: 둘이면 번갈아
+      else if (KEEP_STAT[cat] != null) { const k = KEEP_STAT[cat]; v = growStat(s, a, k, 1, facName(KEEP_SRC[cat]), true); what = k; st.stat[k] += v; txt = `${J(STATS[k], '이', '가')} +1`; }
       else if (cat === 'potion') { v = FC.keepHp || 0; a.keepHp = (a.keepHp || 0) + v; what = 'hp'; st.hp += v; txt = `최대 체력이 +${v}`; }
       else if (cat === 'mpotion') { v = FC.keepMp || 0; a.keepMp = (a.keepMp || 0) + v; what = 'mp'; st.mp += v; txt = `최대 마력이 +${v}`; }
       else if (cat === 'kit') { v = 1; a.attach = Math.min(100, a.attach + 1); what = 'attach'; st.attach += 1; txt = '애착이 +1'; }
@@ -3137,7 +3171,7 @@
       for (const a of party) {
         a.done++; gainXp(s, a, xpOf(a));
         const key = q.tid + ':' + q.lv; a.first = a.first || {};
-        if (q.rq == null && !a.first[key]) { a.first[key] = s.week; statGain(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
+        if (q.rq == null && !a.first[key]) { a.first[key] = s.week; growStat(s, a, q.giver != null ? q.giver : q.req[0], Q.firstGrowth != null ? Q.firstGrowth : 1, QTYPE[q.giver != null ? q.giver : q.req[0]] || '의뢰', true); }   // 11-6: 처음 해낸 종이 — 그 의뢰인의 능력치 +1 (a.kept에도)
         planGrow(s, a, q);   /* 106절 3 (plan,on 1): 같은 유형 3번마다 +1 */
         if (q.boss == null && q.rq == null) { if (!a.firstTid) a.firstTid = q.tid; a.lastTid = q.tid; }   // 60절: 처음 해낸 틀(바람) · 가장 최근에 해낸 틀(정착의 소재)
         doneAttach(s, a, a.done);   // 2026-12-01 46절 · 17-4: 두 장마다 +1 (화분은 네 장마다 +1 더)
@@ -3457,7 +3491,7 @@
         for (const a of party) {
           a.done++;
           gainXp(s, a, (G.xpBase * Math.pow(G.xpGradeMult, q.g) + (hasDeco(s, 'map') ? DV.xp : 0)) * (QKr() ? QKr().xpMul(s.cfg.quirk, a, rivalHere(s, a)) : 1));   // 2026-11-20 버릇: 이기적 · 경쟁심 경험치 +
-          statGain(s, a, q.type, Q.subGrowth);   // 2026-11-27 ②-B: 퀘스트로 얻은 몫은 a.kept에도
+          growStat(s, a, q.type, Q.subGrowth, QTYPE[q.type] || '의뢰', true);   /* 108절 2 */   // 2026-11-27 ②-B: 퀘스트로 얻은 몫은 a.kept에도
           if (q.gq != null) planGrow(s, a, q, q.type);   /* 106절 3 (plan,on 1 · 42-219): 옛 길로 정산되는 길드 의뢰(납품 · 사냥터 · 정찰 · 순찰 · 일손 · 훈련)도 한 번으로 — 그 종이의 유형으로 */
           doneAttach(s, a, a.done);   // 46절: 옛 종이도 같은 셈
           if (q.g >= a.grade + 1 || (q.g >= a.grade && a.grade === s.grade)) a.ach++;
@@ -3857,7 +3891,7 @@
     const ex = rw.extra || {}, ow = s.advs.find(a => a.id === r.who);
     if (ex.popMonthly) { R.popMonthly += ex.popMonthly; log(s, `마을 인구가 매달 ${ex.popMonthly}명씩 더 늘어납니다.`, 'town'); }
     if (ex.recipe) { const dd = DISH.find(x => !x.dungeon && (x.tier || 1) < 3 && !s.dishes[x.name] && x.g <= s.grade); if (dd) { s.dishes[dd.name] = s.week || 1; syncMeals(s); for (const m of dd.mats) s.knownMats[m] = true; log(s, `새 요리를 배웠습니다: ${dd.name}`, 'unlock'); } }   // 5-25: 고급 요리는 마르타의 귀띔으로만
-    if (ex.ownerStat && ow && ow.alive) { statGain(s, ow, ow.core, ex.ownerStat);   /* 2026-11-27 ②-B: 리퀘스트 보상은 a.kept에도 */ log(s, `${ow.name}의 ${STATS[ow.core]}이(가) ${ex.ownerStat} 올랐습니다.`, 'grow', { who: [ow.name] }); }
+    if (ex.ownerStat && ow && ow.alive) { growStat(s, ow, ow.core, ex.ownerStat, '보상', false);   /* 108절 2: 리퀘스트의 보상에는 별이 붙지 않음 [임시] */   /* 2026-11-27 ②-B: 리퀘스트 보상은 a.kept에도 */ log(s, `${ow.name}의 ${STATS[ow.core]}이(가) ${ex.ownerStat} 올랐습니다.`, 'grow', { who: [ow.name] }); }
     if (ex.ownerXp && ow && ow.alive) gainXp(s, ow, ex.ownerXp);
     if (r.wish) wishFin(s, r);   // 60절 바-D
     if (r.trial) trialPass(s, r);   // 61절 시-F
@@ -4211,7 +4245,7 @@
     const M = mainOf(s), C = MAIN_CFG;
     return { grade: s.grade, need: C.need, doneN: reqDoneN(s), state: M.state, at: M.at, left: M.state === 'set' ? Math.max(0, M.at - s.week) : null, blocked: mainBlocked(s), cool: M.state === 'cool' ? Math.max(0, M.cool - s.week) : null, tries: M.tries, last: M.last || null, clear: M.clear,
       lead: C.lead, block: C.block, gold: C.gold, fame: C.fame, popLoss: Math.round(C.popLoss * 100), trustLoss: C.trustLoss, retry: C.retry,
-      waves: C.waves.map(w => ({ name: w.name, n: w.n, boss: !!w.boss })), defenders: mainDefenders(s, true).length, total: aliveAdvs(s).length };
+      waves: C.waves.map(w => ({ name: w.name, n: w.n, boss: !!w.boss })), defenders: mainDefenders(s, true).length, total: aliveAdvs(s).length, acceptWhy: M.state === 'offer' && raidBlocked(s) ? '침공이 코앞이라 지금은 받을 수 없습니다' : null };   /* 107절 덧붙임(42-252): 끝 침공을 못 받는 까닭 — 규칙이 줌 [임시 글] */
   }
   // ---------- 107절 V7 작은 침공 (docs/book-v7/src/improve/03-invasion-prep.md · 결정 42-227 ~ 42-229) — 스위치 raid,on [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 ----------
   //   끝 침공(s.main · MAIN_CFG)과 따로 된 상태 s.raid. 싸움의 셈(mainWaveFight · mainRest · mainFight · 화면의 차례와 정비 창)은 같은 것을 부르고 차례의 표(raidCfg)와 끝의 처리(raidFinish)만 다름
@@ -4341,6 +4375,7 @@
         generateQuests(s); // 옛 종이 — 새 틀이 있는 F급은 건너뜀 (E급 이상만)
         returns(s, 'week');   // 주 단위의 옛 원정 (리퀘스트 · 던전 · 상단 · 튜토리얼)
         mainWeekly(s);
+        growWeekly(s);   /* 108절 3: 8주보다 오래된 「오른 까닭」을 지움 */
         raidWeekly(s);   /* 107절 1 (raid,on 1): 작은 침공의 예고 · 날 — 끝 침공 다음 */
         if (battleLive(s)) { s.tailPending = true; return; }   // 화면에서 침공을 보는 중: 나머지는 침공이 끝난 뒤 stepWeekTail로
       }
@@ -4710,5 +4745,6 @@
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
   Object.assign(api, { RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
+  Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);

@@ -707,11 +707,12 @@
     if (!Gm.mainView) return ''; const m = Gm.mainView(s); if (m.state === 'none' || m.state === 'done') return '';
     const waves = m.waves.map(w => `${esc(w.name)} ${w.boss ? '(보스)' : '×' + w.n}`).join(' → ');
     let body = '';
+    const rB = m.acceptWhy ? `<p class="ms" style="color:#9a3b26"><b>${esc(m.acceptWhy)}</b></p>` : '';   /* 107절 덧붙임(42-252): 끝 침공을 못 받는 까닭 — 규칙(mainView.acceptWhy)이 준 한 줄 */
     if (m.state === 'offer') { const p = Math.round(Gm.mainPredict(s, 20) * 100);
       body = `<p>몬스터가 마을 왼쪽 다리로 쳐들어옵니다. 모두 막아 내면 <b>E급으로 승급</b>합니다.</p><p class="mw">${waves}</p><p>받으면 <b>${m.lead}주 뒤</b> 침공 · 침공 ${m.block}주 전부터 의뢰 출발 금지 · 지금 전력 <b>${m.defenders}명</b> · ${powTag(p / 100)}</p><p class="ms">성공: ${fmt(m.gold)}G · 명성 +${m.fame} · 별의 조각 · 모험가 관리소 해금 / 실패: 인구 −${m.popLoss}% · 신뢰도 −${m.trustLoss}, ${m.retry}주 뒤 재도전</p><button class="ux-btn ux-btn-primary" data-rqact="main">받기</button>${m.last && !m.last.win ? `<span class="ms">지난 도전: ${m.last.wave + 1 > m.waves.length - 1 ? '보스' : (m.last.wave + 1) + '차'}에서 패배 (${m.tries}번째)</span>` : ''}`; }
     else if (m.state === 'set') body = `<p><b>침공까지 ${m.left}주</b>${m.blocked ? ' · <b class="bad">의뢰 출발 금지</b> (모험가가 마을에서 대비합니다)' : ` · 침공 ${m.block}주 전부터 의뢰 출발이 막힙니다`}</p><p class="mw">${waves}</p>`;
     else body = `<p>영주의 성이 무너졌습니다. <b>${m.cool}주 뒤</b> 다시 도전할 수 있습니다.</p>`;
-    return `<div class="rq-main"><i class="gv">메인</i><b>다리를 지켜라</b>${body}</div>`;
+    return `<div class="rq-main"><i class="gv">메인</i><b>다리를 지켜라</b>${body}${rB}</div>`;
   }
   const isTrial = v => !!(v && v.d && /^f_req_trial_/.test(v.d.id));   // 화-29: 승급 시험 리퀘스트 (열쇠는 명세 8장)
   const trialWho = v => isTrial(v) ? s.advs.find(a => a.id === v.r.who) : null;
@@ -957,7 +958,7 @@
     if (root.Audio && root.Audio.sfx) try { root.Audio.sfx('warn'); } catch (e) {}
   }
   function rqAct(act) {
-    if (act === 'main') { Gm.mainAccept(s); hooks.changed && hooks.changed(); renderPopup(); return; }
+    if (act === 'main') { { const w = Gm.mainView(s).acceptWhy; if (!Gm.mainAccept(s) && w) toast(w, 'warn'); } hooks.changed && hooks.changed(); renderPopup(); return; }
     const v = Gm.reqView(s).find(x => x.r.id === rqSel); if (!v) return;
     const top = s.log[0]; rqMsg = '';
     if (act === 'give' && !v.canPay) { rqShake('아직 준비가 부족합니다.'); return; }
@@ -2331,16 +2332,21 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     list.sort((x, y) => by(y) - by(x) || y.lv - x.lv || x.id - y.id); }
   const rosBar = () => `<div class="ros-bar">${ROS_V.map(([k, n]) => `<button class="${rosView === k ? 'on' : ''}" data-rview="${k}">${n}</button>`).join('')}</div>`;
   function rosCols() {
-    if (rosView === 'stat') return `<div class="ros-cols rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▼' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▼' : ''}</button>`).join('')}</div>`;
+    if (rosView === 'stat') return growDirHtml() + `<div class="ros-cols rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▼' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▼' : ''}</button>`).join('')}</div>`;
     if (rosView === 'att') return `<div class="ros-cols rc-att"><span></span><span>이름</span><span>애착 단계</span><span>애착</span><span>관계</span></div>`;
     if (rosView === 'sched') return `<div class="ros-cols rc-sched"><span></span><span>이름</span><span>지금</span><span>언제 쓸 수 있나</span></div>`;
     return ''; }
+  function growDirHtml() {   /* 108절 4 · 시안 05-1: 명부 「능력치」 탭 위의 길드의 발달 방향 — 지난 4주의 길드 성장을 능력 다섯으로 나눈 비율(규칙의 growGuild) [임시 글] */
+    if (!(Gm.GON && Gm.GON(s))) return ''; const p = Gm.growGuild(s), C = ['#c0453a', '#3d8b4a', '#3a6fb0', '#8a5ab0', '#c98a2e'];
+    if (!p) return `<div class="gw-dir" style="margin:4px 0 8px;font-size:13px;color:#7a5c3c"><b>길드의 발달 방향</b> 아직 없음 <small>(지난 4주)</small></div>`;
+    return `<div class="gw-dir" style="margin:4px 0 8px;font-size:13px;color:#4a321c"><b>길드의 발달 방향</b> <small>(지난 4주)</small><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0">${p.map((v, i) => v ? `<i style="width:${v}%;background:${C[i]}"></i>` : '').join('')}</div><span>${p.map((v, i) => `${Gm.STATS[i]} ${v}`).join(' · ')}</span></div>`;
+  }
   function rosRow(a, pc, ttl) {
     const k = stOf(a), w = Math.max(0, a.until - s.week), cap = s.cfg.growth.statCap || 100;
     const head = `<span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${k}"></i>${buffIco(a, 1)}</span><span><span class="nm">${a.name}${starTag(a)}</span><span class="sub">${a.cls} · Lv ${a.lv}</span></span>`;
     let body = '';
-    if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i));
-      body = `<span class="rs core">${core[a.core]}<em>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</em></span>` + core.map((v, i) => `<span class="rs ${i === a.core ? 'mine' : ''} ${i === rosStat ? 'srt' : ''}"><b>${v}</b><i class="trk"><i style="width:${Math.min(100, v / cap * 100)}%"></i></i></span>`).join(''); }
+    if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i)), gt = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a).top : null;   /* 108절 4: 지난 4주에 가장 많이 자란 능력에 ▲ */
+      body = `<span class="rs core">${core[a.core]}<em>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</em></span>` + core.map((v, i) => `<span class="rs ${i === a.core ? 'mine' : ''} ${i === rosStat ? 'srt' : ''}"><b>${v}${i === gt ? '<em style="font-style:normal;color:#3d6b2c;font-size:11px"> ▲</em>' : ''}</b><i class="trk"><i style="width:${Math.min(100, v / cap * 100)}%"></i></i></span>`).join(''); }
     else if (rosView === 'att') body = `${attMini(a)}<span class="rn"><b>${Math.round(a.attach)}</b><small>/100</small></span><span class="rl">${a.contract ? '<em class="ct-tag">계약</em>' : ''}${relIcons(a) || (a.contract ? '' : '<small class="mu">—</small>')}</span>`;
     else { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
       const when = k === 'town' ? '<b class="ok">지금 바로</b>' : k === 'quest' ? (w ? `<b>${w}주 뒤</b> 귀환` : '<b>이번 주</b> 귀환') : k === 'injured' ? (w ? `<b>${w}주 뒤</b> 회복` : '<b>이번 주</b> 회복') : rosVisitTxt(a);
@@ -2545,6 +2551,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     // 능력치: 10칸 × 10점 (상한 100). 칸 안은 아래에서부터 차오름. 주 능력치 = 주황, 장비 보너스 = 초록
     const anim = advAnimFor !== a.id; advAnimFor = a.id;
     let st = `<div class="av-st${anim ? ' anim' : ''}"><div class="ux-h">능력치${a.st0 ? `<small class="s0-key"><i></i>처음 왔을 때 (${Math.max(0, s.week - (a.joined || 0))}주 전)</small>` : ''}</div>`;   // 2026-11-24 개선 26
+    const GW = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a) : null;   /* 108절 4 · 시안 05-1: 지난 4주에 오른 능력 — ▲ +숫자와 꼬리표(규칙의 기록 그대로) */
     for (let i = 0; i < 5; i++) {
       const base = Math.min(s.cfg.growth.statCap, a.stats[i]), fin = Math.min(100, Gm.finalStat(s, a, i)), plus = fin - base, core = (a.line || [a.core]).includes(i);
       let cells = '';
@@ -2554,6 +2561,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       }
       if (BK) cells = `<span class="ibar"><i class="f" style="width:${base}%;--w:${Math.max(1, base)}"></i>${plus > 0 ? `<i class="p" style="left:${base}%;width:${plus}%"></i>` : ''}${a.st0 && a.st0[i] < base - 0.5 ? `<i class="s0" style="left:${a.st0[i]}%"></i>` : ''}</span>`;   // 2026-11-24 개선 26: 처음 왔을 때 눈금   // 책: 물감 번짐 막대 (색은 능력치 100 기준으로 진해짐)
       st += `<div class="srow ${core ? 'core' : ''}"><span class="k">${Gm.STATS[i]}</span><span class="cells">${cells}</span><span class="v">${Math.round(base)}${plus > 0 ? `<span class="ux-plus"> +${Math.round(plus)}</span>` : ''}</span></div>`;
+      if (GW && GW.sum[i] > 0) st += `<div class="gw-tag" style="margin:-2px 0 4px 44px;font-size:12px;color:#3d6b2c">${GW.sum[i] >= 3 ? '▲▲' : GW.sum[i] >= 1 ? '▲' : ''} <b>+${GW.sum[i]}</b> <span style="color:#7a5c3c">${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}</span></div>`;   /* 108절 4 [임시]: ▲ = +1 이상 · ▲▲ = +3 이상 */
     }
     // 전투 수치 4개 (세부는 마우스 오버)
     if (CB_ && CB_.ok) {
