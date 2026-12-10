@@ -2069,8 +2069,9 @@
   }
   function launchPend(s) {
     if (!s.pend || !s.pend.length) return;
-    const due = s.pend.filter(p => p.t <= s.tick); if (!due.length) return;
-    s.pend = s.pend.filter(p => p.t > s.tick);
+    const hold = p => p.boss != null && BOSS_BLK(s);   /* 111-1: 금지 앞에 준비에 든 보스 의뢰도 금지가 풀릴 때까지 떠나지 않음(끈 판은 BOSS_BLK가 늘 거짓) */
+    const due = s.pend.filter(p => p.t <= s.tick && !hold(p)); if (!due.length) return;
+    s.pend = s.pend.filter(p => !due.includes(p));
     for (const p of due) {
       const party = p.ids.map(id => s.advs.find(a => a.id === id));
       if (party.some(m => !m || !m.alive || m.state !== 'town')) { if (p.boss != null) { const B = (s.boss || {})[p.boss]; if (B) B.state = 'wait'; } else s.board.push(p.q); for (const m of party) if (m && m.sub === 'prep') m.sub = 'idle'; continue; }   // 보스는 예약으로 되돌아가 다시 모임   // 그사이 갈 수 없게 됨 → 종이를 되돌림
@@ -3087,7 +3088,7 @@
   //   s.boss[g].state: 'open' 보낼 수 있음 → 'wait' 모이는 중(B.plan = 고른 사람) → 'prep' 준비 중(s.pend에 있음) → 'away' 원정 중 → 'done' 해냄
   //   보스에 보내는 사람은 거절하지 않고 섭외비도 없음 (사용자 13:56) · 골라 둔 사람은 게시판 의뢰를 받지 않음(reqReserved)
   const bossPlanOf = (s, a) => Object.values(s.boss || {}).some(B => (B.state === 'wait' || B.state === 'prep') && (B.plan || []).includes(a.id));
-  const BOSS_BLK = s => raidBlocked(s);   /* M-13: 보스 의뢰의 출발 금지 — 작은 침공만(끝 침공 쪽은 고치면 끝 침공의 결과가 바뀌어 뺌 · 「한 일」에 숫자) */
+  const BOSS_BLK = s => raidBlocked(s) || (RON(s) && mainBlocked(s));   /* M-13 · 111-1: 보스 의뢰의 출발 금지 — 작은 침공 · 그리고 V7 판(raid,on)에서는 끝 침공의 금지 주도(끈 판의 끝 침공은 그대로) */
   function bossSendWhy(s, giver, ids) {
     const B = (s.boss || {})[giver]; if (!B || B.state !== 'open') return '보낼 수 있는 보스 의뢰가 없습니다';
     if (!ids || !ids.length || ids.length > 3) return '셋까지 고를 수 있습니다';
@@ -3120,10 +3121,10 @@
     if (!NWQ(s)) return;
     for (const g in (s.boss || {})) { const B = s.boss[g]; if (B.state !== 'open') continue;
       const P = s.advs.filter(a => a.alive && a.state === 'town' && ['idle', 'rest', 'wait'].includes(a.sub || 'idle') && !reqReserved(s, a)).sort((x, y) => y.lv - x.lv || (y.hp / (y.hpMax || 1)) - (x.hp / (x.hpMax || 1))).slice(0, 3);
-      if (P.length >= 3 && P.every(a => a.hp >= (a.hpMax || 0) * 0.9)) bossSend(s, +g, P.map(a => a.id)); }
+      if (P.length >= 3 && P.every(a => a.hp >= (a.hpMax || 0) * 0.9) && !raidLate(s, P.map(a => a.id), 1)) bossSend(s, +g, P.map(a => a.id)); }   /* 111-2 ④: 침공의 날까지 못 돌아올 출발은 봇이 보내지 않음 */
     for (const g in (s.boss || {})) { const B = s.boss[g]; if (B.state !== 'open') continue;   // 5-24 · 결정 38: 아직 열린 보스는 다치지 않은 사람 가운데 레벨이 높은 셋을 예약 (원정 중인 사람도 — 모이면 떠남)
       const P = s.advs.filter(a => a.alive && !a.left && a.state !== 'injured' && !reqReserved(s, a)).sort((x, y) => y.lv - x.lv).slice(0, 3);
-      if (P.length >= 3) bossSend(s, +g, P.map(a => a.id)); }
+      if (P.length >= 3 && !raidLate(s, P.map(a => a.id), 1)) bossSend(s, +g, P.map(a => a.id)); }
   }
   // 6-7 「저녁은 내가 살게」: 남이 지난 칸이 있는 종이를 끝냈고, 앞서 간 사람과 끝낸 사람이 모두 길드에 있으면 — 끝낸 사람이 사교적이고 주머니가 되면 식당의 한 끼를 삼
   //   값은 끝낸 사람의 주머니에서 · 매출은 식당으로 · 얻어먹은 사람은 다음 원정에서 그 밥의 효과 · 둘의 친밀도 + (relAdd) · 대사 묶음은 글이 정해지면 (data/speech.js)
@@ -4273,7 +4274,23 @@
     return Object.assign({}, MAIN_CFG, { waves: W, foeScale: 1, fav: K.fav, favor: C.favor != null ? C.favor : 1.5, title: `작은 침공 「${K.name}」`, kind: K }, L ? { lines: true, ghost: k === 2 ? (C.ghostPhys != null ? C.ghostPhys : 0.5) : null } : null);
   }
   const raidDefs = (s, all) => { const R = raidOf(s), sc = a => !!(a.train && a.train.k === 'scout');   // 싸우는 사람: 끝 침공의 mainDefenders와 같게 + 정찰 중은 빠짐
-    return aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > R.at) && !(sc(a) && a.train.until > R.at * BPW(s)) : (a.state !== 'quest' && !(a.state === 'injured' && s.week < a.until) && !sc(a))); };
+    return aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > R.at) && !(sc(a) && a.train.until > R.at * BPW(s)) && !raidAway(s, a) : (a.state !== 'quest' && !(a.state === 'injured' && s.week < a.until) && !sc(a))); };
+  // 111-2 (결정 42-266): 침공의 박자까지 돌아오지 못할 출발 — 막지 않고 알림 · 대비도와 배치는 그 사람을 빼고 셈 · 봇은 보내지 않음 (raid,on만 · 끈 판은 그대로)
+  //   돌아오는 때: 박자 원정은 backT · 새 의뢰(nw)는 기한(deadT · 아직 문을 나가지 않았으면 지금까지 미룬 만큼 더함) + 끝 장면(trip,endB) · 주 단위 원정은 back주의 첫 박자
+  //   떠나기 전의 어림(가장 긴 쪽): 떠나는 박자 = 지금과 파티원이 모두 돌아오는 때 가운데 늦은 쪽 + 준비(adv,prepBeats) + 문을 나서기까지 가장 긴 박자(raid,lateWalk 36) → 기한(한 주 × 주) + 끝 장면을 다 씀 · 아직 문을 나서지 않은 원정도 lateWalk까지 미뤄진다고 봄
+  const raidWatch = s => RON(s) && !!s.raid && (s.raid.st === 'notice' || s.raid.st === 'place') && s.raid.at != null;
+  const raidDayT = s => s.raid.at * BPW(s);
+  const tripEndB = s => TD(s) ? TV(s, 'endB', 0) : 0;
+  function tripBackT(s, x) { if (x.nw) return x.endWait ? x.endWait.t : x.deadT + (x.goT === LEAVING ? Math.max(s.tick, x.startT + RLV(s, 'lateWalk', 36)) - x.startT : 0) + tripEndB(s); return x.backT != null ? x.backT : x.back * BPW(s); }
+  function advBackT(s, a) {
+    if (a.state === 'injured') return Math.max(s.tick, a.untilT != null ? a.untilT : a.until * BPW(s));
+    if (a.state !== 'quest') return s.tick; const x = s.active.find(y => !y.end && y.party.includes(a.id)); return x ? tripBackT(s, x) : s.tick; }
+  const raidAway = (s, a) => raidWatch(s) && a.state === 'quest' && advBackT(s, a) > raidDayT(s);
+  function raidLate(s, ids, wks) {   // 지금 이 사람들을 보내면(모이면 떠남) 침공의 박자까지 돌아오지 못하는가 → 알림 글 [임시 글] · 아니면 null
+    if (!raidWatch(s) || s.raid.st !== 'notice') return null; const P = (ids || []).map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive); if (!P.length) return null;
+    const go = Math.max(s.tick, ...P.map(a => advBackT(s, a)));
+    return go + (s.cfg.adv.prepBeats || 0) + RLV(s, 'lateWalk', 36) + nqDead(s) * (wks || 1) + tripEndB(s) > raidDayT(s) ? '침공의 날까지 돌아오지 못합니다' : null;
+  }
   function raidPredict(s, n) {   // 그 침공을 지금의 길드로 n번 모의한 승률 — 게임 난수(s.R)를 쓰지 않음 (mainPredict의 꼴)
     if (!COMBAT) return 0; const defs = raidDefs(s, true); if (!defs.length) return 0; const C = raidCfg(s);
     let a = (((s.seed >>> 0) ^ 0x2A1D5EED) + s.week * 7919) >>> 0, win = 0;
@@ -4511,6 +4528,7 @@
     v.name = R.scout >= 1 ? K.kind.name : null; v.favCls = fav ? fav.map(i => CLASS1[i]) : null;
     v.waves = K.waves.map((w, i) => ({ i, boss: !!w.boss, n: R.scout >= 2 ? w.n : null, name: R.scout >= (w.boss ? 3 : 1) ? w.name : null }));
     v.boss = R.scout >= 3 ? { name: K.waves[2].name, hp: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { hp: 300 }).hp * K.waves[2].hp), atk: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { atk: 55 }).atk * K.waves[2].atk) } : null;
+    v.away = aliveAdvs(s).filter(a => raidAway(s, a)).map(a => a.name);   /* 111-2 ③ */
     v.ready = defs.length; v.favN = fav ? defs.filter(a => fav.includes(a.core)).length : null; v.odds = R.scout >= 1 && R.odds != null ? Math.round(R.odds * 100) : null;
     v.lack = !fav ? null : v.favN === 0 ? `${v.favCls.join(' · ')}${J(v.favCls[v.favCls.length - 1], '이', '가').slice(v.favCls[v.favCls.length - 1].length)} 없습니다` : v.ready < R.n ? `그날 싸울 수 있는 사람이 ${v.ready}명뿐입니다` : null;   // [임시] 모자란 것의 글
     v.roster = aliveAdvs(s).map(a => ({ id: a.id, name: a.name, cls: a.cls, lv: a.lv, fav: !!(fav && fav.includes(a.core)), ready: defs.includes(a), scouting: !!(a.train && a.train.k === 'scout'), onOp: !!(a.train && a.train.op), p: Math.round(scoutP(s, a, R.scout) * 100), why: raidScoutWhy(s, a.id) })).sort((x, y) => (y.fav - x.fav) || (y.lv - x.lv));
@@ -4904,7 +4922,7 @@
   Object.assign(api, { newcomerInfo, newcomerRoll, popNextOf, dismiss, dismissWhy, dismissCost, guestTake, guestPass });   // 63절 신입 2
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
-  Object.assign(api, { RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
+  Object.assign(api, { reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   Object.assign(api, { LINE_NAME, raidPlaceOpen, raidPlaceWhy, raidPlace, raidBegin, raidPlaceFor, raidFixBar, raidLineView, raidPredLines, raidLineRunT: (s, P) => raidLineRun(s, P), raidLineWaveT: (s, run, C, R, log) => raidLineWave(s, run, C, R, log) });   // 109절 V7 방어선 (raid,lines)
   Object.assign(api, { ROPS, OPS, raidOpP, raidOpWhy, raidOp, raidOpView });   // 110절 V7 사전 작전 (raid,ops)
