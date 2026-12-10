@@ -123,9 +123,9 @@
   let tipId = null, mX = -1, mY = -1;   // 5-67 P-20: 풍선을 띄운 줄의 원정(q.id) · 마지막 마우스 자리(새로 그린 줄 위에 마우스가 있는지 — :hover는 마우스가 움직여야 바뀜)
   document.addEventListener('mousemove', ev => { mX = ev.clientX; mY = ev.clientY; }, { passive: true });
   function render() {
-    const s = getS(), E = entries(), panel = ui.querySelector('#hudExp');
-    ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length})`;
-    panel.style.display = E.length ? '' : 'none';
+    const s = getS(), E = entries(), panel = ui.querySelector('#hudExp'), TRs = trainees(s);
+    ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length + TRs.length})`;
+    panel.style.display = E.length || TRs.length ? '' : 'none';
     const tipWas = tipId; tipId = null; list.innerHTML = '';   // 5-67 P-20: 줄을 통째로 새로 만들므로, 풍선을 띄운 줄(tipId)이 다시 그려지면 그 줄에 붙여 그대로 두고 · 없으면(원정이 끝나 사라짐 · 목록이 빔) 아래에서 끔
     E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || a.x.back - b.x.back).forEach(e => {
       const x = e.x, q = x.q, party = x.party.map(id => advOf(s, id)).filter(Boolean), lead = party[0];
@@ -155,6 +155,10 @@
       list.appendChild(r);
       if (tipWas === e.id && r.contains(document.elementFromPoint(mX, mY))) r.onmouseenter();   // 같은 원정의 줄이 다시 그려짐 + 마우스가 그 위 → 글만 새로 · 깜빡이지 않음
     });
+    for (const a of TRs) { const T = trTk(a), r = document.createElement('div'), d = trDays(s, a);   /* 113절 나-3: 수행 중인 사람도 같은 목록에 한 줄 — 누르면 수행의 미니뷰 */
+      r.className = 'row nwr trr' + (sel === 'tr' + a.id ? ' sel' : ''); r.dataset.id = 'tr' + a.id;
+      r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? T.names[(a.train.lv || 1) - 1] : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${Math.max(0, 7 - d)}일 남음</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
+      r.onclick = () => openTrain(a.id); list.appendChild(r); }
     if (tipId == null) tip.style.display = 'none';   // 5-67 P-20: 올려 둔 줄이 사라졌거나 목록이 비면 풍선도 끔
   }
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
@@ -227,6 +231,46 @@
     if (x.nw) { view.nw = true; view.combat = false; view.nwKey = null; view.strip = ''; view.actors.forEach(a => { a.show = 1; a.anim = 'idle'; }); }
     ev.classList.toggle('nw', !!x.nw); const sb = ev.querySelector('.nwStrip'); if (sb) sb.innerHTML = '';
     ev.classList.add('on'); requestAnimationFrame(() => ev.classList.add('vis')); updSmall(); render();
+  }
+  // ---------- 113절 나-3 (결정 42-272): 수행의 미니뷰 — 새 의뢰의 「일 칸」의 꼴을 빌림 ----------
+  //   위 띠: 이름 · 레벨 · 「수행 · 그 수행의 이름」 · 남은 날 네모 일곱(하루가 지나면 하나씩 참) · 오를 능력과 양 / 무대: 장소(원정의 배경을 빌림) · 대상(일 칸의 그림을 빌림) · 되풀이 동작 · 줄지 않고 하루마다 차는 막대 · 7일째에 「힘 +2」
+  const trainees = s => (Gm.F2ON && s && Gm.F2ON(s)) ? s.advs.filter(a => a.alive && a.state === 'train' && a.train && a.train.k !== 'scout') : [];
+  const trTk = a => (Gm.TRAIN || []).find(t => t.k === a.train.k);
+  const trDays = (s, a) => { const W = Gm.BPW ? Gm.BPW(s) : 70, n = Math.max(1, (s.cfg.train && s.cfg.train.beats) || W), t0 = a.train.until - n; return Math.max(0, Math.min(7, Math.floor((s.tick - t0) / (n / 7)))); };
+  const TR_PLACE = ['forest', 'trail', 'ruins', 'outskirts', 'ruins'], TR_TGT = ['n_biglog', 'o_rock', 'o_r_column', 'o_r_urn', 'n_chest'];   // 갈래마다 [임시] — 그림이 나오기 전에는 원정의 배경 · 일 칸의 대상을 빌림
+  const STATS_ = ['힘', '민첩', '지력', '정신', '기교'];
+  function openTrain(aid) {
+    const id = 'tr' + aid; if (sel === id) { close(); return; }
+    const s = getS(), a = s.advs.find(o => o.id === aid); if (!a || !a.train) return;
+    const k = CLS[a.core] + '_' + sexOf(a); ['attack', 'idle', 'walk'].forEach(n => sdSheet(k, n)); const T = trTk(a), st = T ? T.stat : a.core;
+    sel = id; view = { id, train: aid, cam: (aid * 977) % 14400, t: 0, nums: [], sparks: [], say: [], strip: '', d0: trDays(s, a),
+      actors: [{ id: a.id, name: a.name, adv: a, k, i: 0, x: 0, anim: 'attack', t: 0, flash: 0, glow: 0, dodge: 0, dir: 1, show: 1 }], tgt: img(TR_TGT[st] || 'o_barrels'), pl: TR_PLACE[st] || 'forest' };
+    ev.classList.add('nw'); const sb = ev.querySelector('.nwStrip'); if (sb) sb.innerHTML = '';
+    ev.classList.add('on'); requestAnimationFrame(() => ev.classList.add('vis')); updSmall(); render();
+  }
+  X.openTrain = openTrain;
+  function drawTrain(dt) {
+    const v = view, s = getS(), a = s.advs.find(o => o.id === v.train);
+    if (!a) { close(); return; }
+    if (!a || !a.alive || a.state !== 'train' || !a.train) { if (!v.doneAt) { v.doneAt = clock; } if (clock - v.doneAt > 1.6) { close(); return; } }   // 7일째: 「힘 +2」를 잠깐 보이고 닫음 → 문으로 돌아옴(actors.js)
+    const T = a && a.train ? trTk(a) : v.T, lv = a && a.train ? a.train.lv || 1 : v.lv || 1, C = s.cfg.train || {}; if (T) { v.T = T; v.lv = lv; }
+    const st = T ? T.stat : a.core, cap = (C.cap || [])[lv - 1], full = (C.gain || [])[lv - 1] || 0, can = a ? Math.max(0, Math.min(full, cap - a.stats[st])) : 0;
+    const d = a && a.train ? trDays(s, a) : 7; v.t += dt; const A = v.actors[0]; A.t += dt;
+    // ① ~ ③ 위 띠
+    const box = ev.querySelector('.nwStrip'); if (box) { let sq = ''; for (let i = 0; i < 7; i++) sq += `<b class="${i < d ? 'on' : ''}"></b>`;
+      const gl = can >= 1 ? `${STATS_[st]} +${Math.round(can)} 예정` : '높이에 닿음';   // [임시 글]
+      const h = `<div class="r1"><span class="t">${esc(A.name)}</span><span class="lv">Lv ${a ? a.lv : ''}</span><span class="dl">수행 · ${esc(T ? T.names[lv - 1] : '')} ${sq}</span></div><div class="r2"><div class="chs"><span class="ch c"><i></i>${7 - d}일 남음</span></div><span class="nmat">${gl}</span></div>`;
+      if (h !== v.strip) { v.strip = h; box.innerHTML = h; } }
+    // ④ 바탕
+    g.clearRect(0, 0, EVW, EVH); const PS = PAS[v.pl] || PAS.forest; pasBack(v, PS); pasGround(v, PS, -1e9, 0);
+    // ⑤ 대상 · 되풀이 동작
+    const tg = v.tgt, tx = 330; if (ready(tg)) { const sc = Math.min(1, 96 / tg.naturalHeight), w = tg.naturalWidth * sc, h = tg.naturalHeight * sc; pasShadow(tx, w, 1); g.drawImage(tg, Math.round(tx - w / 2), Math.round(SURF - h), w, h); }
+    drawActor(A, 230);
+    // ⑥ 막대: 줄지 않고 하루마다 참
+    { const bw = 96, bx = tx - bw / 2, by = SURF - 118; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(bx - 1, by - 1, bw + 2, 9); g.fillStyle = '#2a2010'; g.fillRect(bx, by, bw, 7); g.fillStyle = '#e8b44a'; g.fillRect(bx, by, bw * d / 7, 7);
+      g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; g.fillText(`${d} / 7일`, tx, by - 6); }
+    if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
+    if (a && a.train) v.got = can;
   }
   function close() { sel = null; view = null; if (!ev) return; ev.classList.remove('vis'); setTimeout(() => { if (!view) ev.classList.remove('nw'); }, 200); setTimeout(() => { if (!view) ev.classList.remove('on'); }, 200); ui.querySelector('#hudExp').classList.remove('small'); render(); }
   X.close = close;
@@ -626,6 +670,7 @@
       fp: p => { if (p >= pe) return 1.01; const d = p - pf; let u; if (R <= C) u = d / stepP; else if (n1 >= 0) u = d / stepP <= n1 ? d / stepP : n1 + 2 * (d / stepP - n1); else u = d * R / av; return Math.max(0, Math.min(1, u / R)); } };
   }
   function drawScene(dt) {
+    if (view && view.train != null) { drawTrain(dt); return; }   /* 113절 나-3 */
     const v = view, e = entries().find(o => o.id === v.id); if (!e) { close(); return; }
     // 2026-11-23 3차 16: 던전은 방마다 구간을 나눠(질문 지점 DG_AT 사이) 그 방 싸움을 구간 안에서 끝까지 보여 줌 → 「방 클리어!」 뒤에 선택지
     { const w = e.x.endWait; v.endF = w ? (getS().tick - 1 + ((root.Director && root.Director.bf) || 0) - w.t0) / Math.max(1, w.t - w.t0) : null; }   /* 105절 답 3: 끝 장면의 몫(0 → 1 · 로비와 같은 시계) — 0.6부터는 마지막 칸의 장면이 남아 있어도 끝의 글(63절의 자리) */
@@ -1022,6 +1067,7 @@
     const all = new Set(s.active.map(x => x.q.id));
     for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id) && !tdS(s)) { ghosts.set(id, { x, doneAt: clock }); rets.set(id, stepClock); } changed = true; }   /* 귀환했을 때만 '귀환' 표시 · 105절 답: 켠 판은 화면이 따로 남기는 「귀환」(2.2초 · 12초)을 두지 않음 — 끝 장면은 규칙의 x.endWait 동안만 */
     if (tdS(s)) { const ew = s.active.filter(x => x.endWait).map(x => x.q.id).join(','); if (ew !== X.ew0) { X.ew0 = ew; changed = true; } }
+    { const tk = trainees(s).map(a => a.id + ':' + trDays(s, a)).join(','); if (tk !== X.tk0) { X.tk0 = tk; changed = true; } }   /* 113절 나-3: 수행 중인 줄 · 하루마다 */
     for (const [id, c] of rets) if (stepClock - c > RET_MAX + 1) rets.delete(id);
     for (const id of now.keys()) if (!known.has(id)) changed = true;
     known.clear(); for (const [id, x] of now) known.set(id, x);

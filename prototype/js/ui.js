@@ -358,6 +358,7 @@
     for (const L of logs) if (L.kind === 'arrive' && L.who && L.who[0]) { const a = s.advs.find(b => b.name === L.who[0] && b.alive); if (a) arrShow(a); }   // 2026-11-20 새 모험가 소개 카드 (버릇은 영입할 때 공개, 사용자 결정)
     if (s.rare && s.rare.here && s.rare.n !== rareSaid) { rareSaid = s.rare.n; carOpenQ = true; UI.say([{ name: '리나', face: 'smile', text: '마스터, 먼 나라 상단이 왔어요! 경영 → 상단에서 살 수 있어요.' }]); }   // 2026-12-01 화-5: 먼 나라 상단(희귀 상단)도 떠돌이 상단과 같은 길 (기록 줄에 표가 없어 상태로 봄 · 규칙 줄에 부탁함)
     trNotes();   // 화-27
+    for (const L of logs) if (L.f2warn) UI.say([{ name: '리나', face: 'worried', text: L.text }]);   /* 113절 가-5: 다음 달 유지비가 모자라요 [임시 글] — 방어전 동안이면 112-4가 미룸 */
     for (const L of logs) if (/새 일을 맡깁니다/.test(L.text || '')) toast(L.text, 'unlock');   // 화-25: 둘째 묶음의 틀이 열림
     for (const L of logs) if (/^바르톨 촌장: 이제 마을 사람들도|마을의 부탁을 맡겼습니다|^마르타: 이 집 요리|^마르타: 그 재료/.test(L.text || '')) toast(L.text, 'unlock');   // 화-32 · 화-33: 마르타의 2 · 3단계
     for (const L of logs) if (/한 주 동안 머뭅니다|찾아왔던 .+ 길드를 떠났습니다/.test(L.text || '')) toast(L.text, /머뭅니다/.test(L.text) ? 'unlock' : 'warn');   // 화-31: 손님이 옴 · 떠남 [임시 글]
@@ -1931,7 +1932,7 @@
     else if (c === 'load') { UI.close(); hooks.load(); }
     renderPopup();
   });
-  const stOf = a => a.state === 'quest' ? 'quest' : a.state === 'town' ? 'town' : a.state === 'injured' ? 'injured' : 'away';
+  const stOf = a => a.state === 'quest' || a.state === 'train' ? 'quest' : a.state === 'town' ? 'town' : a.state === 'injured' ? 'injured' : 'away';   /* 113절: 수행에 나간 사람(train)은 원정과 같은 자리에 */
   const ST_SHORT = { quest: '의뢰 중', town: '길드', injured: '부상', away: '마을 밖' };   // 2026-11-16 명부 줄은 짧게 (한 줄에 들어가게)
   const ST_TXT = { quest: '의뢰 중', town: '길드에 있음', injured: '부상 회복', away: '마을 밖' };
   const stTag = a => { const k = stOf(a), w = Math.max(0, a.until - s.week); return `<span class="ux-tag ${k}">● ${k === 'injured' && !w ? '부상' : ST_TXT[k]}${k === 'quest' ? (w ? ' ' + w + '주' : ' · 이번 주 귀환') : k === 'injured' ? (w ? ' ' + w + '주' : ' · 이번 주 회복') : ''}</span>`; };   // 2026-11-12: 남은 0주 → "이번 주 귀환"
@@ -2085,7 +2086,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function trainHtml() {   // 수행 창 [임시] — 왼쪽: 자리 · 수행 중 · 마친 횟수 / 오른쪽: 보낼 사람 · 수행 다섯
     const C = trC(), town = s.advs.filter(a => a.alive && (a.state === 'town' || a.train));
     if (!town.some(a => a.id === trAid)) trAid = (town.find(a => !a.train) || town[0] || {}).id;
-    let L = `<div class="fw-who"><div class="fw-tmp">허수아비<br><small>그림 [임시]</small></div><div><b>훈련 허수아비</b><small>모험가를 이레 동안 보내 능력치 하나를 올립니다. <em class="tmp">[임시 글]</em></small><div class="fw-mon">자리 <b>${trBusy()} / ${trSeats()}</b></div></div></div>`;
+    const F2 = Gm.F2ON && Gm.F2ON(s);   /* 113절 가-6: 수행은 마스터가 지명 · 문으로 나가 이레 뒤 돌아옴 · 허수아비와 상관없음 */
+    let L = `<div class="fw-who"><div class="fw-tmp">${F2 ? '수행' : '허수아비'}<br><small>그림 [임시]</small></div><div><b>${F2 ? '수행' : '훈련 허수아비'}</b><small>${F2 ? '모험가를 지명해 이레 동안 내보내 원하는 능력치 하나를 올립니다. 문으로 나가 이레 뒤 돌아옵니다.' : '모험가를 이레 동안 보내 능력치 하나를 올립니다.'} <em class="tmp">[임시 글]</em></small><div class="fw-mon">자리 <b>${trBusy()} / ${trSeats()}</b></div></div></div>`;
     const on = s.advs.filter(a => a.alive && a.train);
     L += `<div class="tr-h">수행 중</div>` + (on.length ? on.map(a => `<div class="tr-on"><span class="face" style="${faceStyle(a, 36, 200, 18)}"></span><b>${esc(a.name)}</b><span>${esc(trLeft(a))}</span></div>`).join('') : '<p class="muted small">아무도 없습니다.</p>');
     L += `<div class="tr-h">마친 횟수</div>` + trList().map(T => { const n = trN(T.k), lv = trLv(T.k), full = n >= C.upN && lv < C.maxLv;
@@ -2096,7 +2098,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       for (const T of trList()) { const lv = trLv(T.k), cap = C.cap[lv - 1], v = Math.floor(a.stats[T.stat] || 0), why = trWhy(a, T.k);
         R += `<div class="tr-row ${T.stat === a.core ? 'core' : ''}"><div class="tr-n"><b>${esc(T.names[lv - 1])} <em class="tmp">[임시]</em></b><small>${lv}단계 · ${STAT_NM[T.stat]} +${C.gain[lv - 1]} · ${C.price[lv - 1]}G · 이레</small></div>
           <span class="fl-bar"><i style="width:${Math.min(100, v / cap * 100)}%"></i><em>${STAT_NM[T.stat]} ${v} / ${cap}</em></span>
-          ${why ? `<span class="tr-why">${esc(TR_WHY[why] || why)}</span>` : `<button class="ux-btn sm primary" data-trs="${a.id}:${T.k}">보내기</button>`}</div>`; } }
+          ${why ? `<span class="tr-why">${esc(TR_WHY[why] || why)}</span>` : `<button class="ux-btn sm primary" data-trs="${a.id}:${T.k}">보내기</button>`}</div>`; }
+      { const late = Gm.F2ON && Gm.F2ON(s) && Gm.raidLate ? Gm.raidLate(s, [a.id], 1, (s.cfg.train && s.cfg.train.beats) || 70) : null; if (late) R += `<p class="rq-note" style="color:#9a3b26">${esc(late)}</p>`; } }   /* 113절 가-6: 111-2의 한 줄 [임시 글 · 규칙이 줌] */
     return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section></div>`;
   }
   UI.openTrain = function () { UI.open('train'); };
@@ -2381,7 +2384,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i)), gt = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a).top : null;   /* 108절 4: 지난 4주에 가장 많이 자란 능력에 ▲ */
       body = `<span class="rs core">${core[a.core]}<em>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</em></span>` + core.map((v, i) => `<span class="rs ${i === a.core ? 'mine' : ''} ${i === rosStat ? 'srt' : ''}"><b>${v}${i === gt ? '<em style="font-style:normal;color:#3d6b2c;font-size:11px"> ▲</em>' : ''}</b><i class="trk"><i style="width:${Math.min(100, v / cap * 100)}%"></i></i></span>`).join(''); }
     else if (rosView === 'att') body = `${attMini(a)}<span class="rn"><b>${Math.round(a.attach)}</b><small>/100</small></span><span class="rl">${a.contract ? '<em class="ct-tag">계약</em>' : ''}${relIcons(a) || (a.contract ? '' : '<small class="mu">—</small>')}</span>`;
-    else { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
+    else { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : a.state === 'train' ? '수행 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
       const when = k === 'town' ? '<b class="ok">지금 바로</b>' : k === 'quest' ? (w ? `<b>${w}주 뒤</b> 귀환` : '<b>이번 주</b> 귀환') : k === 'injured' ? (w ? `<b>${w}주 뒤</b> 회복` : '<b>이번 주</b> 회복') : rosVisitTxt(a);
       body = `<span class="rt2 ${k}"><i class="dot ${k}"></i>${lab}</span><span class="rw">${when}</span>`; }
     return `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${pc ? 'pty' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}>${head}${body}</button>`; }
@@ -2779,8 +2782,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const FAC_LABEL = { 게시판: '의뢰 게시판', 주점: '주점·식당', 판매창구: '소재 판매 창구', 관리소: '모험가 관리소', 집무실: '길드 마스터 집무실' };
   // 건설 메뉴 (2026-11-12 C단계, docs/design/guild_interior.md 10-4): 시설 / 장식 / 테이블 탭. 장식·테이블은 고르면 로비 배치 모드
   let facTab = 'deco';   // 2026-11-12: 시설 탭 없앰 → 시설 짓기·업그레이드는 로비의 시설 카드에서 (guild_interior.md 10-10)
+  const decoL = () => { const on = Gm.F2ON && Gm.F2ON(s); return Gm.DECO.filter(d => !d.f2 || on).map(d => on && d.id === 'dummy' ? Object.assign({}, d, { fx: '모험가가 쉴 때 와서 씁니다 · 쓰는 사람의 주력 능력이 오릅니다' }) : d); };   // [임시 글]   /* 113절: 훈련 시설 다섯은 fac2,on 1에서만 목록에 */
   function facHtml() {
-    const DE = Gm.DECO, nT = Gm.placedN(s, 'table'), tT = (DE.find(d => d.id === 'table') || {}).max || 4;
+    const DE = decoL(), nT = Gm.placedN(s, 'table'), tT = (DE.find(d => d.id === 'table') || {}).max || 4;
     const nD = DE.filter(d => d.id !== 'table' && Gm.placedN(s, d.id)).length, tD = DE.filter(d => d.id !== 'table').length;
     const tabs = [['deco', '장식', `${nD}/${tD}`], ['table', '테이블', `${nT}/${tT}`]];
     return `<div class="ux-tabs bm-tabs">${tabs.map(([k, n, c]) => `<button data-ftab="${k}" class="${facTab === k ? 'on' : ''}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</div>` + decoListHtml(facTab === 'table' ? 'table' : 'deco');
@@ -2788,7 +2792,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const DECO_ICON = id => id === 'table' ? 'assets/lobby_iso/table.png' : (Gm.DECO_BY[id] || {}).kind === 'fac' || id === 'dummy' ? 'assets/ui/hud/mi/sell.png' : `assets/deco/${(Gm.DECO_BY[id] || {}).img}.png`;   // 화-16: 시설은 그림이 없어 시설 장의 아이콘 [임시]
   const DECO_WHERE = { floor: '바닥', wall: '벽', fire: '벽 (벽난로 자리만)', table: '바닥 3칸' };
   function decoListHtml(tab) {
-    const rows = Gm.DECO.filter(d => (tab === 'table') === (d.id === 'table')).map(d => {
+    const rows = decoL().filter(d => (tab === 'table') === (d.id === 'table')).map(d => {
       const n = Gm.placedN(s, d.id), cap = Gm.capOf(s, d.id), full = n >= cap, poor = s.gold < Gm.decoPrice(s, d.id);
       if (!cap) return `<div class="fx-row bm-row off"><i class="bm-ic" style="background-image:url(${DECO_ICON(d.id)})"></i><b class="nm">${d.name}</b><span class="fx">${d.fx || d.desc || ''}</span><span class="st"><span class="fx-lock">리퀘스트 보상</span></span></div>`;
       const placed = s.place.items.filter(it => it.id === d.id);
@@ -2803,7 +2807,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let fbSel = 'table', fbLock = false;   // fbLock: 2026-11-23 책 정리 — 시설 「잠김 · 준비 중」 펼침
   const FAC_IMG = { 게시판: 'assets/lobby_iso/hot/fac_board.png', 주점: 'assets/lobby_iso/hot/fac_bar.png', 판매창구: 'assets/lobby_iso/hot/fac_sale.png' };   // 시설 아이콘이 있는 것만 (나머지는 등급 배지로 대신, Gemini 생성 예정)
   function facBookHtml() {
-    const DE = Gm.DECO, items = [DE.find(d => d.id === 'table')].concat(DE.filter(d => d.id !== 'table')).filter(Boolean);
+    const DE = decoL(), items = [DE.find(d => d.id === 'table')].concat(DE.filter(d => d.id !== 'table')).filter(Boolean);
     if (!items.some(d => d.id === fbSel)) fbSel = items[0].id;
     const lockWhy = d => d.kind === 'fac' ? (Gm.facWhy(s, d.id) || '') : '리퀘스트 보상', LC = {}; for (const w of items.filter(d => !Gm.capOf(s, d.id)).map(lockWhy)) LC[w] = (LC[w] || 0) + 1;
     const LW0 = Object.keys(LC).sort((x, y) => LC[y] - LC[x])[0];   // 5-68 ① (42-148): 잠긴 칸에서 가장 많은 얻는 법 — 설비 머리 아래에 한 번
@@ -2833,8 +2837,16 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     }
     const sec = (t, a) => a.length ? `<div class="ux-h">${t} <small>${a.length}</small></div><div class="fb-list">${a.join('')}</div>` : '';
     const R_ = `<div class="ux-h fb-top">시설</div>`   // 5-68 ③: 머리 줄의 수를 뺌 — 소제목의 수는 그대로
-      + sec('지을 수 있음', G.can) + sec('운영 중', G.run) + (G.lock.length ? `<button class="ux-h fb-fold" data-fblock="1">잠김 · 준비 중 <small>${G.lock.length}</small> <i>${fbLock ? '접기 ▾' : '펼치기 ▸'}</i></button>${fbLock ? `<div class="fb-list fb-lock2">${G.lock.join('')}</div>` : ''}` : '');   // 지을 수 있는 시설을 맨 위에, 잠김은 한 줄짜리 2열
+      + sec('지을 수 있음', G.can) + sec('운영 중', G.run) + f2SecHtml() + (G.lock.length ? `<button class="ux-h fb-fold" data-fblock="1">잠김 · 준비 중 <small>${G.lock.length}</small> <i>${fbLock ? '접기 ▾' : '펼치기 ▸'}</i></button>${fbLock ? `<div class="fb-list fb-lock2">${G.lock.join('')}</div>` : ''}` : '');   // 지을 수 있는 시설을 맨 위에, 잠김은 한 줄짜리 2열
     return `<div class="bk2 bk-fac"><section class="bk-l">${L}</section><section class="bk-r">${R_}${L2 ? `<div class="fb-deco2">${L2}</div>` : ''}</section></div>`;   // 화-23: 찾은 짝 · 한스는 오른쪽 아래
+  }
+  function f2SecHtml() {   /* 113절 나-1 (시안 02-1): 훈련 시설 — 갈래마다 한 줄(키우는 능력 · 레벨 · 유지비 · 상태 · 레벨 올리기) · 아래에 다음 유지비 [임시 글] */
+    const V = Gm.f2View ? Gm.f2View(s) : null; if (!V || !V.rows.length) return '';
+    const stc = ['#dcebd0;color:#3d6b2c', '#f4e3a8;color:#7a5a10', '#f4d0c8;color:#9a3b26'];
+    const rows = V.rows.map(r => { const up = r.why === null ? `<button class="ux-btn sm primary" data-f2up="${r.id}">Lv ${r.lv + 1}로 올리기 <b>${fmt(r.cost)}G</b></button>` : r.why === 'gold' ? `<button class="ux-btn sm" disabled title="금고가 모자랍니다">Lv ${r.lv + 1}로 올리기 <b>${fmt(r.cost)}G</b></button>` : r.why === 'use' ? `<small class="muted">쓴 횟수 ${r.use} / ${r.need}</small>` : '';
+      return `<div class="fb-row run"><span class="tx"><b>${esc(r.name)}${r.n > 1 ? ` ×${r.n}` : ''}</b><i class="up">${r.stat == null ? '쓰는 사람의 주력 능력' : STAT_NM[r.stat]} · Lv ${r.lv} · 넉 주마다 ${fmt(r.upkeep)}G</i></span><span class="st"><span style="padding:1px 8px;border-radius:8px;background:${stc[r.st]}">${r.stName}</span> ${up}</span></div>`; }).join('');
+    const nx = V.gold <= 0 ? '금고가 마이너스라 내지 못합니다 — 시설이 낡습니다' : `다음 유지비 ${fmt(V.next)}G · ${V.left}주 뒤${V.after < 0 ? ` · 내면 금고가 −${fmt(-V.after)}G` : ''}`;
+    return `<div class="ux-h">훈련 시설 <small>${V.rows.length}</small></div><div class="fb-list">${rows}</div><p class="muted small" style="margin:4px 2px">${nx}${V.owe ? ` · 밀린 몫 ${fmt(V.owe)}G` : ''}</p>`;
   }
   function facListHtml() {
     const all = ['게시판', '접수대', '주점', '판매창구'].concat(FACS), run = [], can = [], lock = [];
@@ -3303,6 +3315,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       { const bc = e.target.closest('[data-bchart], [data-bper]'); if (bc && popup === 'trade') { if (bc.dataset.bchart) buyChart = buyChart === bc.dataset.bchart ? null : bc.dataset.bchart; else buyChartW = +bc.dataset.bper; renderPopup(); return; } }
       { const lk = e.target.closest('[data-lgk]'); if (lk && popup === 'ledger') { lgSel = lk.dataset.lgk || null; renderPopup(); return; } }   // 2026-11-20 장부 항목 → 오른쪽 상세
       { const fl = e.target.closest('[data-fblock]'); if (fl && popup === 'fac') { fbLock = !fbLock; renderPopup(); return; } }
+      { const fu = e.target.closest('[data-f2up]'); if (fu && popup === 'fac') { const r = Gm.f2LvUp(s, fu.dataset.f2up); if (!r.ok) toast(r.why === 'gold' ? '금고가 모자랍니다' : '아직 올릴 수 없습니다', 'warn'); else { hooks.changed(); toast(`Lv ${r.lv}이 되었습니다 (${fmt(r.cost)}G)`, 'info'); } renderPopup(); return; } }   /* 113절 가-3 [임시 글] */
       { const ml = e.target.closest('[data-mtlog]'); if (ml && popup === 'trade') { mtLog = !mtLog; renderPopup(); return; } }
       { const bg = e.target.closest('[data-bgold]'); if (bg && popup === 'trade' && Gm.gqOn(s)) { if (bg.disabled) return; const [id, k] = bg.dataset.bgold.split(':'), r = Gm.setBuyGold(s, id, k === 'auto' ? null : Math.max(1, Math.min(Gm.buyGoldMax(s, id), Gm.matBuyPrice(s, id) + +k))); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); return; } }
       { const br = e.target.closest('[data-brate]'); if (br && popup === 'trade' && Gm.gqOn(s)) { if (br.disabled) return; const [id, k] = br.dataset.brate.split(':'), st = s.cfg.econ.buyRateStep || 0.05, r = Gm.setBuyRate(s, id, Gm.polRate(s, id) + +k * st); if (!r.ok) toast(r.why, 'warn'); hooks.changed(); renderPopup(); return; } }   // 2026-11-20 결정 52: 소재별 매입가 ±5%

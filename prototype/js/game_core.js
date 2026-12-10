@@ -497,7 +497,7 @@
     const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid), lv = trainLvOf(s, k), pr = C.price[lv - 1];
     s.gold -= pr; s.month.train = (s.month.train || 0) - pr;
     a.train = { k, lv, until: s.tick + (C.beats || BPW(s)) };
-    if (F2ON(s)) { a.state = 'train'; a.sub = 'idle'; a.until = s.week + 1; }   /* 113절 가-6: 문으로 나가 1주 뒤 문으로 돌아옴 — 로비 · 「길드에 있는 사람」에서 빠짐 */
+    if (F2ON(s)) { a.state = 'train'; a.sub = 'idle'; a.until = s.week + 1; if (a.lob) a.lob = null; }   /* 113절 가-6: 문으로 나가 1주 뒤 문으로 돌아옴 — 로비 · 「길드에 있는 사람」에서 빠짐 */
     log(s, `${J(a.name, '을', '를')} ${T.names[lv - 1]}에 보냈습니다. (이레 · ${pr}G)`, 'grow', { who: [a.name] });   // [임시 글]
     const st = s.stats.train = s.stats.train || { n: 0, gold: 0, by: {} }; st.gold += pr;
     return { ok: true, until: a.train.until, price: pr };
@@ -508,7 +508,7 @@
       if (!a.train || a.train.k === 'scout' || s.tick + 1 < a.train.until) continue;   /* 107절 3: 정찰은 raidBeat가 */    // 그 박자가 끝날 때 닿으면 (보낸 때부터 70박자째) if (!a.alive) { delete a.train; continue; }
       const C = TC(s), T = TRAIN_BY[a.train.k], lv = a.train.lv || 1, cap = C.cap[lv - 1], v = Math.max(0, Math.min(C.gain[lv - 1], cap - a.stats[T.stat]));
       const got = v > 0 ? growStat(s, a, T.stat, v, T.names[lv - 1], true) : 0; delete a.train; maxOf(s, a);
-      if (a.state === 'train') { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.readyT = s.tick; a.lookT = s.tick; }   /* 113절 가-6: 문으로 돌아옴 */   /* 108절 2: 수행 — 주 능력이면 별 [임시] */
+      if (a.state === 'train') { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.readyT = s.tick; a.lookT = s.tick; if (TD(s)) { a.lob = null; const L = lobInit(s, a, true); L.run = [{ k: 'walk', to: LMAP().doorIn }, { k: 'settle' }]; } }   /* 113절 가-6: 문으로 돌아옴 */   /* 108절 2: 수행 — 주 능력이면 별 [임시] */
       if (C.attach) a.attach = Math.min(100, a.attach + C.attach);
       const N = s.trainN = s.trainN || {}; N[T.k] = (N[T.k] || 0) + 1; a.trainDone = (a.trainDone || 0) + 1;
       log(s, `${J(a.name, '이', '가')} ${T.names[lv - 1]}${J(T.names[lv - 1], '을', '를').slice(T.names[lv - 1].length)} 마쳤습니다. (${STATS[T.stat]} ${trainGainTxt(got, C.gain[lv - 1])})`, 'grow', { who: [a.name] });   // [임시 글] · 65절 나: 수는 정수로 (셈은 그대로)
@@ -3768,7 +3768,7 @@
   }
   function f2Gain(s, id) { const lm = f2Arr(s, 'lvMul', [1, 1.5, 2]), st = f2St(s, id); return F2V(s, 'gain', 0.15) * (lm[f2Lv(s, id) - 1] || 1) * (st === 1 ? F2V(s, 'wornMul', 0.5) : st >= 2 ? 0 : 1); }
   function f2Free(s, it) { const b = f2Of(s).busy[it.uid]; return !b || s.tick >= b.until; }
-  function f2Pick(s, a) {   // 가-2 「어느 시설」 [임시 — 사용자께 여쭙는 중 · 출발값]: ① 자기 주력 능력의 시설(없으면 허수아비) → ② 비어 있는 아무 시설(가장 적게 쓴 것부터)
+  function f2Pick(s, a) {   // 가-2 「어느 시설」 정함(42-275): ① 자기 주력 능력의 시설(없거나 누가 쓰는 중이면 허수아비) → ② 비어 있는 아무 시설(가장 적게 쓴 것부터)
     const ok = it => DECO_BY[it.id] && (DECO_BY[it.id].f2 || it.id === 'dummy') && f2St(s, it.id) < 2 && f2Free(s, it), L = s.place.items.filter(ok); if (!L.length) return null;
     const own = L.find(it => F2_STAT(it.id) === a.core) || L.find(it => it.id === 'dummy'); if (own) return own;
     const U = f2Of(s).use; return L.slice().sort((x, y) => (U[x.id] || 0) - (U[y.id] || 0) || x.uid - y.uid)[0];
@@ -3780,9 +3780,12 @@
       const i = b.stat != null ? b.stat : a.core, got = growStat(s, a, i, b.v, f2Name(b.id), true); F.stat.gain += got; }
     for (const a of s.advs) {
       if (!a.alive || a.state !== 'town' || (a.sub || 'idle') !== 'idle' || a.train || a.funPlay || a.f2D === day || s.tick < (a.f2T || 0) || reqReserved(s, a) || bossPlanOf(s, a)) continue;
+      if (TD(s) && a.lob && (a.lob.busy || a.lob.out || (a.lob.cur && a.lob.cur.k !== 'walk'))) continue;   // 로비의 일(보고 · 술 · 떠남)에 묶인 사람은 다음 박자에 — 자리로 걷던 사람은 그 자리에서 돌아섬(lobCut)
       const it = f2Pick(s, a); if (!it) continue;
       const v = f2Gain(s, it.id); if (!(v > 0)) continue;
-      F.busy[it.uid] = { aid: a.id, id: it.id, until: s.tick + nB, stat: F2_STAT(it.id), v }; a.f2D = day; a.f2T = s.tick + nB; a.lookT = Math.max(a.lookT || 0, s.tick + nB);   // 그동안 게시판을 보지 않음(다트와 같은 꼴)
+      let go = 0; if (TD(s)) { if (a.lob && (a.lob.cur || a.lob.run.length)) lobCut(s, a); const L = lobInit(s, a, false), M = LMAP(), C = M.apClamp || [0, 13], to = [Math.min(C[1], Math.max(C[0], it.gx + 1.25 <= C[1] ? it.gx + 1.25 : it.gx - 0.25)), Math.min(C[1], it.gy + 0.55)]; /* 칸의 오른쪽 옆(벽 쪽이면 왼쪽 옆) */ go = Math.ceil((L.sit ? M.standUp : 0) + lobWalk(L.pos, to));   /* 나-2: 시설의 칸 옆에 서서 씀(술 주문과 같은 꼴) → 다시 자리로 · 걷는 박자만큼 늦게 시작 */
+        L.busy = 'f2'; L.spot = null; L.run = [].concat(L.sit ? [{ k: 'up' }] : [], [{ k: 'walk', to }, { k: 'idle', d: nB }, { k: 'free' }, { k: 'settle' }]); }
+      F.busy[it.uid] = { aid: a.id, id: it.id, t0: s.tick + go, until: s.tick + go + nB, stat: F2_STAT(it.id), v }; a.f2D = day; a.f2T = s.tick + go + nB; a.lookT = Math.max(a.lookT || 0, s.tick + go + nB);   // 3박자 — 그동안 게시판을 보지 않음(다트와 같은 꼴)
       F.use[it.id] = (F.use[it.id] || 0) + 1; a.f2N = (a.f2N || 0) + 1;
     }
     if (s.tick % BPW(s) === 0 && s.week % WPM === WPM - F2V(s, 'warnWeeks', 2) && F.warnW !== s.week && f2Items(s).length) {   // 가-5 알림: 달 끝 2주 전 · 금고가 다음 유지비보다 적으면 한 번
@@ -4358,10 +4361,10 @@
     if (a.state === 'train') return a.train ? a.train.until : s.tick;   /* 113절 가-6 */
     if (a.state !== 'quest') return s.tick; const x = s.active.find(y => !y.end && y.party.includes(a.id)); return x ? tripBackT(s, x) : s.tick; }
   const raidAway = (s, a) => raidWatch(s) && (a.state === 'quest' || a.state === 'train') && advBackT(s, a) > raidDayT(s);
-  function raidLate(s, ids, wks) {   // 지금 이 사람들을 보내면(모이면 떠남) 침공의 박자까지 돌아오지 못하는가 → 알림 글 [임시 글] · 아니면 null
+  function raidLate(s, ids, wks, beats) {   /* beats: 그 박자 수만큼 나가는 일(113절 수행) — 없으면 원정의 어림 */   // 지금 이 사람들을 보내면(모이면 떠남) 침공의 박자까지 돌아오지 못하는가 → 알림 글 [임시 글] · 아니면 null
     if (!raidWatch(s) || s.raid.st !== 'notice') return null; const P = (ids || []).map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive); if (!P.length) return null;
     const go = Math.max(s.tick, ...P.map(a => advBackT(s, a)));
-    return go + (s.cfg.adv.prepBeats || 0) + RLV(s, 'lateWalk', 36) + nqDead(s) * (wks || 1) + tripEndB(s) > raidDayT(s) ? '침공의 날까지 돌아오지 못합니다' : null;
+    return (beats != null ? go + beats : go + (s.cfg.adv.prepBeats || 0) + RLV(s, 'lateWalk', 36) + nqDead(s) * (wks || 1) + tripEndB(s)) > raidDayT(s) ? '침공의 날까지 돌아오지 못합니다' : null;
   }
   const raidDefKey = s => raidDefs(s, true).map(a => a.id).join(',');
   function raidOddsBeat(s, R) {   // 112-5 (결정 42-269): 「세울 수 있는 사람」의 묶음이 바뀐 박자(떠남 · 돌아옴 · 다침 · 정찰)에도 대비도를 다시 셈 — 주가 바뀔 때는 raidWeekly가 셈

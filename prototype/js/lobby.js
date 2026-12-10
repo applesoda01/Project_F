@@ -181,10 +181,22 @@
     if (d.kind === 'table') { const tb = floorImg(g, 'iso_table', it.gx, it.gy); tb.z += 0.5; return [floorImg(g, 'iso_chair_l', it.gx - 1, it.gy), floorImg(g, 'iso_chair_r', it.gx, it.gy - 1), tb]; }
     if (d.kind === 'wall' || d.kind === 'fire') return [wallImg(g, d.img, it.wall, it.i, d.kind === 'fire')];
     if (d.kind === 'fac') return [facBlock(g, d, it.gx, it.gy)];   // 2026-12-01 화-16: 시설 셋 — 그림이 없어 색이 다른 받침과 이름표 [임시]
+    if (d.f2 || (it.id === 'dummy' && f2On())) return [f2Block(g, it, d)];   /* 113절 나-2: 훈련 시설 — 그림이 나오기 전에는 허수아비 그림 + 능력의 글자 · 낡음 / 멈춤은 어둡게 · 쓰는 동안 위에 작은 막대 [임시] */
     if (it.id === 'dummy') return [dummyBlock(g, it.gx, it.gy)];   // 2026-12-01 화-27: 훈련 허수아비 — 그림이 없어 말뚝과 이름표 [임시] · 수행 중인 사람의 이름을 그 옆에
     return [floorImg(g, pairImg || d.img, it.gx, it.gy)];   // 5-15: 짝이 된 장식은 짝의 그림
   }
   function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
+  const f2On = () => { const G = root.GuildGame, S = root.Director && root.Director.s; return !!(G && G.F2ON && S && G.F2ON(S)); };
+  function f2Block(g, it, d) {
+    const key = A.items[it.id] && A.items[it.id].img ? it.id : 'deco_dummy', o = (A.items[key] || {}).img ? floorImg(g, key, it.gx, it.gy) : dummyBlock(g, it.gx, it.gy), f0 = o.f, bx = o.box;   // 그림을 못 읽은 판은 지금의 말뚝 그림   // assets/deco/tr_str.png 따위가 들어오면 그것을 씀(manifest에 이름이 있을 때)
+    o.f = () => { if (!g) return; const G = root.GuildGame, S = root.Director && root.Director.s, F = S && G.f2Of ? G.f2Of(S) : null, st = F ? (F.st[it.id] || 0) : 0;
+      g.save(); if (st) g.filter = st >= 2 ? 'brightness(0.45) saturate(0.4)' : 'brightness(0.72)'; f0(); g.restore();
+      const cx = bx[0] + bx[2] / 2, lab = d.stat != null ? ['힘', '민첩', '지력', '정신', '기교'][d.stat] : '주력';
+      tagAt(g, lab, cx, bx[1] + bx[3] + 6, 13); if (st >= 2) tagAt(g, '멈춤', cx, bx[1] + bx[3] * 0.45, 14);
+      const b = F && F.busy[it.uid]; if (b && S.tick >= (b.t0 != null ? b.t0 : 0) && S.tick < b.until) { const n = (S.cfg.fac2 && S.cfg.fac2.useBeats) || 3, k = Math.max(0, Math.min(1, 1 - (b.until - S.tick - ((root.Director && root.Director.bf) || 0)) / n)), w = 54, x = cx - w / 2, y = bx[1] - 10;
+        g.fillStyle = 'rgba(30,20,10,.8)'; g.fillRect(x - 1, y - 1, w + 2, 8); g.fillStyle = '#e8b44a'; g.fillRect(x, y, w * k, 6); } };
+    return o;
+  }
   function dummyBlock(g, gx, gy) {   // [임시] 한 칸 · 말뚝 + 가로대 + 짚 머리 · 수행 중인 사람 이름 (화-27 ③ 「허수아비 옆」)
     const im = (A.items.deco_dummy || {}).img;
     if (im) { const o = floorImg(g, 'deco_dummy', gx, gy), f0 = o.f, bx = o.box; o.f = () => { if (!g) return; f0(); const S = root.Director && root.Director.s, who = S ? S.advs.filter(a => a.alive && a.train).map(a => a.name) : []; tagAt(g, who.length ? `수행 중: ${who.join(' · ')} [임시]` : '훈련 허수아비 [임시]', bx[0] + bx[2] / 2, bx[1] - 12, 14); }; return o; }   // 5-15: 그림 · 이름표는 그대로
