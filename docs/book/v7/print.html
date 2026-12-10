@@ -278,10 +278,11 @@
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v7-진행판"><a class="header" href="#v7-진행판">V7 진행판</a></h1>
 <blockquote>
-<p><strong>쓴 때: 2026-12-10 10:42 · 기준 커밋 <code>(이 쪽을 올린 커밋)</code></strong> — 이 쪽이 진행의 원본입니다. 일이 넘어가거나 끝날 때마다 아키(A세션)가 고쳐 올립니다.
+<p><strong>쓴 때: 2026-12-10 14:15 · 기준 커밋 <code>(이 쪽을 올린 커밋)</code></strong> — 이 쪽이 진행의 원본입니다. 일이 넘어가거나 끝날 때마다 아키(A세션)가 고쳐 올립니다.
 <strong>끝의 표지:</strong> 개선 기획서(초안 3)의 도입 1단계 — 「침공 예고 + 정찰 + 등록 모험가 살피기 + 의뢰 편성」의 판을 사용자가 해 봄: 「예고 → 방향을 돌림 → 결과」가 한 바퀴 도는가 (기획서 첫 쪽의 도입 순서 1에서 옮김 — 사용자께 확인 전)
 원본 자료: 저장소의 <code>docs/progress/v7.json</code>. 이 쪽은 <code>node docs/tools/progress-gen.mjs v7</code>가 그 자료에서 짓습니다(합계를 손으로 세지 않음).
 <strong>V7 진행판은 <a href="improve/index.html">개선 기획서</a>(초안 3 · 2026-12-09 · 길드의 환경이 모험가를 키운다)를 셉니다 — 왼쪽 차례의 「13. 개선 기획서 (V7)」.</strong> 사용자가 12-09 18:52에 묶음으로 건네심 · 18:54 「저 파일이 최신이야」 · 12-10에 책의 새 장으로 옮김(결정 42-220). 앞서 이 판이 세던 「석 달마다 침공」은 <strong>앞 버전</strong>입니다(<a href="raid/index.html">앞 버전의 글</a>). 화면 시안의 그림은 <code>docs/design/improve_draft3_1209/</code>에서 봅니다.
+<strong>2026-12-10에 기획서의 일곱 파일을 하나씩 보며 정할 것을 모두 정했습니다(결정 42-217 ~ 42-239).</strong> 이 판은 그 뒤의 모습입니다 — 「논의 필요」였던 줄 가운데 정한 것은 「명세 필요」의 줄에 합쳤고, 남은 「논의 필요」는 그림을 만드는 일 · 그림이 나온 뒤에 정할 것 · 따로 기획할 것입니다. 초안 3과 달라진 큰 것: 훈련 시설 다섯을 새로 만듦 · 대비 의뢰는 마스터가 지명 · 끝 침공은 건드리지 않음 · 방어전의 싸움터를 새로 그리고 마을이 부서지면 짐 · 손의 점수는 고비 레벨에만 · 적성 대신 별 · 모험가마다 스킬을 다르게(넣음).
 대분류 가 ~ 바는 기획서 첫 쪽의 <strong>도입 순서 1 ~ 6</strong>입니다. 근거의 「기획서 03 4장」은 그 묶음의 쪽과 장, 「정함」은 그 쪽의 「정한 것(2026-12-09)」 표, 「☐」는 「정할 것」 표입니다. <strong>수치는 모두 조정 전의 가정값</strong>이고(기획서 첫 쪽), 간격 16주 · 예고 8주는 다 지은 뒤에 조절합니다(사용자 12-09 18:57).
 설계 1호 · 개발 1호 · 개발 2호의 V6 쪽 일(2차의 판 앞의 버그 · 원정의 시계 · 살리기)은 <strong><a href="../v6/progress.html">V6 진행판</a>과 V6 책의 부록 H</strong>에서 이어 갑니다.
 <strong>앞 버전에서 무엇이 바뀌었나:</strong> 약점(그 능력이 주력인 직업의 공격 1.5배) → 침공마다 유리한 직업 1.5배 · 맞는 직업은 침공 몬스터가 정함 / 석 달마다 → 16주 간격 · 8주 전 예고 · 작은 침공 3번 / 척후(단계마다 기교의 문턱) → 정찰(침공 대비 의뢰 · 3단계) / 침공 앞의 준비 → 대비 의뢰 · 배치 · 정비 / 새로 든 것: 의뢰 편성 · 시설의 유지비와 노후화 · 방어선 셋 · 성장 몫 옮기기.</p>
@@ -289,25 +290,38 @@
 <div class="pf-key">
 <p><strong>지금 한 줄</strong></p>
 <ul>
-<li>표지 안의 소분류 <strong>62개</strong> 가운데 <strong>완료 0</strong> · 작업중 0 · 넘김 0 · 명세 필요 39 · 논의 필요 23 — 진행도 <strong>0%</strong></li>
-<li>지어지고 있거나 지을 준비가 된 것(완료 + 작업중 + 넘김): 0개 (0%)</li>
-<li>아직 손대지 않은 것(명세 필요 + 논의 필요): 62개 (100%)</li>
+<li>표지 안의 소분류 <strong>60개</strong> 가운데 <strong>완료 3</strong> · 작업중 0 · 넘김 16 · 명세 필요 31 · 논의 필요 10 — 진행도 <strong>5%</strong></li>
+<li>지어지고 있거나 지을 준비가 된 것(완료 + 작업중 + 넘김): 19개 (32%)</li>
+<li>아직 손대지 않은 것(명세 필요 + 논의 필요): 41개 (68%)</li>
 </ul>
 </div>
 <h2 id="한눈에"><a class="header" href="#한눈에">한눈에</a></h2>
-<div class="table-wrapper"><table><thead><tr><th>대분류</th><th style="text-align: center">소분류</th><th style="text-align: center">완료</th><th style="text-align: center">작업중</th><th style="text-align: center">넘김</th><th style="text-align: center">명세 필요</th><th style="text-align: center">논의 필요</th><th>진행도</th></tr></thead><tbody>
-<tr><td><strong>가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성</strong></td><td style="text-align: center">19</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">15</td><td style="text-align: center">4</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>나. 2단계 — 성장 몫 옮기기 · 모험가 카드</strong></td><td style="text-align: center">6</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">4</td><td style="text-align: center">2</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>다. 3단계 — 방어선 셋 · 배치 · 정비</strong></td><td style="text-align: center">20</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">12</td><td style="text-align: center">8</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>라. 4단계 — 사전 작전</strong></td><td style="text-align: center">3</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">2</td><td style="text-align: center">1</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>마. 5단계 — 시설: 성장 효과 → 유지비 · 노후화</strong></td><td style="text-align: center">6</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">5</td><td style="text-align: center">1</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>바. 6단계 — 적성 · 식당 메뉴 · 마을 투자</strong></td><td style="text-align: center">4</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">1</td><td style="text-align: center">3</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>사. 아이디어 · 미뤄 둔 것 · 이 판 밖에서 정할 것</strong></td><td style="text-align: center">4</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">4</td><td>░░░░░░░░░░ 0%</td></tr>
-<tr><td><strong>모두</strong></td><td style="text-align: center"><strong>62</strong></td><td style="text-align: center"><strong>0</strong></td><td style="text-align: center"><strong>0</strong></td><td style="text-align: center"><strong>0</strong></td><td style="text-align: center"><strong>39</strong></td><td style="text-align: center"><strong>23</strong></td><td>░░░░░░░░░░ <strong>0%</strong></td></tr>
+<div class="table-wrapper"><table><thead><tr><th>대분류</th><th style="text-align: center">소분류</th><th style="text-align: center">완료</th><th style="text-align: center">작업중</th><th style="text-align: center">넘김</th><th style="text-align: center">명세 필요</th><th style="text-align: center">논의 필요</th><th>진행도</th><th style="text-align: center">지금</th></tr></thead><tbody>
+<tr><td><strong>가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성</strong></td><td style="text-align: center">19</td><td style="text-align: center">3</td><td style="text-align: center">0</td><td style="text-align: center">16</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td>██░░░░░░░░ 16%</td><td style="text-align: center">◀</td></tr>
+<tr><td><strong>나. 2단계 — 성장 몫 옮기기 · 별 · 모험가 카드</strong></td><td style="text-align: center">6</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">6</td><td style="text-align: center">0</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>다. 3단계 — 방어선 셋 · 배치 · 정비</strong></td><td style="text-align: center">16</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">13</td><td style="text-align: center">3</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>라. 4단계 — 사전 작전</strong></td><td style="text-align: center">2</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">2</td><td style="text-align: center">0</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>마. 5단계 — 시설: 훈련 시설 다섯 → 유지비 · 노후화</strong></td><td style="text-align: center">8</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">6</td><td style="text-align: center">2</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>바. 6단계 — 모험가마다 스킬 · 식당 메뉴 · 마을 투자</strong></td><td style="text-align: center">7</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">4</td><td style="text-align: center">3</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>사. 이 판 밖에서 정할 것</strong></td><td style="text-align: center">2</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">2</td><td>░░░░░░░░░░ 0%</td><td style="text-align: center"></td></tr>
+<tr><td><strong>모두</strong></td><td style="text-align: center"><strong>60</strong></td><td style="text-align: center"><strong>3</strong></td><td style="text-align: center"><strong>0</strong></td><td style="text-align: center"><strong>16</strong></td><td style="text-align: center"><strong>31</strong></td><td style="text-align: center"><strong>10</strong></td><td>█░░░░░░░░░ <strong>5%</strong></td><td style="text-align: center"></td></tr>
 </tbody></table>
 </div>
 <ul>
 <li>표지 밖으로 둔 것 1개는 셈에 넣지 않았습니다.</li>
+</ul>
+<h3 id="지금-있는-자리---가-1단계--예고--정찰--살피기--의뢰-편성"><a class="header" href="#지금-있는-자리---가-1단계--예고--정찰--살피기--의뢰-편성">지금 있는 자리 ◀ — 가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>중분류</th><th style="text-align: center">소분류</th><th style="text-align: center">완료</th><th style="text-align: center">작업중</th><th style="text-align: center">넘김</th><th style="text-align: center">명세 필요</th><th style="text-align: center">논의 필요</th><th style="text-align: center">지금</th></tr></thead><tbody>
+<tr><td><strong>가-0 바탕</strong></td><td style="text-align: center">1</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">1</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center"></td></tr>
+<tr><td><strong>가-1 의뢰 편성</strong></td><td style="text-align: center">7</td><td style="text-align: center">2</td><td style="text-align: center">0</td><td style="text-align: center">5</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">◀</td></tr>
+<tr><td><strong>가-2 침공의 간격과 예고</strong></td><td style="text-align: center">6</td><td style="text-align: center">1</td><td style="text-align: center">0</td><td style="text-align: center">5</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center"></td></tr>
+<tr><td><strong>가-3 정찰과 등록 모험가 살피기</strong></td><td style="text-align: center">5</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center">5</td><td style="text-align: center">0</td><td style="text-align: center">0</td><td style="text-align: center"></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>방금 한 것:</strong> 1단계의 명세를 모두 넘김 — 앞 묶음 106절(바탕 · 의뢰 편성) · 뒤 묶음 107절(작은 침공의 예고 · 정찰 · 살피기)</li>
+<li><strong>지금:</strong> 개발 1호가 106절(의뢰 편성)을 짓는 중 · 개발 2호가 V7 책을 다시 지음(10-23)</li>
+<li><strong>다음:</strong> 106절이 올라오면 개발 2호가 돌려 봄 → 개발 1호가 107절 → 설계 1호는 2단계(나)의 명세</li>
 </ul>
 <h2 id="상태의-뜻"><a class="header" href="#상태의-뜻">상태의 뜻</a></h2>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: center">표시</th><th>상태</th><th>뜻</th></tr></thead><tbody>
@@ -324,122 +338,126 @@
 </ul>
 <h2 id="지금-세션마다-하는-일"><a class="header" href="#지금-세션마다-하는-일">지금 세션마다 하는 일</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>세션</th><th>지금</th><th>다음</th></tr></thead><tbody>
-<tr><td>설계 1호</td><td>V7 1단계(가)에서 정할 것을 사용자께 하나씩 여쭘</td><td>1단계의 명세(규칙 · 화면 · 받는 기준) → 개발 1호에게 넘김</td></tr>
-<tr><td>개발 1호</td><td>V6의 일을 마침(P-41 · 12-09 19:38)</td><td><strong>V7을 지음 — 규칙과 화면 모두</strong>(결정 42-215) · 1단계의 명세가 올라오면 시작</td></tr>
-<tr><td>개발 2호</td><td>V6의 마지막 확인을 마침(12-09 20:09 「2차의 판을 드려도 되는가: 예」)</td><td><strong>V7에서 지은 것을 돌려 봄</strong>(지은 사람이 아닌 손 · 결정 42-215)</td></tr>
+<tr><td>설계 1호</td><td>1단계의 명세를 모두 올림(106절 · 107절)</td><td><strong>2단계(나 — 성장 몫 옮기기 · 별 · 모험가 카드)의 명세</strong> · 106절이 올라오면 개발 2호에게 돌려 볼 것(10-24)</td></tr>
+<tr><td>개발 1호</td><td><strong>106절 — V7 첫 묶음(바탕 <code>?v7=1</code> + 의뢰 편성)을 짓는 중</strong></td><td><strong>107절 — 작은 침공의 예고 + 정찰 + 살피기</strong>(106절을 올리고 개발 2호가 끈 판의 기준을 본 뒤)</td></tr>
+<tr><td>개발 2호</td><td><strong>10-23 — V7 책을 다시 지음</strong>(13장과 진행판의 ◀가 보이게 · 사용자가 붙여 넣으시면 시작)</td><td>106절이 올라오면 돌려 봄(끈 판의 기준 · <code>?v7=1</code> 25주 통째 · 편성 둘의 견줌)</td></tr>
 <tr><td>유키 · 아키</td><td><strong>V7에는 쓰지 않음</strong>(사용자 12-10 「여기서 전부 진행하는걸로 할게」 → 「2」) — 앞 버전의 지시문(<a href="raid/index.html">석 달마다 침공</a> 5-10)은 붙여 넣지 않음</td><td>—</td></tr>
 </tbody></table>
 </div>
-<h2 id="가-1단계--예고--정찰--살피기--의뢰-편성--0--19"><a class="header" href="#가-1단계--예고--정찰--살피기--의뢰-편성--0--19">가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성 — 0 / 19</a></h2>
+<h2 id="가-1단계--예고--정찰--살피기--의뢰-편성--3--19-"><a class="header" href="#가-1단계--예고--정찰--살피기--의뢰-편성--3--19-">가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성 — 3 / 19 ◀</a></h2>
 <p>이것만으로 「예고 → 방향을 돌림 → 결과」가 한 바퀴 돈다. 방어전은 지금 것에 유리한 직업 1.5배만 넣는다 (기획서 첫 쪽 도입 순서 1 · 01 · 03)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>가-1 의뢰 편성</strong></td><td>게시판 편성 — 유형 다섯의 칸 수를 주마다 정함(칸 10 · 한 유형 최대 5 · 유형마다 한도 처음 3칸) · 길드 의뢰는 그대로 두고 그 위에 얹음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 01 2장 · 정함</td></tr>
-<tr><td></td><td>유형마다 수수료(5 · 10 · 15 · 20%) — 요율 한 단계에 모험가의 선택 ±15%</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 01 2장</td></tr>
-<tr><td></td><td>유형이 키우는 능력(토벌 = 힘 · 사냥·채집 = 민첩 · 조사 = 지력 · 호위·구호 = 정신 · 탐사 = 기교) · 같은 유형 3번마다 +1</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 01 2장 · 정함</td></tr>
-<tr><td></td><td>의뢰 틀(<code>quest_frames_F.json</code>)의 능력을 위 표에 맞춤 — 어긋나는 틀은 틀 쪽을 고침</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 01 4장</td></tr>
-<tr><td></td><td>화면 — 「의뢰」 장의 편성 줄(칸 수 − + · 수수료) · 예상 수수료 · 자라는 쪽</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 01 시안 01-1</td></tr>
-<tr><td></td><td>길드 의뢰로 붙인 종이의 성장 — 편성의 종이와 같게 / 더 크게</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 01 ☐</td></tr>
-<tr><td><strong>가-2 침공의 간격과 예고</strong></td><td>작은 침공 3번(16 · 32 · 48주) · 침공 사이 16주 · 예고 8주 전(앞 4주 키우는 기간 · 뒤 4주 준비 기간)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 2장 · 사용자 12-09 18:57</td></tr>
-<tr><td></td><td>첫 침공은 모험가 수를 봄(모자라면 예고가 미뤄짐) · 규모는 예고 때의 모험가 수에 맞춤</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 2장 · 정함</td></tr>
-<tr><td></td><td>침공마다 상대와 유리한 직업이 다름(늑대 떼 = 전사 · 박쥐 떼 = 궁수 · 망령 = 마법사 · 성직자) — 지금의 방어전에 유리한 직업 1.5배</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 2장 · 첫 쪽 도입 순서 1</td></tr>
-<tr><td></td><td>침공을 막으면 왕궁의 보상</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 5장 · 정함</td></tr>
-<tr><td></td><td>화면 — 로비 「다음 목표」 카드의 예고 줄 · [준비]</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 시안 03-1</td></tr>
-<tr><td></td><td>첫 침공의 문턱 — 모험가 5명 / 4명 / 6명</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 03 ☐</td></tr>
-<tr><td></td><td>끝 침공의 조건(리퀘스트 10번 / 작은 침공 셋을 치름) · 끝 침공의 예고(2주 / 8주)</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 03 ☐</td></tr>
-<tr><td><strong>가-3 정찰과 등록 모험가 살피기</strong></td><td>침공 대비 의뢰의 틀 — 길드 의뢰에 따로 2건 · 규모 셋(40 · 80 · 140G) · 모험가가 스스로 받음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장 · 정함</td></tr>
-<tr><td></td><td>정찰 의뢰 · 정찰 단계 0 ~ 3(상대의 종류와 유리한 직업 → 수와 차례 · 오는 길 → 우두머리와 약점)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장</td></tr>
-<tr><td></td><td>조사 의뢰를 많이 편성한 길드는 예고가 1단계에서 시작</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장 · 01 2장</td></tr>
-<tr><td></td><td>등록 모험가 살피기 — 「유리」 표시 · 세울 수 있는 사람 · 모자란 것을 방어선의 자리로 알림</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 3장</td></tr>
-<tr><td></td><td>화면 — 「리퀘스트」 장의 침공 카드 · 차례 카드 · 대비도 · 길드 의뢰 쪽의 대비 의뢰 2칸</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 시안 03-2 · 03-3</td></tr>
-<tr><td></td><td>대비 의뢰를 받을 사람 — 스스로 받음 / 지명</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 03 ☐</td></tr>
+<tr><td><strong>가-0 바탕</strong></td><td>V7은 2차의 판(<code>?ten=1</code>) 위에 지음 · 새 규칙은 모두 스위치 뒤(끄면 지금 게임과 기준이 그대로) · 켜는 주소 <code>prototype/index.html?v7=1</code>(임시 이름) = 2차의 판의 스위치 + V7의 스위치</td><td>◔ 넘김</td><td>개발 1호</td><td>결정 42-216 · 지시 106절</td></tr>
+<tr><td><strong>가-1 의뢰 편성</strong> ◀</td><td>게시판 편성 — 유형 다섯의 칸 수를 주마다 정함(칸 10 · 한 유형 최대 5 · 유형마다 한도 처음 3칸 · 처음의 편성은 유형마다 2칸(임시)) · <strong>칸 = 그 유형의 종이 장수</strong>(같은 이름의 의뢰가 여러 장 — 「한 틀에 한 장」을 스위치 뒤에서 풂) · 길드 의뢰는 그대로 두고 그 위에 얹음</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 01 2장 · 결정 42-217 · 지시 106절</td></tr>
+<tr><td></td><td>편성은 처음부터 열려 있음 — 튜토리얼이 끝나면 리나가 「의뢰」 장을 한 번 짚어 줌 · 첫 침공 예고가 뜰 때 대사 한 줄로 한 번 더</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 01 2장 · 결정 42-218 · 지시 106절</td></tr>
+<tr><td></td><td>유형마다 수수료(5 · 10 · 15 · 20%) — 요율 한 단계에 모험가의 선택 ±15%</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 01 2장 · 지시 106절</td></tr>
+<tr><td></td><td>유형이 키우는 능력(토벌 = 힘 · 사냥·채집 = 민첩 · 조사 = 지력 · 호위·구호 = 정신 · 탐사 = 기교) · 같은 유형 3번마다 +1 · 길드 의뢰로 붙인 종이도 한 번으로 셈</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 01 2장 · 결정 42-219 · 지시 106절</td></tr>
+<tr><td></td><td>의뢰 틀(<code>quest_frames_F.json</code>)의 능력을 위 표에 맞춤 — <strong>고칠 틀이 없음</strong>: 스무 개가 모두 표와 맞음(자료와 코드로 확인 · 돌려 보지는 않음)</td><td>● <strong>완료</strong></td><td>설계 1호</td><td>기획서 01 4장 · 12-10 확인</td></tr>
+<tr><td></td><td>화면 — 「의뢰」 장의 편성 줄(칸 수 − + · 수수료) · 예상 수수료 · 자라는 쪽</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 01 시안 01-1 · 지시 106절</td></tr>
+<tr><td></td><td>명세에서 임시로 잡을 것 — 한도가 느는 법 · 아무도 가져가지 않은 종이 · 장마다의 레벨</td><td>● <strong>완료</strong></td><td>설계 1호</td><td>기획서 01 4장의 끝 · 106절에 [임시]로 적음</td></tr>
+<tr><td><strong>가-2 침공의 간격과 예고</strong></td><td>작은 침공 3번(16 · 32 · 48주) · 침공 사이 16주 · 예고 8주 전(앞 4주 키우는 기간 · 뒤 4주 준비 기간) — 끝 침공과는 따로 옴</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 2장 · 사용자 12-09 18:57 · 결정 42-228 · 지시 107절</td></tr>
+<tr><td></td><td>끝 침공(「다리를 지켜라」)은 건드리지 않음 — 지금 그대로(조건 = 보스 열을 모두 해냄 · 받으면 2주 뒤 · 지면 4주 뒤 · 보상은 코드의 100G). 지을 것 없음 · 작은 침공을 해 본 뒤에 다시 정함</td><td>● <strong>완료</strong></td><td>설계 1호</td><td>결정 42-228</td></tr>
+<tr><td></td><td>첫 침공은 모험가 수를 봄 — 문턱 5명(출발값) · 모자라면 예고가 미뤄짐 · 규모는 예고 때의 모험가 수에 맞춤</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 2장 · 결정 42-227 · 지시 107절</td></tr>
+<tr><td></td><td>침공마다 상대와 유리한 직업이 다름(늑대 떼 = 전사 · 박쥐 떼 = 궁수 · 망령 = 마법사 · 성직자) — 지금의 방어전에 유리한 직업 1.5배</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 2장 · 첫 쪽 도입 순서 1 · 지시 107절</td></tr>
+<tr><td></td><td>침공을 막으면 왕궁의 보상(완승 300G · 신승 150G · 피해 없음 — 출발값)</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 5장 · 결정 42-227 · 지시 107절</td></tr>
+<tr><td></td><td>화면 — 로비 「다음 목표」 카드의 예고 줄 · [준비]</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 시안 03-1 · 지시 107절</td></tr>
+<tr><td><strong>가-3 정찰과 등록 모험가 살피기</strong></td><td>침공 대비 의뢰의 틀 — 길드 의뢰에 따로 2건 · 규모 셋(40 · 80 · 140G — 출발값) · <strong>갈 사람은 마스터가 지명</strong>(초안 3의 「스스로 받음」에서 바뀜)</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 4장 · 결정 42-227 · 지시 107절</td></tr>
+<tr><td></td><td>정찰 의뢰 · 정찰 단계 0 ~ 3(상대의 종류와 유리한 직업 → 수와 차례 · 오는 길 → 우두머리와 약점)</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 4장 · 지시 107절</td></tr>
+<tr><td></td><td>조사 의뢰를 많이 편성한 길드는 예고가 1단계에서 시작</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 4장 · 01 2장 · 지시 107절</td></tr>
+<tr><td></td><td>등록 모험가 살피기 — 「유리」 표시 · 세울 수 있는 사람 · 모자란 것을 방어선의 자리로 알림</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 3장 · 지시 107절</td></tr>
+<tr><td></td><td>화면 — 「리퀘스트」 장의 침공 카드 · 차례 카드 · 대비도 · 길드 의뢰 쪽의 대비 의뢰 2칸</td><td>◔ 넘김</td><td>개발 1호</td><td>기획서 03 시안 03-2 · 03-3 · 지시 107절</td></tr>
 </tbody></table>
 </div>
-<h2 id="나-2단계--성장-몫-옮기기--모험가-카드--0--6"><a class="header" href="#나-2단계--성장-몫-옮기기--모험가-카드--0--6">나. 2단계 — 성장 몫 옮기기 · 모험가 카드 — 0 / 6</a></h2>
-<p>레벨업의 자동 몫을 줄여야 편성이 먹힌다 (도입 순서 2 · 05)</p>
+<h2 id="나-2단계--성장-몫-옮기기--별--모험가-카드--0--6"><a class="header" href="#나-2단계--성장-몫-옮기기--별--모험가-카드--0--6">나. 2단계 — 성장 몫 옮기기 · 별 · 모험가 카드 — 0 / 6</a></h2>
+<p>레벨업의 자동 몫을 줄여야 편성이 먹힌다. 손으로 올리는 길은 줄이고, 적성 대신 별이 사람마다의 차이를 맡는다 (도입 순서 2 · 05 · 결정 42-235 · 42-236)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>나-1 규칙</strong></td><td>레벨업의 몫을 절반으로(주 능력 +1 → +0.5 · 나머지 +0.4 → +0.2)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장</td></tr>
-<tr><td></td><td>레벨업 몫을 줄이는 폭 — 절반 / 다시 잼</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 05 ☐</td></tr>
-<tr><td></td><td>살리기 실험의 점수 나누기(<code>hand,on</code> — 레벨마다 3점) — 고비 레벨(3 · 6 · 9)에만 / 뺌 / 그대로</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 05 ☐ · 결정 42-181 · 2차의 판</td></tr>
+<tr><td><strong>나-1 규칙</strong></td><td>레벨업의 몫을 절반으로(주 능력 +1 → +0.5 · 나머지 +0.4 → +0.2) — 「절반」은 출발값 · 다 지은 뒤 조절</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장 · 결정 42-236</td></tr>
+<tr><td></td><td>손으로 나누는 점수는 <strong>고비 레벨(3 · 6 · 9)에만</strong>(지금의 고비 값 4 · 5 · 6점이 출발값) — 레벨마다 3점은 주지 않음 · 「없음」 · 「레벨마다」도 값으로 켤 수 있게 · 15 · 24 · 39의 고비와 <code>hand,lvCore</code>는 명세에서</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 4장 · 결정 42-235</td></tr>
+<tr><td></td><td><strong>별(성급)이 적성을 대신함</strong> — 별의 배율(×1 · ×1.25 · ×1.5)을 그 사람의 주력 능력의 성장에만 곱함(레벨업 · 의뢰 · 시설 어디서 얻든) · 처음부터 카드에 보임 · V7의 판에서만(지금의 판은 다섯 모두에 곱하는 그대로)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장 · 결정 42-236</td></tr>
 <tr><td><strong>나-2 화면</strong></td><td>길드의 발달 방향(로비 · 명부)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장</td></tr>
-<tr><td></td><td>모험가 카드 — 지난 넉 주의 오름과 그 까닭(꼬리표)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 시안 05-1</td></tr>
-<tr><td></td><td>로비의 한 줄 — 오를 때 그 자리에서(「정비대에서 힘 +1」)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장</td></tr>
+<tr><td></td><td>모험가 카드 — 지난 넉 주의 오름과 그 까닭(꼬리표: 의뢰 · 시설 · 별 · 레벨업)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 시안 05-1</td></tr>
+<tr><td></td><td>로비의 한 줄 — 오를 때 그 자리에서(「통나무 훈련대에서 힘 +1」)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장</td></tr>
 </tbody></table>
 </div>
-<h2 id="다-3단계--방어선-셋--배치--정비--0--20"><a class="header" href="#다-3단계--방어선-셋--배치--정비--0--20">다. 3단계 — 방어선 셋 · 배치 · 정비 — 0 / 20</a></h2>
-<p>방어전을 디펜스로 바꾼다. 어느 선이 뚫리는지가 곧 무엇을 덜 키웠는지 (도입 순서 3 · 04 · 03 6장)</p>
+<h2 id="다-3단계--방어선-셋--배치--정비--0--16"><a class="header" href="#다-3단계--방어선-셋--배치--정비--0--16">다. 3단계 — 방어선 셋 · 배치 · 정비 — 0 / 16</a></h2>
+<p>방어전을 디펜스로 바꾼다. 어느 선이 뚫리는지가 곧 무엇을 덜 키웠는지. 작은 침공은 마을이 부서지면 진다 (도입 순서 3 · 04 · 03 6장 · 결정 42-229 ~ 42-234)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>다-1 규칙</strong></td><td>방어선 셋(숲 어귀 · 다리 앞 · 성 앞) — 선마다 따로 싸우고, 못 잡은 적은 남은 체력 그대로 다음 선으로</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 정함</td></tr>
+<tr><td><strong>다-1 규칙</strong></td><td>방어선 셋(숲 어귀 · 다리 앞 · <strong>마을 어귀</strong>) — 선마다 따로 싸우고, 못 잡은 적은 남은 체력 그대로 다음 선으로</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 결정 42-232</td></tr>
 <tr><td></td><td>선마다 최대 4명 · 한 사람은 한 선에만 · 뚫린 선의 사람은 남은 침공에 다시 서지 않음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 정함</td></tr>
 <tr><td></td><td>하늘의 적(1차 · 2차를 건너뜀) · 맞는 직업은 선이 아니라 침공 몬스터가 정함</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 정함</td></tr>
 <tr><td></td><td>성직자는 선에 서서 싸움 중에 힐 — 구호소는 두지 않음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 정함</td></tr>
-<tr><td></td><td>성문 내구 100 · 결과 세 단계(완승 · 신승 · 피해)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 6장</td></tr>
-<tr><td></td><td>방어선의 자리 — 1차는 새 자리 · 땅의 길과 하늘의 길</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 4장</td></tr>
-<tr><td></td><td>배치 — 침공 3일 전에 열림 · 마스터가 직접(자동으로 세워 주지 않음)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 6장 · 정함</td></tr>
-<tr><td></td><td>정비 — 방책 고치기(참나무 가지 4개에 내구 +30) · 다음 차례가 오는 길</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 5장</td></tr>
-<tr><td><strong>다-2 화면</strong></td><td>배치 화면 — 차례 카드 · 방어선 셋(선마다 4칸) · 모험가 표에 스킬과 방어선 칸</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 시안 03-4</td></tr>
-<tr><td></td><td>방어전 — 위 띠의 다음 차례 · 선마다 게이지 · 영주의 성 게이지가 늘 보임</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 2장</td></tr>
+<tr><td></td><td><strong>쓰러진 사람은 싸우는 중에 누운 채로 체력이 차올라 40%가 되면 일어나 합류</strong> — 누운 사람은 표적에서 빠짐 · 힐은 누운 사람에게도(임시)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 7장 · 결정 42-230</td></tr>
+<tr><td></td><td><strong>마을이 부서지면 짐</strong> — 마을의 내구 100(끝 침공은 성 그대로) · 결과 세 단계(완승 · 신승 · 피해) · 피해의 세기(인구 −5% · 시설 낡음)는 출발값</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 3장 · 6장 · 결정 42-232</td></tr>
+<tr><td></td><td>배치 — 침공 3일 전에 열림 · 마스터가 직접(자동으로 세워 주지 않음) · <strong>배치를 안 한 채 침공 날이 오면 시간이 서고 배치 화면이 뜸</strong>(세우고 「시작」을 눌러야 시작)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 6장 · 결정 42-229</td></tr>
+<tr><td></td><td>정비 — 방책 고치기(참나무 가지 4개에 내구 +30) · 다음 차례가 오는 길 · <strong>손은 정비 때만</strong>(싸우는 동안에는 속도만)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 5장 · 결정 42-233</td></tr>
+<tr><td></td><td>대비도의 셈 — <code>mainPredict</code>를 선마다</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 7장 · 12-10 설계 1호</td></tr>
+<tr><td><strong>다-2 화면</strong></td><td>배치 화면 — 차례 카드 · 방어선 셋(선마다 4칸) · 모험가 표에 스킬(칸 둘)과 방어선 칸</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 시안 03-4 · 결정 42-239</td></tr>
+<tr><td></td><td>방어전 — <strong>새 싸움터 그림 위에서</strong>(쿼터뷰 · 숲 어귀 → 다리 → 마을 어귀가 한 화면에) · 위 띠의 다음 차례 · 선마다 게이지 · 마을의 내구 게이지가 늘 보임</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 2장 · 결정 42-231 · 42-232</td></tr>
 <tr><td></td><td>정비 창 — 방어선별 묶음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 5장</td></tr>
 <tr><td></td><td>결과 창 — 방어선마다의 결과 · 잘된 것과 모자랐던 것 한 줄</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 04 6장</td></tr>
-<tr><td><strong>다-3 정할 것</strong></td><td>1차 방어선의 자리 — 강 건너 둑 / 다리 위</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>버틴 선에서 쓰러진 사람 — 다음 차례에 40%로 일어남 / 그 침공에서 빠짐</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>지형이 주는 것 — 표대로 / 없앰</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>싸움 중의 손 — 정비 때만 / 싸움 중에도 옮김</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>피해의 세기 — 인구 −5% · 시설 낡음 / 다시 잼</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>대비도의 셈 — <code>mainPredict</code>를 선마다 / 따로 셈</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>하늘의 적 그림 — 새로 그림 / 있는 몬스터로 바꿈</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
-<tr><td></td><td>끝 침공 보상 값의 어긋남 — 기획서 5장 1,000G / 코드 100G</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 ☐</td></tr>
+<tr><td><strong>다-3 그림 · 그림이 나온 뒤에 정할 것</strong></td><td>방어전의 싸움터 그림 한 장(쿼터뷰) — 그리는 일은 따로 여쭙고 시작</td><td>◇ 논의 필요</td><td>사용자</td><td>결정 42-231</td></tr>
+<tr><td></td><td>박쥐 떼 · 망령과 그 우두머리의 그림(넷 · 각각 서 있음 · 공격 · 쓰러짐) — 그리는 일은 따로 여쭙고 시작</td><td>◇ 논의 필요</td><td>사용자</td><td>결정 42-234</td></tr>
+<tr><td></td><td>1차 방어선의 자리 · 지형이 주는 것 — 새 싸움터 그림이 나온 뒤에 정함</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 04 7장 ☐ · 결정 42-231</td></tr>
 </tbody></table>
 </div>
-<h2 id="라-4단계--사전-작전--0--3"><a class="header" href="#라-4단계--사전-작전--0--3">라. 4단계 — 사전 작전 — 0 / 3</a></h2>
+<h2 id="라-4단계--사전-작전--0--2"><a class="header" href="#라-4단계--사전-작전--0--2">라. 4단계 — 사전 작전 — 0 / 2</a></h2>
 <p>리퀘스트 틀 위에 얹는다. 둘째 침공부터 (도입 순서 4 · 03 4 · 5장)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>라-1 규칙</strong></td><td>대비 의뢰 다섯 — 선발대 치기 · 둥지 불태우기 · 약점 캐기 · 함정 깔기 · 방책 세우기</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장</td></tr>
-<tr><td></td><td>규모와 어려움 — 값을 크게 걸수록 효과가 크고 어려움(성공 90 · 72 · 45% · 실패하면 부상)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장</td></tr>
-<tr><td></td><td>대비 의뢰의 값과 왕궁의 보상 — 표의 값 / 다시 잼</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 03 ☐</td></tr>
+<tr><td><strong>라-1 규칙</strong></td><td>대비 의뢰 다섯 — 선발대 치기 · 둥지 불태우기 · 약점 캐기 · 함정 깔기 · 방책 세우기 (갈 사람은 마스터가 지명)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장 · 결정 42-227</td></tr>
+<tr><td></td><td>규모와 어려움 — 값을 크게 걸수록 효과가 크고 어려움(성공 90 · 72 · 45% · 실패하면 부상) · 값은 출발값</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 03 4장 · 결정 42-227</td></tr>
 </tbody></table>
 </div>
-<h2 id="마-5단계--시설-성장-효과--유지비--노후화--0--6"><a class="header" href="#마-5단계--시설-성장-효과--유지비--노후화--0--6">마. 5단계 — 시설: 성장 효과 → 유지비 · 노후화 — 0 / 6</a></h2>
-<p>효과를 먼저 살리고 유지비를 올린다 — 거꾸로 하면 「안 짓는 것이 정답」이 굳는다 (도입 순서 5 · 02)</p>
+<h2 id="마-5단계--시설-훈련-시설-다섯--유지비--노후화--0--8"><a class="header" href="#마-5단계--시설-훈련-시설-다섯--유지비--노후화--0--8">마. 5단계 — 시설: 훈련 시설 다섯 → 유지비 · 노후화 — 0 / 8</a></h2>
+<p>능력을 올려 주는 훈련 시설 다섯을 새로 만든다. 효과를 먼저 살리고 유지비를 올린다 — 거꾸로 하면 「안 짓는 것이 정답」이 굳는다 (도입 순서 5 · 02 · 결정 42-222 ~ 42-226)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>마-1 규칙</strong></td><td>시설마다 키우는 능력(정비대 = 힘 · 약초 시설 = 정신 · 점술가의 자리 = 지력) · 쓸 때마다 성장 점수 · 레벨마다 ×1 · ×1.5 · ×2</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 정함</td></tr>
-<tr><td></td><td>레벨은 돈을 내고 올림(손님 조건 뒤 300 · 600G)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장</td></tr>
-<tr><td></td><td>유지비 넉 주마다 20 · 45 · 80G(출발값 — 폭은 밸런스를 맞추면서)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 정함</td></tr>
-<tr><td></td><td>노후화 — 양호 → 낡음(성장 점수 −50%) → 멈춤 · 2주 전에 리나가 알림</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장</td></tr>
-<tr><td></td><td>민첩 · 기교를 맡을 시설 — 훈련 보내기를 시설로 옮김 / 새 시설 / 두지 않음</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 02 ☐</td></tr>
+<tr><td><strong>마-1 규칙</strong></td><td><strong>훈련 시설 다섯을 새로 만듦</strong> — 통나무 훈련대 = 힘 · 달리기 발판 = 민첩 · 옛 글 서가 = 지력 · 기도대 = 정신 · 자물쇠 작업대 = 기교(이름은 임시) · 모험가가 스스로 와서 쓰고 쓸 때마다 성장 점수 · 레벨마다 ×1 · ×1.5 · ×2. 정비대 · 점술가의 자리 · 약초 시설은 별개 — 지금 하는 일 그대로</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 결정 42-222 ~ 42-224</td></tr>
+<tr><td></td><td>훈련 허수아비 — 쓰면 자신의 주력 능력이 오름</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 결정 42-224</td></tr>
+<tr><td></td><td>레벨은 돈을 내고 올림(손님 조건 뒤 300 · 600G) — 새 다섯과 허수아비에만 · 옛 셋에도 켤 수 있게 값으로 지어 둠</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 결정 42-225</td></tr>
+<tr><td></td><td>유지비 넉 주마다 20 · 45 · 80G(출발값) — <strong>카이로 소프트처럼</strong>: 금고가 플러스면 마이너스가 되어도 냄 · 금고가 마이너스면 내지 않음</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 결정 42-226</td></tr>
+<tr><td></td><td>노후화 — 양호 → 낡음(성장 점수 −50%) → 멈춤 · 못 냄 = 낼 때 금고가 마이너스 · 2주 전에 리나가 알림</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 2장 · 결정 42-226</td></tr>
 <tr><td><strong>마-2 화면</strong></td><td>「시설」 장 — 키우는 능력 · 유지비 · 상태 · 다음 유지비</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 02 시안 02-1</td></tr>
+<tr><td><strong>마-3 그림 · 따로 정할 것</strong></td><td>훈련 시설 다섯의 그림 · 로비에 다섯을 놓을 자리 — 그리는 일은 따로 여쭙고 시작</td><td>◇ 논의 필요</td><td>사용자</td><td>결정 42-224</td></tr>
+<tr><td></td><td>기존의 훈련(수행 — 마스터가 골라 이레 동안 보냄)을 다시 기획 — 「모험가가 밖으로 나가서 수련을 하고 오는 것」 · 허수아비와의 묶음을 풂</td><td>◇ 논의 필요</td><td>사용자</td><td>결정 42-224 · 사용자 12-10 「기존의 훈련은 다시 기획할게」</td></tr>
 </tbody></table>
 </div>
-<h2 id="바-6단계--적성--식당-메뉴--마을-투자--0--4"><a class="header" href="#바-6단계--적성--식당-메뉴--마을-투자--0--4">바. 6단계 — 적성 · 식당 메뉴 · 마을 투자 — 0 / 4</a></h2>
-<p>같은 축에 얹는다 (도입 순서 6 · 05 · 02)</p>
+<h2 id="바-6단계--모험가마다-스킬--식당-메뉴--마을-투자--0--7"><a class="header" href="#바-6단계--모험가마다-스킬--식당-메뉴--마을-투자--0--7">바. 6단계 — 모험가마다 스킬 · 식당 메뉴 · 마을 투자 — 0 / 7</a></h2>
+<p>스킬은 방어선 셋과 배치(3단계)가 돌아간 뒤에 짓는다 — 그 전에는 차이가 보이지 않는다. 적성은 만들지 않고 별이 대신함(2단계로 옮김) (도입 순서 6 · 07 · 결정 42-238 · 42-239)</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>바-1 규칙</strong></td><td>적성 — 사람마다 능력 하나의 성장 점수 ×1.5</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 05 2장</td></tr>
-<tr><td></td><td>적성을 보일지 — 처음부터 / 몇 주 지켜봐야</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 05 ☐</td></tr>
-<tr><td></td><td>식당 메뉴 — 요리마다 달린 능력을 같은 축에</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 02 ☐ 「다음 묶음」</td></tr>
+<tr><td><strong>바-1 모험가마다 스킬을 다르게</strong></td><td>스킬을 붙이는 길을 하나의 문으로 — 어디서 얻었는지(올 때 · 환경 · 가게 · 비전서)를 적음 · 한 사람의 스킬 칸 수는 값(출발값 둘) · 지금의 비전서 「꿰뚫기」도 같은 문으로</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 07 · 결정 42-239</td></tr>
+<tr><td></td><td>올 때 하나 — 그 직업의 스킬 가운데 하나를 갖고 옴(고르게 — 출발값 · 어느 갈래에서 오는가는 스킬의 내용과 함께)</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 07 (가) · 결정 42-239</td></tr>
+<tr><td></td><td>자라면서 하나 — 많이 다닌 의뢰의 유형 · 많이 쓴 시설에 따라 고비 레벨(출발값 3)에서 둘째 스킬 · 이미 가진 스킬이면 다음 차례의 것</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 07 (나) · 결정 42-239</td></tr>
+<tr><td></td><td>화면 — 신입 카드와 모험가 카드의 스킬 · 배치 화면의 스킬 칸 둘</td><td>○ 명세 필요</td><td>개발 1호</td><td>기획서 07 「걸리는 것」 · 시안 03-4</td></tr>
+<tr><td></td><td>직업마다 스킬의 내용 — <strong>네 갈래</strong>(단일 공격 · 범위 공격 · 패시브 · 보조)로 짬 · 「어느 유형 · 어느 시설이면 붙는가」 · 갈래마다 하나씩인가 여럿인가 — 기획서에는 궁수의 예만 있음</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 07 · 결정 42-239 · 42-242</td></tr>
+<tr><td></td><td>가게에서 사서 붙임(마법학원) — 후반부에 엶 · V7에서는 틀만 지어 두고 가게와 사는 화면은 열지 않음</td><td>– 표지 밖</td><td>—</td><td>결정 42-239 · V6 책 「새 설계 · 마을 가게와 스킬」</td></tr>
+<tr><td><strong>바-2 그 밖</strong></td><td>식당 메뉴 — 요리마다 달린 능력을 같은 축에</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 02 ☐ 「다음 묶음」</td></tr>
 <tr><td></td><td>마을 투자</td><td>◇ 논의 필요</td><td>사용자</td><td>기획서 첫 쪽 도입 순서 6 — 쪽이 아직 없음</td></tr>
 </tbody></table>
 </div>
-<h2 id="사-아이디어--미뤄-둔-것--이-판-밖에서-정할-것--0--4"><a class="header" href="#사-아이디어--미뤄-둔-것--이-판-밖에서-정할-것--0--4">사. 아이디어 · 미뤄 둔 것 · 이 판 밖에서 정할 것 — 0 / 4</a></h2>
-<p>기획서 07과 앞 버전에서 넘어온 것</p>
+<h2 id="사-이-판-밖에서-정할-것--0--2"><a class="header" href="#사-이-판-밖에서-정할-것--0--2">사. 이 판 밖에서 정할 것 — 0 / 2</a></h2>
+<p>앞 버전과 V6에서 넘어온 것</p>
 <div class="table-wrapper"><table><thead><tr><th>중분류</th><th>소분류</th><th>상태</th><th>누가</th><th>근거 (결정 · 지시 · 책)</th></tr></thead><tbody>
-<tr><td><strong>사-1 아이디어</strong></td><td>모험가마다 스킬을 다르게(넣을지 · 다르게 만드는 길 · 한 사람의 스킬 수) — 방어선과 배치를 먼저 해 보고 정함</td><td>– 표지 밖</td><td>—</td><td>기획서 07</td></tr>
-<tr><td><strong>사-2 앞 버전에서 넘어온 것</strong></td><td>켜는 주소와 스위치 · 무엇 위에 얹는가 — 앞 버전은 <code>index.html?raid=1</code> · <code>raid,on</code>(2차의 판의 스위치 위)이었고 새 기획서에는 적혀 있지 않음</td><td>◇ 논의 필요</td><td>사용자</td><td>넘김 글 <code>docs/handoff_2026-12-08_설계_1호.md</code> 8-10 · 누가 짓는가는 정함(결정 42-215)</td></tr>
-<tr><td></td><td>2차의 판(<code>?ten=1</code>)과 이 판을 어떤 차례로 해 보실지</td><td>◇ 논의 필요</td><td>사용자</td><td>8-10의 4 · 결정 42-210</td></tr>
-<tr><td></td><td>수행을 보이게 — 허수아비의 문턱 · 수행의 안내</td><td>◇ 논의 필요</td><td>사용자</td><td>앞 버전 ⑬ · 사용자 12-09 17:07 「위에 개선이 다 된 후에」</td></tr>
-<tr><td></td><td>V6의 진행판과 부록 H를 V7로 옮기고 「앞으로 고치는 곳」을 V7로</td><td>◇ 논의 필요</td><td>사용자</td><td><code>docs/BOOK_VERSIONS.md</code> · 8-10의 3</td></tr>
+<tr><td><strong>사-1 V6에서 넘어온 것</strong></td><td>2차의 판(<code>?ten=1</code>)의 답 — 「10분 뒤에 한 판 더 하고 싶은가」 · 아직 해 보시기 전 · 답을 받으면 손의 점수(42-235)를 다시 봄</td><td>◇ 논의 필요</td><td>사용자</td><td>결정 42-214 · 살리기 글 8-7</td></tr>
+<tr><td></td><td>V6의 진행판과 부록 H를 V7로 옮기고 「앞으로 고치는 곳」을 V7로 · V6에서 미뤄 둔 것(P-42 · P-43 등)을 V7로 옮길지</td><td>◇ 논의 필요</td><td>사용자</td><td><code>docs/BOOK_VERSIONS.md</code> · 결정 42-211 · 42-212</td></tr>
 </tbody></table>
 </div>
 <h2 id="지은-뒤에-다시-볼-것-셈에-넣지-않음"><a class="header" href="#지은-뒤에-다시-볼-것-셈에-넣지-않음">지은 뒤에 다시 볼 것 (셈에 넣지 않음)</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>무엇</th><th>언제</th><th>근거</th></tr></thead><tbody>
-<tr><td>간격 16주 · 예고 8주의 값</td><td>다 지은 뒤에 조절(사용자 12-09 18:57 「완성 후 조절 할 예정」)</td><td>기획서 03 ☐ 「간격의 값」</td></tr>
-<tr><td>수치는 모두 조정 전의 가정값 — 「지금」 칸의 값만 12-09의 코드와 V6 기획서에서 확인됨</td><td>단계마다 재면서</td><td>기획서 첫 쪽 「읽을 때」</td></tr>
-<tr><td>끄면 기준 그대로인가(씨앗 2,957.9 · 관문 1 301G · 경제 계약 576G) — 유지비 · 레벨업의 몫 · 수수료는 기준을 바꾸는 값</td><td>명세를 쓸 때 — 스위치 뒤에 둘지를 사용자께 여쭘</td><td>기획서 06 · 작업 규칙</td></tr>
-<tr><td>기획서 안에서 어긋나는 곳 둘 — 03 6장의 표에 「구호소」와 「손대지 않으면 리나가 직업대로 세운다」가 남아 있음 ↔ 정한 것은 「구호소는 두지 않음」 · 「자동으로 세워 주지 않음」</td><td>다(3단계)의 명세를 쓸 때 정한 것을 따름</td><td>기획서 03 6장 · 03 8장 · 04 7장</td></tr>
-<tr><td>끝 침공이 48주쯤 → 60주 안팎으로 밀림 — 첫 보스 · E급의 빠르기와 함께 봄</td><td>가-2의 「끝 침공의 조건」을 정할 때</td><td>기획서 03 ☐ · 결정 42-185 · 42-186</td></tr>
-<tr><td>앞 버전의 글이 두 곳에 남아 있음(원본 <code>docs/design/석달마다_침공_2026-12-09.md</code> · V7 책의 장) — 새 기획서로 바꾸거나 「앞 버전」으로 표시</td><td>사용자께 확인 뒤</td><td><code>docs/BOOK_VERSIONS.md</code></td></tr>
+<tr><td>간격 16주 · 예고 8주 · 문턱 5명 · 유지비 · 배율 · 고비의 점수 — 값은 모두 출발값</td><td>다 지은 뒤에 조절(사용자 12-09 18:57 「완성 후 조절 할 예정」)</td><td>기획서 첫 쪽 「읽을 때」 · 결정 42-227 · 42-235 · 42-236</td></tr>
+<tr><td>끄면 기준 그대로인가(씨앗 2,957.9 · 관문 1 301G · 경제 계약 576G) — 새 규칙은 모두 스위치 뒤</td><td>단계마다 지은 뒤 개발 2호가 끈 판을 잼</td><td>결정 42-216 · 작업 규칙</td></tr>
+<tr><td>새로 그릴 그림 셋 — 훈련 시설 다섯 · 방어전의 싸움터 한 장 · 박쥐 떼와 망령과 그 우두머리. 그림이 없는 동안 3단계의 화면과 5단계의 시설은 임시 표시로 지음</td><td>그리는 일을 따로 여쭌 뒤</td><td>결정 42-224 · 42-231 · 42-234</td></tr>
+<tr><td>작은 침공 셋(16 · 32 · 48주)과 끝 침공(보스 열을 모두 해낸 뒤)이 겹치거나 차례가 뒤집히는 때</td><td>1단계를 지은 뒤 한 판을 돌려 봄</td><td>결정 42-228</td></tr>
+<tr><td>2차의 판의 답 — 손으로 나누는 것이 재미있다고 나오면 고비에만 주는 것을 다시 봄</td><td>사용자가 2차의 판을 해 보신 뒤</td><td>결정 42-235 · 살리기 글 8-7</td></tr>
+<tr><td>V7 책(<code>docs/book/v7</code>)을 다시 지어야 13장과 이 판이 보임 — 설계 1호의 작업 공간에는 책을 짓는 도구가 없음</td><td>개발 세션이 <code>docs/BOOK_VERSIONS.md</code>의 차례대로 지음</td><td>결정 42-220 · 42-221</td></tr>
+<tr><td>책 03쪽 6장의 배치 표는 12-09에 정하기 전의 모습(구호소 · 리나가 대신 세움 등) — 쪽에 표시해 둠</td><td>3단계(다)의 명세를 쓸 때 정한 것을 따름</td><td>기획서 03 6장 · 03 8장 · 04 7장</td></tr>
 </tbody></table>
 </div>
 <h2 id="고친-기록"><a class="header" href="#고친-기록">고친 기록</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>때</th><th>무엇</th></tr></thead><tbody>
+<tr><td>2026-12-10 14:15</td><td><strong>1단계 뒤 묶음의 명세를 올림</strong>(사용자 「1,3을 할까?」 · 결정 42-247) — 개발 1호의 지시 107절: 작은 침공 셋의 때와 예고(스위치 <code>raid,on</code>) · 결과 세 단계와 왕궁의 보상 · 정찰(대비 의뢰 2칸 · 마스터가 지명) · 살피기와 대비도 · 화면 넷. 가-2 · 가-3의 열 줄을 「넘김」으로. 개발 2호에게 V7 책을 다시 짓는 일(따라잡기 글 10-23). 지금의 자리를 가-1(짓는 중)로 옮김</td></tr>
+<tr><td>2026-12-10 14:07</td><td><strong>「지금 있는 자리 ◀」를 넣음</strong>(사용자 「논의를 하고 있을 땐 현재 위치에 ◀ 하나 넣어주고 내가 어디를 진행중이고, 무엇을 앞으로 더 했는지 보여줄 수 있으면 좋겠어」 → 책에도 넣을지 여쭘 → 「응 그래줄래?」 · 결정 42-245 · 42-246) — 「한눈에」 표의 끝 칸 · 그 아래 「지금 있는 자리」 표와 세 줄(방금 한 것 · 지금 · 다음) · 그 단계와 중분류의 제목. 자료의 <code>here</code> 한 묶음을 고치면 옮겨짐</td></tr>
+<tr><td>2026-12-10 14:00</td><td><strong>1단계를 둘로 잘라 앞 묶음의 명세를 올림</strong>(사용자 「1」 · 결정 42-243) — 개발 1호의 지시 106절: 바탕(<code>?v7=1</code> · 스위치 <code>plan,on</code>) + 의뢰 편성(칸 = 종이 장수 · 유형마다 수수료 · 같은 유형 3번마다 +1 · 「의뢰」 장의 편성 줄 · 리나의 안내). 가-0 · 가-1의 여섯 줄을 「넘김」으로</td></tr>
+<tr><td>2026-12-10 13:56</td><td>스킬의 네 갈래를 적음(사용자 「스킬은 각 직업마다 총 4개의 카테고리가 있어」 — 단일 공격 · 범위 공격 · 패시브 · 보조 · 결정 42-242) — 6단계의 「스킬의 내용」 줄을 고침 · 개발 세션의 모델과 배분(결정 42-241: 기본 개발 1호 = Opus · 개발 2호 = Fable · 배분은 설계 1호가 판단)</td></tr>
+<tr><td>2026-12-10 13:48</td><td><strong>기획서 일곱 파일의 정할 것을 모두 정한 뒤 판을 고침</strong>(사용자 12-10 10:13 「하나하나씩 보면서 정해야할걸 먼저 정하고 v7에 상황판 업데이트 하고 진행」 · 결정 42-217 ~ 42-239) — 정한 「논의 필요」를 「명세 필요」의 줄에 합침 · 새로 든 것: 바탕(가-0) · 훈련 시설 다섯 · 별 · 쓰러진 사람 · 마을의 내구 · 모험가마다 스킬(6단계로 올림 — 표지 밖에서 안으로) · 그림 셋. 적성은 빼고 별을 2단계에 넣음. 끝 침공과 의뢰 틀은 「지을 것 없음」으로 끝냄</td></tr>
 <tr><td>2026-12-10 10:42</td><td>개선 기획서를 책의 새 장(왼쪽 차례의 13번 · 01 ~ 07이 그 안)으로 옮긴 것을 맨 위에서 가리킴(결정 42-220 · 42-221)</td></tr>
 <tr><td>2026-12-10 10:07</td><td><strong>누가 짓는가를 정함</strong>(사용자 12-09 22:00 무렵 「여기서 전부 진행하는걸로 할게」 → 10:07 「2」 · 결정 42-215) — 이 계정의 세션들: 설계 1호(명세) · 개발 1호(규칙 + 화면) · 개발 2호(돌려 봄). 유키와 아키는 쓰지 않음. 「명세 필요」 39줄의 「누가」를 개발 1호로 고치고 「지금 세션마다 하는 일」을 다시 씀</td></tr>
 <tr><td>2026-12-09 19:00</td><td><strong>판을 새 기획서로 바꿈</strong>(사용자 12-09 18:58 「V7 진행판부터 업데이트 해줄래?」 · 설계 1호) — 「석 달마다 침공」(대분류 여섯 · 소분류 서른 · 모두 「넘김」)을 앞 버전으로 내리고, 「개선 기획서 초안 3」의 도입 순서 여섯 단계로 다시 짬. 정한 것(17)과 화면 시안은 「명세 필요」, 정할 것(☐)은 「논의 필요」, 기획서 07은 표지 밖. 누가 짓는지는 정해지지 않아 「정하지 않음」으로 둠. 앞 판의 모습은 저장소의 기록(이 줄의 앞 커밋)에 남아 있음</td></tr>
@@ -448,8 +466,8 @@
 </tbody></table>
 </div>
 <ul>
-<li>상태 「명세 필요」 = 기획서에 정해져 있으나 세션에 줄 명세와 지시가 아직 없음. 「논의 필요」 = 기획서의 「정할 것」(☐)이거나 사용자께 여쭐 것. 이 판에는 아직 「넘김」이 없습니다.</li>
-<li>고치는 법: <code>docs/progress/v7.json</code>의 <code>status</code> 한 줄을 고치고 <code>node docs/tools/progress-gen.mjs v7</code> → 책을 다시 짓습니다. V6 진행판(<code>node docs/tools/progress-gen.mjs</code>)과 섞지 않습니다.</li>
+<li>상태 「명세 필요」 = 정해져 있으나 세션에 줄 명세와 지시가 아직 없음. 「논의 필요」 = 사용자께 여쭐 것 · 그림을 만드는 일 · 그림이 나온 뒤에 정할 것 · 따로 기획할 것. 「끝」 = 정했고 지을 것이 없음.</li>
+<li>고치는 법: <code>docs/progress/v7.json</code>의 <code>status</code> 한 줄을 고치고 <code>node docs/tools/progress-gen.mjs v7</code> → 책을 다시 짓습니다. V6 진행판(<code>node docs/tools/progress-gen.mjs</code>)과 섞지 않습니다. <strong>지금의 자리(◀)를 옮기는 법:</strong> <code>here</code>의 <code>group</code>(대분류) · <code>mid</code>(중분류)와 세 줄(<code>done</code> · <code>now</code> · <code>next</code>)을 고칩니다 — <code>here</code>가 없는 자료(V6)는 표가 그대로입니다.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="석-달마다-침공--키운-것을-쓸-곳-2026-12-09--아키"><a class="header" href="#석-달마다-침공--키운-것을-쓸-곳-2026-12-09--아키">석 달마다 침공 — 키운 것을 쓸 곳 (2026-12-09 · 아키)</a></h1>
 <blockquote>
@@ -12094,20 +12112,33 @@
 <tr><td><a href="improve/01-quest-plan.html">01</a> 칸의 뜻</td><td>칸 = 그 유형의 종이 장수 — 「토벌 4칸」이면 토벌 종이 4장. 같은 이름의 의뢰가 여러 장 붙을 수 있음</td><td>42-217</td></tr>
 <tr><td><a href="improve/01-quest-plan.html">01</a> 열리는 때</td><td>편성은 처음부터 열려 있음. 튜토리얼이 끝나면 리나가 「의뢰」 장을 한 번 짚어 줌</td><td>42-218</td></tr>
 <tr><td><a href="improve/01-quest-plan.html">01</a> 길드 의뢰의 종이</td><td>편성의 종이와 같게 — 「3번마다 +1」의 한 번으로 셈</td><td>42-219</td></tr>
+<tr><td><a href="improve/02-facility.html">02</a> 능력을 올려 주는 시설</td><td>능력마다 하나씩 <b>새 시설 다섯</b>(통나무 훈련대 · 달리기 발판 · 옛 글 서가 · 기도대 · 자물쇠 작업대 [임시 이름]). 정비대 · 점술가의 자리 · 약초 시설은 별개 — 지금 하는 일 그대로</td><td>42-222 · 42-223 · 42-224</td></tr>
+<tr><td><a href="improve/02-facility.html">02</a> 레벨 · 유지비 · 노후화</td><td>새 시설 다섯과 허수아비에만 붙임(옛 셋에도 붙일 수 있게 지어 둠). 유지비는 카이로 소프트처럼 — 금고가 플러스면 마이너스가 되어도 냄 · 금고가 마이너스면 내지 않음</td><td>42-225 · 42-226</td></tr>
+<tr><td><a href="improve/03-invasion-prep.html">03</a> 대비 의뢰</td><td>마스터가 갈 사람을 지명함(초안 3의 「스스로 받음」에서 바뀜)</td><td>42-227</td></tr>
+<tr><td><a href="improve/03-invasion-prep.html">03</a> 끝 침공</td><td>이번에는 건드리지 않음 — 지금 그대로(보스 열을 모두 해낸 뒤 · 예고 2주). 작은 침공 셋은 따로 옴</td><td>42-228</td></tr>
+<tr><td><a href="improve/03-invasion-prep.html">03</a> 배치를 안 한 채 침공 날</td><td>시간이 서고 배치 화면이 뜸 — 세우고 「시작」을 눌러야 시작</td><td>42-229</td></tr>
+<tr><td><a href="improve/04-invasion-defense.html">04</a> 쓰러진 사람</td><td>싸우는 중에 누운 채로 체력이 차올라 40%가 되면 일어나 합류</td><td>42-230</td></tr>
+<tr><td><a href="improve/04-invasion-defense.html">04</a> 싸움터 · 지는 때</td><td>방어전만의 싸움터 그림을 새로(쿼터뷰 · 숲 어귀 → 다리 → 마을 어귀). <b>마을이 부서지면 짐</b> — 성이 아님</td><td>42-231 · 42-232</td></tr>
+<tr><td><a href="improve/04-invasion-defense.html">04</a> 싸움 중의 손 · 상대의 그림</td><td>손은 정비 때만. 박쥐 떼와 망령은 새로 그림</td><td>42-233 · 42-234</td></tr>
+<tr><td><a href="improve/05-growth.html">05</a> 점수 나누기</td><td>고비 레벨(3 · 6 · 9)에만 손으로 나눔. 레벨마다 3점은 주지 않음</td><td>42-235</td></tr>
+<tr><td><a href="improve/07-ideas.html">07</a> 모험가마다 스킬을 다르게</td><td>넣는다 — V7에서 지음. 차례는 방어선 셋과 배치 뒤. 올 때 하나를 갖고 오고 자라면서 하나를 더 얻음(한 사람에 둘). 가게에서 사서 붙이는 길은 후반부에 열 수 있게 틀을 미리 지어 둠</td><td>42-238 · 42-239</td></tr>
+<tr><td><a href="improve/05-growth.html">05</a> 적성 → 별(성급)</td><td>적성은 만들지 않음. 별의 배율(×1 · ×1.25 · ×1.5)을 주력 능력의 성장에만 곱함 — 레벨업 · 의뢰 · 시설 어디서 얻든. 처음부터 보임</td><td>42-236</td></tr>
+<tr><td><a href="improve/02-facility.html">02</a> 훈련 허수아비 · 기존의 훈련</td><td>허수아비는 쓰면 자신의 주력 능력이 오름. 기존의 훈련(수행)은 사용자가 다시 기획 — 밖으로 나가 수련하고 오는 것</td><td>42-224</td></tr>
 </tbody></table>
 </div>
 <h3 id="파일마다-어디까지-정했나"><a class="header" href="#파일마다-어디까지-정했나">파일마다 어디까지 정했나</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>파일</th><th>정할 것</th><th>상태</th></tr></thead><tbody>
 <tr><td><a href="improve/01-quest-plan.html">01 의뢰 편성</a></td><td>3</td><td><strong>모두 정함</strong>(12-10)</td></tr>
-<tr><td><a href="improve/02-facility.html">02 시설</a></td><td>2 — 민첩 · 기교를 맡을 시설 · 유지비가 모자랄 때 어느 시설이 낡는가(설계 1호가 찾음)</td><td>여쭙는 중</td></tr>
-<tr><td><a href="improve/03-invasion-prep.html">03 침공 ① 예고와 준비</a></td><td>5 + 설계 1호가 찾는 것</td><td>아직</td></tr>
-<tr><td><a href="improve/04-invasion-defense.html">04 침공 ② 방어전</a></td><td>8 + 설계 1호가 찾는 것</td><td>아직</td></tr>
-<tr><td><a href="improve/05-growth.html">05 성장과 화면 표시</a></td><td>3 + 설계 1호가 찾는 것</td><td>아직</td></tr>
-<tr><td><a href="improve/06-changes.html">06 바뀌는 것 대조표</a></td><td>설계 1호가 찾는 것</td><td>아직</td></tr>
-<tr><td><a href="improve/07-ideas.html">07 기타 아이디어</a></td><td>3</td><td>아직</td></tr>
+<tr><td><a href="improve/02-facility.html">02 시설</a></td><td>4 — 새 시설 다섯 · 허수아비 · 레벨과 유지비가 붙는 시설 · 유지비를 내는 법</td><td><strong>모두 정함</strong>(12-10). 따로 남은 것: 기존의 훈련(사용자가 다시 기획) · 새 그림 다섯 · 로비의 자리</td></tr>
+<tr><td><a href="improve/03-invasion-prep.html">03 침공 ① 예고와 준비</a></td><td>4 — 대비 의뢰를 받을 사람 · 끝 침공(조건과 예고) · 배치를 안 했을 때 · 값 둘은 출발값</td><td><strong>모두 정함</strong>(12-10)</td></tr>
+<tr><td><a href="improve/04-invasion-defense.html">04 침공 ② 방어전</a></td><td>5 — 쓰러진 사람 · 싸움터의 그림 · 지는 때 · 싸움 중의 손 · 상대의 그림</td><td><strong>모두 정함</strong>(12-10). 그림이 나온 뒤에 정할 것: 지형 효과 · 1차 방어선의 자리</td></tr>
+<tr><td><a href="improve/05-growth.html">05 성장과 화면 표시</a></td><td>2 — 점수 나누기 · 적성(→ 별이 대신함)</td><td><strong>모두 정함</strong>(12-10). 레벨업 몫을 줄이는 폭은 값 — 출발값 「절반」</td></tr>
+<tr><td><a href="improve/06-changes.html">06 바뀌는 것 대조표</a></td><td>0 — 정할 것(☐)이 없는 파일</td><td><strong>끝</strong>(12-10) — 01 ~ 05에서 정한 것(42-216 ~ 42-236)을 표에 적어 넣음</td></tr>
+<tr><td><a href="improve/07-ideas.html">07 기타 아이디어</a></td><td>3 — 넣을지 · 다르게 만드는 길 · 한 사람의 스킬 수</td><td><strong>모두 정함</strong>(12-10). 따로 논의할 것: 직업마다 스킬 셋의 내용</td></tr>
 </tbody></table>
 </div>
 <ul>
+<li><b>새로 그릴 그림(12-10까지 · 그리는 일은 따로 여쭙고 함):</b> 훈련 시설 다섯(42-224) · 방어전의 싸움터 한 장(42-231) · 박쥐 떼와 망령, 그 우두머리 — 각각 세 동작(42-234).</li>
 <li>앞 버전: <a href="improve/../raid/index.html">석 달마다 침공</a>(2026-12-09 오후 · 아키가 받아 적음)은 이 기획서의 <strong>앞 버전</strong>입니다. 그 글의 지시문(5-10)은 쓰지 않습니다(42-215).</li>
 </ul>
 <h2 id="왜-고치는가"><a class="header" href="#왜-고치는가">왜 고치는가</a></h2>
@@ -12133,7 +12164,7 @@
 <tr><td>시설</td><td>품삯 10 · 15 · 20G · 성장 효과 약함</td><td>시설마다 키우는 능력 · 유지비 · 노후화</td><td><a href="improve/02-facility.html">02</a></td></tr>
 <tr><td>침공 준비</td><td>받으면 2주 뒤 · 알려 주는 것 없음</td><td>8주 전 예고 · 정찰 · 사전 작전 · 배치</td><td><a href="improve/03-invasion-prep.html">03</a></td></tr>
 <tr><td>방어전</td><td>전원이 다리 앞 한 곳</td><td>방어선 셋 · 뚫리면 다음 선으로</td><td><a href="improve/04-invasion-defense.html">04</a></td></tr>
-<tr><td>성장</td><td>레벨업 +1이 거의 전부</td><td>의뢰 · 시설 · 적성으로 옮김, 까닭이 보임</td><td><a href="improve/05-growth.html">05</a></td></tr>
+<tr><td>성장</td><td>레벨업 +1이 거의 전부</td><td>의뢰 · 시설 · 별(성급 — 초안 3의 「적성」을 대신함)로 옮김, 까닭이 보임</td><td><a href="improve/05-growth.html">05</a></td></tr>
 </tbody></table>
 </div>
 <h2 id="제안-도입-순서"><a class="header" href="#제안-도입-순서">제안 도입 순서</a></h2>
@@ -12143,7 +12174,7 @@
 <tr><td>3</td><td>방어선 셋 + 배치 + 정비</td><td>방어전을 디펜스로 바꾼다</td></tr>
 <tr><td>4</td><td>사전 작전</td><td>리퀘스트 틀 위에 얹는다. 둘째 침공부터</td></tr>
 <tr><td>5</td><td>시설의 성장 효과 → 유지비 · 노후화</td><td>효과를 먼저 살리고 유지비를 올린다</td></tr>
-<tr><td>6</td><td>적성 · 식당 메뉴 · 마을 투자</td><td>같은 축에 얹는다</td></tr>
+<tr><td>6</td><td>적성(→ 별이 대신함 · 42-236) · 식당 메뉴 · 마을 투자</td><td>같은 축에 얹는다</td></tr>
 </tbody></table>
 </div>
 <h2 id="읽을-때"><a class="header" href="#읽을-때">읽을 때</a></h2>
@@ -12263,23 +12294,39 @@
 </ul>
 <h4 id="개선-1"><a class="header" href="#개선-1">개선</a></h4>
 <ul>
-<li>시설마다 <b>키우는 능력</b>이 있다</li>
+<li><b>능력을 올려 주는 훈련 시설 다섯을 새로 만든다</b> — 능력마다 하나. 정비대 · 점술가의 자리 · 약초 시설과는 별개다(2026-12-10 · 42-223 · 42-224)</li>
+<li>훈련 허수아비는 쓰는 사람의 <b>주력 능력</b>을 올린다(42-224)</li>
 <li>레벨은 <b>돈을 내고</b> 올린다</li>
 <li>유지비가 레벨에 따라 가파르게 는다</li>
 <li>못 내면 <b>낡음 → 멈춤</b></li>
 </ul>
 <h2 id="2-규칙-1"><a class="header" href="#2-규칙-1">2. 규칙</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>항목</th><th>지금</th><th>개선 (가정값)</th></tr></thead><tbody>
-<tr><td>키우는 능력</td><td>20번에 몸에 남음</td><td>쓸 때마다 성장 점수. 정비대 = 힘 · 약초 시설 = 정신 · 점술가의 자리 = 지력</td></tr>
-<tr><td>레벨의 효과</td><td>품목이 늘어남</td><td>성장 점수 ×1 · ×1.5 · ×2 (Lv 1 · 2 · 3)</td></tr>
+<tr><td>키우는 능력</td><td>20번에 몸에 남음(코드에는 있으나 한 판에서 거의 보이지 않음)</td><td>쓸 때마다 성장 점수. <b>새 훈련 시설 다섯이 능력을 하나씩 맡는다</b>(아래 표) · 훈련 허수아비 = 쓰는 사람의 주력 능력. <del>정비대 = 힘 · 약초 시설 = 정신 · 점술가의 자리 = 지력</del> — 12-10에 바뀜: 세 시설은 능력을 맡지 않고 지금 하는 일(품목을 팖)을 그대로 한다</td></tr>
+<tr><td>레벨의 효과</td><td>품목이 늘어남</td><td>성장 점수 ×1 · ×1.5 · ×2 (Lv 1 · 2 · 3) — <b>새 시설 다섯과 허수아비</b>(42-225)</td></tr>
 <tr><td>레벨 올리기</td><td>저절로</td><td>손님 조건을 채운 뒤 300 · 600G</td></tr>
-<tr><td>유지비</td><td>넉 주마다 10 · 15 · 20G</td><td>넉 주마다 20 · 45 · 80G</td></tr>
+<tr><td>유지비</td><td>넉 주마다 10 · 15 · 20G</td><td>넉 주마다 20 · 45 · 80G — <b>새 시설 다섯과 허수아비</b>. 옛 셋은 지금의 품삯 그대로(42-225)</td></tr>
 </tbody></table>
 </div>
+<h3 id="능력을-올려-주는-시설-2026-12-10--42-222--42-224"><a class="header" href="#능력을-올려-주는-시설-2026-12-10--42-222--42-224">능력을 올려 주는 시설 (2026-12-10 · 42-222 ~ 42-224)</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>능력</th><th>새 시설 [임시 이름]</th><th>모험가가 거기서 하는 것</th><th>이름을 이어받은 지금의 훈련</th></tr></thead><tbody>
+<tr><td>힘</td><td>통나무 훈련대</td><td>통나무를 짊어짐</td><td>통나무 지기</td></tr>
+<tr><td>민첩</td><td>달리기 발판</td><td>발판을 밟으며 뜀</td><td>숲길 달리기</td></tr>
+<tr><td>지력</td><td>옛 글 서가</td><td>책을 읽음</td><td>옛 글 읽기</td></tr>
+<tr><td>정신</td><td>기도대</td><td>기도함</td><td>새벽 기도</td></tr>
+<tr><td>기교</td><td>자물쇠 작업대</td><td>자물쇠를 땀</td><td>자물쇠 따기</td></tr>
+<tr><td>쓰는 사람의 주력 능력</td><td>훈련 허수아비(지금 있는 설비)</td><td>허수아비를 침</td><td>—</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>모험가가 스스로 와서 쓰고, 쓸 때마다 그 능력의 성장 점수가 쌓인다.</li>
+<li><b>그림 다섯을 새로 그려야 한다</b>(그리는 일은 따로 여쭙고 한다). 로비에 다섯을 놓을 자리는 아직 확인하지 않았다.</li>
+<li><b>기존의 훈련(수행 — 마스터가 모험가를 골라 이레 동안 보냄)은 사용자가 다시 기획한다</b> — 「모험가가 밖으로 나가서 수련을 하고 오는 것」. 이 다섯 시설과는 다른 것이다. 지금은 허수아비가 놓여 있어야 보낼 수 있게 묶여 있어, 다시 기획할 때 그 묶음을 푼다.</li>
+</ul>
 <h3 id="노후화의-단계"><a class="header" href="#노후화의-단계">노후화의 단계</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>상태</th><th>되는 때</th><th>벌</th><th>되돌리기</th></tr></thead><tbody>
 <tr><td>양호</td><td>-</td><td>없음</td><td>-</td></tr>
-<tr><td><b>낡음</b></td><td>유지비를 한 번 못 냄</td><td>성장 점수 −50% (이용료 · 품목은 그대로)</td><td>밀린 돈을 내면 양호</td></tr>
+<tr><td><b>낡음</b></td><td>유지비를 한 번 못 냄(= 낼 때 금고가 마이너스 · 42-226)</td><td>성장 점수 −50% (이용료 · 품목은 그대로)</td><td>밀린 돈을 내면 양호</td></tr>
 <tr><td><b>멈춤</b></td><td>낡은 채로 한 번 더 못 냄</td><td>성장 점수 없음 · 이용 막힘</td><td>밀린 돈을 내면 낡음</td></tr>
 </tbody></table>
 </div>
@@ -12301,11 +12348,19 @@
 </blockquote>
 <h2 id="4-정한-것--정할-것-1"><a class="header" href="#4-정한-것--정할-것-1">4. 정한 것 · 정할 것</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>정한 것</th><th>내용</th><th>때</th></tr></thead><tbody>
-<tr><td>시설과 능력의 짝</td><td><b>2장의 표대로</b> (정비대 = 힘 · 약초 시설 = 정신 · 점술가의 자리 = 지력)</td><td>2026-12-09</td></tr>
+<tr><td><del>시설과 능력의 짝</del></td><td><del>2장의 표대로 (정비대 = 힘 · 약초 시설 = 정신 · 점술가의 자리 = 지력)</del> — <b>바뀜</b>(아래 세 줄)</td><td>2026-12-09 → 12-10에 바뀜</td></tr>
+<tr><td>능력을 올려 주는 시설</td><td><b>능력마다 하나씩, 새 시설 다섯</b>(통나무 훈련대 = 힘 · 달리기 발판 = 민첩 · 옛 글 서가 = 지력 · 기도대 = 정신 · 자물쇠 작업대 = 기교 · 이름은 [임시]). 사용자: 「모든 능력치를 올려주는 시설 (5종)이 다 생성되어야 한다」 · 「정비대와 점술가와 약초 시설은 별개로 전부 새롭게 5개를 만들어야 한다」</td><td>2026-12-10 · 42-222 · 42-223 · 42-224</td></tr>
+<tr><td>정비대 · 점술가의 자리 · 약초 시설</td><td>그 다섯에 들지 않는다. <b>지금 하는 일을 그대로</b> 한다</td><td>2026-12-10 · 42-223</td></tr>
+<tr><td>훈련 허수아비</td><td>쓰면 <b>자신의 주력 능력</b>이 오른다</td><td>2026-12-10 · 42-224</td></tr>
+<tr><td>유지비를 내는 법</td><td><b>카이로 소프트처럼.</b> 금고가 플러스면 유지비가 결제된다 — 그 결과 금고가 마이너스가 되어도 낸다. 금고가 마이너스면 유지비가 나가지 않는다(그 시설들은 낡음 → 멈춤으로 감). 어느 시설을 쉬게 할지 고르는 손은 두지 않는다</td><td>2026-12-10 · 42-226</td></tr>
+<tr><td>레벨 · 유지비 · 노후화가 붙는 시설</td><td><b>새 시설 다섯과 훈련 허수아비에만 붙인다.</b> 정비대 · 점술가의 자리 · 약초 시설은 지금처럼 품삯(10 · 15 · 20G)과 손님 수로 오르는 레벨 그대로. <b>다만 옛 셋에도 붙일 수 있게 염두에 두고 짓는다</b> — 시설마다 「레벨을 돈으로 올림 · 유지비 · 노후화」를 켜고 끄는 값으로 두어, 나중에 코드를 고치지 않고 켤 수 있게</td><td>2026-12-10 · 42-225</td></tr>
 <tr><td>유지비의 폭</td><td><b>밸런스를 맞추면서 정한다.</b> 20 · 45 · 80G는 출발값이다</td><td>2026-12-09</td></tr>
 </tbody></table>
 </div><div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
-<tr><td>민첩 · 기교를 맡을 시설</td><td>훈련 보내기를 시설로 옮김 / 새 시설 / 두지 않음</td><td>표대로면 이 둘을 키우는 시설이 없다. 의뢰(사냥·채집 · 탐사)로만 자란다</td></tr>
+<tr><td><del>민첩 · 기교를 맡을 시설</del></td><td><b>정함</b> — 새 시설 다섯(위)</td><td>2026-12-10</td></tr>
+<tr><td>기존의 훈련(수행)</td><td><b>사용자가 다시 기획한다</b> — 밖으로 나가 수련을 하고 오는 것</td><td>2026-12-10 사용자 「기존의 훈련은 다시 기획할게」</td></tr>
+<tr><td><del>레벨 · 유지비 · 노후화가 붙는 시설</del></td><td><b>정함</b> — 새 다섯과 허수아비에만. 옛 셋에도 붙일 수 있게 지어 둠</td><td>2026-12-10 · 42-225</td></tr>
+<tr><td><del>유지비가 모자랄 때 어느 시설이 낡는가</del></td><td><b>정함</b> — 금고가 0보다 많으면 모두 냄(금고가 마이너스가 되어도) · 금고가 마이너스면 내지 않음</td><td>2026-12-10 · 42-226</td></tr>
 <tr><td>식당</td><td>다음 묶음</td><td>요리마다 능력이 달려 있어(멧돼지 스테이크 정식 = 힘·기교 +3) 같은 축에 선다</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="개선-기획서-03--침공-①-예고와-준비"><a class="header" href="#개선-기획서-03--침공-①-예고와-준비">개선 기획서 03 · 침공 ① 예고와 준비</a></h1>
@@ -12319,7 +12374,7 @@
 </blockquote>
 <h2 id="1-지금과-문제"><a class="header" href="#1-지금과-문제">1. 지금과 문제</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>항목</th><th>지금 (<a href="improve/../ch04/main.html">4장 메인 퀘스트</a> · <code>MAIN_CFG</code>)</th><th>문제</th></tr></thead><tbody>
-<tr><td>횟수</td><td>F급에 한 번, 리퀘스트 10번 뒤</td><td>방향을 돌려 볼 기회가 한 번뿐</td></tr>
+<tr><td>횟수</td><td>F급에 한 번, 리퀘스트 10번 뒤 — <b>바로잡음(2026-12-10 · 코드로 확인): 지금은 「보스 열을 모두 해낸 뒤」</b>(<code>quest,mainByBoss</code> 1 · <code>mainNeed</code>)</td><td>방향을 돌려 볼 기회가 한 번뿐</td></tr>
 <tr><td>간격</td><td>받으면 <b>2주 뒤</b>, 지면 <b>4주 뒤</b></td><td><b>너무 짧다.</b> 편성을 바꿔도 자랄 틈이 없다</td></tr>
 <tr><td>알려 주는 것</td><td>없음. 상대는 늘 늑대</td><td>준비할 것을 생각할 거리가 없다</td></tr>
 <tr><td>준비</td><td>침공 1주 전부터 출발 금지</td><td>기다리는 것뿐이다</td></tr>
@@ -12382,7 +12437,7 @@
 그림은 <a href="improve/../../../design/improve_draft3_1209/03_invasion_prep.html">원본 쪽</a>에서 봅니다.</p>
 </blockquote>
 <h2 id="4-침공-대비-의뢰"><a class="header" href="#4-침공-대비-의뢰">4. 침공 대비 의뢰</a></h2>
-<p>침공 준비도 <b>의뢰의 한 종류</b>다. 정찰과 사전 작전을 길드 의뢰 (주문) 기존 (<a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰</a> 7장)의 틀로 낸다. 마스터가 금고의 돈을 걸고 게시판에 붙이면, 모험가가 스스로 받아 간다.</p>
+<p>침공 준비도 <b>의뢰의 한 종류</b>다. 정찰과 사전 작전을 길드 의뢰 (주문) 기존 (<a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰</a> 7장)의 틀로 낸다. 마스터가 금고의 돈을 걸고 의뢰를 내고, <b>갈 사람을 마스터가 지명한다</b>(2026-12-10 · 42-227 — 초안 3은 「모험가가 스스로 받아 간다」였음).</p>
 <h4 id="지금-2"><a class="header" href="#지금-2">지금</a></h4>
 <ul>
 <li>길드 의뢰: 길드 돈으로 의뢰 한 장을 더 붙인다</li>
@@ -12423,7 +12478,7 @@
 <p><b>값을 크게 걸수록 효과가 크지만 어렵다.</b> 그 능력을 키워 둔 길드만 큰 규모를 해낸다. 여기서 육성 방향이 한 번 더 쓰인다.</p>
 </li>
 <li>
-<p><b>모험가는 스스로 받는다.</b> 마스터는 지명하지 않고 값과 규모만 정한다. 평소의 의뢰와 같은 손이다.</p>
+<p><b>마스터가 지명한다</b>(2026-12-10 · 42-227). 값과 규모를 정하고, 갈 사람도 마스터가 고른다. <del>모험가는 스스로 받는다. 마스터는 지명하지 않고 값과 규모만 정한다.</del></p>
 </li>
 <li>
 <p><b>받은 사람은 그동안 자리에 없다.</b> 실패해서 다치면 침공 날 서지 못한다.</p>
@@ -12459,7 +12514,10 @@
 <li>침공 대비 의뢰는 동시에 2건이라, 4주 안에 낼 수 있는 것은 넷 안팎이다. 그래서 다 할 수 없다. 평소의 길드 의뢰(소재 주문) 2건은 따로 그대로 쓴다.</li>
 </ul>
 <h2 id="6-배치"><a class="header" href="#6-배치">6. 배치</a></h2>
-<p>침공 3일 전에 열린다. 손대지 않으면 리나가 직업대로 세운다. 방어선의 규칙은 <a href="improve/04-invasion-defense.html">04 방어전</a>에 있다.</p>
+<p>침공 3일 전에 열린다. <del>손대지 않으면 리나가 직업대로 세운다.</del> <b>마스터가 직접 세운다 — 자동으로 세워 주지 않는다</b>(8장의 정한 것). 방어선의 규칙은 <a href="improve/04-invasion-defense.html">04 방어전</a>에 있다.</p>
+<blockquote>
+<p><b>아래 표는 12-09에 정하기 전의 모습이다</b>(2026-12-10 설계 1호가 표시). 정한 것과 다른 곳 넷: ① 리나가 대신 세우지 않는다 ② 구호소는 두지 않는다 — 성직자는 선에 서서 싸움 중에 힐(<a href="improve/04-invasion-defense.html">04</a>) ③ 자리는 2 · 3 · 4가 아니라 선마다 최대 4명 ④ 맞는 직업은 선이 아니라 침공 몬스터가 정한다(<a href="improve/04-invasion-defense.html">04</a>). 표는 초안 3의 것을 그대로 남긴다.</p>
+</blockquote>
 <div class="table-wrapper"><table><thead><tr><th>방어선</th><th>자리</th><th>맞는 직업</th><th>맞으면</th><th>비면</th></tr></thead><tbody>
 <tr><td>① 숲 어귀</td><td>2</td><td>도적 · 궁수</td><td>차례마다 첫 공격 ×2</td><td>적이 온전히 다리에 닿는다</td></tr>
 <tr><td>② 다리</td><td>3</td><td>전사</td><td>받는 피해 −20%</td><td>방책만 버틴다</td></tr>
@@ -12492,15 +12550,14 @@
 <tr><td>다시 서기</td><td>한 사람은 <b>한 방어선에만</b> 선다. 앞 선에 섰던 사람은 뒤 선에 다시 서지 못한다</td><td>2026-12-09</td></tr>
 <tr><td>첫 침공</td><td><b>모험가 수를 본다.</b> 사람이 모자라면 예고가 미뤄진다</td><td>2026-12-09</td></tr>
 <tr><td>간격의 값</td><td><b>침공 사이 16주 · 예고 8주 전</b>이 지금의 정함. 값은 다 지은 뒤에 조절한다</td><td>2026-12-09 18:57 · 42-211</td></tr>
+<tr><td>대비 의뢰를 받을 사람</td><td><b>마스터가 지명한다</b>(초안 3의 추천은 「스스로 받음」이었음)</td><td>2026-12-10 · 42-227</td></tr>
+<tr><td>끝 침공(「다리를 지켜라」)</td><td><b>이번에는 건드리지 않는다 — 지금 그대로</b>(조건 = 보스 열을 모두 해냄 · 받으면 2주 뒤 · 지면 4주 뒤). 작은 침공 셋(16 · 32 · 48주)은 그것과 따로 온다. 작은 침공을 해 본 뒤에 다시 정한다</td><td>2026-12-10 · 42-228</td></tr>
+<tr><td>배치를 하지 않은 채 침공 날이 오면</td><td><b>배치 화면이 뜨고 기다린다.</b> 침공 날에 시간이 서고 배치 화면이 뜨며, 세우고 「시작」을 눌러야 방어전이 시작된다. 미리 세워 두었으면 그대로 떠서 확인만 한다</td><td>2026-12-10 · 42-229</td></tr>
+<tr><td>값 둘</td><td>첫 침공의 문턱(모험가 5명) · 대비 의뢰의 값과 왕궁의 보상(표의 값)은 <b>출발값</b>으로 두고 다 지은 뒤에 조절한다</td><td>2026-12-10 · 42-227</td></tr>
 </tbody></table>
-</div><div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
-<tr><td>첫 침공의 문턱</td><td>모험가 5명 / 4명 / 6명</td><td>16주쯤 모험가가 몇 명인지 재 봐야 한다</td></tr>
-<tr><td>끝 침공의 조건</td><td>리퀘스트 10번 / 작은 침공 셋을 치름</td><td>작은 침공 셋을 넣으면 끝 침공이 48주쯤 → 60주 안팎으로 밀린다</td></tr>
-<tr><td>끝 침공의 예고</td><td>2주 그대로 / 8주로 〔추천〕</td><td>같은 준비 화면을 쓴다</td></tr>
-<tr><td>대비 의뢰의 값과 왕궁의 보상</td><td>표의 값 / 다시 잼</td><td>완승 보상이 고르게 준비한 값의 두 배쯤이 되게 잡았다. 금고의 흐름과 함께 잰다</td></tr>
-<tr><td>대비 의뢰를 받을 사람</td><td>스스로 받음 〔추천〕 / 지명</td><td>스스로 받으면 간접의 손이 지켜진다. 누가 받을지는 값과 규모로만 움직인다</td></tr>
-</tbody></table>
-</div><div style="break-before: page; page-break-before: always;"></div><h1 id="개선-기획서-04--침공-②-방어전-디펜스"><a class="header" href="#개선-기획서-04--침공-②-방어전-디펜스">개선 기획서 04 · 침공 ② 방어전 (디펜스)</a></h1>
+</div>
+<p><b>정할 것:</b> 없음 — 2026-12-10에 모두 정했다(위 표의 아래 다섯 줄).</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="개선-기획서-04--침공-②-방어전-디펜스"><a class="header" href="#개선-기획서-04--침공-②-방어전-디펜스">개선 기획서 04 · 침공 ② 방어전 (디펜스)</a></h1>
 <p><strong>방어선 셋을 지킨다. 지금의 침공 화면과 나란히 견줌</strong></p>
 <blockquote>
 <p><strong>이 쪽은 「개선 기획서 초안 3」(2026-12-09)을 V7 책으로 옮긴 것입니다</strong>(설계 1호 · 2026-12-10 10:35 · 사용자 12-10 「이거 문서 전부 v7에 새 항목으로 옮겨주고, 논의된건 해당 내용 반영 및 수정해서 업데이트 해줄래」). 원본의 표시: 초안 3 · 값 · 규칙 고침 · 2026-12-09.<br />
@@ -12548,9 +12605,9 @@
 <tr><td>지키는 곳</td><td>다리 앞. 전멸하면 성 앞에서 1번 더</td><td>방어선 셋. 선마다 세운 사람이 따로 싸운다</td></tr>
 <tr><td>적의 움직임</td><td>다리를 건너옴</td><td>선에서 못 잡은 적은 남은 체력 그대로 다음 선으로. 하늘의 적은 다리를 건너뜀</td></tr>
 <tr><td>선이 뚫릴 때</td><td>전원 쓰러짐</td><td>그 선의 사람이 모두 쓰러지면 뚫린다. 그 사람들은 길드로 물러나고 <b>남은 침공에 다시 서지 않는다</b></td></tr>
-<tr><td>버틴 선의 회복</td><td>차례 사이 서 있는 사람 +30% · 쓰러진 사람 40%로 일어남</td><td>그대로. 다만 자기 선에서만</td></tr>
+<tr><td>버틴 선의 회복</td><td>차례 사이 서 있는 사람 +30% · 쓰러진 사람 40%로 일어남(쓰러진 사람은 그 차례가 끝날 때까지 빠져 있음)</td><td><b>쓰러진 사람은 싸우는 중에 누운 채로 체력이 천천히 차오르고, 40%가 되면 일어나 다시 합류한다</b>(2026-12-10 · 42-230 — 초안 3은 「그대로」였음). 누워 있는 동안에는 아무것도 못 한다. 자기 선에서만. 선이 뚫리는 것은 그 선의 사람이 <b>한꺼번에 모두</b> 누워 있을 때</td></tr>
 <tr><td>성직자</td><td>싸움 중 스킬 「힐」(아군 1명 회복) 기존</td><td>방어선에 서서 <b>그 선의 아군을 싸움 중에 회복</b>한다. 따로 두는 구호소는 없다</td></tr>
-<tr><td>성</td><td>영주의 성이 1번 버팀</td><td>성문 내구 100. 닿은 적이 깎고 0이면 진다</td></tr>
+<tr><td>지는 때</td><td>영주의 성이 1번 버팀</td><td><b>마을의 내구 100. 마지막 선을 넘은 적이 깎고 0이면 진다 — 마을이 부서지면 진다</b>(2026-12-10 · 42-232 — 초안 3은 「성문 내구 100」이었음). 「진다」는 그 침공에서 지는 것이고 판은 이어진다</td></tr>
 <tr><td>차례</td><td>3차례 + 우두머리</td><td>그대로</td></tr>
 <tr><td>싸움 중의 손</td><td>없음</td><td>없음 (배치는 싸움 전, 물약 · 방책은 정비 때)</td></tr>
 </tbody></table>
@@ -12559,7 +12616,7 @@
 <div class="table-wrapper"><table><thead><tr><th>방어선</th><th>지형</th><th>지형이 주는 것</th><th>인원</th></tr></thead><tbody>
 <tr><td>1차 · 숲 어귀</td><td>강 건너. 나무 사이</td><td>먼저 친다 (차례마다 첫 공격 ×2)</td><td>0 ~ 4명</td></tr>
 <tr><td>2차 · 다리 앞</td><td>좁은 길. 방책</td><td>적이 한 번에 3마리만 싸운다</td><td>0 ~ 4명</td></tr>
-<tr><td>3차 · 성 앞</td><td>성문 바로 앞</td><td>뚫리면 성문 내구가 깎인다. 마지막 선</td><td>0 ~ 4명</td></tr>
+<tr><td>3차 · <b>마을 어귀</b>(초안 3은 「성 앞」 · 42-232)</td><td>마을로 들어가는 길목. 뒤에 마을과 길드가 보인다</td><td>뚫리면 마을의 내구가 깎인다. 마지막 선</td><td>0 ~ 4명</td></tr>
 </tbody></table>
 </div>
 <h3 id="맞는-직업은-침공-몬스터가-정한다-침공마다-다르다"><a class="header" href="#맞는-직업은-침공-몬스터가-정한다-침공마다-다르다">맞는 직업은 침공 몬스터가 정한다 (침공마다 다르다)</a></h3>
@@ -12589,9 +12646,12 @@
 <li><b>지금은 같은 직업이면 스킬이 같다.</b> 1차 직업마다 스킬이 하나씩이고(<code>skills.csv</code>, <a href="improve/../ch03/skills.html">3장 스킬과 성장 경로</a>), 사람마다 다른 것은 능력치 · 레벨 · 장비다. 덧붙는 스킬은 「꿰뚫기」 하나만 코드에 있다.</li>
 <li>스킬을 사서 사람마다 달라지게 하는 설계(<a href="improve/../ch06/shops-skills-v6.html">새 설계 · 마을 가게와 스킬</a>)는 초안이고 게임에는 아직 없다. 전직하면 직업마다 스킬이 달라진다.</li>
 <li>그래서 배치 화면(<a href="improve/03-invasion-prep.html">03의 시안 03-4</a>)은 사람마다 <b>주 능력의 값과 스킬</b>을 함께 보여 준다. 지금은 능력치가 판단의 큰 몫이고, 스킬이 사람마다 달라지면 그 칸이 값을 한다.</li>
-<li>하늘의 적(박쥐)은 지금 그림이 없다. 시안에서는 임시 표시로 그렸다.</li>
+<li>하늘의 적(박쥐)은 지금 그림이 없다. 시안에서는 임시 표시로 그렸다. — 2026-12-10: 새로 그리기로 정함(42-234). 그림 폴더(<code>prototype/assets/expedition_sd</code>)에는 나는 몬스터로 까치 · 큰부리까마귀가 있으나 쓰지 않는다.</li>
 </ul>
 <h2 id="4-방어선-셋의-자리"><a class="header" href="#4-방어선-셋의-자리">4. 방어선 셋의 자리</a></h2>
+<blockquote>
+<p><b>2026-12-10에 바뀜(42-231 · 42-232):</b> 방어전은 지금의 마을 그림 위에서 하지 않고 <b>방어전만의 싸움터 그림을 새로 그려</b> 거기서 한다 — 쿼터뷰 · 숲 어귀(1차) → 다리(2차) → 마을 어귀(3차)가 한 화면에 왼쪽 아래에서 오른쪽 위로 놓이고, 뒤에 마을과 길드가 보인다. 아래의 격자 자리와 「2차 · 3차는 지금 게임의 자리 그대로」는 초안 3의 것으로 남긴다. 1차의 자리와 지형 효과는 그 그림이 나온 뒤에 정한다.</p>
+</blockquote>
 <ul>
 <li><b>방어선은 3개로 정했다</b> (2026-12-09). 1차 숲 어귀 → 2차 다리 앞 → 3차 성 앞.</li>
 <li>"차"는 방어선의 차례다. 적이 몰려오는 묶음은 지금 게임대로 "차례"(화면 위의 2 / 4차)라고 부른다.</li>
@@ -12631,6 +12691,9 @@
 </tbody></table>
 </div>
 <h2 id="6-결과"><a class="header" href="#6-결과">6. 결과</a></h2>
+<blockquote>
+<p>아래 표의 「성문」은 2026-12-10부터 「마을」로 읽는다(42-232) — 완승 = 적이 마을에 닿지 못함 · 신승 = 닿았으나 버팀 · 피해 = 마을이 부서짐.</p>
+</blockquote>
 <div class="table-wrapper"><table><thead><tr><th>결과</th><th>조건</th><th>작은 침공에서 얻고 잃는 것 (가정값)</th></tr></thead><tbody>
 <tr><td><b>완승</b></td><td>적이 성문에 닿지 못함</td><td>왕궁의 보상 300G · 명성 +3 · 신뢰 +2 · 끝 침공 첫 차례 −10%가 쌓임</td></tr>
 <tr><td><b>신승</b></td><td>성문에 닿았으나 버팀</td><td>왕궁의 보상 150G · 부상 1 ~ 2명 (1주)</td></tr>
@@ -12655,16 +12718,20 @@
 <tr><td>다시 서기</td><td>한 사람은 <b>한 선에만</b>. 뚫린 선의 사람은 남은 침공에 다시 서지 않는다</td><td>2026-12-09</td></tr>
 <tr><td>성직자</td><td>선에 서서 <b>싸움 중에 힐</b>. 구호소는 두지 않는다</td><td>2026-12-09</td></tr>
 <tr><td>맞는 직업</td><td>선마다 고정하지 않는다. <b>침공 몬스터의 특성</b>이 정한다</td><td>2026-12-09</td></tr>
+<tr><td>싸움터의 그림</td><td><b>방어전만의 싸움터를 새로 그린다</b>(쿼터뷰 · 숲 어귀 → 다리 → 마을 어귀가 한 화면에). 지금의 마을 그림은 1차의 자리가 화면 모서리(가로 160 · 세로 100픽셀쯤)이고 1 · 2차가 붙어 있어 방어선 셋이 읽히지 않는다</td><td>2026-12-10 · 42-231</td></tr>
+<tr><td>침공의 상대의 그림</td><td><b>박쥐 떼(둘째 침공 · 하늘)와 망령(셋째 침공)을 새로 그린다</b> — 몬스터 둘과 우두머리 둘, 각각 서 있음 · 공격 · 쓰러짐의 세 동작. 있는 그림(까치 · 큰부리까마귀 · 슬라임 · 마석 슬라임)으로 바꾸지 않는다. 그리는 일은 따로 여쭙고 한다</td><td>2026-12-10 · 42-234</td></tr>
+<tr><td>싸움 중의 손</td><td><b>정비 때만 쓴다.</b> 배치는 싸움 전, 물약과 방책은 차례 사이. 싸우는 동안에는 구경하고 속도(1 · 2 · 4배)만 바꾼다</td><td>2026-12-10 · 42-233</td></tr>
+<tr><td>지는 때</td><td><b>마을이 부서지면 진다</b> — 성을 부수면 지는 것이 아니다. 마지막 선은 「마을 어귀」, 깎이는 것은 「마을의 내구」. 영주의 성은 작은 침공에 나오지 않는다(끝 침공은 지금 그대로)</td><td>2026-12-10 · 42-232</td></tr>
+<tr><td>버틴 선에서 쓰러진 사람</td><td><b>싸우는 중에 누운 채로 체력이 천천히 차올라 40%가 되면 일어나 합류한다.</b> 사용자: 「모험가가 쓰러지면 쓰러진 상태에서 천천히 체력이 40%가 될 때까지 아무것도 못하고 누워있다가 40%가 되면 다시 일어나서 합류하는 방식이야」. 설계 1호가 [임시]로 둠: 누운 사람은 적의 표적에서 빠짐 · 성직자의 힐은 누운 사람에게도 들어가 그만큼 빨리 일어남 · 차오르는 빠르기는 출발값</td><td>2026-12-10 · 42-230</td></tr>
 </tbody></table>
 </div><div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
-<tr><td>1차 방어선의 자리</td><td>강 건너 둑 (10.2, 27.4) / 다리 위 (10.2, 25.5)</td><td>강 건너는 화면 끝이라 좁다. 화면에서 맞춰 본다</td></tr>
-<tr><td>버틴 선에서 쓰러진 사람</td><td>다음 차례에 40%로 일어남(지금 값) / 그 침공에서 빠짐</td><td>"다시 참여하지 못한다"를 선 사이의 일로 읽었다. 같은 선 안에서도 못 일어나게 할지</td></tr>
-<tr><td>지형이 주는 것</td><td>위 표대로 / 없앰</td><td>맞는 직업을 몬스터가 정하기로 했으므로, 지형 효과는 가볍게만 둔다</td></tr>
-<tr><td>싸움 중의 손</td><td>정비 때만 〔추천〕 / 싸움 중에도 옮김</td><td>싸움 중에 옮기면 조작 게임이 된다</td></tr>
-<tr><td>피해의 세기</td><td>인구 −5% · 시설 낡음 / 다시 잼</td><td>너무 아프면 내리막, 안 아프면 예고를 무시한다</td></tr>
-<tr><td>대비도의 셈</td><td><code>mainPredict</code>를 선마다 〔추천〕 / 따로 셈</td><td>화면의 숫자가 실제 결과와 어긋나면 안 된다</td></tr>
-<tr><td>하늘의 적 그림</td><td>새로 그림 / 있는 몬스터로 바꿈</td><td>지금 있는 것: 늑대 · 우두머리 늑대 · 고블린 · 멧돼지 · 산적 등</td></tr>
-<tr><td>보상 값의 어긋남</td><td>1,000G / 100G</td><td>끝 침공 보상이 기획서 5장은 1,000G, 코드(<code>MAIN_CFG.gold</code>)는 100G</td></tr>
+<tr><td>1차 방어선의 자리</td><td><b>새 싸움터 그림이 나온 뒤에 정한다</b>(42-231)</td><td>초안 3의 선택지(강 건너 둑 / 다리 위)는 지금의 마을 그림을 두고 한 것</td></tr>
+<tr><td>지형이 주는 것</td><td><b>새 싸움터 그림이 나온 뒤에 정한다</b>(42-231) — 위 표대로 / 없앰</td><td>「적이 한 번에 3마리」와 마지막 선의 게이지는 지금 코드에 뼈대가 있고 「첫 공격 2배」만 새로 넣는다</td></tr>
+<tr><td><del>싸움 중의 손</del></td><td><b>정함 — 정비 때만</b>. 싸우는 동안에는 속도만 바꾼다</td><td>2026-12-10 · 42-233</td></tr>
+<tr><td><del>피해의 세기</del></td><td>인구 −5% · 시설 낡음을 <b>출발값</b>으로 두고 다 지은 뒤에 조절</td><td>2026-12-10</td></tr>
+<tr><td><del>대비도의 셈</del></td><td><b>추천대로</b> — <code>mainPredict</code>를 선마다</td><td>2026-12-10 설계 1호</td></tr>
+<tr><td><del>하늘의 적 그림</del></td><td><b>정함 — 새로 그린다</b>(박쥐 떼 · 망령과 그 우두머리)</td><td>2026-12-10 · 42-234</td></tr>
+<tr><td><del>보상 값의 어긋남</del></td><td>끝 침공을 건드리지 않으므로(42-228) <b>코드의 100G 그대로</b></td><td>2026-12-10</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="개선-기획서-05--성장과-화면-표시"><a class="header" href="#개선-기획서-05--성장과-화면-표시">개선 기획서 05 · 성장과 화면 표시</a></h1>
 <p><strong>레벨업의 자동 몫을 환경으로 옮기고, 자란 까닭을 보인다</strong></p>
@@ -12673,7 +12740,7 @@
 <strong>글은 이 책이 원본입니다</strong> — 앞으로 정하는 것은 이 쪽을 고칩니다. 화면 시안의 그림은 원본 쪽(<code>docs/design/improve_draft3_1209/</code> — 초안 3 그대로 둠)에서 봅니다. 정한 것 옆의 「42-NNN」은 결정 기록(<code>docs/design/시간과_미니뷰_2026-11-26.md</code>)의 번호입니다.</p>
 </blockquote>
 <blockquote>
-<p><strong>한 줄 요약</strong> — 레벨업만으로 붙던 능력을 줄이고 그 몫을 <b>의뢰 · 시설 · 적성</b>으로 옮긴다. 능력이 오르면 <b>왜 올랐는지</b>가 화면에 뜬다.</p>
+<p><strong>한 줄 요약</strong> — 레벨업만으로 붙던 능력을 줄이고 그 몫을 <b>의뢰 · 시설 · 별(성급)</b>로 옮긴다(초안 3의 「적성」은 만들지 않고 별이 대신한다 — 42-236). 능력이 오르면 <b>왜 올랐는지</b>가 화면에 뜬다.</p>
 </blockquote>
 <h2 id="1-지금과-개선-3"><a class="header" href="#1-지금과-개선-3">1. 지금과 개선</a></h2>
 <h4 id="지금-4"><a class="header" href="#지금-4">지금</a></h4>
@@ -12686,7 +12753,7 @@
 <ul>
 <li>레벨업의 몫을 <b>절반</b>으로</li>
 <li>의뢰 · 시설이 성장의 큰 몫</li>
-<li>모험가마다 <b>적성</b></li>
+<li>모험가마다 <b>별(성급)</b> — 주력 능력이 더 잘 자란다 (초안 3: 적성)</li>
 <li>카드에 <b>화살표와 까닭</b></li>
 </ul>
 <h2 id="2-규칙-2"><a class="header" href="#2-규칙-2">2. 규칙</a></h2>
@@ -12694,30 +12761,37 @@
 <div class="table-wrapper"><table><thead><tr><th>오는 곳</th><th>지금</th><th>개선 (가정값)</th><th>문서</th></tr></thead><tbody>
 <tr><td>레벨업</td><td>주 능력 +1 · 나머지 +0.4</td><td>+0.5 · +0.2</td><td>-</td></tr>
 <tr><td>의뢰</td><td>처음 해낸 의뢰 +1</td><td>그대로 + 같은 유형 3번마다 +1</td><td><a href="improve/01-quest-plan.html">01</a></td></tr>
-<tr><td>시설</td><td>20번에 몸에 남음</td><td>쓸 때마다 성장 점수 (레벨 · 상태에 따라)</td><td><a href="improve/02-facility.html">02</a></td></tr>
-<tr><td>적성</td><td>없음</td><td>사람마다 능력 하나의 성장 점수 ×1.5</td><td>-</td></tr>
+<tr><td>시설</td><td>20번에 몸에 남음</td><td>쓸 때마다 성장 점수 (레벨 · 상태에 따라) — 새 훈련 시설 다섯과 훈련 허수아비(42-223 · 42-224)</td><td><a href="improve/02-facility.html">02</a></td></tr>
+<tr><td>손(나눌 점수)</td><td>2차의 판: 레벨마다 3점을 마스터가 나눔</td><td><b>고비 레벨에만 나눔</b>(42-235)</td><td>-</td></tr>
+<tr><td>별(성급)</td><td>★1 · ★2 · ★3 = 레벨업 때 다섯 능력 모두 ×1 · ×1.25 · ×1.5</td><td><b>그 사람의 주력 능력의 성장에만</b> ×1 · ×1.25 · ×1.5 — 레벨업 · 의뢰 · 시설 어디서 얻든 (42-236 · 초안 3의 「적성: 사람마다 능력 하나의 성장 점수 ×1.5」를 대신함)</td><td>-</td></tr>
 </tbody></table>
 </div>
 <h3 id="화면에-보이는-것"><a class="header" href="#화면에-보이는-것">화면에 보이는 것</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>어디에</th><th>무엇이</th><th>예</th></tr></thead><tbody>
 <tr><td>로비 · 명부</td><td>길드의 발달 방향</td><td>힘 28 · 민첩 38 · 지력 16 · 정신 12 · 기교 6</td></tr>
-<tr><td>모험가 카드</td><td>지난 넉 주의 오름과 그 까닭</td><td>민첩 ▲▲ +4 = 사냥·채집 +2 · 적성 +1 · 레벨업 +1</td></tr>
-<tr><td>로비의 한 줄</td><td>오를 때 그 자리에서</td><td>"정비대에서 힘 +1"</td></tr>
+<tr><td>모험가 카드</td><td>지난 넉 주의 오름과 그 까닭</td><td>민첩 ▲▲ +4 = 사냥·채집 +2 · 별 +1 · 레벨업 +1</td></tr>
+<tr><td>로비의 한 줄</td><td>오를 때 그 자리에서</td><td>"통나무 훈련대에서 힘 +1" (초안 3의 예는 "정비대에서" — 42-223으로 바뀜)</td></tr>
 </tbody></table>
 </div>
 <ul>
-<li>적성 때문에 같은 편성에서도 사람마다 다르게 자란다. 누구를 받고 누구를 붙잡을지가 생긴다.</li>
+<li>별 때문에 같은 편성에서도 사람마다 다르게 자란다. ★3 전사는 힘을 올려 주는 의뢰 · 시설에서 별의 몫을 다 받고, 다른 능력의 시설에서는 받지 못한다. 누구를 받고 누구를 붙잡을지, 그 사람에게 무엇을 깔아 줄지가 생긴다. (초안 3은 이것을 「적성」으로 적었다)</li>
+<li>지금의 별: 나오는 비율 ★1 65% · ★2 28% · ★3 7%, 창립 · 튜토리얼 모험가는 ★1, 「별의 조각」으로 한 단계 오름, 카드에 처음부터 보임(★2 은 테두리 · ★3 금 테두리). 비율과 배율은 출발값 — 다 지은 뒤 조절.</li>
 </ul>
 <h2 id="3-화면-시안-2"><a class="header" href="#3-화면-시안-2">3. 화면 시안</a></h2>
 <blockquote>
 <p><strong>화면 시안</strong> — <b>시안 05-1</b> 「모험가」 장. 명부의 "능력치" 탭에 지난 넉 주에 자란 쪽이 붙고, 오른쪽 카드의 능력치 줄 옆에 오름(▲)과 그 까닭이 꼬리표로 붙는다. 나머지 짜임(초상 · 상태 · 체력 · 스킬 칸)은 지금 그대로다.<br />
 그림은 <a href="improve/../../../design/improve_draft3_1209/05_growth.html">원본 쪽</a>에서 봅니다.</p>
 </blockquote>
-<h2 id="4-정할-것"><a class="header" href="#4-정할-것">4. 정할 것</a></h2>
-<div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
-<tr><td>살리기 실험의 점수 나누기</td><td>고비 레벨(3 · 6 · 9)에만 〔추천〕 / 뺌 / 그대로</td><td>2026-12-08의 "레벨마다 3점"(<code>hand,on</code>)은 직접 육성이라, 그대로 두면 환경의 몫이 묻힌다</td></tr>
-<tr><td>적성을 보일지</td><td>처음부터 / 몇 주 지켜봐야</td><td>-</td></tr>
-<tr><td>레벨업 몫을 줄이는 폭</td><td>절반 / 다시 잼</td><td>2026-12-07의 세기 시험(몬스터 ×1.5)과 함께 잰다</td></tr>
+<h2 id="4-정한-것--정할-것-2"><a class="header" href="#4-정한-것--정할-것-2">4. 정한 것 · 정할 것</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>정한 것</th><th>내용</th><th>때</th></tr></thead><tbody>
+<tr><td>점수 나누기(손으로 능력치를 올리는 길)</td><td><b>고비 레벨(3 · 6 · 9)에만 나눈다.</b> 레벨마다 3점은 주지 않는다. 운영(게시판 편성 · 시설)이 성장의 큰 몫을 갖고, 손은 고비 때 한 번씩. 「나누지 않음」 · 「레벨마다 3점」도 값으로 켤 수 있게 짓고, 2차의 판의 답을 받은 뒤 다시 본다. 고비마다의 점수는 지금의 값(3레벨 4점 · 6레벨 5점 · 9레벨 6점)을 출발값으로</td><td>2026-12-10 · 42-235</td></tr>
+<tr><td>적성 → 별(성급)</td><td><b>적성은 만들지 않는다. 별이 그 일을 한다.</b> 별의 배율(×1 · ×1.25 · ×1.5)을 그 사람의 주력 능력의 성장에만 곱한다 — 레벨업 · 의뢰 · 시설 어디서 얻든. 별은 지금처럼 처음부터 카드에 보인다. V7의 판에서만(지금의 판은 다섯 모두에 곱하는 그대로)</td><td>2026-12-10 · 42-236</td></tr>
+<tr><td>레벨업 몫을 줄이는 폭</td><td>값이므로 여쭙지 않고 기획서의 <b>「절반」</b>(+0.5 · +0.2)을 출발값으로 — 다 지은 뒤 조절</td><td>2026-12-10 · 42-236</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
+<tr><td><del>살리기 실험의 점수 나누기</del></td><td><b>정함 — 고비 레벨에만</b></td><td>2026-12-10 · 42-235</td></tr>
+<tr><td><del>적성을 보일지</del></td><td><b>물음이 없어짐</b> — 적성을 만들지 않고 별이 대신함. 별은 처음부터 보임</td><td>2026-12-10 · 42-236</td></tr>
+<tr><td><del>레벨업 몫을 줄이는 폭</del></td><td><b>출발값 「절반」</b> — 다 지은 뒤 조절</td><td>2026-12-07의 세기 시험(몬스터 ×1.5)과 함께 잰다</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="개선-기획서-06--기존-규칙에서-바뀌는-것"><a class="header" href="#개선-기획서-06--기존-규칙에서-바뀌는-것">개선 기획서 06 · 기존 규칙에서 바뀌는 것</a></h1>
 <p><strong>기존 기획서 · 코드 자리와 나란히 놓은 대조표</strong></p>
@@ -12728,46 +12802,54 @@
 <blockquote>
 <p><strong>한 줄 요약</strong> — 이 제안이 건드리는 기존 규칙을 <b>기존 기획서 · 코드 자리</b>와 나란히 놓았다. 기존 기획서와 코드는 손대지 않았다.</p>
 </blockquote>
+<blockquote>
+<p><strong>2026-12-10 — 01 ~ 05 파일에서 정한 것(42-216 ~ 42-236)을 이 표에 적어 넣었습니다.</strong> 칸 안의 「→ 12-10:」 뒤의 글이 그것입니다. 이 파일에는 따로 정할 것(☐)이 없습니다.</p>
+</blockquote>
 <ul>
 <li>기존 기획서는 V6 기획서(<code>docs/book-v6/src</code>, 만든 책 <code>docs/book/v6</code>), 코드는 <code>prototype/js/game_core.js</code> · <code>prototype/data/balance.csv</code>이다.</li>
 </ul>
 <h2 id="1-의뢰--01"><a class="header" href="#1-의뢰--01">1. 의뢰 <a href="improve/01-quest-plan.html">→ 01</a></a></h2>
 <div class="table-wrapper"><table><thead><tr><th>기존 규칙</th><th>바뀌는 것</th><th>기존 기획서</th><th>코드 자리</th></tr></thead><tbody>
-<tr><td>의뢰는 저절로 붙는다</td><td>유형별 칸을 주마다 정한다 새로 만듦</td><td><a href="improve/../ch04/board.html">4장 의뢰 유입과 게시판</a> · <a href="improve/../ch04/quest-structure.html">새 설계 10 · 15</a></td><td><code>quest_types.csv</code> · <code>quest,perMonth</code></td></tr>
+<tr><td>의뢰는 저절로 붙는다</td><td>유형별 칸을 주마다 정한다 새로 만듦 → 12-10: 칸 = 그 유형의 종이 장수(같은 이름이 여러 장). 편성은 처음부터 열림 — 튜토리얼 뒤 리나가 한 번 짚음(42-217 · 42-218)</td><td><a href="improve/../ch04/board.html">4장 의뢰 유입과 게시판</a> · <a href="improve/../ch04/quest-structure.html">새 설계 10 · 15</a></td><td><code>quest_types.csv</code> · <code>quest,perMonth</code></td></tr>
 <tr><td>수수료는 한 요율</td><td>유형마다 따로, 선택 확률을 바꾼다 고침</td><td><a href="improve/../ch01/concept.html">1장 컨셉</a></td><td><code>feeOpt</code></td></tr>
-<tr><td>길드 의뢰 (주문): 길드 돈으로 한 장 더</td><td>그대로 둔다. 편성을 그 위에 얹는다 그대로</td><td><a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰 7장</a></td><td><code>nqOrder</code> · <code>gqPlace</code></td></tr>
+<tr><td>길드 의뢰 (주문): 길드 돈으로 한 장 더</td><td>그대로 둔다. 편성을 그 위에 얹는다 그대로 → 12-10: 길드 의뢰의 종이도 한 번은 한 번(42-219)</td><td><a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰 7장</a></td><td><code>nqOrder</code> · <code>gqPlace</code></td></tr>
 </tbody></table>
 </div>
 <h2 id="2-시설--02"><a class="header" href="#2-시설--02">2. 시설 <a href="improve/02-facility.html">→ 02</a></a></h2>
 <div class="table-wrapper"><table><thead><tr><th>기존 규칙</th><th>바뀌는 것</th><th>기존 기획서</th><th>코드 자리</th></tr></thead><tbody>
-<tr><td>품삯 넉 주마다 10 · 15 · 20G</td><td>유지비 20 · 45 · 80G 고침</td><td><a href="improve/../ch07/facilities.html">7장 시설</a> · <a href="improve/../ch07/maintenance.html">정비대</a> · <a href="improve/../ch07/herb-facility.html">약초 시설</a> · <a href="improve/../ch07/fortune-teller.html">점술가</a></td><td><code>fac,wage</code> · <code>facWages</code></td></tr>
-<tr><td>레벨은 손님 30 · 60명에서 저절로</td><td>돈을 내고 올린다 고침</td><td><a href="improve/../ch07/grow-with-use.html">새 설계 08</a></td><td><code>fac,lvNeed</code></td></tr>
-<tr><td>노후화 없음</td><td>낡음 → 멈춤 새로 만듦</td><td>없음</td><td>없음</td></tr>
+<tr><td>품삯 넉 주마다 10 · 15 · 20G</td><td>유지비 20 · 45 · 80G 고침 → 12-10: 유지비는 <b>새 훈련 시설 다섯과 훈련 허수아비에만</b>. 정비대 · 점술가 · 약초 시설의 품삯은 그대로(값으로 켤 수 있게 지음 · 42-225). 내는 법: 금고가 플러스면 마이너스가 되어도 내고, 마이너스면 내지 않음(42-226)</td><td><a href="improve/../ch07/facilities.html">7장 시설</a> · <a href="improve/../ch07/maintenance.html">정비대</a> · <a href="improve/../ch07/herb-facility.html">약초 시설</a> · <a href="improve/../ch07/fortune-teller.html">점술가</a></td><td><code>fac,wage</code> · <code>facWages</code></td></tr>
+<tr><td>레벨은 손님 30 · 60명에서 저절로</td><td>돈을 내고 올린다 고침 → 12-10: 새 훈련 시설 다섯과 훈련 허수아비에만(42-225)</td><td><a href="improve/../ch07/grow-with-use.html">새 설계 08</a></td><td><code>fac,lvNeed</code></td></tr>
+<tr><td>노후화 없음</td><td>낡음 → 멈춤 새로 만듦 → 12-10: 새 훈련 시설 다섯과 훈련 허수아비에만(42-225)</td><td>없음</td><td>없음</td></tr>
+<tr><td>능력을 올려 주는 시설이 따로 없다(「20번에 몸에 남음」은 플레이어에게 거의 보이지 않음)</td><td>→ 12-10: <b>훈련 시설 다섯을 새로 만든다</b> — 통나무 훈련대(힘) · 달리기 발판(민첩) · 옛 글 서가(지력) · 기도대(정신) · 자물쇠 작업대(기교). 이름은 임시. 정비대 · 점술가 · 약초 시설과 별개(42-222 ~ 42-224) 새로 만듦</td><td><a href="improve/../ch07/facilities.html">7장 시설</a></td><td>없음</td></tr>
+<tr><td>훈련 허수아비 = 수행의 자리 수</td><td>→ 12-10: 쓰면 자신의 주력 능력이 오른다(42-224). 기존의 훈련(수행 — 밖으로 나가 수련하고 옴)은 사용자가 다시 기획 고침</td><td><a href="improve/../ch03/training.html">새 설계 09 수행</a></td><td><code>DECO</code>의 <code>dummy</code> · <code>trainSeats</code></td></tr>
 </tbody></table>
 </div>
 <h2 id="3-성장--05"><a class="header" href="#3-성장--05">3. 성장 <a href="improve/05-growth.html">→ 05</a></a></h2>
 <div class="table-wrapper"><table><thead><tr><th>기존 규칙</th><th>바뀌는 것</th><th>기존 기획서</th><th>코드 자리</th></tr></thead><tbody>
 <tr><td>레벨업 주 능력 +1 · 나머지 +0.4</td><td>+0.5 · +0.2 고침</td><td><a href="improve/../ch03/stats.html">3장 능력치 · 레벨 · 등급</a></td><td><code>growth,core1</code></td></tr>
-<tr><td>시설 20번에 몸에 남음</td><td>쓸 때마다 성장 점수 고침</td><td><a href="improve/../ch07/grow-with-use.html">새 설계 08</a> · <a href="improve/../ch03/training.html">새 설계 09 수행</a></td><td><code>fac,keepN</code></td></tr>
-<tr><td>적성 없음 · 까닭이 화면에 없음</td><td>적성 · 카드의 화살표 · 로비의 한 줄 새로 만듦</td><td><a href="improve/../ch03/milestones.html">새 설계 14 모험가의 고비</a></td><td>없음</td></tr>
+<tr><td>시설 20번에 몸에 남음</td><td>쓸 때마다 성장 점수 고침 → 12-10: 성장 점수는 새 훈련 시설 다섯과 훈련 허수아비에서. 옛 시설의 「20번에 몸에 남음」은 그대로(42-223 · 42-225)</td><td><a href="improve/../ch07/grow-with-use.html">새 설계 08</a> · <a href="improve/../ch03/training.html">새 설계 09 수행</a></td><td><code>fac,keepN</code></td></tr>
+<tr><td>적성 없음 · 까닭이 화면에 없음</td><td>적성 · 카드의 화살표 · 로비의 한 줄 새로 만듦 → 12-10: <b>적성은 만들지 않고 별(성급)이 대신한다</b> — 별의 배율(×1 · ×1.25 · ×1.5)을 주력 능력의 성장에만 곱함(42-236). 화살표와 한 줄은 그대로</td><td><a href="improve/../ch03/milestones.html">새 설계 14 모험가의 고비</a></td><td><code>adv,starMul</code> · <code>starMul</code></td></tr>
+<tr><td>별(성급): 레벨업 때 다섯 능력 모두 ×1 · ×1.25 · ×1.5</td><td>→ 12-10: 주력 능력의 성장에만 — 레벨업 · 의뢰 · 시설 어디서 얻든. V7의 판에서만(42-236) 고침</td><td><a href="improve/../ch03/stats.html">3장 능력치 · 레벨 · 등급</a></td><td><code>adv,starMul</code> · <code>adv,starP</code></td></tr>
+<tr><td>(2차의 판) 레벨마다 3점을 손으로 나눈다 · 고비 없음</td><td>→ 12-10: 고비 레벨(3 · 6 · 9)에만 나눈다. 「없음」 · 「레벨마다」도 값으로 켤 수 있게(42-235) 고침</td><td><code>docs/design/살리기_실험_2026-12-08.md</code></td><td><code>hand,lvPts</code> · <code>growth,mileLv</code> · <code>milePts</code></td></tr>
 </tbody></table>
 </div>
 <h2 id="4-침공--03--04"><a class="header" href="#4-침공--03--04">4. 침공 <a href="improve/03-invasion-prep.html">→ 03</a> <a href="improve/04-invasion-defense.html">→ 04</a></a></h2>
 <div class="table-wrapper"><table><thead><tr><th>기존 규칙</th><th>바뀌는 것</th><th>기존 기획서</th><th>코드 자리</th></tr></thead><tbody>
-<tr><td>F급에 한 번, 리퀘스트 10번 뒤</td><td>앞에 작은 침공 3번 새로 만듦</td><td><a href="improve/../ch04/main.html">4장 메인 퀘스트</a> · <a href="improve/../ch02/timeline-v6.html">2장 진행표</a></td><td><code>MAIN_CFG.need</code></td></tr>
-<tr><td>받으면 2주 뒤, 지면 4주 뒤</td><td>예고 8주 전, 간격 16주 고침</td><td><a href="improve/../ch04/main.html">4장 메인 퀘스트</a></td><td><code>MAIN_CFG.lead</code> · <code>retry</code></td></tr>
-<tr><td>상대는 늘 늑대</td><td>침공마다 상대와 유리한 직업이 다르고 정찰로 캔다 새로 만듦</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <code>docs/design/raid_invasion_v2.md</code></td><td><code>MAIN_CFG.waves</code></td></tr>
-<tr><td>전원이 다리 앞 한 곳</td><td>방어선 셋, 뚫리면 다음 선으로 고침</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <a href="improve/../ch05/rules.html">전투 규칙</a></td><td><code>mainWaveFight</code> · <code>invasion.js</code></td></tr>
-<tr><td>정비는 물약뿐</td><td>방책 고치기가 붙는다 고침</td><td><a href="improve/../ch05/invasion.html">5장 침공</a></td><td><code>mainNextWave</code> · <code>showPrep</code></td></tr>
-<tr><td>이기면 승급, 지면 인구 −10%</td><td>작은 침공은 세 단계. 끝 침공은 그대로 새로 만듦</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <a href="improve/../ch05/extra.html">습격 · 마인</a></td><td><code>mainFinish</code></td></tr>
+<tr><td>F급에 한 번, 리퀘스트 10번 뒤</td><td>앞에 작은 침공 3번 새로 만듦 → 12-10: 끝 침공은 건드리지 않고 작은 침공 셋을 따로 둠(42-228). 확인: 지금 끝 침공의 조건은 「리퀘스트 10번」이 아니라 「보스 열을 모두 해냄」(<code>quest,mainByBoss</code> 1)</td><td><a href="improve/../ch04/main.html">4장 메인 퀘스트</a> · <a href="improve/../ch02/timeline-v6.html">2장 진행표</a></td><td><code>MAIN_CFG.need</code></td></tr>
+<tr><td>받으면 2주 뒤, 지면 4주 뒤</td><td>예고 8주 전, 간격 16주 고침 → 12-10: 8주 전 예고 · 16주 간격은 <b>작은 침공 셋의 값</b>(출발값). 끝 침공의 「2주 뒤 · 지면 4주 뒤」는 그대로(42-228)</td><td><a href="improve/../ch04/main.html">4장 메인 퀘스트</a></td><td><code>MAIN_CFG.lead</code> · <code>retry</code></td></tr>
+<tr><td>상대는 늘 늑대</td><td>침공마다 상대와 유리한 직업이 다르고 정찰로 캔다 새로 만듦 → 12-10: 정찰 · 사전 작전의 의뢰는 마스터가 지명(42-227). 박쥐 떼 · 망령과 그 우두머리는 새로 그림(42-234)</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <code>docs/design/raid_invasion_v2.md</code></td><td><code>MAIN_CFG.waves</code></td></tr>
+<tr><td>전원이 다리 앞 한 곳</td><td>방어선 셋, 뚫리면 다음 선으로 고침 → 12-10: 방어전만의 싸움터 그림을 새로(쿼터뷰 · 숲 어귀 → 다리 → 마을 어귀 · 42-231). 배치를 안 한 채 침공 날이 되면 시간이 서고 배치 화면이 뜸(42-229)</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <a href="improve/../ch05/rules.html">전투 규칙</a></td><td><code>mainWaveFight</code> · <code>invasion.js</code></td></tr>
+<tr><td>정비는 물약뿐</td><td>방책 고치기가 붙는다 고침 → 12-10: 쓰러진 사람은 싸우는 중에 누운 채로 체력이 차올라 40%가 되면 일어나 합류(42-230). 손은 정비 때만(42-233)</td><td><a href="improve/../ch05/invasion.html">5장 침공</a></td><td><code>mainNextWave</code> · <code>showPrep</code></td></tr>
+<tr><td>이기면 승급, 지면 인구 −10%</td><td>작은 침공은 세 단계. 끝 침공은 그대로 새로 만듦 → 12-10: 작은 침공은 <b>마을이 부서지면 진다</b>(마지막 선 「마을 어귀」 · 마을의 내구 100 · 42-232). 끝 침공은 성 그대로</td><td><a href="improve/../ch05/invasion.html">5장 침공</a> · <a href="improve/../ch05/extra.html">습격 · 마인</a></td><td><code>mainFinish</code></td></tr>
 </tbody></table>
 </div>
 <h2 id="5-그대로-두는-것"><a class="header" href="#5-그대로-두는-것">5. 그대로 두는 것</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>규칙</th><th>어떻게 쓰나</th><th>기존 기획서</th><th>코드 자리</th></tr></thead><tbody>
-<tr><td>길드 의뢰 (주문): 동시 2건 · 길드 돈으로 한 장 더</td><td>침공 대비 의뢰(정찰 · 사전 작전)가 이 틀의 새 종류다 그대로</td><td><a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰 7장</a></td><td><code>nqOrder</code> · <code>gqPlace</code> · <code>econ,gqMax</code></td></tr>
-<tr><td>침공의 차례 · 정비 창 · 마을 화면</td><td>바탕으로 쓴다 그대로</td><td><a href="improve/../ch05/invasion.html">5장 침공</a></td><td><code>invasion.js</code></td></tr>
+<tr><td>길드 의뢰 (주문): 동시 2건 · 길드 돈으로 한 장 더</td><td>침공 대비 의뢰(정찰 · 사전 작전)가 이 틀의 새 종류다 그대로 → 12-10: 마스터가 지명해서 보냄(42-227)</td><td><a href="improve/../ch04/quest-structure.html">새 설계 10 · 15 의뢰 7장</a></td><td><code>nqOrder</code> · <code>gqPlace</code> · <code>econ,gqMax</code></td></tr>
+<tr><td>침공의 차례 · 정비 창 · 마을 화면</td><td>바탕으로 쓴다 그대로 → 12-10: 차례 · 정비 창은 바탕으로 쓰되, 마을 화면은 쓰지 않음 — 방어전의 싸움터를 새로 그림(42-231)</td><td><a href="improve/../ch05/invasion.html">5장 침공</a></td><td><code>invasion.js</code></td></tr>
 <tr><td>끝 침공 「다리를 지켜라」의 승패와 보상</td><td>손대지 않는다 그대로</td><td><a href="improve/../ch04/main.html">4장 메인 퀘스트</a></td><td><code>mainFinish</code></td></tr>
 <tr><td>원칙: 육성은 경영의 일부 · 모험가는 스스로 판단</td><td>이 제안의 바탕이다 그대로</td><td><a href="improve/../ch01/principles.html">1장 원칙</a></td><td>-</td></tr>
+<tr><td>2차의 판(<code>?ten=1</code> — 원정의 시계 · 손의 점수)</td><td>→ 12-10: V7은 이 위에 짓는다. 새 규칙은 모두 스위치 뒤 · 켜는 주소는 <code>?v7=1</code>(임시 이름) (42-216)</td><td><code>docs/design/살리기_실험_2026-12-08.md</code></td><td><code>main.js</code></td></tr>
 </tbody></table>
 </div>
 <h2 id="6-함께-볼-글"><a class="header" href="#6-함께-볼-글">6. 함께 볼 글</a></h2>
@@ -12783,7 +12865,7 @@
 <strong>글은 이 책이 원본입니다</strong> — 앞으로 정하는 것은 이 쪽을 고칩니다. 화면 시안의 그림은 원본 쪽(<code>docs/design/improve_draft3_1209/</code> — 초안 3 그대로 둠)에서 봅니다. 정한 것 옆의 「42-NNN」은 결정 기록(<code>docs/design/시간과_미니뷰_2026-11-26.md</code>)의 번호입니다.</p>
 </blockquote>
 <blockquote>
-<p><strong>한 줄 요약</strong> — 정해지지 않은 생각을 모아 두는 곳이다. 넣을지 말지는 하나씩 따로 정한다.</p>
+<p><strong>한 줄 요약</strong> — 정해지지 않은 생각을 모아 두는 곳이다. 넣을지 말지는 하나씩 따로 정한다. — 2026-12-10: 「모험가마다 스킬을 다르게」는 <b>넣기로 정함</b>(42-238).</p>
 </blockquote>
 <h2 id="1-모험가마다-스킬을-다르게-아이디어"><a class="header" href="#1-모험가마다-스킬을-다르게-아이디어">1. 모험가마다 스킬을 다르게 아이디어</a></h2>
 <h4 id="지금-5"><a class="header" href="#지금-5">지금</a></h4>
@@ -12833,13 +12915,39 @@
 <li><b>차례가 있다.</b> 방어선 셋과 배치가 돌아간 뒤에 넣어야 스킬의 차이가 보인다. 그 전에는 능력치만으로도 배치가 갈린다.</li>
 <li><b>F급의 범위.</b> 전직이 F급 범위 밖이라, 사람마다 다른 스킬을 F급에서 보려면 (가)나 (나)가 1차 직업 안에서 돌아야 한다.</li>
 </ul>
-<h3 id="정할-것"><a class="header" href="#정할-것">정할 것</a></h3>
-<div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
-<tr><td>넣을지</td><td>넣는다 / 방어선과 배치를 먼저 해 보고 정한다 〔추천〕 / 넣지 않는다</td><td>배치가 능력치만으로 충분히 갈리는지 먼저 본다</td></tr>
-<tr><td>다르게 만드는 길</td><td>(가) 올 때부터 / (나) 환경이 정함 〔추천〕 / (다) 사서 붙임</td><td>(가)와 (나)는 함께 둘 수 있다: 올 때 하나, 자라면서 하나</td></tr>
-<tr><td>한 사람의 스킬 수</td><td>하나 / 둘 〔추천〕</td><td>둘이면 기본 스킬 + 길드에서 얻은 스킬</td></tr>
+<h3 id="정한-것--정할-것"><a class="header" href="#정한-것--정할-것">정한 것 · 정할 것</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>정한 것</th><th>내용</th><th>때</th></tr></thead><tbody>
+<tr><td>넣을지</td><td><b>넣는다 — V7에서 짓는다.</b> 지을 차례는 방어선 셋과 배치가 돌아간 뒤(위의 「차례가 있다」)</td><td>2026-12-10 · 42-238</td></tr>
+<tr><td>다르게 만드는 길</td><td><b>(가) + (나) 함께</b> — 올 때 하나를 갖고 오고(직업마다 셋 가운데 하나), 자라면서 하나를 더 얻는다(많이 다닌 의뢰의 유형 · 많이 쓴 시설에 따라 고비 레벨에서). <b>(다) 사서 붙임은 후반부에 열 수 있게 틀을 미리 지어 둔다</b> — 뿌리 기획(<a href="improve/../ch06/shops-skills-v6.html">새 설계 · 마을 가게와 스킬</a>)에 있는 내용. V7에서는 가게와 사는 화면을 열지 않는다</td><td>2026-12-10 · 42-239</td></tr>
+<tr><td>한 사람의 스킬 수</td><td><b>둘</b> — 올 때 가진 스킬 + 길드에서 얻은 스킬 (위의 답으로 함께 정해짐)</td><td>2026-12-10 · 42-239</td></tr>
 </tbody></table>
-</div><div style="break-before: page; page-break-before: always;"></div><h1 id="부록-a-용어집"><a class="header" href="#부록-a-용어집">부록 A. 용어집</a></h1>
+</div><div class="table-wrapper"><table><thead><tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr></thead><tbody>
+<tr><td><del>넣을지</del></td><td><b>정함 — 넣는다</b></td><td>2026-12-10 · 42-238</td></tr>
+<tr><td><del>다르게 만드는 길</del></td><td><b>정함 — (가) + (나) 함께. (다)는 후반부에 될 수 있게 미리 지어 둠</b></td><td>2026-12-10 · 42-239</td></tr>
+<tr><td><del>한 사람의 스킬 수</del></td><td><b>정함 — 둘</b></td><td>2026-12-10 · 42-239</td></tr>
+</tbody></table>
+</div>
+<h3 id="스킬의-네-갈래-2026-12-10--42-242"><a class="header" href="#스킬의-네-갈래-2026-12-10--42-242">스킬의 네 갈래 (2026-12-10 · 42-242)</a></h3>
+<p>사용자: 「스킬은 각 직업마다 총 4개의 카테고리가 있어.」</p>
+<div class="table-wrapper"><table><thead><tr><th>갈래</th><th>무엇</th></tr></thead><tbody>
+<tr><td>단일 공격</td><td>한 명에게 강력한 공격을 한다</td></tr>
+<tr><td>범위 공격</td><td>범위에 공격을 한다</td></tr>
+<tr><td>패시브</td><td>그 스킬이 있으면 스탯이나 체력 · 마력에 보탬을 주거나, 다른 식으로 게임에 도움이 된다</td></tr>
+<tr><td>보조</td><td>나에게도 쓸 수 있지만, 파티원들에게 도움을 준다</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>위의 「직업마다 스킬을 3개쯤」 · 「궁수의 스킬 셋」은 초안 3의 글이다. 스킬의 내용은 이 네 갈래로 다시 짠다.</li>
+<li>아직 정하지 않은 것(스킬의 내용을 논의할 때): 직업마다 갈래마다 스킬이 하나씩인가 여럿인가 · 지금의 1차 직업 스킬이 어느 갈래인가 · 올 때의 하나와 자라면서의 하나가 어느 갈래에서 오는가.</li>
+</ul>
+<h3 id="아직-만들어야-하는-것-2026-12-10"><a class="header" href="#아직-만들어야-하는-것-2026-12-10">아직 만들어야 하는 것 (2026-12-10)</a></h3>
+<ul>
+<li><b>직업마다 스킬의 내용 — 네 갈래(단일 공격 · 범위 공격 · 패시브 · 보조)로.</b> 이 쪽에는 궁수의 예(연사 · 관통 화살 · 매복 사격)만 있다. 나머지 네 직업의 스킬과, 스킬마다 「어느 의뢰 유형 · 어느 시설을 많이 쓰면 붙는가」는 따로 논의한다.</li>
+<li>값(출발값 — 다 지은 뒤 조절): 둘째 스킬이 붙는 고비 레벨 = 3 · 올 때의 스킬은 셋 가운데 고르게.</li>
+<li>명세에서 적을 것: 환경이 가리키는 스킬을 이미 갖고 온 사람은 무엇을 얻는가 · 배치 화면(시안 03-4)의 스킬 칸을 둘로.</li>
+<li><b>(다)를 위해 미리 지어 둘 것:</b> 스킬을 붙이는 길을 하나의 문으로(올 때 · 환경 · 가게 — 어디서 얻었는지를 적음) · 한 사람의 스킬 칸 수를 값으로(출발값 둘 — 늘릴 수 있게). 지금도 「꿰뚫기」의 책이 스킬을 붙이는 길로 하나 있다 — 같은 문을 쓴다.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="부록-a-용어집"><a class="header" href="#부록-a-용어집">부록 A. 용어집</a></h1>
 <div class="table-wrapper"><table><thead><tr><th>용어</th><th>뜻</th></tr></thead><tbody>
 <tr><td>길드 마스터</td><td>플레이어</td></tr>
 <tr><td>리나</td><td>접수원. 보고 · 제안 · 힌트를 전하는 안내 캐릭터</td></tr>
@@ -13856,7 +13964,7 @@
         </script>
 
     </div>
-    <script type="application/json" id="book-change-data" data-book-root="./" data-from="V6" data-to="V7">{"progress.html":{"title":"V7 진행판","items":[{"before":"기존 「V6 진행판」 설명","after":"가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성 — 0 / 19 · 나. 2단계 — 성장 몫 옮기기 · 모험가 카드 — 0 / 6 · 다. 3단계 — 방어선 셋 · 배치 · 정비 — 0 / 20 설명을 추가·수정했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"versions.html":{"title":"버전 이력","items":[{"before":"기존 「버전 이력」 설명","after":"「버전 이력」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"appendix/playbugs_2026-12-07.html":{"title":"부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)","items":[{"before":"기존 「부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)」 설명","after":"「부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/01-quest-plan.html":{"title":"개선 기획서 01 · 의뢰 편성","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 유형이 키우는 능력 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/02-facility.html":{"title":"개선 기획서 02 · 시설: 투자 · 유지비 · 노후화","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 노후화의 단계 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/03-invasion-prep.html":{"title":"개선 기획서 03 · 침공 ① 예고와 준비","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 문제 · 2. 간격과 예고 · 첫 침공은 모험가 수를 본다 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/04-invasion-defense.html":{"title":"개선 기획서 04 · 침공 ② 방어전 (디펜스)","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 화면 견줌 · 3. 규칙 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/05-growth.html":{"title":"개선 기획서 05 · 성장과 화면 표시","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 성장이 오는 곳 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/06-changes.html":{"title":"개선 기획서 06 · 기존 규칙에서 바뀌는 것","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 의뢰 → 01 · 2. 시설 → 02 · 3. 성장 → 05 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/07-ideas.html":{"title":"개선 기획서 07 · 기타 아이디어","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 모험가마다 스킬을 다르게 아이디어 · 왜 · 지금 있는 것 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/index.html":{"title":"개선 기획서: 길드의 환경이 모험가를 키운다","items":[{"before":"V6에는 이 문서가 없습니다.","after":"2026-12-10부터 정한 것 (설계 1호가 사용자와 파일마다 하나씩) · 파일마다 어디까지 정했나 · 왜 고치는가 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"raid/index.html":{"title":"석 달마다 침공 — 키운 것을 쓸 곳 (2026-12-09 · 아키)","items":[{"before":"V6에는 이 문서가 없습니다.","after":"0. 사용자의 말 (2026-12-09 · 때의 차례 그대로) · 1. 그림 (사용자가 17:12에 「문서로 기록」하라고 하신 표) · 2. 지금의 침공 — 코드에서 읽은 것 (아키 · 12-09 17:11 · prototype/js/game_core.js 3988 ~ 4121줄 · invasion.js · combat.js ) 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]}}</script>
+    <script type="application/json" id="book-change-data" data-book-root="./" data-from="V6" data-to="V7">{"progress.html":{"title":"V7 진행판","items":[{"before":"기존 「V6 진행판」 설명","after":"지금 있는 자리 ◀ — 가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성 · 가. 1단계 — 예고 · 정찰 · 살피기 · 의뢰 편성 — 3 / 19 ◀ · 나. 2단계 — 성장 몫 옮기기 · 별 · 모험가 카드 — 0 / 6 설명을 추가·수정했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"versions.html":{"title":"버전 이력","items":[{"before":"기존 「버전 이력」 설명","after":"「버전 이력」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"appendix/playbugs_2026-12-07.html":{"title":"부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)","items":[{"before":"기존 「부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)」 설명","after":"「부록 H. 직접 해 본 판의 버그 목록 (2026-12-07)」 안내를 보완했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/01-quest-plan.html":{"title":"개선 기획서 01 · 의뢰 편성","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 유형이 키우는 능력 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/02-facility.html":{"title":"개선 기획서 02 · 시설: 투자 · 유지비 · 노후화","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 능력을 올려 주는 시설 (2026-12-10 · 42-222 ~ 42-224) 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/03-invasion-prep.html":{"title":"개선 기획서 03 · 침공 ① 예고와 준비","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 문제 · 2. 간격과 예고 · 첫 침공은 모험가 수를 본다 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/04-invasion-defense.html":{"title":"개선 기획서 04 · 침공 ② 방어전 (디펜스)","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 화면 견줌 · 3. 규칙 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/05-growth.html":{"title":"개선 기획서 05 · 성장과 화면 표시","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 지금과 개선 · 2. 규칙 · 성장이 오는 곳 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/06-changes.html":{"title":"개선 기획서 06 · 기존 규칙에서 바뀌는 것","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 의뢰 → 01 · 2. 시설 → 02 · 3. 성장 → 05 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/07-ideas.html":{"title":"개선 기획서 07 · 기타 아이디어","items":[{"before":"V6에는 이 문서가 없습니다.","after":"1. 모험가마다 스킬을 다르게 아이디어 · 왜 · 지금 있는 것 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"improve/index.html":{"title":"개선 기획서: 길드의 환경이 모험가를 키운다","items":[{"before":"V6에는 이 문서가 없습니다.","after":"2026-12-10부터 정한 것 (설계 1호가 사용자와 파일마다 하나씩) · 파일마다 어디까지 정했나 · 왜 고치는가 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]},"raid/index.html":{"title":"석 달마다 침공 — 키운 것을 쓸 곳 (2026-12-09 · 아키)","items":[{"before":"V6에는 이 문서가 없습니다.","after":"0. 사용자의 말 (2026-12-09 · 때의 차례 그대로) · 1. 그림 (사용자가 17:12에 「문서로 기록」하라고 하신 표) · 2. 지금의 침공 — 코드에서 읽은 것 (아키 · 12-09 17:11 · prototype/js/game_core.js 3988 ~ 4121줄 · invasion.js · combat.js ) 설명을 추가했습니다.","state":"V7 석 달마다 침공 (2026-12-09 사용자의 새 방향). 기획: 석 달마다 침공 · 척후 · 약점 1.5배 / 게임: 미반영 · 값은 모두 [임시]"}]}}</script>
 <dialog id="book-change-dialog" aria-labelledby="book-change-title"><button type="button" class="dialog-close" aria-label="변경 요약 닫기">×</button><h2 id="book-change-title">V6 대비 변경 요약</h2><div id="book-change-body"></div><div class="dialog-actions"><a id="book-change-open" href="print.html">문서 열기</a><a href="changes.html">전체 변경 비교표</a></div></dialog><script src="../_book-ui.js"></script>
 </body>
 </html>
