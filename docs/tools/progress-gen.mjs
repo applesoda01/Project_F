@@ -25,6 +25,7 @@ const ORDER = ['done', 'doing', 'handed', 'spec', 'talk', 'later'];
 const count = subs => { const c = {}; for (const k of ORDER) c[k] = 0; for (const s of subs) { if (!ST[s.status]) throw new Error('모르는 상태: ' + s.status + ' — ' + s.name); c[s.status]++; } return c; };
 const bar = (n, d) => { const k = d ? Math.round(n / d * 10) : 0; return '█'.repeat(k) + '░'.repeat(10 - k); };
 const pct = (n, d) => (d ? Math.round(n / d * 100) : 0) + '%';
+const HERE = D.here || null, HM = '◀';   // 지금의 자리(결정 42-245): 자료에 here가 있을 때만 — { group, mid, done, now, next } · 없으면 표가 그대로
 const all = D.groups.flatMap(g => g.mids.flatMap(m => m.subs));
 const T = count(all), inScope = all.length - T.later;
 
@@ -42,11 +43,16 @@ h += `- 지어지고 있거나 지을 준비가 된 것(완료 + 작업중 + 넘
 h += `- 아직 손대지 않은 것(명세 필요 + 논의 필요): ${T.spec + T.talk}개 (${pct(T.spec + T.talk, inScope)})\n\n</div>\n\n`;
 
 h += '## 한눈에\n\n';
-h += '| 대분류 | 소분류 | 완료 | 작업중 | 넘김 | 명세 필요 | 논의 필요 | 진행도 |\n| --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |\n';
+h += `| 대분류 | 소분류 | 완료 | 작업중 | 넘김 | 명세 필요 | 논의 필요 | 진행도 |${HERE ? ' 지금 |' : ''}\n| --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |${HERE ? ' :---: |' : ''}\n`;
 for (const g of D.groups) { const c = count(g.mids.flatMap(m => m.subs)), n = g.mids.reduce((t, m) => t + m.subs.length, 0) - c.later;
-  h += `| **${g.id}. ${g.name}** | ${n} | ${c.done} | ${c.doing} | ${c.handed} | ${c.spec} | ${c.talk} | ${bar(c.done, n)} ${pct(c.done, n)} |\n`; }
-h += `| **모두** | **${inScope}** | **${T.done}** | **${T.doing}** | **${T.handed}** | **${T.spec}** | **${T.talk}** | ${bar(T.done, inScope)} **${pct(T.done, inScope)}** |\n\n`;
+  h += `| **${g.id}. ${g.name}** | ${n} | ${c.done} | ${c.doing} | ${c.handed} | ${c.spec} | ${c.talk} | ${bar(c.done, n)} ${pct(c.done, n)} |${HERE ? ` ${g.id === HERE.group ? HM : ''} |` : ''}\n`; }
+h += `| **모두** | **${inScope}** | **${T.done}** | **${T.doing}** | **${T.handed}** | **${T.spec}** | **${T.talk}** | ${bar(T.done, inScope)} **${pct(T.done, inScope)}** |${HERE ? '  |' : ''}\n\n`;
 if (T.later) h += `- 표지 밖으로 둔 것 ${T.later}개는 셈에 넣지 않았습니다.\n\n`;
+if (HERE) { const g = D.groups.find(x => x.id === HERE.group); if (!g) throw new Error('here.group을 찾지 못함: ' + HERE.group);
+  h += `### 지금 있는 자리 ${HM} — ${g.id}. ${g.name}\n\n| 중분류 | 소분류 | 완료 | 작업중 | 넘김 | 명세 필요 | 논의 필요 | 지금 |\n| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n`;
+  for (const m of g.mids) { const c = count(m.subs); h += `| **${m.id} ${m.name}** | ${m.subs.length - c.later} | ${c.done} | ${c.doing} | ${c.handed} | ${c.spec} | ${c.talk} | ${m.id === HERE.mid ? HM : ''} |\n`; }
+  h += '\n';
+  if (HERE.done) h += `- **방금 한 것:** ${HERE.done}\n`; if (HERE.now) h += `- **지금:** ${HERE.now}\n`; if (HERE.next) h += `- **다음:** ${HERE.next}\n`; h += '\n'; }
 
 h += '## 상태의 뜻\n\n| 표시 | 상태 | 뜻 |\n| :---: | --- | --- |\n';
 for (const k of ORDER) h += `| ${ST[k].mark} | ${ST[k].name} | ${ST[k].mean} |\n`;
@@ -58,9 +64,9 @@ h += '\n';
 
 for (const g of D.groups) {
   const c = count(g.mids.flatMap(m => m.subs)), n = g.mids.reduce((t, m) => t + m.subs.length, 0) - c.later;
-  h += `## ${g.id}. ${g.name} — ${c.done} / ${n}\n\n${g.note}\n\n`;
+  h += `## ${g.id}. ${g.name} — ${c.done} / ${n}${HERE && g.id === HERE.group ? ' ' + HM : ''}\n\n${g.note}\n\n`;
   h += '| 중분류 | 소분류 | 상태 | 누가 | 근거 (결정 · 지시 · 책) |\n| --- | --- | --- | --- | --- |\n';
-  for (const m of g.mids) m.subs.forEach((s, i) => { h += `| ${i === 0 ? `**${m.id} ${m.name}**` : ''} | ${s.name} | ${ST[s.status].mark}&nbsp;${s.status === 'done' ? '**완료**' : ST[s.status].name.replace(' ', '&nbsp;')} | ${s.who} | ${s.ref} |\n`; });
+  for (const m of g.mids) m.subs.forEach((s, i) => { h += `| ${i === 0 ? `**${m.id} ${m.name}**${HERE && m.id === HERE.mid ? ' ' + HM : ''}` : ''} | ${s.name} | ${ST[s.status].mark}&nbsp;${s.status === 'done' ? '**완료**' : ST[s.status].name.replace(' ', '&nbsp;')} | ${s.who} | ${s.ref} |\n`; });
   h += '\n';
 }
 
