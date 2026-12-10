@@ -10,12 +10,13 @@
 //   나오는 것: <폴더>/all.md(표) · all.json(값) · 벌마다 <폴더>/<이름>/log.json과 그림 · <폴더>/<이름>.out
 //   표의 값(10-21에 더한 셋): 덮개가 떠 있는 동안 흐른 박자(안내마다 · FIN의 dim) · P-40 갈래 아홉 · 끝 장면의 글(P-41 — 성공인 원정에서 「의뢰 성공!」이 뜬 수 / 끝 장면의 수 · 「후퇴」가 뜬 수 · 글이 보인 초)
 //   표의 값: 콘솔 오류 · 「화면이 굳음」 · 「시간이 안 흐름」 · 멈춤 · p4(닫아 둔 채 · 열어 둔 채) · 걸음(처음 보이는 때의 늦음 · 30px 넘게 뜀 · 건너뛴 다리) · P-40(결산이 덮개 밑에서 열림 · 닫기가 가려짐) · 점수 안내 동안 흐른 박자 · P-39(대사 중 저장 → 불러옴 뒤 안내가 다시 걸리는가) · 그 밖의 BUG? 줄
+//   PMA_Q=v7=1: 주소에 ?ten=1 대신 그것을 붙임(V7의 새 게임 — 12-10 넘김 글 10-24) · PMA_DEV=plan+reload3: ㉮의 짓(기본 reload3) · PMA_ONLY=A: ㉮만 돌리고 표를 지음
 //   PMA_SKIP=A: ㉮를 다시 돌리지 않고 <폴더>에 있는 것을 씀(㉯ · ㉰ · ㉱만 다시). ㉱에서 FT0007이 저절로 걸리지 않으면(상황 안내는 한 주에 하나라 때가 안 맞을 수 있음) 대사 뒤의 상태를 넣어 한 번 더 돎
 //   걸리는 시간 [어림 · 2코어]: 끝 주 8 → 14분쯤 · 끝 주 25 → 35 ~ 45분(㉯의 1배속이 한 주에 30초)
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const [,, URL0, OUT0, ENDW0 = '25', SEED0 = '8101', W0 = '1280'] = process.argv;
 if (!URL0 || !OUT0) { console.log('쓰임: node play_monkey_all.js <시험 사본의 index.html> <찍을 폴더> [끝 주=25] [씨앗=8101] [가로=1280]'); process.exit(1); }
-const OUT = path.resolve(OUT0), ENDW = +ENDW0, SEED = +SEED0, URL = path.resolve(URL0.split('?')[0]) + '?ten=1', PM = path.join(__dirname, 'play_monkey.js'), T0 = Date.now();
+const OUT = path.resolve(OUT0), ENDW = +ENDW0, SEED = +SEED0, QS = process.env.PMA_Q || 'ten=1', URL = path.resolve(URL0.split('?')[0]) + '?' + QS, PM = path.join(__dirname, 'play_monkey.js'), T0 = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
 const say = m => console.log('[' + ((Date.now() - T0) / 60000).toFixed(1) + '분] ' + m);
 const run = (name, devs, endw, seed, save, min, env) => new Promise(res => { const t0 = Date.now(), dir = path.join(OUT, name), out = fs.createWriteStream(path.join(OUT, name + '.out'));
@@ -30,9 +31,10 @@ const rd = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (
   const saveA = path.join(OUT, 'save_tut_end.json'), SKIP = (process.env.PMA_SKIP || '').split(','), old = n => { const dir = path.join(OUT, n), L = rd(path.join(dir, 'log.json')); say(n + ' — 앞에 돌린 것을 그대로 씀(PMA_SKIP)'); return { name: n, code: 0, min: null, log: L, dir }; };
   const minA = Math.round(6 + Math.max(0, ENDW - 4) * 0.7 + 3);
   if (!SKIP.includes('A')) { try { fs.unlinkSync(saveA); } catch (e) { /* 없음 */ } }
-  const A = SKIP.includes('A') ? old('A_4x') : await run('A_4x', 'reload3', ENDW, SEED, saveA, minA, { PM_MOVE: '1', PM_PTS: 'd' });
+  const A = SKIP.includes('A') ? old('A_4x') : await run('A_4x', process.env.PMA_DEV || 'reload3', ENDW, SEED, saveA, minA, { PM_MOVE: '1', PM_PTS: 'd' });
   let B = null, C = null, D = null; const BRES = [];
   if (!fs.existsSync(saveA)) say('튜토리얼 끝의 저장이 없음 — ㉯ · ㉰ · ㉱를 돌리지 못함');
+  else if (process.env.PMA_ONLY === 'A') say('PMA_ONLY=A — ㉯ · ㉰ · ㉱는 돌리지 않음');
   else { const cp = n => { const f = path.join(OUT, 'save_' + n + '.json'); fs.copyFileSync(saveA, f); return f; }, pre = path.join(OUT, 'save_pre_month.json'); try { fs.unlinkSync(pre); } catch (e) { /* 없음 */ }
     const minB = Math.round(3 + Math.max(0, ENDW - 4) * 0.6 + 2);
     const pB = run('B_1x', 'trace+idle', ENDW, SEED + 1, cp('B'), minB, { PM_SP: '1', PM_MINI: '1', PM_TRSP: '1,2', PM_TRACE: '60', PM_TRACEW: '5' });
@@ -55,6 +57,7 @@ const rd = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (
     const blocked = m['결산이 덮개 밑에서 열림'] && m['닫기가 덮개에 가려짐'] && m['닫기를 누르면 닫힘'] === false && m['Esc로 닫힘'] === false, f = m['가리킨 곳을 따라 누른 뒤(스물네 걸음까지) 덮개 · 안내'] || [];
     return tag + (blocked ? ' 막힘' : m['결산이 덮개 밑에서 열림'] ? ' 반쯤(덮개 밑에서 열리나 닫힘)' : ' 안 막힘') + (f.length ? (f[0] || f[1] ? ' → 따라 눌러도 남음' : ' → 따라 누르면 풀림') : ''); };
   const p41 = f => { const q = f.p4; if (!q || q['열린 미니뷰로 끝 장면을 본 원정'] == null) return '—'; const ok = q['규칙으로는 성공인 원정 · 그 가운데 「후퇴 · 실패」 글이 뜬 것'] || [null, null]; return `끝 장면 ${q['열린 미니뷰로 끝 장면을 본 원정']}(성공인 원정 ${ok[0]}) · 「의뢰 성공!」이 뜬 것 ${q['그 가운데 「성공」 글이 뜬 것']} · 성공인데 「후퇴」가 뜬 것 ${ok[1]} · 끝 장면이 보인 초(가운데) ${q['끝 장면이 보인 초(가운데)']} · 「성공」 글이 보인 초(가운데) ${q['「성공」 글이 보인 초(가운데 · 뜬 원정만)'] == null ? '—' : q['「성공」 글이 보인 초(가운데 · 뜬 원정만)']} · 처음 뜬 때 ${q['「성공」 글이 처음 뜬 때(끝 박자가 시작된 뒤 · 박자 · 가운데)'] == null ? '—' : '끝 박자의 ' + q['「성공」 글이 처음 뜬 때(끝 박자가 시작된 뒤 · 박자 · 가운데)'] + '박자째'} · 0.6초만큼 안 보인 원정 ${q['「성공」 글이 0.6초만큼 안 보인 원정']} · 실패인 원정 ${q['규칙으로는 실패인 원정']}` + ((q['실패인 원정의 끝 장면(까닭 · 뜬 글과 초)'] || []).length ? ' — ' + q['실패인 원정의 끝 장면(까닭 · 뜬 글과 초)'].map(v => `${v.why}: ${v['글']}${v['틀린 글(성공)'] ? ' (틀림: 성공 글)' : ''}`).join(' ; ') : '(실패 · 전멸 · 기한 넘김의 끝 장면은 나오지 않음)'); };
+  const planS = f => { const q = f.plan; if (!q) return '— (편성이 꺼진 판)'; return `리나의 편성 안내 ${q['편성 안내가 걸린 횟수']}번(${(q['걸린 때'] || []).map(e => e.week + '주 ' + e.tick + '박자').join(' · ') || '—'}) · 편성을 바꿈 ${q['편성을 바꾼 횟수']}번 · 편성 줄이 다섯 ${q['편성 줄이 다섯'] ? '예' : '아니오'} · 막힌 + 의 까닭이 뜸 ${q['막힌 + 의 까닭이 뜸']} · 주 바뀜 뒤 ${q['주 바뀜 뒤에 본 수']}번 가운데 칸 수와 같음 ${q['칸 수와 같음']} · 모자람 ${q['모자란 주']} · 잡힘 · 가는 중만 남아 넘음 ${q['넘는 주 — 잡힘 · 가는 중만 남아서']} · 게시판에도 남음 ${q['넘는데 게시판에도 남은 주']}`; };
   const other = r => { const b = bugsOf(r), k = Object.keys(b).filter(x => !/화면이 굳음|시간이 안 흐름|P-4\)/.test(x)); return k.length ? k.map(x => x + ' ' + b[x]).join(' / ') : '없음'; };
   const col = (r, f) => !r ? '돌려 보지 못함' : !r.log ? '끝까지 못 감(log.json 없음)' : f(r);
   const rows = [
@@ -70,6 +73,7 @@ const rd = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (
     ['덮개가 떠 있는 동안 흐른 박자 (10-21)', col(A, () => dimS(fA)), col(B, () => dimS(fB))],
     ['P-40 갈래 아홉 × 월말 결산 (10-21)', BRES.length ? BRES.map(verdict).join(' / ') : '돌려 보지 못함', '—'],
     ['끝 장면의 글 — P-41 (10-21)', '(닫아 둔 채라 보지 않음)', col(B, () => p41(fB))],
+    ['V7 의뢰 편성 (주소에 v7=1일 때)', col(A, r => planS(fA)), col(B, r => planS(fB))],
     ['그 밖의 BUG? 줄', col(A, other), col(B, other)]];
   const md = ['| 볼 것 | ㉮ 4배속 · 새 게임 → 튜토리얼 → ' + ENDW + '주 · 옮기는 손 | ㉯ 1배속 · 튜토리얼 끝의 저장 → ' + ENDW + '주 |', '| --- | --- | --- |'].concat(rows.map(r => '| ' + r.join(' | ') + ' |')).join('\n');
   fs.writeFileSync(path.join(OUT, 'all.md'), md + '\n'); fs.writeFileSync(path.join(OUT, 'all.json'), JSON.stringify({ url: URL, endw: ENDW, seed: SEED, min: +((Date.now() - T0) / 60000).toFixed(1), rows, branches: BRES.map(b => b && ({ label: b.label, put: b.put, verdict: verdict(b) })), runs: [A, B, C].concat(BRES.map(b => b && b.run)).filter(Boolean).map(r => ({ name: r.name, min: r.min, ok: !!r.log, bugs: bugsOf(r), errs: r.log ? (r.log.errs || []).length : null })) }, null, 1));
