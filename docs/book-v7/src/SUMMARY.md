@@ -110,6 +110,7 @@
     - [05 · 성장과 화면 표시](improve/05-growth.md)
     - [06 · 바뀌는 것 대조표](improve/06-changes.md)
     - [07 · 기타 아이디어](improve/07-ideas.md)
+    - [08 · 필요한 그래픽 리소스](improve/08-art.md)
 
 ---
 
