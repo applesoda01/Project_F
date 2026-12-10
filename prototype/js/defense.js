@@ -82,6 +82,7 @@
     else if (sg.kind === 'pass') { camTo(sg.line); const n = st.foes.filter(f => !f.dead).length;   // 뚫린 · 빈 선을 그냥 지나감
       if (!st.foes.length) { st.foes = Array.from({ length: sg.n }, (_, i) => ({ i, sd: MONSD.mon_04, hp: 1, maxHp: 1, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, ...(() => { const p = B(BOARD.spawn[0] + ((i % 3) - 1) * 0.9, BOARD.spawn[1] + Math.floor(i / 3) * 0.8); return { x: p[0], y: p[1] }; })() })); }
       st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(Math.min(2, sg.line + 1), k, n, f.boss, f.sky), 2.4)); st.segEnd = now() + 2.6; }
+    else if (sg.kind === 'trap') { camTo(0); banner('함정이 터졌습니다!', `숲 어귀에 닿은 적 ${sg.n}마리의 체력 −${Math.round(sg.cut * 100)}%`, 1.8); for (const f of st.foes) f.flash = 0.4; st.segEnd = now() + 1.2; }   /* 110절: 함정 깔기 */
     else if (sg.kind === 'town') { camTo(2); banner('몬스터가 마을로 들어왔습니다!', `마을의 내구 −${sg.hit}`, 2.2);
       st.foes.filter(f => !f.dead).forEach((f, k) => { walk(f, B(10 + ((k % 3) - 1) * 0.8, BOARD.gate - 1), 2.0); f.fade = now() + 2.0; }); st.townTo = sg.town; st.segEnd = now() + 2.8; }
     else st.segEnd = now() + 0.2;
@@ -194,7 +195,7 @@
     const R = (st.s.raid && st.s.raid.result) || {}, L = (R.lines && R.lines.lines) || [], H = { full: '완승!', narrow: '신승', lose: '피해' }[R.kind] || '';
     const got = R.kind === 'full' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}` : R.kind === 'narrow' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b>` : `마을이 피해를 입었습니다 · 인구 −${R.pop}명`;
     const held = L.filter(l => l.who.length && l.broke == null), best = L.slice().sort((a, b) => b.kills - a.kills)[0], worst = L.filter(l => l.broke != null).sort((a, b) => a.broke - b.broke)[0];
-    const note = `${best && best.kills ? `잘된 것: ${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
+    const note = `${R.ops && R.ops.length ? `잘된 것: ${R.ops.join(' · ')}를 해냈습니다. ` : ''}${best && best.kills ? `${R.ops && R.ops.length ? '' : '잘된 것: '}${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
     ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p><button class="df-go" data-df="end">확인</button></div>`;
   }
   function onClick(e) {

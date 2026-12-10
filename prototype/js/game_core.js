@@ -4266,6 +4266,9 @@
     const R = raidOf(s), C = RC(s); k = k != null ? k : R.k; n = n != null ? n : R.n; const K = RAID_K[k] || RAID_K[0], sc = (C.scale || [1, 1, 1])[k] || 1, bh = C.bossHp != null ? C.bossHp : 5, ba = C.bossAtk != null ? C.bossAtk : 3;
     const W = [{ mon: 'mon_04', n: Math.max(1, n), hp: sc, atk: sc, name: K.foe }, { mon: 'mon_04', n: Math.max(1, Math.round(n * 1.5)), hp: sc, atk: sc, name: K.foe }, { mon: 'mon_05', n: 1, hp: sc * bh, atk: sc * ba, boss: true, name: K.boss }];
     if (K.sd) { W[0].sd = W[1].sd = K.sd; W[2].sd = K.bsd; }
+    { const O = R.ops || {}, E = (key, d) => O[key] && O[key].done ? (opArr(s, key, d)[O[key].size] || 0) : 0, nest = E('opNest', [0.08, 0.15, 0.25]), van = E('opVan', [0.15, 0.3, 0.5]), weak = E('opWeak', [0.1, 0.2, 0.35]);   /* 110절 1: 해낸 작전만(걸어 두고 아직 안 돌아온 것은 넣지 않음) */
+      if (nest || van) for (let i = 0; i < 2; i++) W[i].n = Math.max(1, Math.round(W[i].n * (1 - nest) * (i === 0 ? 1 - van : 1)));   // 둥지 불태우기: 모든 물결 · 선발대 치기: 첫 물결 — 반올림 · 한 마리 아래로는 줄지 않음
+      if (weak) W[2].hp *= 1 - weak; }   // 약점 캐기: 우두머리의 체력
     const L = !!C.lines; if (L && k === 1) W[0].sky = W[1].sky = true;   /* 109절 2 [임시]: 박쥐 떼의 졸개는 하늘로 — 우두머리는 땅 */
     return Object.assign({}, MAIN_CFG, { waves: W, foeScale: 1, fav: K.fav, favor: C.favor != null ? C.favor : 1.5, title: `작은 침공 「${K.name}」`, kind: K }, L ? { lines: true, ghost: k === 2 ? (C.ghostPhys != null ? C.ghostPhys : 0.5) : null } : null);
   }
@@ -4323,7 +4326,9 @@
     if (res.fame) s.fame = (s.fame || 0) + res.fame; if (res.trust) s.trust = Math.min(100, s.trust + res.trust);
     log(s, kind === 'full' ? `${K.kind.name}를 다리 앞에서 막아 냈습니다! 완승 — 왕궁이 ${res.gold}G · 명성 +${res.fame} · 신뢰 +${res.trust}를 내렸습니다.` : kind === 'narrow' ? `영주의 성까지 밀렸지만 ${K.kind.name}를 막아 냈습니다. 신승 — 왕궁이 ${res.gold}G를 내렸습니다.` : `${K.kind.name}를 막지 못했습니다. 마을이 피해를 입어 인구 −${res.pop}명.`, 'main');   // [임시 글]
     for (const p of R.prep) { const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train; }
-    delete R.run; R.result = res; R.res.push(res); R.k++; R.prep = []; R.scout = 0; R.odds = null; R.n = 0;
+    if (ROPS(s)) res.ops = Object.keys(R.ops || {}).filter(k => R.ops[k].done).map(k => OPS[k].name);   /* 110절 3: 「잘된 것」의 재료 */
+    for (const p of R.prep) { const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train; }
+    delete R.run; R.result = res; R.res.push(res); R.k++; R.prep = []; R.scout = 0; R.odds = null; R.n = 0; if (R.ops) R.ops = {}; if (R.olog) R.olog = [];   /* 110절: 끈 판의 상태 모양은 그대로 */
     const cnt = C.count != null ? C.count : 3; if (R.k >= cnt) R.st = 'done'; else { R.st = 'wait'; R.at = R.base + R.k * (C.gap != null ? C.gap : 16); }   // 다시 도전 없음 — 다음 침공은 첫째의 날에서 gap주마다
   }
   const scoutP = (s, a, st) => { const C = RC(s); return Math.max(0.3, Math.min(0.95, (a.stats[2] + a.stats[1]) / ((C.scoutBase != null ? C.scoutBase : 20) + (C.scoutStep != null ? C.scoutStep : 10) * (st + 1)))); };   // 정찰: (지력 + 민첩) ÷ (20 + 10 × 올리려는 단계) · 30 ~ 95%
@@ -4349,10 +4354,65 @@
     const R = s.raid; if (!R || !R.prep || !R.prep.length) return;
     for (const p of R.prep.slice()) { if (s.tick + 1 < p.until) continue;
       R.prep.splice(R.prep.indexOf(p), 1); const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train;
-      if (!a || !a.alive) continue; const P = scoutP(s, a, R.scout), ok = s.R() < P;
+      if (!a || !a.alive) continue;
+      if (p.kind === 'op') { raidOpBack(s, R, p, a); continue; }   /* 110절: 작전에서 돌아옴 */
+      const P = scoutP(s, a, R.scout), ok = s.R() < P;
       if (ok) R.scout = Math.min(3, R.scout + 1);
       log(s, ok ? `${J(a.name, '이', '가')} 정찰에서 돌아왔습니다 — ${['', '무엇이 오는지 알아냈습니다', '몇 마리씩 오는지 알아냈습니다', '우두머리를 보고 왔습니다'][R.scout]}.` : `${J(a.name, '이', '가')} 정찰에서 돌아왔지만 새로 알아낸 것이 없습니다.`, 'main', { who: [a.name] });   // [임시 글]
       (R.slog = R.slog || []).push({ w: s.week, aid: a.id, ok, p: Math.round(P * 100), to: R.scout }); }
+  }
+  // ---------- 110절 V7 4단계: 사전 작전 다섯 (docs/book-v7/src/improve/03-invasion-prep.md 4장 · 결정 42-227 · 42-260 · 42-263) — 스위치 raid,ops [임시 이름] ----------
+  const OPS = { opVan: { name: '선발대 치기', stat: 0, fx: '첫 물결의 적', unit: '−%' }, opNest: { name: '둥지 불태우기', stat: 1, fx: '모든 물결의 적', unit: '−%' }, opWeak: { name: '약점 캐기', stat: 2, fx: '우두머리의 체력', unit: '−%' }, opTrap: { name: '함정 깔기', stat: 4, fx: '1차에 닿은 적의 체력', unit: '−%' }, opBar: { name: '방책 세우기', stat: null, fx: '방책의 처음 내구', unit: '+' } };
+  const OPS_K = ['opVan', 'opNest', 'opWeak', 'opTrap', 'opBar'];
+  const ROPS = s => !!RC(s).ops && RON(s);
+  const opArr = (s, key, d) => { const v = RC(s)[key]; return Array.isArray(v) ? v : d; };
+  const barStart = s => { const R = s.raid, O = (R && R.ops) || {}, b = RLV(s, 'barHp', 100); return O.opBar && O.opBar.done ? Math.min(RLV(s, 'opBarMax', 200), b + (opArr(s, 'opBarAdd', [30, 60, 100])[O.opBar.size] || 0)) : b; };   // 방책 세우기: 처음 내구 + (위 200)
+  function raidOpP(s, key, size, a) {   // 성공 확률: 작게 90%(누가 가도) · 보통 = 맞는 능력 ÷ 25(30 ~ 95%) · 크게 = ÷ 40(15 ~ 90%)
+    const B = opArr(s, 'opBase', [0, 25, 40]), st = a ? a.stats[OPS[key].stat] || 0 : 0;
+    return size === 0 ? RLV(s, 'opSmallP', 0.9) : size === 1 ? Math.max(0.3, Math.min(0.95, st / (B[1] || 25))) : Math.max(0.15, Math.min(0.9, st / (B[2] || 40)));
+  }
+  function raidOpWhy(s, key, size, aid) {   // 110절: 낼 수 있는가 — null이면 됨 [임시 글]
+    if (!ROPS(s)) return '사전 작전이 꺼져 있습니다'; const R = raidOf(s), O = OPS[key]; if (!O) return '없는 작전입니다';
+    if (R.st !== 'notice') return '침공 예고가 없습니다'; if (raidBlocked(s) || mainBlocked(s)) return '침공을 앞두고 있어 출발할 수 없습니다';
+    if ((R.ops || {})[key] && R.ops[key].done) return '이미 해냈습니다';
+    if (key === 'opWeak' && R.scout < 3) return '정찰 3단계 뒤';
+    if (R.at - s.week > RLV(s, 'opLead', 4)) return `침공 ${RLV(s, 'opLead', 4)}주 전부터`;
+    if (!(size >= 0 && size < 3)) return '규모를 고르세요';
+    if (key === 'opBar') { const need = opArr(s, 'opBarMat', [4, 8, 14])[size]; return (s.mats.mat_hunt_F || 0) < need ? `참나무 가지가 ${need}개 있어야 합니다` : null; }
+    if (R.prep.some(p => p.kind === 'op' && p.key === key)) return '이미 나가 있습니다';
+    if (R.prep.length >= 2) return '침공 대비 의뢰는 동시에 2건까지입니다';
+    if (aid == null) return null; const a = s.advs.find(x => x.id === aid);
+    if (!a || !a.alive) return '갈 사람을 고르세요'; if (a.state === 'injured') return '다친 사람은 보낼 수 없습니다';
+    if (a.train || a.state !== 'town' || a.sub === 'prep' || reqReserved(s, a)) return '지금 길드에 없거나 일이 잡힌 사람입니다';
+    if (s.gold < opArr(s, 'opCost', [40, 80, 140])[size]) return '금고가 모자랍니다';
+    return null;
+  }
+  function raidOp(s, key, size, aid) {   // 마스터가 돈을 걸고 규모를 고르고 1명을 지명 — 한 주 자리에 없음(정찰과 같은 꼴) · 방책 세우기는 가지를 내면 그 자리에서
+    const why = raidOpWhy(s, key, size, key === 'opBar' ? null : aid); if (why || (key !== 'opBar' && aid == null)) return { ok: false, why: why || '갈 사람을 고르세요' };
+    const R = raidOf(s), O = OPS[key];
+    if (key === 'opBar') { const need = opArr(s, 'opBarMat', [4, 8, 14])[size]; s.mats.mat_hunt_F -= need; (R.ops = R.ops || {}).opBar = { done: true, size }; (R.olog = R.olog || []).push({ key, size, ok: true, w: s.week });
+      log(s, `참나무 가지 ${need}개로 다리에 방책을 세웠습니다. (처음 내구 +${opArr(s, 'opBarAdd', [30, 60, 100])[size]})`, 'main'); R.odds = raidPredict(s); return { ok: true }; }   // [임시 글]
+    const a = s.advs.find(x => x.id === aid), cost = opArr(s, 'opCost', [40, 80, 140])[size], until = s.tick + BPW(s), P = raidOpP(s, key, size, a);
+    s.gold -= cost; s.month.gq = (s.month.gq || 0) - cost;
+    a.train = { k: 'scout', until, op: key }; R.prep.push({ id: s.uidNext++, kind: 'op', key, size, aid, until, p: P, cost });
+    log(s, `${J(a.name, '을', '를')} ${O.name}(${['작게', '보통', '크게'][size]})에 보냈습니다. (한 주 · ${cost}G)`, 'main', { who: [a.name] });   // [임시 글]
+    return { ok: true };
+  }
+  function raidOpBack(s, R, p, a) {   // 돌아오는 박자에 되고 안 되고 · 크게를 못 해내면 다침(opHurt주)
+    const ok = s.R() < p.p, O = OPS[p.key]; (R.olog = R.olog || []).push({ key: p.key, size: p.size, ok, w: s.week, aid: a.id });
+    if (ok) { (R.ops = R.ops || {})[p.key] = { done: true, size: p.size }; R.odds = raidPredict(s); }
+    else if (p.size === 2) { const wk = RLV(s, 'opHurt', 2); s.stats.injuries++; a.state = 'injured'; a.sub = 'idle'; a.until = s.week + wk; a.untilT = s.tick + wk * BPW(s); a.injuredAt = s.week; a.injuredFrom = O.name; }
+    log(s, ok ? `${J(a.name, '이', '가')} ${O.name}을 해냈습니다.` : `${J(a.name, '이', '가')} ${O.name}에 실패했습니다.${p.size === 2 ? ` 다쳐서 ${RLV(s, 'opHurt', 2)}주 쉬어야 합니다.` : ''}`, 'main', { who: [a.name] });   // [임시 글]
+  }
+  function raidOpView(s, key, size) {   // 화면의 재료: 작전마다 · 규모마다 값 · 효과 · 사람마다 성공 확률과 까닭
+    if (!ROPS(s)) return null; const R = raidOf(s), cost = opArr(s, 'opCost', [40, 80, 140]);
+    const fxOf = (k, z) => k === 'opBar' ? opArr(s, 'opBarAdd', [30, 60, 100])[z] : Math.round((opArr(s, k, { opVan: [0.15, 0.3, 0.5], opNest: [0.08, 0.15, 0.25], opWeak: [0.1, 0.2, 0.35], opTrap: [0.05, 0.1, 0.18] }[k])[z] || 0) * 100);
+    const list = OPS_K.map(k => ({ key: k, name: OPS[k].name, stat: OPS[k].stat != null ? STATS[OPS[k].stat] : null, fx: OPS[k].fx, unit: OPS[k].unit, why: raidOpWhy(s, k, 0, null), done: !!(R.ops || {})[k] && R.ops[k].done, sizes: [0, 1, 2].map(z => ({ z, cost: k === 'opBar' ? 0 : cost[z], mat: k === 'opBar' ? opArr(s, 'opBarMat', [4, 8, 14])[z] : 0, fx: fxOf(k, z), why: raidOpWhy(s, k, z, null) })) }));
+    const out = { list, mats: s.mats.mat_hunt_F || 0, hurt: RLV(s, 'opHurt', 2),
+      prep: R.prep.filter(p => p.kind === 'op').map(p => ({ key: p.key, name: OPS[p.key].name, size: p.size, who: (s.advs.find(a => a.id === p.aid) || {}).name, back: Math.max(0, Math.ceil((p.until - s.tick) / BPW(s))), p: Math.round(p.p * 100), fx: fxOf(p.key, p.size) })),
+      log: (R.olog || []).map(o => ({ name: OPS[o.key].name, size: o.size, ok: o.ok, fx: fxOf(o.key, o.size), unit: OPS[o.key].unit, what: OPS[o.key].fx })) };
+    if (key && OPS[key] && key !== 'opBar') out.roster = aliveAdvs(s).map(a => ({ id: a.id, name: a.name, cls: a.cls, lv: a.lv, st: Math.round(a.stats[OPS[key].stat]), p: Math.round(raidOpP(s, key, size || 0, a) * 100), why: raidOpWhy(s, key, size || 0, a.id) })).sort((x, y) => y.p - x.p);
+    return out;
   }
   // ---------- 109절 V7 3단계: 방어선 셋 (docs/book-v7/src/improve/04-invasion-defense.md · 결정 42-229 ~ 42-233 · 42-258) — 스위치 raid,lines [임시 이름] ----------
   const LINE_NAME = ['1차 숲 어귀', '2차 다리', '3차 마을 어귀'];
@@ -4381,7 +4441,7 @@
   }
   function raidLineRun(s, P) {   // 방어선의 싸움 상태 (화면 · 모의가 함께 씀)
     const lines = [[], [], []]; for (const id in P) lines[P[id]].push(+id);
-    return { lines, ids: [].concat(...lines), wave: 0, broken: [null, null, null], kills: [0, 0, 0], town: RLV(s, 'townHp', 100), bar: RLV(s, 'barHp', 100), townHit: 0, down: [], hp: {}, dn: {}, pots: {}, bought: 0, segs: null, castle: 0 };
+    return { lines, ids: [].concat(...lines), wave: 0, broken: [null, null, null], kills: [0, 0, 0], town: RLV(s, 'townHp', 100), bar: barStart(s), townHit: 0, down: [], hp: {}, dn: {}, pots: {}, bought: 0, segs: null, castle: 0 };
   }
   function raidLineWave(s, run, C, Rnd, wantLog) {   // 109절 2: 물결 하나의 적이 선 셋을 차례로 침
     const w = run.wave, foes = mainFoes(C.waves[w], C), segs = [], X0 = { downRegen: RLV(s, 'downRegen', 0.05), reviveAt: RLV(s, 'reviveAt', 0.4) }, down = new Set(run.down);
@@ -4389,6 +4449,7 @@
     for (let L = 0; L < 3; L++) {
       const at = L === 2 ? pass.concat(sky) : pass; if (L === 2) sky = [];
       if (!at.length) continue;
+      if (L === 0) { const O = raidOf(s).ops || {}, tr = O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0; if (tr) { for (const e of at) e.hp *= 1 - tr; if (wantLog) segs.push({ kind: 'trap', line: 0, wave: w, n: at.length, cut: tr }); } }   /* 110절 1: 함정 — 1차에 닿은 땅의 적 모두 · 아무도 세우지 않아도 먹음 */
       const P = run.lines[L].map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive);
       if (run.broken[L] != null || !P.length) { if (wantLog) segs.push({ kind: 'pass', line: L, wave: w, n: at.length, why: run.broken[L] != null ? 'broken' : 'empty' }); pass = at; continue; }
       const U = P.map(a => { const u = Object.assign(unitOf(s, a, 0), favOf(C, a)), h = run.hp[a.id]; u.hp = h == null ? u.hp : Math.min(u.maxHp, h); u.down = !!run.dn[a.id]; u.pots = run.pots[a.id] || 0; u.pots2 = 0; return u; });
@@ -4444,7 +4505,7 @@
   function raidView(s) {   // 107절 5: 화면이 읽는 문 하나 — 정찰 단계마다 「보여도 되는 것」만 줌
     if (!RON(s)) return null; const R = raidOf(s), C = RC(s);
     const v = { st: R.st, k: R.k, count: C.count != null ? C.count : 3, at: R.at, left: R.at != null ? R.at - s.week : null, n: R.n, scout: R.scout, big: R.n >= 7, blocked: raidBlocked(s), last: R.res.length ? R.res[R.res.length - 1] : null,
-      prep: R.prep.map(p => { const a = s.advs.find(x => x.id === p.aid); return { kind: p.kind, name: a ? a.name : '', back: Math.max(0, Math.ceil((p.until - s.tick) / BPW(s))), p: Math.round(p.p * 100) }; }), slots: 2, cost: C.scoutCost != null ? C.scoutCost : 30, scoutWhy: raidScoutWhy(s) };
+      prep: R.prep.map(p => { const a = s.advs.find(x => x.id === p.aid); return { kind: p.kind, op: p.key ? OPS[p.key].name : null, name: a ? a.name : '', cost: p.kind === 'op' ? p.cost : null, back: Math.max(0, Math.ceil((p.until - s.tick) / BPW(s))), p: Math.round(p.p * 100) }; }), slots: 2, cost: C.scoutCost != null ? C.scoutCost : 30, scoutWhy: raidScoutWhy(s) };
     if (R.st !== 'notice' && R.st !== 'live' && R.st !== 'place') return v;
     const K = raidCfg(s), fav = R.scout >= 1 ? K.fav : null, defs = raidDefs(s, true);
     v.name = R.scout >= 1 ? K.kind.name : null; v.favCls = fav ? fav.map(i => CLASS1[i]) : null;
@@ -4452,7 +4513,7 @@
     v.boss = R.scout >= 3 ? { name: K.waves[2].name, hp: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { hp: 300 }).hp * K.waves[2].hp), atk: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { atk: 55 }).atk * K.waves[2].atk) } : null;
     v.ready = defs.length; v.favN = fav ? defs.filter(a => fav.includes(a.core)).length : null; v.odds = R.scout >= 1 && R.odds != null ? Math.round(R.odds * 100) : null;
     v.lack = !fav ? null : v.favN === 0 ? `${v.favCls.join(' · ')}${J(v.favCls[v.favCls.length - 1], '이', '가').slice(v.favCls[v.favCls.length - 1].length)} 없습니다` : v.ready < R.n ? `그날 싸울 수 있는 사람이 ${v.ready}명뿐입니다` : null;   // [임시] 모자란 것의 글
-    v.roster = aliveAdvs(s).map(a => ({ id: a.id, name: a.name, cls: a.cls, lv: a.lv, fav: !!(fav && fav.includes(a.core)), ready: defs.includes(a), scouting: !!(a.train && a.train.k === 'scout'), p: Math.round(scoutP(s, a, R.scout) * 100), why: raidScoutWhy(s, a.id) })).sort((x, y) => (y.fav - x.fav) || (y.lv - x.lv));
+    v.roster = aliveAdvs(s).map(a => ({ id: a.id, name: a.name, cls: a.cls, lv: a.lv, fav: !!(fav && fav.includes(a.core)), ready: defs.includes(a), scouting: !!(a.train && a.train.k === 'scout'), onOp: !!(a.train && a.train.op), p: Math.round(scoutP(s, a, R.scout) * 100), why: raidScoutWhy(s, a.id) })).sort((x, y) => (y.fav - x.fav) || (y.lv - x.lv));
     if (RC(s).lines) { const P = (R.place || {}), pr = R.pred || null; v.lines = { open: raidPlaceOpen(s), wait: R.st === 'place', max: RLV(s, 'lineMax', 4), names: LINE_NAME, place: P, brk: pr && R.scout >= 1 ? pr.brk.map(x => Math.round(x * 100)) : null, dist: pr && R.scout >= 1 ? { full: Math.round(pr.full * 100), narrow: Math.round(pr.narrow * 100), lose: Math.round(pr.lose * 100) } : null, opensAt: R.at != null ? R.at * BPW(s) - RLV(s, 'placeLead', 30) : null }; for (const r of v.roster) r.line = P[r.id] != null ? P[r.id] : null; }   /* 109절 6: 배치 화면의 재료 — 선마다 뚫릴 확률은 정찰 1단계 뒤 */
     return v;
   }
@@ -4846,5 +4907,6 @@
   Object.assign(api, { RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   Object.assign(api, { LINE_NAME, raidPlaceOpen, raidPlaceWhy, raidPlace, raidBegin, raidPlaceFor, raidFixBar, raidLineView, raidPredLines, raidLineRunT: (s, P) => raidLineRun(s, P), raidLineWaveT: (s, run, C, R, log) => raidLineWave(s, run, C, R, log) });   // 109절 V7 방어선 (raid,lines)
+  Object.assign(api, { ROPS, OPS, raidOpP, raidOpWhy, raidOp, raidOpView });   // 110절 V7 사전 작전 (raid,ops)
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;
 })(this);
