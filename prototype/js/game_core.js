@@ -480,11 +480,11 @@
   const TRAIN_BY = Object.fromEntries(TRAIN.map(x => [x.k, x]));
   const TC = s => s.cfg.train || {};
   const trainLvOf = (s, k) => ((s.trainLv = s.trainLv || {})[k]) || 1;
-  const trainSeats = s => TC(s).on ? placedN(s, 'dummy') : 0;   // 허-B
+  const trainSeats = s => TC(s).on ? (F2ON(s) ? F2V(s, 'trainSeats', 2) : placedN(s, 'dummy')) : 0;   // 허-B · 113절 가-6: 허수아비와 상관없이 fac2,trainSeats명
   const trainBusyN = s => s.advs.filter(a => a.alive && a.train && a.train.k !== 'scout').length;   /* 107절 3: 정찰은 수행의 자리를 쓰지 않음 */
   function trainWhy(s, aid, k) {   // 수-B → null이면 보낼 수 있음
     const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid); if (!C.on || !T) return 'off';
-    if (!a || !a.alive) return 'away'; if (!placedN(s, 'dummy')) return 'nodummy';
+    if (!a || !a.alive) return 'away'; if (!F2ON(s) && !placedN(s, 'dummy')) return 'nodummy';
     if (a.train) return 'busy'; if (a.state === 'injured') return 'hurt';
     if (a.state !== 'town' || a.sub === 'prep' || reqReserved(s, a) || reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id))) return 'away';
     const lv = trainLvOf(s, k), cap = (C.cap || [])[lv - 1]; if (a.stats[T.stat] >= cap) return 'cap';   // 수-C: 바탕 능력치
@@ -497,6 +497,7 @@
     const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid), lv = trainLvOf(s, k), pr = C.price[lv - 1];
     s.gold -= pr; s.month.train = (s.month.train || 0) - pr;
     a.train = { k, lv, until: s.tick + (C.beats || BPW(s)) };
+    if (F2ON(s)) { a.state = 'train'; a.sub = 'idle'; a.until = s.week + 1; }   /* 113절 가-6: 문으로 나가 1주 뒤 문으로 돌아옴 — 로비 · 「길드에 있는 사람」에서 빠짐 */
     log(s, `${J(a.name, '을', '를')} ${T.names[lv - 1]}에 보냈습니다. (이레 · ${pr}G)`, 'grow', { who: [a.name] });   // [임시 글]
     const st = s.stats.train = s.stats.train || { n: 0, gold: 0, by: {} }; st.gold += pr;
     return { ok: true, until: a.train.until, price: pr };
@@ -506,7 +507,8 @@
     for (const a of s.advs) {
       if (!a.train || a.train.k === 'scout' || s.tick + 1 < a.train.until) continue;   /* 107절 3: 정찰은 raidBeat가 */    // 그 박자가 끝날 때 닿으면 (보낸 때부터 70박자째) if (!a.alive) { delete a.train; continue; }
       const C = TC(s), T = TRAIN_BY[a.train.k], lv = a.train.lv || 1, cap = C.cap[lv - 1], v = Math.max(0, Math.min(C.gain[lv - 1], cap - a.stats[T.stat]));
-      const got = v > 0 ? growStat(s, a, T.stat, v, T.names[lv - 1], true) : 0; delete a.train; maxOf(s, a);   /* 108절 2: 수행 — 주 능력이면 별 [임시] */
+      const got = v > 0 ? growStat(s, a, T.stat, v, T.names[lv - 1], true) : 0; delete a.train; maxOf(s, a);
+      if (a.state === 'train') { a.state = 'town'; a.sub = 'idle'; a.until = 0; a.readyT = s.tick; a.lookT = s.tick; }   /* 113절 가-6: 문으로 돌아옴 */   /* 108절 2: 수행 — 주 능력이면 별 [임시] */
       if (C.attach) a.attach = Math.min(100, a.attach + C.attach);
       const N = s.trainN = s.trainN || {}; N[T.k] = (N[T.k] || 0) + 1; a.trainDone = (a.trainDone || 0) + 1;
       log(s, `${J(a.name, '이', '가')} ${T.names[lv - 1]}${J(T.names[lv - 1], '을', '를').slice(T.names[lv - 1].length)} 마쳤습니다. (${STATS[T.stat]} ${trainGainTxt(got, C.gain[lv - 1])})`, 'grow', { who: [a.name] });   // [임시 글] · 65절 나: 수는 정수로 (셈은 그대로)
@@ -3635,6 +3637,7 @@
     let up = 0; for (const f of Object.keys(s.built)) up += (FAC_COST[f] != null ? E.buildCost[FAC_COST[f]] : 0) * E.upkeepRate;
     s.gold -= up; s.month.upkeep -= up;
     facWages(s);   // 57절 2장: 품삯
+    if (F2ON(s)) f2Month(s);   /* 113절 가-4: 훈련 시설의 유지비 · 노후화 */
     if (s.req && s.req.popMonthly) s.month.popAdd = (s.month.popAdd || 0) + s.req.popMonthly;   // 리퀘스트 보상: 매달 인구 +N (영구)
     townMonthly(s);   // 2026-11-13: 정수 가산형 인구 + 민가
     for (const a of s.advs) if (a.alive && a.state !== 'quest') a.attach = Math.min(100, a.attach + A.attachPerMonthInTown * 0.5);
@@ -3687,10 +3690,11 @@
     { id: 'fac_herb', name: '약초 시설', kind: 'fac', price: 0, max: 1, who: 'greta' },
     { id: 'fac_seer', name: '점술가의 자리', kind: 'fac', price: 0, max: 1, who: 'mira' },
     { id: 'darts', name: '다트판', kind: 'wall', price: 125, max: 1, img: 'deco_darts', fx: '놀 거리: 한 판 2G', open: true },
-    { id: 'dummy', name: '훈련 허수아비', kind: 'floor', price: 125, prices: [125, 200], max: 2, img: 'deco_dummy', fx: '모험가를 이레 동안 보내 능력치 하나를 올립니다', open: true, train: true }   // 2026-12-01 61절 허-A [임시 · 조정] · 그림은 화면 줄   // 2026-11-30 넘김 글 32절 지시 8 [임시 · 조정]: 놓는 값 2,500G · 하나까지 · 처음부터 · 그림은 임시(게시판 장식 그림)
+    { id: 'dummy', name: '훈련 허수아비', kind: 'floor', price: 125, prices: [125, 200], max: 2, img: 'deco_dummy', fx: '모험가를 이레 동안 보내 능력치 하나를 올립니다', open: true, train: true },
+    ...[['tr_str', '통나무 훈련대'], ['tr_dex', '달리기 발판'], ['tr_int', '옛 글 서가'], ['tr_wis', '기도대'], ['tr_tec', '자물쇠 작업대']].map(([id, name], i) => ({ id, name, kind: 'floor', price: 125, max: 1, img: 'deco_dummy', fx: `모험가가 쉴 때 와서 씁니다 · ${['힘', '민첩', '지력', '정신', '기교'][i]}이 오릅니다`, open: true, f2: true, stat: i }))   /* 113절 가-1: 훈련 시설 다섯 [임시 이름 · 글] — 그림은 허수아비를 빌림(나-2) · fac2,on 1에서만 놓을 수 있음 */   // 2026-12-01 61절 허-A [임시 · 조정] · 그림은 화면 줄   // 2026-11-30 넘김 글 32절 지시 8 [임시 · 조정]: 놓는 값 2,500G · 하나까지 · 처음부터 · 그림은 임시(게시판 장식 그림)
   ];
   const DECO_BY = Object.fromEntries(DECO.map(d => [d.id, d]));
-  const decoPrice = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; if (d.kind === 'fac') return facPrice(s, id); return d.prices ? d.prices[Math.min(d.prices.length - 1, placedN(s, id))] : d.price; };   // 2026-11-30 넘김 글 36절: 테이블 세트는 놓은 수에 따라 첫째 · 둘째 0G, 셋째 60G, 넷째 80G
+  const decoPrice = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; if (d.kind === 'fac') return facPrice(s, id); if (d.f2) return F2V(s, 'price', 125); return d.prices ? d.prices[Math.min(d.prices.length - 1, placedN(s, id))] : d.price; };   // 2026-11-30 넘김 글 36절: 테이블 세트는 놓은 수에 따라 첫째 · 둘째 0G, 셋째 60G, 넷째 80G
   const LN = 14, OLD_TABLES = [[4, 9], [7, 9], [10, 9], [4, 12], [7, 12], [10, 12]];   // 예전 고정 테이블 자리 (예전 저장 옮겨 담기용)
   const grid = () => GD.lobbyGrid || { floor: Array.from({ length: LN }, () => Array(LN).fill(0)), wallL: Array(LN).fill(0), wallR: Array(LN).fill(0) };
   // 물건이 차지하는 칸: 테이블 세트 = 테이블 칸 + 왼쪽 의자(gx−1) + 위쪽 의자(gy−1)
@@ -3714,7 +3718,7 @@
   const placedN = (s, id) => s.place.items.filter(it => it.id === id).length;
   // 설비 해금 (2026-11-13 사용자 결정): 처음엔 테이블 2세트만, 테이블 3·4세트와 장식 8종은 서브 퀘스트(리퀘스트) 보상으로 열림 (docs/design/named_sub_quest_v1.md 보상 연동 메모)
   const unlockOf = s => (s.unlock = s.unlock || { table: 2, deco: {} });
-  const capOf = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; if (d.train && !TC(s).on) return 0; if (d.kind === 'fac') return facOf(s, id).open ? 1 : 0; const u = unlockOf(s); if (id === 'table') return Math.min(d.max, u.table); const c = u.deco[id] || d.open ? d.max : 0; return c && !d.open && (d.kind === 'floor' || d.kind === 'wall') && agStage(s, 'hans') >= 2 ? Math.max(c, 2) : c; };   // 57절 한-B: 한스가 2단계면 리퀘스트로 열린 바닥 · 벽 장식은 둘까지
+  const capOf = (s, id) => { const d = DECO_BY[id]; if (!d) return 0; if (d.f2 && !F2ON(s)) return 0; if (d.train && !TC(s).on) return 0; if (d.kind === 'fac') return facOf(s, id).open ? 1 : 0; const u = unlockOf(s); if (id === 'table') return Math.min(d.max, u.table); const c = u.deco[id] || d.open ? d.max : 0; return c && !d.open && (d.kind === 'floor' || d.kind === 'wall') && agStage(s, 'hans') >= 2 ? Math.max(c, 2) : c; };   // 57절 한-B: 한스가 2단계면 리퀘스트로 열린 바닥 · 벽 장식은 둘까지
   function unlockReward(s, id) {   // 서브 퀘스트 보상 연결 자리: 'table' = 테이블 1세트 더 (최대 4) / 장식 id = 그 장식 열기
     const u = unlockOf(s), d = DECO_BY[id]; if (!d) return false;
     if (id === 'table') { if (u.table >= d.max) return false; u.table++; log(s, `테이블을 ${u.table}세트까지 놓을 수 있게 되었습니다.`, 'unlock'); return true; }
@@ -3738,7 +3742,7 @@
   }
   function placeDestroy(s, uid) {
     const k = s.place.items.findIndex(x => x.uid === uid); if (k < 0) return false;
-    if (s.place.items[k].id === 'dummy' && placedN(s, 'dummy') - 1 < trainBusyN(s)) { log(s, '수행 중인 사람이 있습니다.', 'sys'); return false; }   // 61절 허-C [임시 글]
+    if (s.place.items[k].id === 'dummy' && !F2ON(s) && placedN(s, 'dummy') - 1 < trainBusyN(s)) { log(s, '수행 중인 사람이 있습니다.', 'sys'); return false; }   // 61절 허-C [임시 글]
     const it = s.place.items.splice(k, 1)[0], d = DECO_BY[it.id];
     pairsSync(s);
     if (d.kind === 'fac') { facOf(s, it.id).placed = false; log(s, `${J(d.name, '을', '를')} 치워 창고에 두었습니다.`, 'build'); return true; }   // 56절 놓-E [임시 글]: 사라지지 않음 · 다시 놓기는 값이 없음
@@ -3746,6 +3750,73 @@
   }
   const tablesOf = s => s.place.items.filter(it => it.id === 'table').map(it => [it.gx, it.gy]);
   const hasDeco = (s, id) => !!(s.place && s.place.items.some(it => it.id === id));
+  // ---------- 113절 가 (결정 42-222 ~ 42-226 · 42-271 ~ 42-274): 훈련 시설 — 모험가가 스스로 씀 · 레벨 · 유지비 · 노후화 (fac2,on 1에서만) ----------
+  //   s.f2 = { lv: {갈래: 1..3}, use: {갈래: 쓴 횟수}, st: {갈래: 0 양호 · 1 낡음 · 2 멈춤}, owe: 밀린 몫, busy: {물건 uid: {aid, until}}, warnW, stat: { paid, worn, stop, gain } }
+  const F2C = s => Object.assign({}, (GD.balance || {}).fac2 || {}, s.cfg.fac2 || {}), F2ON = s => !!F2C(s).on, F2V = (s, k, d) => { const v = F2C(s)[k]; return v != null ? v : d; };
+  const F2_NEW = ['tr_str', 'tr_dex', 'tr_int', 'tr_wis', 'tr_tec', 'dummy'];
+  const F2_IDS = s => F2V(s, 'old', 0) ? F2_NEW.concat(FAC.map(f => f.id)) : F2_NEW;   // 유지비 · 레벨 · 노후화가 붙는 시설 — fac2,old 1이면 옛 셋도(낡으면 무엇이 깎이는지는 정하지 않음 → 지금은 0)
+  const F2_STAT = id => id === 'dummy' ? null : (DECO_BY[id] || {}).stat;   // 허수아비 = 쓰는 사람의 주력 능력(42-224)
+  const f2Of = s => (s.f2 = s.f2 || { lv: {}, use: {}, st: {}, owe: 0, busy: {}, warnW: null, stat: { paid: 0, worn: 0, stop: 0, gain: 0 } });
+  const f2Lv = (s, id) => f2Of(s).lv[id] || 1, f2St = (s, id) => f2Of(s).st[id] || 0;
+  const F2_STNM = ['양호', '낡음', '멈춤'];
+  const f2Items = s => s.place.items.filter(it => F2_IDS(s).includes(it.id));
+  const f2Name = id => (DECO_BY[id] || {}).name || facName(id);
+  const f2Arr = (s, k, d) => { const v = F2C(s)[k]; return Array.isArray(v) ? v : d; };
+  function f2Upkeep(s) {   // 다음 유지비: 놓인 훈련 시설마다 그 레벨의 값 (허수아비 둘이면 둘)
+    const U = f2Arr(s, 'upkeep', [20, 45, 80]), L = []; for (const it of f2Items(s)) { const lv = f2Lv(s, it.id); L.push({ id: it.id, uid: it.uid, lv, g: U[Math.min(U.length - 1, lv - 1)] || 0 }); }
+    return { list: L, sum: L.reduce((t, x) => t + x.g, 0) };
+  }
+  function f2Gain(s, id) { const lm = f2Arr(s, 'lvMul', [1, 1.5, 2]), st = f2St(s, id); return F2V(s, 'gain', 0.15) * (lm[f2Lv(s, id) - 1] || 1) * (st === 1 ? F2V(s, 'wornMul', 0.5) : st >= 2 ? 0 : 1); }
+  function f2Free(s, it) { const b = f2Of(s).busy[it.uid]; return !b || s.tick >= b.until; }
+  function f2Pick(s, a) {   // 가-2 「어느 시설」 [임시 — 사용자께 여쭙는 중 · 출발값]: ① 자기 주력 능력의 시설(없으면 허수아비) → ② 비어 있는 아무 시설(가장 적게 쓴 것부터)
+    const ok = it => DECO_BY[it.id] && (DECO_BY[it.id].f2 || it.id === 'dummy') && f2St(s, it.id) < 2 && f2Free(s, it), L = s.place.items.filter(ok); if (!L.length) return null;
+    const own = L.find(it => F2_STAT(it.id) === a.core) || L.find(it => it.id === 'dummy'); if (own) return own;
+    const U = f2Of(s).use; return L.slice().sort((x, y) => (U[x.id] || 0) - (U[y.id] || 0) || x.uid - y.uid)[0];
+  }
+  function f2Beat(s) {   // 가-2: 박자마다 — 다 쓴 사람의 오름 · 쉬는 사람이 하루에 한 번 씀
+    const F = f2Of(s), day = Math.floor(s.tick / FUN.day), nB = F2V(s, 'useBeats', 3);
+    for (const uid in F.busy) { const b = F.busy[uid]; if (s.tick < b.until) continue; delete F.busy[uid];
+      const a = s.advs.find(x => x.id === b.aid), it = s.place.items.find(x => x.uid === +uid); if (!a || !a.alive) continue;
+      const i = b.stat != null ? b.stat : a.core, got = growStat(s, a, i, b.v, f2Name(b.id), true); F.stat.gain += got; }
+    for (const a of s.advs) {
+      if (!a.alive || a.state !== 'town' || (a.sub || 'idle') !== 'idle' || a.train || a.funPlay || a.f2D === day || s.tick < (a.f2T || 0) || reqReserved(s, a) || bossPlanOf(s, a)) continue;
+      const it = f2Pick(s, a); if (!it) continue;
+      const v = f2Gain(s, it.id); if (!(v > 0)) continue;
+      F.busy[it.uid] = { aid: a.id, id: it.id, until: s.tick + nB, stat: F2_STAT(it.id), v }; a.f2D = day; a.f2T = s.tick + nB; a.lookT = Math.max(a.lookT || 0, s.tick + nB);   // 그동안 게시판을 보지 않음(다트와 같은 꼴)
+      F.use[it.id] = (F.use[it.id] || 0) + 1; a.f2N = (a.f2N || 0) + 1;
+    }
+    if (s.tick % BPW(s) === 0 && s.week % WPM === WPM - F2V(s, 'warnWeeks', 2) && F.warnW !== s.week && f2Items(s).length) {   // 가-5 알림: 달 끝 2주 전 · 금고가 다음 유지비보다 적으면 한 번
+      const U = f2Upkeep(s); if (s.gold < U.sum) { F.warnW = s.week; log(s, '다음 달 유지비가 모자라요. 금고가 마이너스면 시설이 낡아요.', 'guild', { f2warn: true }); }   // [임시 글]
+    }
+  }
+  function f2Month(s) {   // 가-4 · 가-5: 달 끝 — 금고가 0보다 많으면 그 달 몫 + 밀린 몫을 모두 냄(마이너스가 되어도) → 모두 양호 · 0 이하면 내지 않음 → 놓인 것이 한 단계 낡음 · 밀린 몫이 쌓임
+    const F = f2Of(s), U = f2Upkeep(s); if (!U.list.length && !F.owe) return;
+    if (s.gold > 0) { const tot = U.sum + F.owe; s.gold -= tot; s.month.f2up = (s.month.f2up || 0) - tot; F.stat.paid += tot; F.owe = 0; for (const id in F.st) F.st[id] = 0;
+      if (tot) { const by = {}; for (const x of U.list) by[x.id] = (by[x.id] || 0) + x.g; log(s, `유지비: ${Object.entries(by).map(([id, g]) => `${f2Name(id)} ${g}G`).join(' · ')}${tot > U.sum ? ` · 밀린 몫 ${tot - U.sum}G` : ''}`, 'guild'); } }   // [임시 글]
+    else { F.owe += U.sum; const seen = new Set(); for (const x of U.list) { if (seen.has(x.id)) continue; seen.add(x.id); const n = Math.min(2, (F.st[x.id] || 0) + 1); if (n === 1) F.stat.worn++; else if (n === 2 && F.st[x.id] !== 2) F.stat.stop++; F.st[x.id] = n; }
+      log(s, '유지비를 내지 못했습니다 — 시설이 낡았습니다.', 'guild'); }   // [임시 글] · 딱 0G도 내지 않는 쪽 [임시]
+  }
+  function f2LvWhy(s, id) {   // 가-3: 쓴 횟수가 조건을 넘으면 값을 내고 올림(저절로 오르지 않음)
+    if (!F2ON(s) || !F2_IDS(s).includes(id)) return 'off'; const lv = f2Lv(s, id), N = f2Arr(s, 'lvNeed', [30, 60]), C = f2Arr(s, 'lvCost', [300, 600]);
+    if (lv >= N.length + 1) return 'max'; if ((f2Of(s).use[id] || 0) < N[lv - 1]) return 'use'; if (s.gold < C[lv - 1]) return 'gold'; return null;
+  }
+  function f2LvUp(s, id) { const why = f2LvWhy(s, id); if (why) return { ok: false, why }; const F = f2Of(s), lv = f2Lv(s, id), c = f2Arr(s, 'lvCost', [300, 600])[lv - 1];
+    s.gold -= c; s.month.build = (s.month.build || 0) - c; (s.month.builds = s.month.builds || []).push({ f: `${f2Name(id)} Lv ${lv + 1}`, c }); F.lv[id] = lv + 1;
+    log(s, `${f2Name(id)}${J(f2Name(id), '이', '가').slice(f2Name(id).length)} Lv ${lv + 1}이 되었습니다. (${c}G)`, 'build'); return { ok: true, lv: lv + 1, cost: c }; }   // [임시 글]
+  function f2View(s) {   // 나-1의 재료: 놓인 훈련 시설의 갈래마다 한 줄 · 다음 유지비
+    if (!F2ON(s)) return null; const F = f2Of(s), U = f2Upkeep(s), up = f2Arr(s, 'upkeep', [20, 45, 80]), N = f2Arr(s, 'lvNeed', [30, 60]), C = f2Arr(s, 'lvCost', [300, 600]), ids = [...new Set(f2Items(s).map(it => it.id))];
+    const rows = ids.map(id => { const lv = f2Lv(s, id), n = f2Items(s).filter(it => it.id === id).length; return { id, name: f2Name(id), stat: F2_STAT(id), lv, n, upkeep: (up[lv - 1] || 0) * n, st: f2St(s, id), stName: F2_STNM[f2St(s, id)], use: F.use[id] || 0, need: N[lv - 1] != null ? N[lv - 1] : null, cost: C[lv - 1] != null ? C[lv - 1] : null, why: f2LvWhy(s, id) }; });
+    const left = WPM - (s.week % WPM);
+    return { rows, next: U.sum + F.owe, owe: F.owe, left, gold: s.gold, after: s.gold - U.sum - F.owe, payable: s.gold > 0, busy: Object.entries(F.busy).filter(([, b]) => s.tick < b.until).map(([uid, b]) => ({ uid: +uid, aid: b.aid, id: b.id, k: 1 - (b.until - s.tick) / F2V(s, 'useBeats', 3) })) };
+  }
+  function f2Bot(s) {   // 봇(도구용): 금고가 (놓는 값 + 200G)를 넘으면 한 주에 하나씩 — 차례는 길드에서 주력 능력이 가장 많은 것부터 [임시] · 레벨 올리기도 (값 + 200G)
+    const spare = F2V(s, 'botSpare', 200), cnt = [0, 0, 0, 0, 0]; for (const a of s.advs) if (a.alive) cnt[a.core]++;
+    for (const id of F2_IDS(s)) if (!f2LvWhy(s, id) && s.gold > f2Arr(s, 'lvCost', [300, 600])[f2Lv(s, id) - 1] + spare) f2LvUp(s, id);
+    const order = [0, 1, 2, 3, 4].sort((x, y) => cnt[y] - cnt[x] || x - y).map(i => F2_NEW[i]).concat(['dummy']);
+    const id = order.find(k => placedN(s, k) < capOf(s, k) && s.gold > decoPrice(s, k) + spare); if (!id) return;
+    const G = grid(); let spot = null; for (let y = LN - 1; y >= 0 && !spot; y--) for (let x = LN - 1; x >= 0 && !spot; x--) if (G.floor[y][x] === 0 && placeOk(s, id, { gx: x, gy: y })) spot = { gx: x, gy: y };   // 빈 칸: 지금 허수아비를 놓는 꼴
+    if (spot) placeBuy(s, id, spot);
+  }
   const seatsOf = s => s.place ? s.place.items.filter(it => it.id === 'table').reduce((t, it) => t + 2 + benchSeat(s, it), 0) : 0;   // 테이블 세트 하나에 2석 · 57절 5-2: 옆 벤치의 자리   // 테이블 세트 하나에 2석
   // 검증용 자동 배치 (관문 1·개발 패널): 시뮬레이터 tablePolicy와 같은 규칙. 첫 주 2세트, 이후 월말마다 구매 뒤 100G 이상 남으면 1세트씩 4세트까지. 자리는 예전 고정 테이블 칸
   function autoPlace(s, first) {
@@ -4113,7 +4184,7 @@
   const bossDoneN = s => Object.values(s.boss || {}).filter(B => B.state === 'done').length;
   function mainNeed(s) { const byB = !!s.cfg.quest.mainByBoss; return byB ? { need: BOSSD.length || 10, done: bossDoneN(s), by: 'boss' } : { need: MAIN_CFG.need, done: reqDoneN(s), by: 'req' }; }   // 59절 끝-A · 끝-D
   const mainReady = s => { const N = mainNeed(s); return N.done >= N.need; };
-  const mainDefenders = (s, all) => aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > s.week + MAIN_CFG.lead) : (a.state !== 'quest' && !(a.state === 'injured' && s.week < a.until)));
+  const mainDefenders = (s, all) => aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > s.week + MAIN_CFG.lead) && !(a.state === 'train' && a.train && a.train.until > (s.week + MAIN_CFG.lead) * BPW(s)) : (a.state !== 'quest' && a.state !== 'train' && !(a.state === 'injured' && s.week < a.until)));   /* 113절 가-6: 수행에 나간 사람(state train)은 원정과 같은 꼴로 빠짐 */
   const mainBlocked = s => { const M = s.main; return !!(M && M.state === 'set' && M.at - s.week <= MAIN_CFG.block); };
   const goBlocked = s => mainBlocked(s) || raidBlocked(s);   /* 107절 1: 작은 침공 1주 전도 모든 출발 금지(끝 침공과 같은 꼴 · 같은 안내) */   // 침공 1주 전: 모든 출발 금지
   // 한 차례 싸움 (2026-11-16 정리): U를 고쳐 씀. 전멸하면 영주의 성이 버티는 동안 st.castle < castle이면 모두 다시 일어나 남은 적(남은 체력 그대로)과 싸움
@@ -4274,7 +4345,7 @@
     return Object.assign({}, MAIN_CFG, { waves: W, foeScale: 1, fav: K.fav, favor: C.favor != null ? C.favor : 1.5, title: `작은 침공 「${K.name}」`, kind: K }, L ? { lines: true, ghost: k === 2 ? (C.ghostPhys != null ? C.ghostPhys : 0.5) : null } : null);
   }
   const raidDefs = (s, all) => { const R = raidOf(s), sc = a => !!(a.train && a.train.k === 'scout');   // 싸우는 사람: 끝 침공의 mainDefenders와 같게 + 정찰 중은 빠짐
-    return aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > R.at) && !(sc(a) && a.train.until > R.at * BPW(s)) && !raidAway(s, a) : (a.state !== 'quest' && !(a.state === 'injured' && s.week < a.until) && !sc(a))); };
+    return aliveAdvs(s).filter(a => all ? !(a.state === 'injured' && a.until > R.at) && !(sc(a) && a.train.until > R.at * BPW(s)) && !(a.state === 'train' && a.train && a.train.until > R.at * BPW(s)) && !raidAway(s, a) : (a.state !== 'quest' && a.state !== 'train' && !(a.state === 'injured' && s.week < a.until) && !sc(a))); };
   // 111-2 (결정 42-266): 침공의 박자까지 돌아오지 못할 출발 — 막지 않고 알림 · 대비도와 배치는 그 사람을 빼고 셈 · 봇은 보내지 않음 (raid,on만 · 끈 판은 그대로)
   //   돌아오는 때: 박자 원정은 backT · 새 의뢰(nw)는 기한(deadT · 아직 문을 나가지 않았으면 지금까지 미룬 만큼 더함) + 끝 장면(trip,endB) · 주 단위 원정은 back주의 첫 박자
   //   떠나기 전의 어림(가장 긴 쪽): 떠나는 박자 = 지금과 파티원이 모두 돌아오는 때 가운데 늦은 쪽 + 준비(adv,prepBeats) + 문을 나서기까지 가장 긴 박자(raid,lateWalk 36) → 기한(한 주 × 주) + 끝 장면을 다 씀 · 아직 문을 나서지 않은 원정도 lateWalk까지 미뤄진다고 봄
@@ -4284,8 +4355,9 @@
   function tripBackT(s, x) { if (x.nw) return x.endWait ? x.endWait.t : x.deadT + (x.goT === LEAVING ? Math.max(s.tick, x.startT + RLV(s, 'lateWalk', 36)) - x.startT : 0) + tripEndB(s); return x.backT != null ? x.backT : x.back * BPW(s); }
   function advBackT(s, a) {
     if (a.state === 'injured') return Math.max(s.tick, a.untilT != null ? a.untilT : a.until * BPW(s));
+    if (a.state === 'train') return a.train ? a.train.until : s.tick;   /* 113절 가-6 */
     if (a.state !== 'quest') return s.tick; const x = s.active.find(y => !y.end && y.party.includes(a.id)); return x ? tripBackT(s, x) : s.tick; }
-  const raidAway = (s, a) => raidWatch(s) && a.state === 'quest' && advBackT(s, a) > raidDayT(s);
+  const raidAway = (s, a) => raidWatch(s) && (a.state === 'quest' || a.state === 'train') && advBackT(s, a) > raidDayT(s);
   function raidLate(s, ids, wks) {   // 지금 이 사람들을 보내면(모이면 떠남) 침공의 박자까지 돌아오지 못하는가 → 알림 글 [임시 글] · 아니면 null
     if (!raidWatch(s) || s.raid.st !== 'notice') return null; const P = (ids || []).map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive); if (!P.length) return null;
     const go = Math.max(s.tick, ...P.map(a => advBackT(s, a)));
@@ -4578,6 +4650,7 @@
     ptsHeldBeat(s);       // 102절: 부상 · 수행에서 돌아온 사람
     regen(s);             // 6. 길드 안의 회복
     attachScan(s);        // 2026-12-01 60절 칸-B: 애착의 칸을 넘는 순간
+    if (F2ON(s)) f2Beat(s);   /* 113절 가-2: 훈련 시설 — 놀 거리(funBeat)가 먼저 */
     funBeat(s);           // 2026-11-30 넘김 글 32절: 재미 — 줄어듦 · 장식이 스밈 · 놀기 · 마을 나들이
     tutTick(s);           // 80절 튜-규-B · C: 튜토리얼의 걸음 (끝났는지 · 다음을 열 때인지)
     beatLook(s);          // 7. 길드 안 사람들의 다음 걸음
@@ -4676,6 +4749,7 @@
     if (kind === 'heart' && TOWN) botBuyGive(s);   // 54절 봇-A: 마음 봇만 사서 건넴
     if (FACM) { botAg(s); botFac(s); }   // 56절 봇-A · 봇-B: 경영 · 마음 봇이 소재를 건네고 시설을 놓음 (57절: 한스에게도)
     if ((kind === 'manage' || kind === 'heart') && FACM) botDeco(s);   // 57절 봇-B · 결정 40-8 (5-28): 마음 봇도 벤치를 놓음 — 봇의 손뿐
+    if (FACM && F2ON(s) && (kind === 'manage' || kind === 'heart')) f2Bot(s);   /* 113절 봇: 훈련 시설 · 레벨 (허수아비 놓기도 여기에 합침) */
     if (FACM) botTrain(s, kind);   // 61절 봇-A · 봇-B
     botPrize(s);   // 62절 5장
     if (NWQ(s)) {
@@ -4706,10 +4780,10 @@
   }
   function botTrain(s, kind) {   // 61절 5장 — 봇-A: 경영 봇은 시설 셋을 모두 놓은 뒤 금고가 값 + 100G 이상이면 첫 허수아비 (둘째는 안 놓음) · 봇-B: 빈 자리가 있고 금고가 값 + 50G 이상이면 주력이 높이에 못 미치는 사람 가운데 주력이 가장 낮은 사람을 그 주력의 수행에
     const C = TC(s); if (!C.on) return;
-    if (kind === 'manage' && !placedN(s, 'dummy') && FAC.every(f => facOf(s, f.id).placed) && s.gold >= decoPrice(s, 'dummy') + 100) {
+    if (kind === 'manage' && !F2ON(s) && !placedN(s, 'dummy') && FAC.every(f => facOf(s, f.id).placed) && s.gold >= decoPrice(s, 'dummy') + 100) {
       const G = grid(); let spot = null; for (let y = LN - 1; y >= 0 && !spot; y--) for (let x = LN - 1; x >= 0 && !spot; x--) if (G.floor[y][x] === 0 && placeOk(s, 'dummy', { gx: x, gy: y })) spot = { gx: x, gy: y };
       if (spot) placeBuy(s, 'dummy', spot); }
-    if (!placedN(s, 'dummy')) return;
+    if (!F2ON(s) && !placedN(s, 'dummy')) return;   /* 113절 가-6: 허수아비와 상관없이 */
     while (trainBusyN(s) < trainSeats(s)) {
       const L = s.advs.filter(a => a.alive && a.state === 'town' && !a.train).map(a => { const T = TRAIN[a.core], lv = trainLvOf(s, T.k); return { a, T, lv, cap: C.cap[lv - 1], pr: C.price[lv - 1] }; })
         .filter(o => o.a.stats[o.T.stat] < o.cap && !trainWhy(s, o.a.id, o.T.k) && s.gold >= o.pr + 50).sort((x, y) => x.a.stats[x.T.stat] - y.a.stats[y.T.stat] || x.a.id - y.a.id);
@@ -4926,7 +5000,7 @@
   Object.assign(api, { newcomerInfo, newcomerRoll, popNextOf, dismiss, dismissWhy, dismissCost, guestTake, guestPass });   // 63절 신입 2
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
-  Object.assign(api, { reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
+  Object.assign(api, { f2MonthT: s => f2Month(s), f2BeatT: s => f2Beat(s), f2Pick, F2ON, f2View, f2LvWhy, f2LvUp, f2Upkeep, f2Gain, f2Of, F2_NEW, F2_STNM, reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   Object.assign(api, { LINE_NAME, raidPlaceOpen, raidPlaceWhy, raidPlace, raidBegin, raidPlaceFor, raidFixBar, raidLineView, raidPredLines, raidLineRunT: (s, P) => raidLineRun(s, P), raidLineWaveT: (s, run, C, R, log) => raidLineWave(s, run, C, R, log) });   // 109절 V7 방어선 (raid,lines)
   Object.assign(api, { ROPS, OPS, raidOpP, raidOpWhy, raidOp, raidOpView });   // 110절 V7 사전 작전 (raid,ops)
