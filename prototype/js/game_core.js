@@ -4291,6 +4291,9 @@
     const go = Math.max(s.tick, ...P.map(a => advBackT(s, a)));
     return go + (s.cfg.adv.prepBeats || 0) + RLV(s, 'lateWalk', 36) + nqDead(s) * (wks || 1) + tripEndB(s) > raidDayT(s) ? '침공의 날까지 돌아오지 못합니다' : null;
   }
+  const raidDefKey = s => raidDefs(s, true).map(a => a.id).join(',');
+  function raidOddsBeat(s, R) {   // 112-5 (결정 42-269): 「세울 수 있는 사람」의 묶음이 바뀐 박자(떠남 · 돌아옴 · 다침 · 정찰)에도 대비도를 다시 셈 — 주가 바뀔 때는 raidWeekly가 셈
+    const k = raidDefKey(s); if (R.dk == null) { R.dk = k; return; } if (R.dk === k) return; R.dk = k; R.odds = raidPredict(s); }
   function raidPredict(s, n) {   // 그 침공을 지금의 길드로 n번 모의한 승률 — 게임 난수(s.R)를 쓰지 않음 (mainPredict의 꼴)
     if (!COMBAT) return 0; const defs = raidDefs(s, true); if (!defs.length) return 0; const C = raidCfg(s);
     let a = (((s.seed >>> 0) ^ 0x2A1D5EED) + s.week * 7919) >>> 0, win = 0;
@@ -4318,7 +4321,7 @@
       if (RC(s).lines && api.live && !raidPlacedN(s)) { R.st = 'place'; log(s, '몬스터가 코앞입니다 — 방어선에 모험가를 세워 주세요.', 'main'); return; }   /* 109절 1: 안 세운 채 침공의 박자 — 시간이 서고 배치 화면 (42-229) [임시 글] */
       if (api.live) raidStart(s); else raidRun(s); return;
     }
-    R.odds = raidPredict(s);   // 대비도 — 주가 바뀔 때 다시 셈
+    R.odds = raidPredict(s); R.dk = raidDefKey(s);   // 대비도 — 주가 바뀔 때 다시 셈 · 112-5: 그때의 사람 묶음
   }
   function raidStart(s) {   // 화면에서 보는 침공 (끝 침공의 mainStart와 같은 꼴)
     if (RC(s).lines) { const R = raidOf(s); R.st = 'live'; R.run = raidLineRun(s, raidPlaceFor(s)); log(s, `${raidCfg(s).kind.name}가 숲에서 나타났습니다! 방어선 셋에 ${R.run.ids.length}명이 섭니다.`, 'main'); return; }   /* 109절 [임시 글] */
@@ -4368,7 +4371,8 @@
     return { ok: true };
   }
   function raidBeat(s) {   // 박자마다: 정찰에서 돌아온 사람 (한 주 뒤 결과)
-    const R = s.raid; if (!R || !R.prep || !R.prep.length) return;
+    const R = s.raid; if (R && R.st === 'notice' && RON(s)) raidOddsBeat(s, R);   /* 112-5 */
+    if (!R || !R.prep || !R.prep.length) return;
     for (const p of R.prep.slice()) { if (s.tick + 1 < p.until) continue;
       R.prep.splice(R.prep.indexOf(p), 1); const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train;
       if (!a || !a.alive) continue;
@@ -4444,7 +4448,7 @@
     return null;
   }
   function raidPlace(s, aid, L) { const why = raidPlaceWhy(s, aid, L); if (why) return { ok: false, why }; const P = s.raid.place = s.raid.place || {}; if (L == null) delete P[aid]; else P[aid] = L; s.raid.odds = raidPredict(s); return { ok: true }; }   /* 세울 때마다 대비도를 다시 셈 */   // 한 사람은 한 선에만 (옮기면 바뀜)
-  function raidBegin(s) { const R = s.raid; if (!R || R.st !== 'place') return { ok: false, why: '배치를 기다리는 침공이 없습니다' }; if (!raidPlacedN(s)) return { ok: false, why: '한 명 이상 세워야 시작할 수 있습니다' }; raidStart(s); return { ok: true }; }   // 42-229: 「시작」
+  function raidBegin(s) { const R = s.raid; if (!R || R.st !== 'place') return { ok: false, why: '배치를 기다리는 침공이 없습니다' }; if (!raidPlacedN(s) && raidDefs(s, true).length) return { ok: false, why: '한 명 이상 세워야 시작할 수 있습니다' }; raidStart(s); return { ok: true, empty: !raidPlacedN(s) }; }   // 42-229: 「시작」 · 112-1 (M-16): 세울 수 있는 사람이 0명이면 아무도 서지 않은 채 시작 — 봇의 길(raidRun)과 같은 규칙으로 「피해」
   function raidAutoPlace(s, defs, C) {   // [임시] 화면이 없는 판: 유리한 직업을 3차부터, 나머지를 1차 → 2차 → 3차로 고르게(선마다 lineMax명까지)
     const M = RLV(s, 'lineMax', 4), L = [[], [], []], fav = defs.filter(a => C.fav && C.fav.includes(a.core)).sort((x, y) => y.lv - x.lv), rest = defs.filter(a => !fav.includes(a)).sort((x, y) => y.lv - x.lv), P = {};
     for (const a of fav) { const k = [2, 1, 0].find(i => L[i].length < M); if (k == null) break; L[k].push(a); P[a.id] = k; }

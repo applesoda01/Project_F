@@ -707,13 +707,13 @@
   }
   let rdPlace = false;   /* 109절 6: 리퀘스트 장의 침공 쪽이 배치 화면인가 */
   function raidPlaceHtml(v) {   /* 109절 6 · 시안 03-4: 방어선 셋(선마다 4칸 · 지형의 한 줄 풀이) · 모험가 표 · 선마다 뚫릴 확률 · 「시작」 [임시 글] */
-    const X = v.lines, desc = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다'], byL = [0, 1, 2].map(L => v.roster.filter(r => r.line === L)), n = v.roster.filter(r => r.line != null).length;
+    const X = v.lines, desc = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다'], byL = [0, 1, 2].map(L => v.roster.filter(r => r.line === L)), n = v.roster.filter(r => r.line != null).length, none = !v.roster.some(r => r.ready);   /* 112-1 (M-16): 세울 수 있는 사람이 0명 [임시 글] */
     const box = L => `<div style="margin:6px 0;padding:6px 8px;border:1px solid rgba(110,72,36,.3);border-radius:8px;background:rgba(255,250,240,.7)"><b>${esc(X.names[L])}</b> <small>${desc[L]}</small>${X.brk ? ` <small style="color:${X.brk[L] >= 60 ? '#9a3b26' : '#6b4a2e'}">· 뚫릴 확률 ${X.brk[L]}%</small>` : ''}<div style="display:flex;gap:4px;margin-top:4px">${Array.from({ length: X.max }, (_, k) => { const r = byL[L][k]; return `<span style="flex:1;padding:3px 4px;border:1px dashed #c9a46a;border-radius:6px;font-size:13px;min-height:20px">${r ? `${esc(r.name)}${r.fav ? ' <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}` : ''}</span>`; }).join('')}</div></div>`;
     const row = r => `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;padding:3px 0;border-bottom:1px solid rgba(110,72,36,.15)"><span><b>${esc(r.name)}</b> <small>${esc(r.cls)} Lv ${r.lv}${r.fav ? ' · <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}${!r.ready ? ' · 그날 없음' : ''}</small></span><span>${[0, 1, 2].map(L => `<button class="ux-btn sm${r.line === L ? ' primary' : ''}" data-rpl="${r.id}:${L}" ${X.open && r.ready ? '' : 'disabled'}>${L + 1}차</button>`).join('')}<button class="ux-btn sm" data-rpl="${r.id}:x" ${X.open && r.line != null ? '' : 'disabled'}>빼기</button></span></div>`;
-    return `<div class="rq-head"><div><b>방어선에 세우기</b><span>${X.wait ? '<b style="color:#9a3b26">몬스터가 코앞입니다 — 한 명 이상 세우고 「시작」</b>' : `${v.left}주 뒤 · 선마다 ${X.max}명까지 · 한 사람은 한 선에만`}</span></div></div>
+    return `<div class="rq-head"><div><b>방어선에 세우기</b><span>${X.wait ? `<b style="color:#9a3b26">${none ? '몬스터가 코앞입니다 — 그날 설 수 있는 모험가가 없습니다' : '몬스터가 코앞입니다 — 한 명 이상 세우고 「시작」'}</b>` : `${v.left}주 뒤 · 선마다 ${X.max}명까지 · 한 사람은 한 선에만`}</span></div></div>
       ${[0, 1, 2].map(box).join('')}${X.dist ? `<p style="margin:4px 0">대비도 <b>완승 ${X.dist.full}% · 신승 ${X.dist.narrow}% · 피해 ${X.dist.lose}%</b> <small>(지금 세운 대로 · 안 세운 선은 그냥 지나감)</small></p>` : '<p style="margin:4px 0;color:#7a5c3c"><small>정찰하면 선마다 뚫릴 확률이 보입니다</small></p>'}
-      <div style="display:flex;gap:8px;margin:6px 0">${X.wait ? `<button class="ux-btn primary" data-rpbegin="1" ${n ? '' : 'disabled title="한 명 이상 세워야 시작할 수 있습니다"'}>시작</button>` : '<button class="ux-btn" data-rdgo="back">← 침공 쪽으로</button>'}</div>
-      <div class="ux-h">모험가 <small>유리한 사람부터 · 세운 ${n}명</small></div>${v.roster.map(row).join('')}`;
+      <div style="display:flex;gap:8px;margin:6px 0">${X.wait ? (none ? '<button class="ux-btn primary" data-rpbegin="1">막을 사람이 없습니다 — 그대로 맞음</button>' : `<button class="ux-btn primary" data-rpbegin="1" ${n ? '' : 'disabled title="한 명 이상 세워야 시작할 수 있습니다"'}>시작</button>`) : '<button class="ux-btn" data-rdgo="back">← 침공 쪽으로</button>'}</div>
+      <div class="ux-h">모험가 <small>유리한 사람부터 · 세운 ${n}명${v.roster.length > 4 ? ` · 모두 ${v.roster.length}명 — 굴려서 봅니다` : ''}</small></div><div class="rp-roster" style="max-height:150px;overflow-y:auto;position:relative">${v.roster.map(row).join('')}${v.roster.length > 4 ? '<div style="position:sticky;bottom:0;height:22px;margin-top:-22px;pointer-events:none;background:linear-gradient(rgba(243,232,210,0),rgba(243,232,210,.95))"></div>' : ''}</div>`;   /* 112-3: 표가 굴러감 · 아래에 더 있으면 옅은 띠 [임시] */
   }
   UI.raidPlaceOpen = () => { rqSel = 'raid'; rdPlace = true; UI.open('req'); };   /* 109절 1: 안 세운 채 침공의 박자 — 배치 화면을 엶 (defense.js가 부름) */
   function mainCardHtml() {   // 메인 퀘스트(침공) 카드: 리퀘스트 장 맨 위 (2026-11-16)
@@ -3484,10 +3484,15 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   //   대화의 장면이 시작될 때(첫 줄 대기)와 장면 사이 쉼에서 이것이 참이면 책이 열려 있을 때와 같이 미룸 → 창이 닫힌 뒤에 대화가 뜸(전: 계약 결산 카드 · 이름 창 뒤에서 대화가 함께 떴음)
   const WIN_UP = '#nmPop.on, #royLay, .gupG, #gupLay.on, #rqdLay.on';
   const winUp = () => !!document.querySelector(WIN_UP); UI.winUp = winUp;   // 103절 ③: 떠오르는 글(actors.js)도 이것을 읽음
-  const dlgHold = () => (!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent();   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
+  // 112-4 (111-3 · 결정 42-267): 방어선의 작은 침공 — 배치 화면부터 결과 창을 닫을 때까지 대화창을 띄우지 않고 줄을 세워 둠(raid,lines 판만 · 끝 침공 · 107절의 한 곳 싸움은 그대로)
+  const raidHold = () => !!(s && s.raid && (s.raid.st === 'place' || (s.raid.st === 'live' && s.raid.run && s.raid.run.lines) || (root.Defense && root.Defense.on)));
+  UI.raidHold = raidHold;
+  const dlgHold = () => raidHold() || ((!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent());   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
+  UI.dlgFlush = function () { if (popup || raidHold() || !dlgLater.length) return; const L = dlgLater.splice(0); for (const x of L) UI.say(x); };   /* 112-4: 결과 창을 닫으면(defense.js finish) 미뤄 둔 대사를 뜬 순서대로 */
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (!lines || !lines.length) return;
     if (opt && opt.urgent) lines = lines.map(L => Object.assign({}, L, { urgent: true }));   // 줄마다 표시해 둬야 첫 줄 대기(Dlg.wait)에서 dlgHold 가 알아봄
+    if (raidHold() && !Dlg.open) { dlgLater.push(lines); return; }   /* 112-4: 방어전 동안은 줄에 (글은 그때의 것 그대로) */
     if (popup && !(opt && opt.urgent) && !dlgUrgent() && !Dlg.open) { dlgLater.push(lines); UI.reqBadge && UI.reqBadge(); return; }
     if (Dlg.cur || Dlg.lines.length || Dlg.gap > 0) Dlg.lines.push({ brk: true });   // 앞 장면이 아직 있으면 장면 나눔
     Dlg.lines.push(...lines);
@@ -3577,16 +3582,18 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (h) HW.m.set(a.id, h.slice()); else HW.m.delete(a.id); } }
   UI.update = function (dt) { // 글자 타이핑: 초당 약 28자. 다 나오면 8초 뒤 자동으로 넘어감 (게임은 멈추지 않음)
     heldWatch();
-    nmIdle = UI.dlgBusy() ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
+    const rH = raidHold();   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
+    nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼
     lkFx();   // 2026-11-23 메뉴 잠금: 열리는 연출
     foodChip();   // 2026-11-23 3차 13번: 리나 옆 남은 음식
     guestChip();   // 화-31
-    if (rqdQ.length && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
-    if (talkEndQ.length && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !nmQ.length && !(nmEl && nmEl.classList.contains('on')) && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40 · 42-104): 어두운 덮개의 안내가 떠 있는 동안은 대화 뒤에 여는 책(월말 결산 등)도 기다림 — 안내가 끝난 뒤에 */ const f = talkEndQ.shift(); try { f(); } catch (e) { console.error(e); } }   // P-24: 대화가 모두 끝난 뒤에 여는 책 · 창 (한 번에 하나 — 책이 열리면 다음 것은 닫힌 뒤)
-    if (carOpenQ && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40): 상단의 책도 덮개의 안내가 끝난 뒤에 */ carOpenQ = false; if (Gm.carHere(s).length || rareHere()) { UI.autoPop = 'car'; UI.open('car'); } }   // 상단 도착 대화 뒤 상단 화면
+    if (rqdQ.length && !rH && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
+    if (talkEndQ.length && !rH && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !nmQ.length && !(nmEl && nmEl.classList.contains('on')) && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40 · 42-104): 어두운 덮개의 안내가 떠 있는 동안은 대화 뒤에 여는 책(월말 결산 등)도 기다림 — 안내가 끝난 뒤에 */ const f = talkEndQ.shift(); try { f(); } catch (e) { console.error(e); } }   // P-24: 대화가 모두 끝난 뒤에 여는 책 · 창 (한 번에 하나 — 책이 열리면 다음 것은 닫힌 뒤)
+    if (carOpenQ && !rH && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40): 상단의 책도 덮개의 안내가 끝난 뒤에 */ carOpenQ = false; if (Gm.carHere(s).length || rareHere()) { UI.autoPop = 'car'; UI.open('car'); } }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;
+    if (raidHold()) { if (Dlg.wait <= 0) { Dlg.wait = DLG_WAIT; q('#dlg').classList.remove('open'); } stage.ui.classList.remove('dlgOn'); root.Lina.chatting = false; return; }   /* 112-4: 이미 떠 있던 대사도 방어전 동안 접어 둠 → 끝나면 첫 줄 대기부터 다시 */
     blinkTick(dt);
     if (Dlg.wait > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } stage.ui.classList.add('dlgOn'); Dlg.wait -= dt; if (Dlg.wait <= 0) q('#dlg').classList.add('open'); root.Lina.chatting = true; return; }
     root.Lina.chatting = Dlg.shown < Dlg.cur.text.length;

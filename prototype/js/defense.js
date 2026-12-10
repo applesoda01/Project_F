@@ -45,14 +45,16 @@
     for (const l of v.byLine) l.units.forEach((u, k) => { const adv = s.advs.find(a => a.id === u.id), key = CLS[u.core] + '_' + sexOf(adv || u); const p = B(BOARD.advGx(k), BOARD.line[l.L]);
       st.actors.set(u.id, { id: u.id, adv, name: u.name, k: key, L: l.L, x: p[0], y: p[1], hp: u.hp, maxHp: u.maxHp, down: u.down, anim: 'idle', at0: 0, flash: 0, glow: 0, downT: null }); });
     cam.t = 0; camTo(0, true); cam.t = st.camGoal;
-    banner(`${v.title}!`, `방어선 셋에 ${v.units.length}명이 섭니다`, 2.4);
-    setTimeout(() => { if (DF.on && st && st.s === s) nextWave(); }, 1400);
+    const mid = v.wave > 0;   /* 112-2 (M-17): 물결을 하나 이상 지난 판을 불러옴 = 정비 창에서 저장한 판 → 정비 창을 다시 띄움(「맞서기」 전에는 물결이 돌지 않음) */
+    if (mid) { st.phase = 'prep'; st.wave = v.wave; for (const a of st.actors.values()) if (a.down) a.downT = null; }
+    banner(mid ? `${v.title} — 정비 중` : `${v.title}!`, mid ? `${v.wave}번째 물결을 지났습니다` : `방어선 셋에 ${v.units.length}명이 섭니다`, mid ? 1.6 : 2.4);   // [임시 글]
+    setTimeout(() => { if (DF.on && st && st.s === s) { if (mid) showPrep(); else nextWave(); } }, mid ? 600 : 1400);
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function finish() {
     const prev = st ? st.prevSpeed : 1; DF.on = false; st = null; cancelAnimationFrame(raf);
     document.body.classList.remove('invOn'); if (cv) cv.style.display = 'none'; if (ui) ui.style.display = 'none';
-    if (hooks.setSpeed) hooks.setSpeed(prev || 1); if (root.UI && root.UI.hud) root.UI.hud(); if (hooks.save) hooks.save(true);
+    if (hooks.setSpeed) hooks.setSpeed(prev || 1); if (root.UI && root.UI.hud) root.UI.hud(); if (hooks.save) hooks.save(true); if (root.UI && root.UI.dlgFlush) root.UI.dlgFlush();   /* 112-4: 미뤄 둔 대사를 뜬 순서대로 */
   }
   function nextWave() {
     const G = root.GuildGame, s = st.s, v = G.mainLiveView(s); if (!v) { st.phase = 'result'; showResult(); return; }
