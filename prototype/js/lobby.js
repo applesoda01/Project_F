@@ -461,7 +461,7 @@
     if (Lobby.overlay) Lobby.overlay(g, list);   // 배치 모드(격자·미리보기) — ui.js
         list.sort((a, b) => a.z - b.z).forEach(o => o.f());
     // 9 말풍선
-    root.Director.bubbles(g);
+    if (!document.body.classList.contains('bookOn')) root.Director.bubbles(g);   /* 114-5: 책이 열려 있는 동안 로비의 말풍선 · 명찰은 그리지 않음(책 그림이 없는 판에서 비쳐 보이던 것) */
     if (Lobby.press) pressRing(g, Lobby.press);   // 길게 누르기 게이지 (A작업)
     fxDraw(g, s, t, 'post');   // 연출: 빛기둥 · 반짝이 · 망치 · 먼지 · 글자 (맨 앞)
     if (opt.debug) debug(g);

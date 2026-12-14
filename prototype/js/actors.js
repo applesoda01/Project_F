@@ -680,6 +680,7 @@
     g.restore();
   }
   function plate(g, ac) {
+    if (document.body.classList.contains('bookOn')) return 0;   /* 114-5 */
     const a = ac.a; if (!a || a.alive === false) return 0;
     const GRs = (root.GuildGame && root.GuildGame.GR) || ['F', 'E', 'D', 'C', 'B', 'A', 'S'], L = GRs[a.grade] || 'F', im = badgeImg(L);
     const nm = String(a.name), lv = 'Lv.' + (a.lv || 1), bs = NP.bs, pad = NP.pad, gap = NP.gap, H = NP.h;
