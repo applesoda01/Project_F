@@ -6,9 +6,19 @@
 (function (root) {
   'use strict';
   // 20×20 격자 · 4×4 구역 9개(길 폭 2칸) · 타일은 기존의 90% (2026-10-28 확정)
-  const N = 20, S = 0.9, K = 0.944 * S, HX = 50 * K, HY = 29 * K, OX = 960, OY = 70;
+  const N = 20, S = 0.9, K = 0.944 * S, HX = 50 * K;
+  let HY = 29 * K, OX = 960, OY = 70;   /* 120절: HY · OX · OY는 town2 스위치를 따라 바뀜(아래 geo) — 끈 판은 위의 값 그대로 */
   const px = (gx, gy) => OX + (gx - gy) * HX;
   const py = (gx, gy) => OY + (gx + gy) * HY;
+  /* 120절 (결정 42-312 ~ 42-315): 마을의 칸을 2 : 1로 — town2,on 1 또는 주소 ?town2=1(그 판만 · 보기용). 규칙은 이 값을 쓰지 않음(그림의 자리만) [이름 임시] */
+  const GEO1 = { HY: 29 * K, OX: 960, OY: 70 }, GEO2 = { HY: HX / 2, OX: 960, OY: (1080 - 2 * N * HX / 2) / 2 };   // 켠 판: 칸 가로 85 · 세로 42.5 · 20 × 20이 화면 가운데(높이 850)
+  const Q2 = typeof location !== 'undefined' && /[?&]town2=1/.test(location.search), QGRID = typeof location !== 'undefined' && /[?&]grid=1/.test(location.search);
+  const T2ON = s => { if (Q2) return true; const GD = root.GAME_DATA || {}; return !!Object.assign({}, (GD.balance || {}).town2 || {}, (s && s.cfg && s.cfg.town2) || {}).on; };
+  let ON2 = false;
+  function geo(s) { ON2 = T2ON(s); const o = ON2 ? GEO2 : GEO1; HY = o.HY; OX = o.OX; OY = o.OY; }
+  // 새 그림 묶음(town2/<id>.png · 성은 castle1 ~ 5): 켠 판에서 처음 그릴 때 읽음. 크기는 파일에서 — 칸 가로 170px로 그린 그림을 0.5배로
+  const T2IMG = {};
+  const t2Img = id => { let o = T2IMG[id]; if (!o) { const im = new Image(); o = T2IMG[id] = { im, ok: false }; im.onload = () => { o.ok = im.naturalWidth > 0; }; im.onerror = () => { o.ok = false; }; im.src = 'assets/town2/' + id; } return o.ok ? o.im : null; };   // id = 파일 이름(확장자 포함)
   const STAGE_NAMES = ['개척촌', '마을', '읍', '도시', '성채 도시'];
 
   // id, 이름, gx, gy, w, d, 등장 단계, 해금 조건, 특별(퀘스트 필요), 그림 크기(w,h), 교체 대상
@@ -103,7 +113,8 @@
     return on.filter(b => !hide.has(b.id));
   }
   const keyOf = (b, s) => b.id === 'castle' ? 'town_castle' + (curStage(s) + 1) : 'town_' + b.id;
-  const sizeOf = (b, s) => { const it = root.Assets.items[keyOf(b, s)], d = it ? [it.w, it.h] : [b.sw, b.sh]; return [d[0] * b.sc * S, d[1] * b.sc * S]; };
+  const t2Of = (b, s) => ON2 ? t2Img((b.id === 'castle' ? 'castle' + (curStage(s) + 1) : b.id) + '.png') : null;   /* 120절 나: 켠 판의 새 그림(없으면 null → 지금 그림) */
+  const sizeOf = (b, s) => { const im2 = t2Of(b, s); if (im2) return [im2.naturalWidth * 0.5, im2.naturalHeight * 0.5]; const it = root.Assets.items[keyOf(b, s)], d = it ? [it.w, it.h] : [b.sw, b.sh]; return [d[0] * b.sc * S, d[1] * b.sc * S]; };
   const anchor = b => [px(b.gx + b.w, b.gy + b.d), py(b.gx + b.w, b.gy + b.d)];
   const depth = b => b.gx + b.w + b.gy + b.d;
 
@@ -115,7 +126,7 @@
     return Math.abs(x - ax) < w * 0.4 && y > ay - h && y < ay - 8;
   }
   function pick(s, x, y) {
-    let best = null;
+    geo(s); let best = null;
     for (const b of visible(s)) if (hit(b, s, x, y) && (!best || depth(b) > depth(best))) best = b;
     return best;
   }
@@ -179,6 +190,21 @@
     g.fillStyle = '#7d9a5c'; g.fillRect(0, 0, 1920, 1080);
     quad(0, 0, N, N, '#d3b27f', '#5a3a22', 5);
     for (const a of [2, 8, 14]) for (const b of [2, 8, 14]) quad(a, b, 4, 4, '#93ad68', 'rgba(60,40,20,.5)', 2);
+  }
+  /* 120절 다: 켠 판의 임시 바닥 — 풀색 마름모 + 길 띠(칸 0 ~ 1 · 6 ~ 7 · 12 ~ 13 · 18 ~ 19) + 강 · 다리(지금 자리 · 단색). 한 번 그려 두고 씀 */
+  let g2Cv = null;
+  function ground2(wg, st) {
+    if (!g2Cv) {
+      g2Cv = document.createElement('canvas'); g2Cv.width = 1920; g2Cv.height = 1080; const g = g2Cv.getContext('2d');
+      const quad = (x, y, w, d, f) => { g.beginPath(); [[x, y], [x + w, y], [x + w, y + d], [x, y + d]].forEach((p, i) => i ? g.lineTo(px(p[0], p[1]), py(p[0], p[1])) : g.moveTo(px(p[0], p[1]), py(p[0], p[1]))); g.closePath(); g.fillStyle = f; g.fill(); };
+      g.fillStyle = '#7d9a5c'; g.fillRect(0, 0, 1920, 1080);
+      const d = root.TOWN_SKY_DATA, k = GEO2.HY / GEO1.HY;   // 강: 지금 바탕 그림의 강(8px 칸)을 같은 칸 자리로 옮김 — 두 식의 차이는 세로로 줄이는 것뿐(y2 = OY2 + (y − OY1) × 21.24 / 24.64)
+      if (d && d.river) { g.fillStyle = '#5f93b0'; for (const [tx, ty, rv] of d.river) if (rv >= 25) g.fillRect(tx, GEO2.OY + (ty - GEO1.OY) * k, 8, 8 * k + 1); }
+      quad(0, 0, N, N, '#93ad68');
+      for (const a of [0, 6, 12, 18]) { quad(a, 0, 2, N, '#c9a674'); quad(0, a, N, 2, '#c9a674'); }
+    }
+    wg.drawImage(g2Cv, 0, 0);
+    for (const br of BR) if (st >= br.st) { wg.beginPath(); [[br.gx, br.gy], [br.gx + br.w, br.gy], [br.gx + br.w, br.gy + br.d], [br.gx, br.gy + br.d]].forEach((p, i) => i ? wg.lineTo(px(p[0], p[1]), py(p[0], p[1])) : wg.moveTo(px(p[0], p[1]), py(p[0], p[1]))); wg.closePath(); wg.fillStyle = '#8a6a45'; wg.fill(); }   // 다리: 그 단계부터
   }
   // ---------- 하늘: 반투명 구름·그림자, 비둘기 무리 (2026-10-28) ----------
   // 그림 파일(town/sky/cloud1~4.png, town/sky/bird.png 가로 4칸 날갯짓 시트)이 있으면 그것을, 없으면 코드로 그린 임시 그림을 씀
@@ -289,7 +315,7 @@
   function skyDraw(g, getImg) {
     g.save();
     for (const c of clouds) { const art = cloudImg(c.i, getImg); g.globalAlpha = SKY.SHADOW_ALPHA; drawCloud(g, art.sh, c, art, SKY.SHADOW_OFF); }
-    if (birds.length) {   // 새 그림자는 물 위에서만 보임: 따로 그린 뒤 강 영역 마스크로 잘라냄
+    if (birds.length && !ON2) {   /* 120절: 켠 판은 바탕의 강이 달라 새 그림자를 그리지 않음 */ // 새 그림자는 물 위에서만 보임: 따로 그린 뒤 강 영역 마스크로 잘라냄
       const wm = waterMask(g.canvas.width, g.canvas.height);
       if (wm) {
         if (!skyDraw.sh) { skyDraw.sh = document.createElement('canvas'); skyDraw.sc = skyDraw.sh.getContext('2d'); }
@@ -312,7 +338,7 @@
   skyUpdate.getImg = skyImg;
   Town.update = function (s, dt) {
     if (!Town.active) return;
-    T += dt; syncRes(s); if ((T | 0) !== (Town._t | 0) && ui) { const e = ui.querySelector('#tPop'); if (e) e.textContent = `인구 ${Math.round(s.pop)} · 현재 ${STAGE_NAMES[curStage(s)]} · 거주 모험가 ${res.size}명`; } Town._t = T;
+    geo(s); T += dt; syncRes(s); if ((T | 0) !== (Town._t | 0) && ui) { const e = ui.querySelector('#tPop'); if (e) e.textContent = `인구 ${Math.round(s.pop)} · 현재 ${STAGE_NAMES[curStage(s)]} · 거주 모험가 ${res.size}명`; } Town._t = T;
     for (const r of res.values()) moveRes(r, dt);
     nextBub -= dt;
     if (nextBub <= 0) {   // 말풍선: 거주 모험가가 있으면 그 사람을 따라다님, 없으면 예전처럼 정해진 자리
@@ -329,10 +355,24 @@
     const f = foot(b); g.beginPath(); f.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
     if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
   }
+  function shade2(g, b) {   /* 120절 나: 새 그림의 그림자 — 발밑 마름모를 오른쪽 아래로 짧게 · 반투명 [임시] */
+    const f = foot(b), dx = HX * 0.35, dy = HY * 0.35; g.save(); g.fillStyle = 'rgba(30,22,12,.22)'; g.beginPath(); f.forEach((p, i) => i ? g.lineTo(p[0] + dx, p[1] + dy) : g.moveTo(p[0] + dx, p[1] + dy)); g.closePath(); g.fill(); g.restore();
+  }
+  function gridOver(g, s) {
+    g.save(); g.lineWidth = 2;
+    for (const b of visible(s)) {
+      const [, h] = sizeOf(b, s), [ax, ay] = anchor(b), xl = px(b.gx, b.gy + b.d), xr = px(b.gx + b.w, b.gy), yl = py(b.gx, b.gy + b.d), yr = py(b.gx + b.w, b.gy);
+      diamond(g, b, null, null); g.strokeStyle = '#ffe14a'; g.stroke();
+      g.strokeStyle = '#e8402a'; g.beginPath(); g.moveTo(xl, yl); g.lineTo(xl, ay - h - 10); g.moveTo(xr, yr); g.lineTo(xr, ay - h - 10); g.stroke();
+      g.fillStyle = '#e8402a'; g.beginPath(); g.arc(ax, ay, 4, 0, 7); g.fill();
+    }
+    g.restore();
+  }
   Town.draw = function (g, s) {
-    const A = root.Assets, TS = root.TownSeason, wg = TS ? TS.world() : g;   // 세계(판·건물·모험가)는 따로 그린 뒤 시간대 색을 곱해 올림
+    geo(s); const A = root.Assets, TS = root.TownSeason, wg = TS ? TS.world() : g;   // 세계(판·건물·모험가)는 따로 그린 뒤 시간대 색을 곱해 올림
     wg.fillStyle = '#6f8d56'; wg.fillRect(0, 0, 1920, 1080);
-    if (TS) {
+    if (ON2) { const pl = t2Img('plate_s' + (curStage(s) + 1) + '.jpg'); if (pl) wg.drawImage(pl, 0, 0, 1920, 1080); else ground2(wg, curStage(s)); }   /* 120절 다: 켠 판은 30도 바탕을 쓰지 않음 · 계절은 색 입힘만 */
+    else if (TS) {
       const imgOf = k => A.has(k) && A.items[k].img ? A.items[k].img : null, keyOf2 = (st, k) => TS.plateKey(st, k, x => A.has(x));
       if (imgOf(keyOf2(curStage(s), TS.state.key))) TS.drawPlate(wg, curStage(s), keyOf2, imgOf); else ground(wg);   // 1단계는 계절 판, 그 밖은 일반 판 + 흔들림
     } else { const pk = 'town_plate' + (curStage(s) + 1); if (A.has(pk)) A.draw(wg, pk, 0, 0); else ground(wg); }
@@ -351,7 +391,9 @@
         const b = it.b, [ax, ay] = anchor(b);
         if (b === hover || b === sel) diamond(wg, b, 'rgba(255,230,140,.35)', b === sel ? '#ffd25a' : 'rgba(255,240,190,.9)');
         const k = keyOf(b, s);
-        if (A.items[k] && A.items[k].img) { const [dw, dh] = sizeOf(b, s); A.draw(wg, k, ax, ay, { w: dw, h: dh }); }
+        const im2 = t2Of(b, s);
+        if (im2) { const dw = im2.naturalWidth * 0.5, dh = im2.naturalHeight * 0.5; shade2(wg, b); wg.drawImage(im2, ax - dw / 2, ay - dh, dw, dh); }   /* 120절 나: 새 그림 — 아래 가운데 = 앞 꼭짓점 · 0.5배 */
+        else if (A.items[k] && A.items[k].img) { const [dw, dh] = sizeOf(b, s); A.draw(wg, k, ax, ay, { w: dw, h: dh }); }
         else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "Malgun Gothic",sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
       } else if (it.hd) drawHouse(wg, it.hd); else drawRes(wg, it.r, T);
     }
@@ -368,6 +410,7 @@
       g.textAlign = 'left'; g.font = '700 18px "Malgun Gothic",sans-serif'; g.fillStyle = '#a3261b'; g.fillText(t1, x0 + 36, y0 + h / 2 + 1);
       g.font = '500 15px "Malgun Gothic",sans-serif'; g.fillStyle = '#4a3322'; g.fillText(t2, x0 + 36 + w1 + 14, y0 + h / 2 + 1); g.restore();
     }
+    if (ON2 && QGRID) gridOver(g, s);   /* 120절 라: &grid=1 — 차지한 칸(노랑) · 칸의 양 끝(빨강) */
     if (root.Invasion && root.Invasion.on) { root.Invasion.draw(g); return; }   // 침공 중: 모험가 · 몬스터 · 성 게이지만 (이름표 · 말풍선 생략)
     // 이름표
     const tag = hover || sel;
@@ -492,5 +535,5 @@
     if (root.Smithy) root.Smithy.close();
     Town.active = false; if (ui) ui.classList.remove('on'); const dg = document.getElementById('dlg'); if (dg) dg.style.visibility = ''; hover = null; cv.style.cursor = ''; hubLabel(false); if (hooks.onClose) hooks.onClose(); };
   Town.refresh = () => { if (Town.active) refreshUi(); };
-  Town._res = res; Town.px = px; Town.py = py; root.Town = Town;
+  Town._res = res; Town.px = px; Town.py = py; Town.T2ON = T2ON; root.Town = Town;
 })(this);
