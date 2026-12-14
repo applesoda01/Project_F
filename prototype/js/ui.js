@@ -51,7 +51,8 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { s = st; talkEndQ.length = 0; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
+  UI.setState = st => { if (advAc) pmMenuClose();   /* 118-4: 메뉴를 띄운 채 불러오면 — 멈춘 사람과 선 시간을 남기지 않음 */
+    s = st; talkEndQ.length = 0; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
   UI.setSpeed = v => {
@@ -3298,7 +3299,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   }
   function pressCancel() { PRESS = null; if (root.Lobby) root.Lobby.press = null; }
   // 114-8 (결정 42-278): 로비의 모험가를 누르면 머리 위에 아이콘 — 가구의 아이콘 메뉴(#placeMenu)와 같은 꼴 · fac2,on 판만 · 아이콘은 목록 하나(뒤에 더 붙임) [임시 — 그림이 없어 글자]
-  let advAc = null, pmGone = null;   /* 118-1 */
+  let advAc = null, pmGone = null, advSp = null;   /* 118-4: 메뉴를 띄우기 전의 빠르기 */   /* 118-1 */
   const advMenuOk = () => !!(Gm.F2ON && s && Gm.F2ON(s));
   const ADV_ICONS = [
     { id: 'gift', txt: '선물', tip: '선물하기', why: () => null, open: a => UI.openGift(a.id) },
@@ -3308,7 +3309,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   UI.advMenu = function (ac) {   // Director.tap이 부름 — true면 메뉴를 띄움(이 판에서는 누름의 한마디 대신)
     if (!advMenuOk() || !ac || !ac.a || PM || popup || (root.Town && root.Town.active) || Dlg.open || (root.Defense && root.Defense.on) || (root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) return false;
     const a = ac.a; if (!a.alive || a.state !== 'town') return false;
-    pmMenuClose(); advAc = ac; ac.hold = true;   // 그 자리에 멈춰 섬(화면만 — 규칙의 박자 · 로비의 일은 그대로 흐름)
+    pmMenuClose(); advAc = ac; ac.hold = true; advSp = curSp; if (curSp) hooks.setSpeed && hooks.setSpeed(0);   /* 118-4: 메뉴가 뜨면 시간이 섬 — 닫으면 띄우기 전의 빠르기(0이었으면 0) */   // 그 자리에 멈춰 섬(화면만 — 규칙의 박자 · 로비의 일은 그대로 흐름)
     pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = a.id; pmMenu.classList.remove('fac', 'warn'); pmMenu.classList.add('adv');
     pmMenu.innerHTML = `<b class="pm-nm">${esc(a.name)} <small>Lv ${a.lv}</small></b><div class="pm-ics">${ADV_ICONS.map(I => { const w = I.why(a); return `<button class="pm-ic${w ? ' dim' : ''}" data-pm="${I.id}" data-tip="${esc(w || I.tip)}" style="${w ? 'opacity:.45;' : ''}font:700 15px inherit;color:#5a3a1c"><i style="display:none"></i>${I.txt}</button>`; }).join('')}</div><div class="pm-tip"></div>`;
     const top = ac.y - (ac.pose === 'sit' ? 135 : 141) - 34, above = top >= 260;
@@ -3338,7 +3339,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.style.top = Math.round(above ? bx[1] - 8 : bx[1] + bx[3] + 8) + 'px'; pmMenu.classList.toggle('below', !above);
     pmMenu.classList.add('on');
   }
-  function pmMenuClose() { if (advAc) { advAc.hold = false; advAc = null; } if (pmMenu) { pmMenu.classList.remove('on', 'fac', 'adv'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
+  function pmMenuClose() { if (advAc) { advAc.hold = false; advAc = null; if (advSp != null) { const v = advSp; advSp = null; if (v && !curSp) hooks.setSpeed && hooks.setSpeed(v); } } if (pmMenu) { pmMenu.classList.remove('on', 'fac', 'adv'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
 
   stagePopClicks();
   function stagePopClicks() {

@@ -131,11 +131,10 @@
     const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
     if (st.view) { const D = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
     BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); });
-    { const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
-    { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
-    drawForts(cx, cy);
-    const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a }))].sort((p, q) => p.y - q.y);
+    drawForts(cx, cy, 0);   /* 118-3: 그림이 없는 건물의 도형(뒤) */
+    const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a })), ...dSprites(cx, cy)].sort((p, q) => p.y - q.y);   /* 118-3: 그림은 발밑의 높이로 함께 줄을 섬 */
     for (const o of list) {
+      if (o.d) { o.d(); continue; }
       if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore();
         let sh = monSheet(f.sd[0], f.act); if (!ready(sh.im)) sh = monSheet(f.sd[0], 'idle'); if (!blit(sh, f.mt, x, y - lift, h, true, f.alpha)) { g.fillStyle = '#c0453a'; g.fillRect(x - 10, y - lift - 20, 20, 20); }
         if (!f.dead && f.hp < f.maxHp) bar(x, y - lift - h * 1.15, f.boss ? 70 : 40, f.hp / f.maxHp, '#d0453a'); }
@@ -146,25 +145,45 @@
         if (a.down) { const k = a.downT == null ? 0 : Math.min(1, (now() - a.downT) / (8 * 0.42)); bar(x, y - 46, 34, k, '#8fd0ff'); }   // 누운 사람: 차오르는 작은 막대 → 40%에 일어남
         else if (a.hp < a.maxHp) bar(x, y - H - 8, 38, a.hp / a.maxHp, '#5aa34a'); }
     }
+    if (!dReady('bar_ok')) { const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
+    else {  const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
+    { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
+    drawForts(cx, cy, 1);   /* 118-3: 이름 · 점 · 빈 터는 위에 */
     for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = '800 20px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x - cx, n.y - cy - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x - cx, n.y - cy - k * 30); g.restore(); }
     if (st.banner && now() < st.banner.t1) { const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4); g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(0, 190, VW, b.sub ? 104 : 74); g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, 960, 242); if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore(); }
     drawMini(cx, cy);
   }
   // ---------- 117절 나: 방어 건물 셋 — 지은 것 = 그림(없으면 도형) + 이름 · 레벨의 점 셋 · 평소의 판에서만 빈 터(옅은 테두리 + 「+」) [임시] ----------
   const FTIMG = {}; const ftImg = id => { if (!FTIMG[id]) { const i = new Image(); i.onerror = () => { i.dead = 1; }; i.src = 'assets/defense/' + id + '.png'; FTIMG[id] = i; } return FTIMG[id]; };
-  const ftAt = (id, cx, cy) => { const p = B(BOARD.ft[id][0], BOARD.ft[id][1]); return [p[0] - cx, p[1] - cy + (id === 'ft_tower' ? 0 : 52)]; };   // 방책 · 마을의 문 표시와 겹치지 않게 그 아래
-  function drawForts(cx, cy) {
-    const G = root.GuildGame; if (!G || !G.FTON || !G.FTON(st.s)) return;
-    for (const id of G.FT_IDS) { const lv = G.ftLv(st.s, id), [x, y] = ftAt(id, cx, cy), hov = st.view && st.hov === id, sel = st.view && st.selFt === id;
-      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.6; g.setLineDash([6, 5]); g.lineWidth = 3; g.strokeStyle = '#fff6e0'; g.fillStyle = 'rgba(255,246,224,.12)'; g.beginPath(); g.ellipse(x, y, 54, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.font = '700 13px "Malgun Gothic",sans-serif'; g.fillText(G.FT_NAME[id] + ' 자리', x, y + 40); g.restore(); continue; }
-      const im = ftImg(id); g.save(); if (hov || sel) { g.shadowColor = '#ffe36b'; g.shadowBlur = 18; }
-      if (ready(im)) g.drawImage(im, x - im.naturalWidth / 2, y - im.naturalHeight + 10);
-      else if (id === 'ft_tower') { g.fillStyle = '#7a5032'; g.fillRect(x - 16, y - 70, 32, 70); g.fillStyle = '#9a3b26'; g.beginPath(); g.moveTo(x - 24, y - 70); g.lineTo(x, y - 100); g.lineTo(x + 24, y - 70); g.closePath(); g.fill(); g.fillStyle = '#2b1d12'; g.fillRect(x - 6, y - 56, 12, 14); }
-      else { const w = id === 'ft_bar' ? 150 : 190; g.fillStyle = '#8c8c86'; g.fillRect(x - w / 2, y - 22, w, 24); g.fillStyle = '#6b6b66'; for (let k = 0; k < w; k += 24) g.fillRect(x - w / 2 + k, y - 30, 14, 10); g.strokeStyle = '#4a4a46'; g.lineWidth = 2; g.strokeRect(x - w / 2, y - 22, w, 24); }
-      g.restore(); g.save(); g.font = '700 13px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const t = G.FT_NAME[id], w2 = g.measureText(t).width + 40; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w2 / 2, y + 8, w2, 20); g.fillStyle = '#fbf1dc'; g.fillText(t, x - 10, y + 23);
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + w2 / 2 - 22 + k * 7, y + 18, 3, 0, Math.PI * 2); g.fillStyle = k < lv ? '#ffd45a' : 'rgba(255,255,255,.25)'; g.fill(); } g.restore(); }
+  // 118-3: 방어선 판의 그림 다섯(판과 같은 기울기 · 1 : 1) — [가로, 세로, 발밑(맨 아래에서 위로)] · 발밑이 제 칸에 오게 그림 [어림 · 설계 1호의 값]
+  const DIMG = { bar_ok: [181, 164, 49], bar_broken: [184, 171, 49], ft_bar: [181, 189, 49], ft_tower: [160, 408, 37], ft_wall: [279, 304, 78] };
+  const dReady = k => ready(ftImg(k));
+  const dBlit = (k, x, y, glow) => { const im = ftImg(k), f = DIMG[k][2]; g.save(); if (glow) { g.shadowColor = '#ffe36b'; g.shadowBlur = 18; } g.drawImage(im, Math.round(x - im.naturalWidth / 2), Math.round(y - im.naturalHeight + f)); g.restore(); };
+  function dSprites(cx, cy) {   // 그림이 있는 것만 — 2차의 방책(나무 · 돌 · 부서짐) · 지은 망루 · 지은 방벽
+    const G = root.GuildGame, on = !!(G && G.FTON && G.FTON(st.s)), out = [], lv = id => on ? G.ftLv(st.s, id) : 0, glow = id => st.view && (st.hov === id || st.selFt === id);
+    { const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]), k = st.bar <= 0 ? 'bar_broken' : lv('ft_bar') && dReady('ft_bar') ? 'ft_bar' : 'bar_ok'; if (dReady(k)) out.push({ y: p[1], d: () => dBlit(k, p[0] - cx, p[1] - cy, glow('ft_bar')) }); }
+    for (const id of ['ft_tower', 'ft_wall']) if (lv(id) && dReady(id)) { const p = B(BOARD.ft[id][0], BOARD.ft[id][1]); out.push({ y: p[1], d: () => dBlit(id, p[0] - cx, p[1] - cy, glow(id)) }); }
+    return out;
   }
-  function ftHit(px, py) { const G = root.GuildGame, [cx, cy] = camXY(cam.t); for (const id of G.FT_IDS) { const [x, y] = ftAt(id, cx, cy); if (Math.abs(px - x) < 80 && py > y - (id === 'ft_tower' ? 105 : 45) && py < y + 34) return id; } return null; }
+  const ftImgOk = id => dReady(id === 'ft_bar' ? 'bar_ok' : id);   // 그 자리를 그림이 차지하는가(돌 방책의 자리 = 나무 방책의 그림)
+  const ftAt = (id, cx, cy) => { const p = B(BOARD.ft[id][0], BOARD.ft[id][1]); return [p[0] - cx, p[1] - cy + (id === 'ft_tower' || ftImgOk(id) ? 0 : 52)]; };   // 그림이 없으면 방책 · 마을의 문 표시와 겹치지 않게 그 아래(84절의 도형)
+  function drawForts(cx, cy, top) {   // top 0 = 그림이 없는 건물의 도형 · 1 = 빈 터 · 이름과 점
+    const G = root.GuildGame; if (!G || !G.FTON || !G.FTON(st.s)) return;
+    for (const id of G.FT_IDS) { const lv = G.ftLv(st.s, id), [x, y] = ftAt(id, cx, cy), hov = st.view && st.hov === id, sel = st.view && st.selFt === id, pic = dReady(id);
+      if (!top) { if (lv && !pic) drawFtShape(id, x, y, hov || sel); continue; }
+      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.6; g.setLineDash([6, 5]); g.lineWidth = 3; g.strokeStyle = '#fff6e0'; g.fillStyle = 'rgba(255,246,224,.12)'; g.beginPath(); g.ellipse(x, y, 54, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.font = '700 13px "Malgun Gothic",sans-serif'; g.fillText(G.FT_NAME[id] + ' 자리', x, y + 40); g.restore(); continue; }
+      lbl(id, lv, x, y); }
+  }
+  function drawFtShape(id, x, y, glow) {   // 84절의 도형(그림이 없는 판)
+      g.save(); if (glow) { g.shadowColor = '#ffe36b'; g.shadowBlur = 18; }
+      if (id === 'ft_tower') { g.fillStyle = '#7a5032'; g.fillRect(x - 16, y - 70, 32, 70); g.fillStyle = '#9a3b26'; g.beginPath(); g.moveTo(x - 24, y - 70); g.lineTo(x, y - 100); g.lineTo(x + 24, y - 70); g.closePath(); g.fill(); g.fillStyle = '#2b1d12'; g.fillRect(x - 6, y - 56, 12, 14); }
+      else { const w = id === 'ft_bar' ? 150 : 190; g.fillStyle = '#8c8c86'; g.fillRect(x - w / 2, y - 22, w, 24); g.fillStyle = '#6b6b66'; for (let k = 0; k < w; k += 24) g.fillRect(x - w / 2 + k, y - 30, 14, 10); g.strokeStyle = '#4a4a46'; g.lineWidth = 2; g.strokeRect(x - w / 2, y - 22, w, 24); }
+      g.restore(); }
+  function lbl(id, lv, x, y) {
+      const G = root.GuildGame; g.save(); g.font = '700 13px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const t = G.FT_NAME[id], w2 = g.measureText(t).width + 40; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w2 / 2, y + 8, w2, 20); g.fillStyle = '#fbf1dc'; g.fillText(t, x - 10, y + 23);
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + w2 / 2 - 22 + k * 7, y + 18, 3, 0, Math.PI * 2); g.fillStyle = k < lv ? '#ffd45a' : 'rgba(255,255,255,.25)'; g.fill(); } g.restore();
+  }
+  function ftHit(px, py) { const G = root.GuildGame, [cx, cy] = camXY(cam.t); for (const id of G.FT_IDS) { const [x, y] = ftAt(id, cx, cy); if (Math.abs(px - x) < (id === 'ft_wall' && ftImgOk(id) ? 130 : 80) && py > y - (id === 'ft_tower' ? (ftImgOk(id) ? 360 : 105) : ftImgOk(id) ? 120 : 45) && py < y + 34) return id; } return null; }
   function ftCard() {   // 누른 자리의 카드: 이름 · 어느 선 · 지금 → 다음 · [짓기 / 올리기] · 모자라면 흐리게와 까닭 [임시 글]
     const G = root.GuildGame, v = G.ftView(st.s), r = v && v.rows.find(x => x.id === st.selFt), el = ui.querySelector('.df-slot'); if (!r) { el.innerHTML = ''; return; }
     const btn = r.lv >= 3 ? '' : `<button class="df-go" data-df="ftbuy" data-id="${r.id}" ${r.why ? 'disabled' : ''}>${r.lv ? `Lv ${r.lv + 1}${r.lv + 1 === 3 ? '으로' : '로'} 올리기` : '짓기'} ${r.cost}G</button>`;

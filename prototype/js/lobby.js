@@ -192,7 +192,8 @@
     o.f = () => { if (!g) return; const G = root.GuildGame, S = root.Director && root.Director.s, F = S && G.f2Of ? G.f2Of(S) : null, st = F ? (F.st[it.id] || 0) : 0;
       g.save(); if (st) g.filter = st >= 2 ? 'brightness(0.45) saturate(0.4)' : 'brightness(0.72)'; f0(); g.restore();
       const cx = bx[0] + bx[2] / 2, lab = d.stat != null ? ['힘', '민첩', '지력', '정신', '기교'][d.stat] : '주력';
-      tagAt(g, lab, cx, bx[1] + bx[3] + 6, 13); if (st >= 2) tagAt(g, '멈춤', cx, bx[1] + bx[3] * 0.45, 14);
+      if (key !== it.id || it.id === 'dummy') tagAt(g, lab, cx, bx[1] + bx[3] + 6, 13);   /* 118-2: 제 그림이 뜨면 능력의 글자는 뗌(그림을 못 읽은 판 · 허수아비는 그대로) */
+      if (st >= 2) tagAt(g, '멈춤', cx, bx[1] + bx[3] * 0.45, 14);
       const b = F && F.busy[it.uid]; if (b && S.tick >= (b.t0 != null ? b.t0 : 0) && S.tick < b.until) { const n = (S.cfg.fac2 && S.cfg.fac2.useBeats) || 3, k = Math.max(0, Math.min(1, 1 - (b.until - S.tick - ((root.Director && root.Director.bf) || 0)) / n)), w = 54, x = cx - w / 2, y = bx[1] - 10;
         g.fillStyle = 'rgba(30,20,10,.8)'; g.fillRect(x - 1, y - 1, w + 2, 8); g.fillStyle = '#e8b44a'; g.fillRect(x, y, w * k, 6); } };
     return o;
