@@ -10,7 +10,7 @@
   let stage = null, getS = null, hooks = {}, cv = null, g = null, ui = null, mm = null, st = null, raf = 0, last = 0;
   const BW = 3840, BH = 2200, VW = 1920, VH = 1080;
   const BOARD = { src: 'assets/defense/backboard_1210.jpg', ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
-    spawn: [10, 79], line: [66, 42, 18], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 20.3], gate: 15, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 20.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [12.5, 66], ft_bar: [10, 46], ft_wall: [10, 15] } };   /* 117절: 방어 건물의 자리 [임시] */
+    spawn: [10, 79], line: [66, 42, 20], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 22.3], gate: 17, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 22.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [12.5, 66], ft_bar: [10, 46], ft_wall: [10, 17] } };   /* 117절: 방어 건물의 자리 [임시] · 118-5 (결정 42-303): 방벽 · 마을의 문 gy 15 → 17 · 3차 선 18 → 20(적이 서는 줄 20.3 → 22.3 · 하늘 끝 20.5 → 22.5) — 그림의 자리만(규칙은 이 값을 쓰지 않음) */
   const B = (gx, gy) => [BOARD.ox + (gx - gy) * BOARD.dx, BOARD.oy + (gx + gy) * BOARD.dy];
   const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; };
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
