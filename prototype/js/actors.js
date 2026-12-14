@@ -340,10 +340,11 @@
     const G = GMx(), Tn = s.tick - 1 + (D.bf || 0), held = new Map();   /* 105절 답 2 (P-38): 화면의 지금 = 규칙이 마지막으로 셈한 박자 + 박자 사이의 몫 — stepBeat는 박자 k를 s.tick = k로 셈하고 끝에 k + 1로 올리므로, 그 결과(떠남 · 끊음 · 돌아옴이 k에 시작)는 화면의 k부터 그려야 맞음(전: k + 1부터 그려 1박자 늦게 알고 뜀) */
     for (const a of s.advs) {
       const L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
-      if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } continue; }   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
+      if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } else if (ac && ac.rd && a.alive && a.state === 'train' && !ac.out) { ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, '수행'); } continue; }   /* 114-8 (113절 가-6): 수행에 나간 사람(규칙의 로비에서 빠짐)은 문으로 걸어 나감 — 전에는 그 자리에 남아 보였음 */   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
       if (L.ph === 'out') { if (L.tutIn && ac && ac.tw) continue; if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
       if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
+      if (ac.hold) continue;   /* 114-8: 메뉴가 떠 있는 동안 화면의 그 사람만 그 자리에 — 규칙의 로비의 일은 그대로 흐르고, 닫으면 규칙의 자리로 이어 그림 */
       const prev = D.tdk.get(a.id), key = L.ph + ':' + L.t0; D.tdk.set(a.id, { ph: L.ph, key, t: prev && prev.key === key ? prev.t : D.t });
       // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
       const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
@@ -498,6 +499,7 @@
     for (const ac of D.actors.values()) { const R = ac.gbR; if (R && ac.gb > D.t && !ac.off && p.x >= R.x - 4 && p.x <= R.x + R.w + 4 && p.y >= R.y - 4 && p.y <= R.y + R.h + 4) { ac.gb = 0; if (root.UI.openGift) root.UI.openGift(ac.id); return true; } }   // 5-59: 머리 위 「선물」 단추 → 선물하기 창(그 사람이 맨 위)
     for (const ac of D.actors.values()) if (ptHit(ac, p)) { if (root.UI && root.UI.openPts) root.UI.openPts(ac.id); return true; }   // 살리기 화-2 ①: 「★+N」을 누르면 그 사람의 「점수 나누기」 쪽이 바로
     const best = D.hitAt(p); if (!best) return false;
+    if (root.UI && root.UI.advMenu && root.UI.advMenu(best)) return true;   /* 114-8: fac2 판은 머리 위의 아이콘 */
     const a = best.a; let text, emo;
     const G = root.GuildGame;
     if (G && G.wakeGo && a.idle === 'sleep' && a.idleW >= s.week - 1 && a.wokeW !== s.week) {   // 2026-11-24 늦잠 깨우기 → 바로 출발 (idea_notes 11-23 ⑤)
@@ -531,7 +533,7 @@
     for (const [id, ac] of D.actors) {
       if (ac.gl) { const G = ac.gl, len = Math.hypot(G.x, G.y), st = 420 * dt; ac.wf = (ac.wf || 0) + st / 150 * 30; if (len <= st) ac.gl = null; else { G.x -= G.x / len * st; G.y -= G.y / len * st; G.face = faceLeft(-G.x, G.face); } }
       if (ac.tw) { twStep(ac); continue; }   // 5-83 나: 튜토리얼에서 들어오는 사람 — 벽시계로 걸음(배속 · 멈춤과 상관없음)
-      let budget = ac.rd ? 0 : mdt;
+      let budget = ac.rd || ac.hold ? 0 : mdt;   /* 114-8: 메뉴가 떠 있는 동안 그 사람의 걸음만 세움 */
       while (budget > 0 && ac.tasks.length) {
         const k = ac.tasks[0];
         if (k.k === 'walk') {

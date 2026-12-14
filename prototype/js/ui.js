@@ -995,6 +995,7 @@
   UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
   const TITLES = { gift: '선물하기', facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
+    if (advAc) pmMenuClose();   /* 114-8: 창이 열리면 닫힘 → 그 사람은 하던 일로 */
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
     if (name === 'sell' && !s.built['판매창구']) { toast('판매 창구를 먼저 지어야 합니다. (로비의 판매 창구를 눌러 설치)', 'info'); return; }
@@ -3104,6 +3105,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b || b.classList.contains('lock')) return;
       if (pmMenu.dataset.fac) { facCardAct(pmMenu.dataset.fac, b.dataset.pm); return; }   // 시설 카드
+      if (pmMenu.dataset.adv) { const a = s.advs.find(x => x.id === +pmMenu.dataset.adv), I = ADV_ICONS.find(x => x.id === b.dataset.pm); if (!a || !I) { pmMenuClose(); return; } const why = I.why(a); if (why) { pmMenu.querySelector('.pm-tip').textContent = why; return; } pmMenuClose(); I.open(a); return; }   /* 114-8 */
       const it = s.place.items.find(x => x.uid === +pmMenu.dataset.uid); if (!it) { pmMenuClose(); return; }
       if (b.dataset.pm === 'open') { pmMenuClose(); UI.openFac(it.id); return; }   // 화-17
       if (b.dataset.pm === 'move') { pmMenuClose(); UI.placeStart(it.id, it.uid); }
@@ -3270,8 +3272,28 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     requestAnimationFrame(tick);
   }
   function pressCancel() { PRESS = null; if (root.Lobby) root.Lobby.press = null; }
+  // 114-8 (결정 42-278): 로비의 모험가를 누르면 머리 위에 아이콘 — 가구의 아이콘 메뉴(#placeMenu)와 같은 꼴 · fac2,on 판만 · 아이콘은 목록 하나(뒤에 더 붙임) [임시 — 그림이 없어 글자]
+  let advAc = null;
+  const advMenuOk = () => !!(Gm.F2ON && s && Gm.F2ON(s));
+  const ADV_ICONS = [
+    { id: 'gift', txt: '선물', tip: '선물하기', why: () => null, open: a => UI.openGift(a.id) },
+    { id: 'train', txt: '수행', tip: '수행 보내기', why: a => { const W = TRAIN_KS.map(k => Gm.trainWhy(s, a.id, k)); if (W.some(w => !w)) return null; const w = W[a.core] || W[0]; return TR_WHY[w] || '지금은 보낼 수 없습니다'; }, open: a => { trAid = a.id; UI.open('train'); } },
+    { id: 'info', txt: '정보', tip: '모험가 카드', why: () => null, open: a => { openAdv = a.id; advView = 'detail'; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); } } ];
+  const TRAIN_KS = ['str', 'dex', 'int', 'wis', 'tec'];
+  UI.advMenu = function (ac) {   // Director.tap이 부름 — true면 메뉴를 띄움(이 판에서는 누름의 한마디 대신)
+    if (!advMenuOk() || !ac || !ac.a || PM || popup || (root.Town && root.Town.active) || Dlg.open || (root.Defense && root.Defense.on) || (root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) return false;
+    const a = ac.a; if (!a.alive || a.state !== 'town') return false;
+    pmMenuClose(); advAc = ac; ac.hold = true;   // 그 자리에 멈춰 섬(화면만 — 규칙의 박자 · 로비의 일은 그대로 흐름)
+    pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = a.id; pmMenu.classList.remove('fac', 'warn'); pmMenu.classList.add('adv');
+    pmMenu.innerHTML = `<b class="pm-nm">${esc(a.name)} <small>Lv ${a.lv}</small></b><div class="pm-ics">${ADV_ICONS.map(I => { const w = I.why(a); return `<button class="pm-ic${w ? ' dim' : ''}" data-pm="${I.id}" data-tip="${esc(w || I.tip)}" style="${w ? 'opacity:.45;' : ''}font:700 15px inherit;color:#5a3a1c"><i style="display:none"></i>${I.txt}</button>`; }).join('')}</div><div class="pm-tip"></div>`;
+    const top = ac.y - (ac.pose === 'sit' ? 135 : 141) - 34, above = top >= 260;
+    pmMenu.style.left = Math.round(Math.max(230, Math.min(1690, ac.x))) + 'px'; pmMenu.style.top = Math.round(above ? top : ac.y + 14) + 'px'; pmMenu.classList.toggle('below', !above);
+    pmMenu.classList.add('on'); return true;
+  };
+  UI.advMenuOn = () => advAc ? advAc.id : null;
   function pmItemClick(pt) {
     if (PM || popup || (root.Town && root.Town.active) || Dlg.open) return;
+    if (advMenuOk() && root.Director && root.Director.hitAt && root.Director.hitAt({ x: pt[0], y: pt[1] })) return;   /* 114-8: 사람이 먼저 — 그 사람의 메뉴는 Director.tap → UI.advMenu */
     const h = root.Lobby.hitAt(s, pt[0], pt[1]);
     if (h && h.kind === 'fac') { pmMenuClose(); facClick(h.id, pt); return; }
     const it = h && h.it; if (!it) { pmMenuClose(); return; }
@@ -3291,7 +3313,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.style.top = Math.round(above ? bx[1] - 8 : bx[1] + bx[3] + 8) + 'px'; pmMenu.classList.toggle('below', !above);
     pmMenu.classList.add('on');
   }
-  function pmMenuClose() { if (pmMenu) { pmMenu.classList.remove('on', 'fac'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
+  function pmMenuClose() { if (advAc) { advAc.hold = false; advAc = null; } if (pmMenu) { pmMenu.classList.remove('on', 'fac', 'adv'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
 
   stagePopClicks();
   function stagePopClicks() {
@@ -3595,7 +3617,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (h) HW.m.set(a.id, h.slice()); else HW.m.delete(a.id); } }
   UI.update = function (dt) { // 글자 타이핑: 초당 약 28자. 다 나오면 8초 뒤 자동으로 넘어감 (게임은 멈추지 않음)
     heldWatch();
-    const rH = raidHold();   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
+    const rH = raidHold();
+    if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) pmMenuClose();   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
+    if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && s.advs.some(a => a.alive && a.state === 'town')) { (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼

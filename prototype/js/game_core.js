@@ -3790,7 +3790,7 @@
       F.use[it.id] = (F.use[it.id] || 0) + 1; a.f2N = (a.f2N || 0) + 1;
     }
     if (s.tick % BPW(s) === 0 && s.week % WPM === WPM - F2V(s, 'warnWeeks', 2) && F.warnW !== s.week && f2Items(s).length) {   // 가-5 알림: 달 끝 2주 전 · 금고가 다음 유지비보다 적으면 한 번
-      const U = f2Upkeep(s); if (s.gold < U.sum) { F.warnW = s.week; log(s, '다음 달 유지비가 모자라요. 금고가 마이너스면 시설이 낡아요.', 'guild', { f2warn: true }); }   // [임시 글]
+      const U = f2Upkeep(s); if (s.gold < U.sum + F.owe) { F.warnW = s.week;   /* 114-7: 다음에 낼 돈 = 그 달 몫 + 밀린 몫 */ log(s, '다음 달 유지비가 모자라요. 금고가 마이너스면 시설이 낡아요.', 'guild', { f2warn: true }); }   // [임시 글]
     }
   }
   function f2Month(s) {   // 가-4 · 가-5: 달 끝 — 금고가 0보다 많으면 그 달 몫 + 밀린 몫을 모두 냄(마이너스가 되어도) → 모두 양호 · 0 이하면 내지 않음 → 놓인 것이 한 단계 낡음 · 밀린 몫이 쌓임
