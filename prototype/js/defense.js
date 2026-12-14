@@ -9,10 +9,10 @@
   const DF = { on: false };
   let stage = null, getS = null, hooks = {}, cv = null, g = null, ui = null, mm = null, st = null, raf = 0, last = 0;
   const BW = 3840, BH = 2200, VW = 1920, VH = 1080;
-  const BOARD = { src: 'assets/defense/backboard_1210.jpg', ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
-    spawn: [10, 79], line: [66, 42, 20], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 22.3], gate: 17, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 22.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [12.5, 66], ft_bar: [10, 46], ft_wall: [10, 17] } };   /* 117절: 방어 건물의 자리 [임시] · 118-5 (결정 42-303): 방벽 · 마을의 문 gy 15 → 17 · 3차 선 18 → 20(적이 서는 줄 20.3 → 22.3 · 하늘 끝 20.5 → 22.5) — 그림의 자리만(규칙은 이 값을 쓰지 않음) */
+  const BOARD = { src: 'assets/defense/battlefield_1214.jpg', src2: 'assets/defense/backboard_1210.jpg',   /* 118-6 (결정 42-304): 싸움터 그림 — 없으면 앞의 백보드 */ ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
+    spawn: [10, 79], line: [66, 42, 20], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 22.3], gate: 17, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 22.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [13.5, 66.5], ft_bar: [10, 46], ft_wall: [10, 17] } };   /* 117절: 방어 건물의 자리 [임시] · 118-5 (결정 42-303): 방벽 · 마을의 문 gy 15 → 17 · 3차 선 18 → 20(적이 서는 줄 20.3 → 22.3 · 하늘 끝 20.5 → 22.5) — 그림의 자리만(규칙은 이 값을 쓰지 않음) */
   const B = (gx, gy) => [BOARD.ox + (gx - gy) * BOARD.dx, BOARD.oy + (gx + gy) * BOARD.dy];
-  const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; };
+  const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; if (img.src.indexOf(BOARD.src2) < 0) img.src = BOARD.src2; };   /* 118-6: 싸움터 그림이 없으면 백보드로 */
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
   const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], sexOf = a => (a.id % 2 ? 'm' : 'f');
   const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
@@ -196,8 +196,9 @@
   const MS = 288 / BW;   // 미니맵: 판을 줄인 것 (288 × 165)
   function drawMini(cx, cy) {
     const m = mm.getContext('2d'); m.clearRect(0, 0, mm.width, mm.height); m.fillStyle = '#6f9450'; m.fillRect(0, 0, mm.width, mm.height);
+    if (imgOk) m.drawImage(img, 0, 0, BW * MS, BH * MS); else {   /* 118-6: 미니맵도 같은 그림을 줄여서 */
     const poly = (pts, col) => { m.fillStyle = col; m.beginPath(); pts.forEach((p, i) => { const q = B(p[0], p[1]); i ? m.lineTo(q[0] * MS, q[1] * MS) : m.moveTo(q[0] * MS, q[1] * MS); }); m.closePath(); m.fill(); };
-    poly([[-30, 44], [60, 44], [60, 47.5], [-30, 47.5]], '#5b8fc4'); poly([[9, 2], [11, 2], [11, 82], [9, 82]], '#d8b67a'); poly([[-30, 2], [60, 2], [60, 14], [-30, 14]], '#9a7a5a');
+    poly([[-30, 44], [60, 44], [60, 47.5], [-30, 47.5]], '#5b8fc4'); poly([[9, 2], [11, 2], [11, 82], [9, 82]], '#d8b67a'); poly([[-30, 2], [60, 2], [60, 14], [-30, 14]], '#9a7a5a'); }
     for (const a of st.actors.values()) { m.fillStyle = a.down ? '#8aa0c0' : '#2a6fd8'; m.fillRect(a.x * MS - 3, a.y * MS - 3, 6, 6); }   // 아군 = 파란 네모
     for (const f of st.foes) if (!f.dead && f.alpha > 0.2) { m.fillStyle = '#d8342a'; m.fillRect(f.x * MS - 3, f.y * MS - 3, 6, 6); }   // 적 = 빨간 네모
     m.strokeStyle = '#fff'; m.lineWidth = 2; m.strokeRect(cx * MS, cy * MS, VW * MS, VH * MS);
