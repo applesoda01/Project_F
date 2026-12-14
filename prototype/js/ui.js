@@ -703,7 +703,7 @@
       <div class="ux-h">차례</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${W}</div>${boss}${fav}${v.away && v.away.length ? `<p style="margin:6px 0;color:#9a3b26"><b>그날 자리에 없음:</b> ${esc(v.away.join(' · '))}</p>` : ''}${odds}
       ${(() => { const O = Gm.ROPS && Gm.ROPS(s) ? Gm.raidOpView(s) : null; if (!O || (!O.prep.length && !O.log.length)) return ''; const sz = z => ['작게', '보통', '크게'][z], fx = o => o.unit === '+' ? '+' + o.fx : '−' + o.fx + '%';   /* 110절 4: 걸어 둔 작전 [임시 글] */
         return `<div class="ux-h">걸어 둔 작전</div>` + O.prep.map(o => `<p style="margin:3px 0">${esc(o.name)}(${sz(o.size)}) · ${esc(o.who || '')} <em style="font-style:normal;color:#6b4a2e">가는 중 · ${o.back ? o.back + '주 뒤' : '곧'} · 가망 ${o.p}%</em></p>`).join('') + O.log.map(o => `<p style="margin:3px 0">${esc(o.name)}(${sz(o.size)}) ${o.ok ? `<b style="color:#3d6b2c">해냄</b> — ${esc(o.what)} ${fx(o)}` : '<b style="color:#9a3b26">못 해냄</b>'}</p>`).join(''); })()}
-      <div style="display:flex;gap:8px;margin:10px 0"><button class="ux-btn primary" data-rdgo="order">침공 대비 의뢰</button><button class="ux-btn" data-rdgo="board">게시판 편성</button>${v.lines ? `<button class="ux-btn" data-rdgo="place" ${v.lines.open ? '' : 'disabled title="침공 3일 전부터 세울 수 있습니다"'}>방어선에 세우기</button>` : ''}</div>
+      <div style="display:flex;gap:8px;margin:10px 0"><button class="ux-btn primary" data-rdgo="order">침공 대비 의뢰</button><button class="ux-btn" data-rdgo="board">게시판 편성</button>${Gm.FTON && Gm.FTON(s) ? '<button class="ux-btn" data-rdgo="fort">방어선 보기</button>' : ''}${v.lines ? `<button class="ux-btn" data-rdgo="place" ${v.lines.open ? '' : 'disabled title="침공 3일 전부터 세울 수 있습니다"'}>방어선에 세우기</button>` : ''}</div>
       <div class="ux-h">모험가 <small>${v.favCls ? '유리한 사람부터' : ''}</small></div>${rows}`;
   }
   let rdPlace = false;   /* 109절 6: 리퀘스트 장의 침공 쪽이 배치 화면인가 */
@@ -3129,7 +3129,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b || b.classList.contains('lock')) return;
       if (pmMenu.dataset.fac) { facCardAct(pmMenu.dataset.fac, b.dataset.pm); return; }   // 시설 카드
-      if (pmMenu.dataset.adv) { const a = s.advs.find(x => x.id === +pmMenu.dataset.adv), I = ADV_ICONS.find(x => x.id === b.dataset.pm); if (!a || !I) { pmMenuClose(); return; } const why = I.why(a); if (why) { pmMenu.querySelector('.pm-tip').textContent = why; return; } pmMenuClose(); I.open(a); return; }   /* 114-8 */
+      if (pmMenu.dataset.adv) { const a = s.advs.find(x => x.id === +pmMenu.dataset.adv), I = ADV_ICONS.find(x => x.id === b.dataset.pm); if (!a || !I) { pmMenuClose(); return; } const why = I.why(a); if (why) { pmMenuClose(); toast(`${a.name} — ${why}`, 'info'); return; } pmMenuClose(); I.open(a); return; }   /* 118-1: 열 수 없으면 메뉴를 닫고 까닭을 한 줄로(메뉴 안의 글은 곧 닫혀 보이지 않던 때가 있음) */   /* 114-8 */
       const it = s.place.items.find(x => x.uid === +pmMenu.dataset.uid); if (!it) { pmMenuClose(); return; }
       if (b.dataset.pm === 'open') { pmMenuClose(); UI.openFac(it.id); return; }   // 화-17
       if (b.dataset.pm === 'move') { pmMenuClose(); UI.placeStart(it.id, it.uid); }
@@ -3142,6 +3142,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.addEventListener('mouseover', e => { const b = e.target.closest('[data-pm]'); if (b && !pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = b.dataset.tip; });
     pmMenu.addEventListener('mouseleave', () => { if (pmMenu.dataset.fac && !pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = ''; });
     pmMenu.addEventListener('mouseleave', () => { if (!pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = ''; });
+    document.addEventListener('click', e => { const G = pmGone; if (!G || e.target !== stage.canvas) return; if (performance.now() > G.until) { pmGone = null; return; } if (e.clientX < G.l || e.clientX > G.r || e.clientY < G.t || e.clientY > G.b) return; pmGone = null; e.stopImmediatePropagation(); e.preventDefault(); toast(G.why, 'info'); }, true);   /* 118-1: 닫힌 메뉴 자리를 누른 손 — 밑으로 새지 않음 */
     document.addEventListener('pointerdown', e => { if (pmMenu.classList.contains('on') && !e.target.closest('#placeMenu') && e.target !== stage.canvas) pmMenuClose(); }, true);   // 닫기 버튼 대신 다른 곳을 누르면 닫힘
     // A작업 (2026-11-12): 놓인 물건을 0.4초 누르고 있으면 옮기기 모드. 누르는 동안 금빛 원이 차오름. 누른 채 끌어서 놓기
     stage.canvas.addEventListener('pointerdown', e => { if (e.button === 0) pressStart(pmPt(e)); });
@@ -3297,7 +3298,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   }
   function pressCancel() { PRESS = null; if (root.Lobby) root.Lobby.press = null; }
   // 114-8 (결정 42-278): 로비의 모험가를 누르면 머리 위에 아이콘 — 가구의 아이콘 메뉴(#placeMenu)와 같은 꼴 · fac2,on 판만 · 아이콘은 목록 하나(뒤에 더 붙임) [임시 — 그림이 없어 글자]
-  let advAc = null;
+  let advAc = null, pmGone = null;   /* 118-1 */
   const advMenuOk = () => !!(Gm.F2ON && s && Gm.F2ON(s));
   const ADV_ICONS = [
     { id: 'gift', txt: '선물', tip: '선물하기', why: () => null, open: a => UI.openGift(a.id) },
@@ -3392,7 +3393,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (popup === 'picks') { const k = e.target.closest('[data-pk]'); if (k) { const [i, v] = k.dataset.pk.split(':'), p = (s.picks || [])[+i], val = p && (p.kind === 'rareA' ? +v : v), r = Gm.pickTake(s, +i, val); toast(r.ok ? `${pickName(p, val)}을(를) 받았습니다.${p.kind !== 'item' ? ' 대장간의 선물에서 건넬 수 있습니다.' : ' 명부의 선물에서 쓸 수 있습니다.'}` : '고르지 못했습니다.', r.ok ? 'unlock' : 'warn'); hooks.changed(); if (!(s.picks || []).length) UI.close(); else renderPopup(); return; } if (e.target.closest('[data-pklater]')) { UI.close(); return; } }   // 화-30
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rdgo], [data-rpl], [data-rpbegin], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
-      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'order') { rdOn = true; UI.open('order'); } else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else UI.open('board'); return; }   /* 107절 5 · 109절 6 */
+      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'order') { rdOn = true; UI.open('order'); } else if (k === 'fort') { UI.close(); if (root.Defense && root.Defense.openView) root.Defense.openView(s); } else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else UI.open('board'); return; }   /* 107절 5 · 109절 6 */
       if (t.dataset.rpl) { const [id, L] = t.dataset.rpl.split(':'), r = Gm.raidPlace(s, +id, L === 'x' ? null : +L); if (!r.ok) toast(r.why, 'warn'); renderPopup(); return; }   /* 109절 6: 사람을 눌러 선에 넣고 뺌 */
       if (t.dataset.rpbegin) { const r = Gm.raidBegin(s); if (!r.ok) { toast(r.why, 'warn'); return; } rdPlace = false; UI.close(); return; }   /* 109절 1: 「시작」 */
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }
@@ -3642,7 +3643,10 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   UI.update = function (dt) { // 글자 타이핑: 초당 약 28자. 다 나오면 8초 뒤 자동으로 넘어감 (게임은 멈추지 않음)
     heldWatch();
     const rH = raidHold();
-    if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) pmMenuClose();   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
+    if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) {   /* 118-1: 저절로 닫힌 자리를 1.5초 기억 — 그 사이 그 자리를 누르면 밑의 물건 · 시설로 새지 않고 까닭을 한 줄로 */
+      const a = advAc.a, nm = a ? a.name : '', r = pmMenu.getBoundingClientRect(), why = !a || !a.alive || a.state !== 'town' || advAc.off ? `${josa(nm, '이', '가')} 로비를 떠나 메뉴를 닫았습니다` : rH ? '방어전이 시작되어 메뉴를 닫았습니다' : `대화가 떠서 ${nm}의 메뉴를 닫았습니다 — 대화가 끝난 뒤 다시 눌러 주세요`;   // [임시 글]
+      pmGone = { l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10, until: performance.now() + 1500, why }; pmMenuClose(); }   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
+    if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on)) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
     if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && s.advs.some(a => a.alive && a.state === 'town')) { (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말

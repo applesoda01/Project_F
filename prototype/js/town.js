@@ -429,10 +429,12 @@
     ui = document.createElement('div'); ui.id = 'townUi'; stage.ui.appendChild(ui);
     ui.innerHTML = `
 <div class="plate" id="tInfo" style="display:none"></div>
+<div class="plate" id="tFort" style="display:none;left:26px;top:190px;padding:10px 14px"><button data-tfort="1" style="font:inherit;font-size:20px;font-weight:700;padding:8px 20px;border-radius:12px;border:2px solid #7a4a12;background:linear-gradient(#f3c66b,#d99a32);color:#4a2a08;cursor:pointer">방어선</button><div style="font-size:15px;color:#6b5440;margin-top:4px">방어 건물 짓기</div></div>
 <div class="plate" id="tDev"><h4>마을 개발 패널</h4>
 <div>단계: <select id="tStage"><option value="-1">자동(인구)</option>${STAGE_NAMES.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join('')}</select> <span id="tPop"></span></div>
 <div style="margin:6px 0"><button class="btn" id="tAll">모두 해금</button> <button class="btn" id="tNone">모두 잠금</button></div>
 <div id="tList"></div></div>`;
+    ui.querySelector('[data-tfort]').onclick = () => { const s = getS(); Town.close(); if (root.Defense && root.Defense.openView) root.Defense.openView(s); };   /* 117절 나-1 ①: 마을 투자 — 마을에서 방어선 판으로 [임시] */
     ui.querySelector('#tStage').onchange = e => { override = +e.target.value; refreshUi(); };
     ui.querySelector('#tAll').onclick = () => { const u = unl(getS()); B.forEach(b => { if (b.special) u[b.id] = true; }); refreshUi(); };
     ui.querySelector('#tNone').onclick = () => { const u = unl(getS()); B.forEach(b => { if (b.special) u[b.id] = false; }); refreshUi(); };
@@ -446,6 +448,7 @@
   }
   function refreshUi() {
     const s = getS(), q = x => ui.querySelector(x);
+    { const G = root.GuildGame, on = !!(G && G.FTON && G.FTON(s)); q('#tFort').style.display = on ? '' : 'none'; }   /* 117절: fort 판만 */
     q('#tPop').textContent = `인구 ${Math.round(s.pop)} · 현재 ${STAGE_NAMES[curStage(s)]} · 거주 모험가 ${res.size}명`;
     q('#tList').innerHTML = B.filter(b => b.special).map(b => {
       const stt = status(b, s), tooEarly = curStage(s) < b.st;

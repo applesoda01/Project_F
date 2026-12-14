@@ -4516,7 +4516,7 @@
   const OPS_K = ['opVan', 'opNest', 'opWeak', 'opTrap', 'opBar'];
   const ROPS = s => !!RC(s).ops && RON(s);
   const opArr = (s, key, d) => { const v = RC(s)[key]; return Array.isArray(v) ? v : d; };
-  const barStart = s => { const R = s.raid, O = (R && R.ops) || {}, b = RLV(s, 'barHp', 100); return O.opBar && O.opBar.done ? Math.min(RLV(s, 'opBarMax', 200), b + (opArr(s, 'opBarAdd', [30, 60, 100])[O.opBar.size] || 0)) : b; };   // 방책 세우기: 처음 내구 + (위 200)
+  const barStart = s => { const R = s.raid, O = (R && R.ops) || {}, b = barMaxOf(s); return O.opBar && O.opBar.done ? Math.min(RLV(s, 'opBarMax', 200) + ftVal(s, 'ft_bar'), b + (opArr(s, 'opBarAdd', [30, 60, 100])[O.opBar.size] || 0)) : b; };   // 방책 세우기: 처음 내구 + (위 200)
   function raidOpP(s, key, size, a) {   // 성공 확률: 작게 90%(누가 가도) · 보통 = 맞는 능력 ÷ 25(30 ~ 95%) · 크게 = ÷ 40(15 ~ 90%)
     const B = opArr(s, 'opBase', [0, 25, 40]), st = a ? a.stats[OPS[key].stat] || 0 : 0;
     return size === 0 ? RLV(s, 'opSmallP', 0.9) : size === 1 ? Math.max(0.3, Math.min(0.95, st / (B[1] || 25))) : Math.max(0.15, Math.min(0.9, st / (B[2] || 40)));
@@ -4567,6 +4567,36 @@
   // ---------- 109절 V7 3단계: 방어선 셋 (docs/book-v7/src/improve/04-invasion-defense.md · 결정 42-229 ~ 42-233 · 42-258) — 스위치 raid,lines [임시 이름] ----------
   const LINE_NAME = ['1차 숲 어귀', '2차 다리', '3차 마을 어귀'];
   const RLV = (s, k, d) => { const v = RC(s)[k]; return v != null ? v : d; };
+  // 117절 가: 방어 건물 셋(fort,on 1 · raid,lines 판만 · ?v7=1의 새 게임이 켬) — 0이면 s.fort를 만들지 않고 값도 그대로
+  const FTC = s => Object.assign({}, (GD.balance || {}).fort || {}, s.cfg.fort || {}), FTON = s => !!(FTC(s).on && RON(s) && RC(s).lines);
+  const FT_IDS = ['ft_tower', 'ft_bar', 'ft_wall'], FT_NAME = { ft_tower: '망루', ft_bar: '돌 방책', ft_wall: '마을 방벽' }, FT_LINE = { ft_tower: 0, ft_bar: 1, ft_wall: 2 }, FT_KEY = { ft_tower: 'tower', ft_bar: 'bar', ft_wall: 'wall' };   // [임시 이름]
+  const FT_DEF = { tower: [0.1, 0.2, 0.3], bar: [50, 100, 150], wall: [30, 60, 100], cost: [150, 300, 600] };
+  const ftArr = (s, k) => { const v = FTC(s)[k]; return Array.isArray(v) ? v : v != null ? [v] : FT_DEF[k]; };
+  const ftLv = (s, id) => FTON(s) ? ((s.fort || {})[id] || 0) : 0;
+  const ftVal = (s, id, lv) => { const L = lv != null ? lv : ftLv(s, id); return L > 0 ? (ftArr(s, FT_KEY[id])[L - 1] || 0) : 0; };   // 망루 = 피해 배율의 덧 · 방책 · 방벽 = 내구의 덧
+  const barMaxOf = s => RLV(s, 'barHp', 100) + ftVal(s, 'ft_bar'), townMaxOf = s => RLV(s, 'townHp', 100) + ftVal(s, 'ft_wall');
+  function ftWhy(s, id) {   // 사지 못하는 까닭 한 줄 (null이면 삼)
+    if (!FTON(s) || !FT_NAME[id]) return '지금은 지을 수 없습니다'; const R = s.raid, lv = ftLv(s, id);
+    if (R && (R.st === 'place' || R.st === 'live')) return '방어전 중에는 지을 수 없습니다';
+    if (lv >= 3) return '더 올릴 수 없습니다'; const c = ftArr(s, 'cost')[lv]; if (s.gold < c) return `${Math.ceil(c - s.gold)}G 모자랍니다`; return null;
+  }
+  function ftBuy(s, id) {   // 짓기 · 올리기: 금고에서 값 — 조건 없음
+    const why = ftWhy(s, id); if (why) return { ok: false, why }; const lv = ftLv(s, id), c = ftArr(s, 'cost')[lv], F = s.fort = s.fort || {};
+    s.gold -= c; s.month.build = (s.month.build || 0) - c; (s.month.builds = s.month.builds || []).push({ f: `${FT_NAME[id]} Lv ${lv + 1}`, c }); F[id] = lv + 1;
+    log(s, lv === 0 ? `${['숲 어귀에', '다리 앞에', '마을 어귀에'][FT_LINE[id]]} ${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} 세웠습니다. (${c}G)` : `${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} Lv ${lv + 1}${lv + 1 === 3 ? '으로' : '로'} 올렸습니다. (${c}G)`, 'build');   // [임시 글]
+    if (s.raid && s.raid.st === 'notice') s.raid.odds = raidPredict(s); return { ok: true, lv: lv + 1, cost: c };
+  }
+  const ftFx = (s, id, lv) => { const v = ftVal(s, id, lv); return lv <= 0 ? '없음' : id === 'ft_tower' ? `1차 선의 아군이 주는 피해 +${Math.round(v * 100)}%` : id === 'ft_bar' ? `방책의 처음 내구 +${v} (${RLV(s, 'barHp', 100) + v})` : `마을의 내구 +${v} (${RLV(s, 'townHp', 100) + v})`; };   // [임시 글]
+  function ftView(s) {   // 나-1의 재료
+    if (!FTON(s)) return null; const C = ftArr(s, 'cost');
+    return { rows: FT_IDS.map(id => { const lv = ftLv(s, id); return { id, name: FT_NAME[id], line: FT_LINE[id], lineName: LINE_NAME[FT_LINE[id]], lv, now: ftFx(s, id, lv), next: lv < 3 ? ftFx(s, id, lv + 1) : null, cost: lv < 3 ? C[lv] : null, why: ftWhy(s, id) }; }),
+      tower: ftVal(s, 'ft_tower'), bar: barMaxOf(s), town: townMaxOf(s), gold: s.gold, notice: s.raid && s.raid.st === 'notice' ? { name: raidCfg(s).kind.name, left: s.raid.at - s.week } : null };
+  }
+  function ftBot(s) {   // 봇(도구용): 예고가 떠 있고 금고가 (값 + botSpare)을 넘으면 한 주에 하나 — 낮은 레벨부터 · 같으면 방벽 → 방책 → 망루 [임시]
+    if (!FTON(s) || !s.raid || s.raid.st !== 'notice') return; const F = s.fort = s.fort || {}; if (F.botW === s.week) return; const spare = FTC(s).botSpare != null ? FTC(s).botSpare : 200;
+    const id = ['ft_wall', 'ft_bar', 'ft_tower'].filter(k => ftLv(s, k) < 3).sort((x, y) => ftLv(s, x) - ftLv(s, y))[0]; if (!id) return;
+    if (s.gold > ftArr(s, 'cost')[ftLv(s, id)] + spare && ftBuy(s, id).ok) F.botW = s.week;
+  }
   const raidPlacedN = s => { const P = (s.raid && s.raid.place) || {}, ok = new Set(raidDefs(s, true).map(a => a.id)); return Object.keys(P).filter(id => ok.has(+id)).length; };
   function raidPlaceOpen(s) { const R = s.raid; if (!R || !RC(s).lines || !RON(s)) return false; return R.st === 'place' || (R.st === 'notice' && s.tick >= R.at * BPW(s) - RLV(s, 'placeLead', 30)); }
   function raidPlaceWhy(s, aid, L) {   // 109절 1: 세울 수 있는가 [임시 글]
@@ -4591,7 +4621,7 @@
   }
   function raidLineRun(s, P) {   // 방어선의 싸움 상태 (화면 · 모의가 함께 씀)
     const lines = [[], [], []]; for (const id in P) lines[P[id]].push(+id);
-    return { lines, ids: [].concat(...lines), wave: 0, broken: [null, null, null], kills: [0, 0, 0], town: RLV(s, 'townHp', 100), bar: barStart(s), townHit: 0, down: [], hp: {}, dn: {}, pots: {}, bought: 0, segs: null, castle: 0 };
+    return { lines, ids: [].concat(...lines), wave: 0, broken: [null, null, null], kills: [0, 0, 0], town: townMaxOf(s), bar: barStart(s), townHit: 0, down: [], hp: {}, dn: {}, pots: {}, bought: 0, segs: null, castle: 0 };
   }
   function raidLineWave(s, run, C, Rnd, wantLog) {   // 109절 2: 물결 하나의 적이 선 셋을 차례로 침
     const w = run.wave, foes = mainFoes(C.waves[w], C), segs = [], X0 = { downRegen: RLV(s, 'downRegen', 0.05), reviveAt: RLV(s, 'reviveAt', 0.4) }, down = new Set(run.down);
@@ -4603,7 +4633,7 @@
       if (L === 0) { const O = raidOf(s).ops || {}, tr = O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0; if (tr) { for (const e of at) e.hp *= 1 - tr; if (wantLog) segs.push({ kind: 'trap', line: 0, wave: w, n: at.length, cut: tr }); } }   /* 110절 1: 함정 — 1차에 닿은 땅의 적 모두 · 아무도 세우지 않아도 먹음 */
       const P = run.lines[L].map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive);
       if (run.broken[L] != null || !P.length) { if (wantLog) segs.push({ kind: 'pass', line: L, wave: w, n: at.length, why: run.broken[L] != null ? 'broken' : 'empty' }); pass = at; continue; }
-      const U = P.map(a => { const u = Object.assign(unitOf(s, a, 0), favOf(C, a)), h = run.hp[a.id]; u.hp = h == null ? u.hp : Math.min(u.maxHp, h); u.down = !!run.dn[a.id]; u.pots = run.pots[a.id] || 0; u.pots2 = 0; return u; });
+      const ftT = L === 0 ? ftVal(s, 'ft_tower') : 0, U = P.map(a => { const u = Object.assign(unitOf(s, a, 0), favOf(C, a)), h = run.hp[a.id]; if (ftT) u.dmgMul = (u.dmgMul || 1) * (1 + ftT);   /* 117절: 망루 — 1차의 아군이 주는 피해 × (유리한 직업 · 숲 어귀와 곱) */ u.hp = h == null ? u.hp : Math.min(u.maxHp, h); u.down = !!run.dn[a.id]; u.pots = run.pots[a.id] || 0; u.pots2 = 0; return u; });
       const X = Object.assign({}, X0, L === 0 ? { ambush: RLV(s, 'ambush', 2) } : null, L === 1 && run.bar > 0 ? { bar: { hp: run.bar, limit: RLV(s, 'barLimit', 3), hit: RLV(s, 'barHit', 2) } } : null);
       const seg = wantLog ? { kind: 'line', line: L, wave: w, units: U.map(u => ({ id: u.a.id, hp: u.hp, maxHp: u.maxHp, core: u.core, pots: u.pots || 0 })), foes: at.map(e => Object.assign({}, e)), bar0: run.bar } : null;
       const r = CB.fightX(U, at, C.group, Rnd, !!wantLog, X), by = new Map(r.units.map(u => [u.a, u]));
@@ -4631,7 +4661,7 @@
   }
   function raidLineSum(s, run) {   // 결과 창 · 기록: 선마다 누가 · 뚫렸는가(몇 번째 물결) · 잡은 수 · 방책 · 마을
     const nm = id => (s.advs.find(a => a.id === id) || {}).name || '';
-    return { lines: run.lines.map((ids, L) => ({ name: LINE_NAME[L], who: ids.map(nm), broke: run.broken[L], kills: run.kills[L] })), bar: run.bar, town: run.town, townMax: RLV(s, 'townHp', 100) };
+    return { lines: run.lines.map((ids, L) => ({ name: LINE_NAME[L], who: ids.map(nm), broke: run.broken[L], kills: run.kills[L] })), bar: run.bar, town: run.town, townMax: townMaxOf(s), ...(FTON(s) ? { fort: { tower: ftLv(s, 'ft_tower'), towerAdd: ftVal(s, 'ft_tower'), barAdd: ftVal(s, 'ft_bar'), barStart: barStart(s), barBase: barStart(s) - ftVal(s, 'ft_bar'), wallAdd: ftVal(s, 'ft_wall'), townBase: RLV(s, 'townHp', 100), townHit: run.townHit, kills0: run.kills[0] } } : {}) };   /* 117절: 결과 창의 「건물이 한 일」 재료 */
   }
   function raidPredLines(s, n, Rnd) {   // 109절 4: 대비도 — 지금 세운 대로(안 세웠으면 화면이 없는 판의 꼴) 모의 → 완승 · 신승 · 피해의 비율 · 선마다 뚫릴 확률
     const C = raidCfg(s), P = raidPlaceFor(s, true), N = n || MAIN_CFG.autoTrials, o = { full: 0, narrow: 0, lose: 0, brk: [0, 0, 0] };
@@ -4641,7 +4671,7 @@
   }
   function raidFixBar(s) {   // 109절 3: 정비 — 참나무 가지 barFixMat개 → 방책 +barFix (100을 넘지 않음 · 0이 된 방책도 다시 세움)
     const R = s.raid, run = R && R.run; if (!run || !run.lines || R.st !== 'live') return { ok: false, why: '고칠 방책이 없습니다' };
-    const need = RLV(s, 'barFixMat', 4), mx = RLV(s, 'barHp', 100); if (run.bar >= mx) return { ok: false, why: '방책이 멀쩡합니다' };
+    const need = RLV(s, 'barFixMat', 4), mx = barMaxOf(s); if (run.bar >= mx) return { ok: false, why: '방책이 멀쩡합니다' };
     if ((s.mats.mat_hunt_F || 0) < need) return { ok: false, why: `참나무 가지가 ${need}개 있어야 합니다` };
     s.mats.mat_hunt_F -= need; run.bar = Math.min(mx, run.bar + RLV(s, 'barFix', 30)); return { ok: true, bar: run.bar };
   }
@@ -4649,7 +4679,7 @@
     const R = s.raid, run = R.run, C = raidCfg(s), nx = C.waves[run.wave];
     const unit = id => { const a = s.advs.find(x => x.id === id); if (!a) return null; const u = unitOf(s, a, 0), h = run.hp[id]; return { id, name: a.name, cls: a.cls, core: a.core, lv: a.lv, hp: Math.round(h == null ? u.hp : Math.min(u.maxHp, h)), maxHp: Math.round(u.maxHp), down: !!run.dn[id], pots: run.pots[id] || 0, fav: !!(C.fav && C.fav.includes(a.core)) }; };
     const lines = run.lines.map((ids, L) => ({ L, name: LINE_NAME[L], broke: run.broken[L], kills: run.kills[L], units: ids.map(unit).filter(Boolean) }));
-    return { raid: true, lines: true, title: C.title, wave: run.wave, total: C.waves.length, castle: 0, castleMax: 0, price: mainPotPrice(), units: [].concat(...lines.map(l => l.units)), byLine: lines, bar: run.bar, barMax: RLV(s, 'barHp', 100), town: run.town, townMax: RLV(s, 'townHp', 100),
+    return { raid: true, lines: true, title: C.title, wave: run.wave, total: C.waves.length, castle: 0, castleMax: 0, price: mainPotPrice(), units: [].concat(...lines.map(l => l.units)), byLine: lines, bar: run.bar, barMax: barMaxOf(s), town: run.town, townMax: townMaxOf(s),
       fixNeed: RLV(s, 'barFixMat', 4), fixGot: s.mats.mat_hunt_F || 0, fixAdd: RLV(s, 'barFix', 30),
       next: nx ? { name: nx.name, n: nx.n, boss: !!nx.boss, sky: (R.scout || 0) >= 2 ? !!nx.sky : null } : null };
   }
@@ -4808,7 +4838,8 @@
     if (kind === 'heart' && TOWN) botBuyGive(s);   // 54절 봇-A: 마음 봇만 사서 건넴
     if (FACM) { botAg(s); botFac(s); }   // 56절 봇-A · 봇-B: 경영 · 마음 봇이 소재를 건네고 시설을 놓음 (57절: 한스에게도)
     if ((kind === 'manage' || kind === 'heart') && FACM) botDeco(s);   // 57절 봇-B · 결정 40-8 (5-28): 마음 봇도 벤치를 놓음 — 봇의 손뿐
-    if (FACM && F2ON(s) && (kind === 'manage' || kind === 'heart')) f2Bot(s);   /* 113절 봇: 훈련 시설 · 레벨 (허수아비 놓기도 여기에 합침) */
+    if (FACM && F2ON(s) && (kind === 'manage' || kind === 'heart')) f2Bot(s);
+    if (kind === 'manage' || kind === 'heart') ftBot(s);   /* 117절 봇: 방어 건물 (fort,on 판만) */   /* 113절 봇: 훈련 시설 · 레벨 (허수아비 놓기도 여기에 합침) */
     if (FACM) botTrain(s, kind);   // 61절 봇-A · 봇-B
     botPrize(s);   // 62절 5장
     if (NWQ(s)) {
@@ -5062,6 +5093,7 @@
   Object.assign(api, { SK2D, SK2_SRC, SK2_WHY, SK2_TN, SK2_TAG, sk2Icon, SK2ON, SK2C, sk2Ensure, skillAdd, skillNext, sk2Cnt, sk2Env });   /* 115절 */
   Object.assign(api, { f2MonthT: s => f2Month(s), f2BeatT: s => f2Beat(s), f2Pick, F2ON, f2View, f2LvWhy, f2LvUp, f2Upkeep, f2Gain, f2Of, F2_NEW, F2_STNM, reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
+  Object.assign(api, { FTON, FTC, FT_IDS, FT_NAME, ftLv, ftVal, ftWhy, ftBuy, ftView, ftBot, barMaxOf, townMaxOf });   /* 117절 */
   Object.assign(api, { LINE_NAME, raidPlaceOpen, raidPlaceWhy, raidPlace, raidBegin, raidPlaceFor, raidFixBar, raidLineView, raidPredLines, raidLineRunT: (s, P) => raidLineRun(s, P), raidLineWaveT: (s, run, C, R, log) => raidLineWave(s, run, C, R, log) });   // 109절 V7 방어선 (raid,lines)
   Object.assign(api, { ROPS, OPS, raidOpP, raidOpWhy, raidOp, raidOpView });   // 110절 V7 사전 작전 (raid,ops)
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GuildGame = api;

@@ -10,7 +10,7 @@
   let stage = null, getS = null, hooks = {}, cv = null, g = null, ui = null, mm = null, st = null, raf = 0, last = 0;
   const BW = 3840, BH = 2200, VW = 1920, VH = 1080;
   const BOARD = { src: 'assets/defense/backboard_1210.jpg', ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
-    spawn: [10, 79], line: [66, 42, 18], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 20.3], gate: 15, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 20.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11] };
+    spawn: [10, 79], line: [66, 42, 18], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 20.3], gate: 15, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 20.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [12.5, 66], ft_bar: [10, 46], ft_wall: [10, 15] } };   /* 117절: 방어 건물의 자리 [임시] */
   const B = (gx, gy) => [BOARD.ox + (gx - gy) * BOARD.dx, BOARD.oy + (gx + gy) * BOARD.dy];
   const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; };
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
@@ -129,9 +129,11 @@
   function draw() {
     const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
     const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
+    if (st.view) { const D = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
     BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); });
     { const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
     { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
+    drawForts(cx, cy);
     const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a }))].sort((p, q) => p.y - q.y);
     for (const o of list) {
       if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore();
@@ -148,6 +150,29 @@
     if (st.banner && now() < st.banner.t1) { const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4); g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(0, 190, VW, b.sub ? 104 : 74); g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, 960, 242); if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore(); }
     drawMini(cx, cy);
   }
+  // ---------- 117절 나: 방어 건물 셋 — 지은 것 = 그림(없으면 도형) + 이름 · 레벨의 점 셋 · 평소의 판에서만 빈 터(옅은 테두리 + 「+」) [임시] ----------
+  const FTIMG = {}; const ftImg = id => { if (!FTIMG[id]) { const i = new Image(); i.onerror = () => { i.dead = 1; }; i.src = 'assets/defense/' + id + '.png'; FTIMG[id] = i; } return FTIMG[id]; };
+  const ftAt = (id, cx, cy) => { const p = B(BOARD.ft[id][0], BOARD.ft[id][1]); return [p[0] - cx, p[1] - cy + (id === 'ft_tower' ? 0 : 52)]; };   // 방책 · 마을의 문 표시와 겹치지 않게 그 아래
+  function drawForts(cx, cy) {
+    const G = root.GuildGame; if (!G || !G.FTON || !G.FTON(st.s)) return;
+    for (const id of G.FT_IDS) { const lv = G.ftLv(st.s, id), [x, y] = ftAt(id, cx, cy), hov = st.view && st.hov === id, sel = st.view && st.selFt === id;
+      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.6; g.setLineDash([6, 5]); g.lineWidth = 3; g.strokeStyle = '#fff6e0'; g.fillStyle = 'rgba(255,246,224,.12)'; g.beginPath(); g.ellipse(x, y, 54, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.font = '700 13px "Malgun Gothic",sans-serif'; g.fillText(G.FT_NAME[id] + ' 자리', x, y + 40); g.restore(); continue; }
+      const im = ftImg(id); g.save(); if (hov || sel) { g.shadowColor = '#ffe36b'; g.shadowBlur = 18; }
+      if (ready(im)) g.drawImage(im, x - im.naturalWidth / 2, y - im.naturalHeight + 10);
+      else if (id === 'ft_tower') { g.fillStyle = '#7a5032'; g.fillRect(x - 16, y - 70, 32, 70); g.fillStyle = '#9a3b26'; g.beginPath(); g.moveTo(x - 24, y - 70); g.lineTo(x, y - 100); g.lineTo(x + 24, y - 70); g.closePath(); g.fill(); g.fillStyle = '#2b1d12'; g.fillRect(x - 6, y - 56, 12, 14); }
+      else { const w = id === 'ft_bar' ? 150 : 190; g.fillStyle = '#8c8c86'; g.fillRect(x - w / 2, y - 22, w, 24); g.fillStyle = '#6b6b66'; for (let k = 0; k < w; k += 24) g.fillRect(x - w / 2 + k, y - 30, 14, 10); g.strokeStyle = '#4a4a46'; g.lineWidth = 2; g.strokeRect(x - w / 2, y - 22, w, 24); }
+      g.restore(); g.save(); g.font = '700 13px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const t = G.FT_NAME[id], w2 = g.measureText(t).width + 40; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w2 / 2, y + 8, w2, 20); g.fillStyle = '#fbf1dc'; g.fillText(t, x - 10, y + 23);
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + w2 / 2 - 22 + k * 7, y + 18, 3, 0, Math.PI * 2); g.fillStyle = k < lv ? '#ffd45a' : 'rgba(255,255,255,.25)'; g.fill(); } g.restore(); }
+  }
+  function ftHit(px, py) { const G = root.GuildGame, [cx, cy] = camXY(cam.t); for (const id of G.FT_IDS) { const [x, y] = ftAt(id, cx, cy); if (Math.abs(px - x) < 80 && py > y - (id === 'ft_tower' ? 105 : 45) && py < y + 34) return id; } return null; }
+  function ftCard() {   // 누른 자리의 카드: 이름 · 어느 선 · 지금 → 다음 · [짓기 / 올리기] · 모자라면 흐리게와 까닭 [임시 글]
+    const G = root.GuildGame, v = G.ftView(st.s), r = v && v.rows.find(x => x.id === st.selFt), el = ui.querySelector('.df-slot'); if (!r) { el.innerHTML = ''; return; }
+    const btn = r.lv >= 3 ? '' : `<button class="df-go" data-df="ftbuy" data-id="${r.id}" ${r.why ? 'disabled' : ''}>${r.lv ? `Lv ${r.lv + 1}${r.lv + 1 === 3 ? '으로' : '로'} 올리기` : '짓기'} ${r.cost}G</button>`;
+    el.innerHTML = `<div class="df-card"><button class="df-x" data-df="ftx">✕</button><h3>${r.name} <small>${r.lineName}${r.lv ? ` · Lv ${r.lv}` : ' · 아직 없음'}</small></h3><p>지금: <b>${r.now}</b></p>${r.next ? `<p>다음: <b>${r.next}</b></p>` : ''}${btn}${r.why ? `<p class="df-why">${r.why}</p>` : ''}<p><small>금고 ${fmt(v.gold)}G · 지은 건물은 침공에서 져도 남습니다</small></p></div>`;
+  }
+  function viewTop() {   // 평소의 판의 위 띠: 지금의 값
+    const v = root.GuildGame.ftView(st.s); if (!v) return; const t = `<div class="df-g"><b>1차 숲 어귀 · 주는 피해 +${Math.round(v.tower * 100)}%</b></div><div class="df-g"><b>2차 다리 · 방책 ${v.bar}</b></div><div class="df-g"><b>마을 · 내구 ${v.town}</b></div><span class="df-w">금고 ${fmt(v.gold)}G</span>`;
+    const el = ui.querySelector('.df-top'); if (el && el.innerHTML !== t) el.innerHTML = t; }
   function bar(x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, k)), 5); }
   const MS = 288 / BW;   // 미니맵: 판을 줄인 것 (288 × 165)
   function drawMini(cx, cy) {
@@ -169,20 +194,24 @@
 #defUi .df-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:720px;max-width:900px;max-height:820px;overflow:auto;padding:18px 22px;border-radius:14px;background:linear-gradient(#fff6e6,#f3e2c2);border:3px solid #7a5032;color:#3b2a1e;pointer-events:auto;font-size:16px}
 #defUi .df-panel h3{margin:0 0 6px;font-size:24px}#defUi .df-ln{margin:10px 0;padding:8px 10px;border:1px solid rgba(110,72,36,.3);border-radius:8px}#defUi .df-ln h4{margin:0 0 6px;font-size:17px}
 #defUi .df-row{display:grid;grid-template-columns:1.3fr 1.6fr auto;gap:10px;align-items:center;padding:3px 0}#defUi .df-hp{height:12px;border-radius:6px;background:rgba(110,72,36,.18);overflow:hidden}#defUi .df-hp u{display:block;height:100%;background:#5aa34a}
+#defUi .df-card{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:520px;padding:14px 18px;border-radius:14px;background:linear-gradient(#fff6e6,#f3e2c2);border:3px solid #7a5032;color:#3b2a1e;pointer-events:auto;font-size:16px}#defUi .df-card h3{margin:0 0 6px;font-size:22px}#defUi .df-card p{margin:4px 0}#defUi .df-card .df-why{color:#9a3b26;font-weight:700}#defUi .df-card button{font:inherit;padding:4px 10px;border-radius:8px;border:2px solid #7a5032;background:#fffaf0;cursor:pointer}#defUi .df-card button:disabled{opacity:.4;cursor:default}#defUi .df-x{position:absolute;right:10px;top:8px}
+#defUi .df-close{position:absolute;right:18px;top:12px;pointer-events:auto;font:inherit;font-size:17px;font-weight:700;padding:6px 16px;border-radius:10px;border:2px solid #7a5032;background:#fff6e6;cursor:pointer}#defUi .df-note{position:absolute;left:18px;bottom:22px;padding:6px 12px;border-radius:10px;background:rgba(34,22,13,.85);color:#fbe3c4;font-size:15px;pointer-events:none}
 #defUi .df-panel button{font:inherit;padding:4px 10px;border-radius:8px;border:2px solid #7a5032;background:#fffaf0;cursor:pointer}#defUi .df-panel button:disabled{opacity:.4;cursor:default}#defUi .df-go{font-size:18px!important;font-weight:700;background:linear-gradient(#f6d27a,#e3a93c)!important;margin-top:10px}`;
   function build() {
     if (!cv) { const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
       cv = document.createElement('canvas'); cv.id = 'defCv'; cv.width = VW; cv.height = VH; stage.ui.appendChild(cv); g = cv.getContext('2d');
       ui = document.createElement('div'); ui.id = 'defUi'; stage.ui.appendChild(ui); ui.addEventListener('click', onClick);
-      let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: cam.t }; cv.setPointerCapture(e.pointerId); });
-      cv.addEventListener('pointermove', e => { if (!drag || !st) return; const k = cv.getBoundingClientRect().width / VW || 1, dx = (e.clientX - drag.x) / k, dy = (e.clientY - drag.y) / k; cam.t = Math.max(0, Math.min(1, drag.t - (dx / VW - dy / 1120) / 2)); st.camGoal = null; cam.hand = st.t; });   // 끌기: 길을 따라서만
-      cv.addEventListener('pointerup', () => { drag = null; }); }
+      let drag = null; const toB = e => { const r = cv.getBoundingClientRect(), k = r.width / VW || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+      cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: cam.t, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => { if (st && st.view) { const [px, py] = toB(e), h = ftHit(px, py); st.hov = h; cv.style.cursor = h ? 'pointer' : 'grab'; } if (!drag || !st) return; drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y)); const k = cv.getBoundingClientRect().width / VW || 1, dx = (e.clientX - drag.x) / k, dy = (e.clientY - drag.y) / k; cam.t = Math.max(0, Math.min(1, drag.t - (dx / VW - dy / 1120) / 2)); st.camGoal = null; cam.hand = st.t; });   // 끌기: 길을 따라서만
+      cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (!st || !st.view || !d || d.moved > 8) return; const [px, py] = toB(e), id = ftHit(px, py); st.selFt = id; ftCard(); });   /* 117절: 평소의 판 — 누르면 그 자리의 카드 (끌기와 가름) */
+      root.addEventListener('keydown', e => { if (e.key === 'Escape' && DF.on && st && st.view) { if (st.selFt) { st.selFt = null; ftCard(); } else closeView(); } }); }
     cv.style.display = 'block'; ui.style.display = 'block';
-    ui.innerHTML = '<div class="df-top"></div><canvas class="df-mini" width="288" height="165"></canvas><div class="df-sp"><button data-df="sp" data-v="1" class="on">×1</button><button data-df="sp" data-v="2">×2</button><button data-df="sp" data-v="4">×4</button></div><div class="df-slot"></div>';
+    ui.innerHTML = '<div class="df-top"></div><canvas class="df-mini" width="288" height="165"></canvas>' + (st && st.view ? '<button class="df-close" data-df="close">닫기</button><div class="df-note"></div>' : '<div class="df-sp"><button data-df="sp" data-v="1" class="on">×1</button><button data-df="sp" data-v="2">×2</button><button data-df="sp" data-v="4">×4</button></div>') + '<div class="df-slot"></div>';
     mm = ui.querySelector('.df-mini'); mm.addEventListener('click', e => { if (!st) return; const r = mm.getBoundingClientRect(), k = r.width / 288, x = (e.clientX - r.left) / k / MS, y = (e.clientY - r.top) / k / MS; cam.t = camFor(x, y); st.camGoal = null; cam.hand = st.t; });   // 미니맵을 누르면 그곳으로
   }
   function hud() {
-    const el = ui && ui.querySelector('.df-top'); if (!el || !st) return; const N = root.GuildGame.LINE_NAME;
+    const el = ui && ui.querySelector('.df-top'); if (!el || !st) return; if (st.view) return viewTop(); const N = root.GuildGame.LINE_NAME;
     const sum = L => { let h = 0, m = 0, n = 0; for (const a of st.actors.values()) if (a.L === L) { n++; m += a.maxHp; h += a.down ? 0 : Math.max(0, a.hp); } return { h, m, n }; };
     el.innerHTML = [0, 1, 2].map(L => { const o = sum(L), brk = st.broken[L] != null, emp = !o.n; return `<div class="df-g ${brk ? 'brk' : emp ? 'emp' : ''}"><b>${N[L]} ${brk ? '· 뚫림' : emp ? '· 비어 있음' : `${Math.round(o.h)} / ${Math.round(o.m)}`}${L === 1 ? ` · 방책 ${Math.round(st.bar)}` : ''}</b><i><u style="width:${brk || emp ? 0 : Math.round(o.h / Math.max(1, o.m) * 100)}%"></u></i></div>`; }).join('')
       + `<div class="df-g"><b>마을 ${Math.round(st.town)} / ${st.townMax}</b><i><u style="width:${Math.round(st.town / st.townMax * 100)}%;background:#c98a2e"></u></i></div><span class="df-w">${Math.min(st.wave + 1, st.total)} / ${st.total} 물결</span>`;
@@ -203,7 +232,11 @@
     const got = R.kind === 'full' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}` : R.kind === 'narrow' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b>` : `마을이 피해를 입었습니다 · 인구 −${R.pop}명`;
     const held = L.filter(l => l.who.length && l.broke == null), best = L.slice().sort((a, b) => b.kills - a.kills)[0], worst = L.filter(l => l.broke != null).sort((a, b) => a.broke - b.broke)[0];
     const note = `${R.ops && R.ops.length ? `잘된 것: ${R.ops.join(' · ')}를 해냈습니다. ` : ''}${best && best.kills ? `${R.ops && R.ops.length ? '' : '잘된 것: '}${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
-    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p><button class="df-go" data-df="end">확인</button></div>`;
+    const F = R.lines && R.lines.fort, fl = [];   /* 117절 나-2: 건물이 한 일 — 셀 수 있는 것만 [임시 글] */
+    if (F) { if (F.tower) fl.push(`망루(Lv ${F.tower})가 1차 선의 피해를 +${Math.round(F.towerAdd * 100)}% 올렸습니다${F.kills0 ? ` — 1차에서 ${F.kills0}마리` : ''}`);
+      if (F.barAdd) { const used = Math.max(0, F.barStart - R.lines.bar); fl.push(`돌 방책이 내구 +${F.barAdd}을 더했습니다${used ? ` — 방책이 ${Math.round(used)}을 맞았습니다${used > F.barBase ? '(돌 방책이 없었다면 무너졌습니다)' : ''}` : ''}`); }
+      if (F.wallAdd) fl.push(`마을 방벽이 내구 +${F.wallAdd}을 더했습니다${F.townHit ? ` — 마을이 ${F.townHit}을 맞았습니다${F.townHit >= F.townBase && R.lines.town > 0 ? '(방벽이 없었다면 졌습니다)' : ''}` : ''}`); }
+    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p>${fl.length ? `<p><small>건물: ${fl.join(' · ')}</small></p>` : ''}<button class="df-go" data-df="end">확인</button></div>`;
   }
   function onClick(e) {
     const b = e.target.closest('[data-df]'); if (!b || !st || b.disabled) return; const k = b.dataset.df, G = root.GuildGame;
@@ -212,7 +245,22 @@
     else if (k === 'fix') { const r = G.raidFixBar(st.s); if (!r.ok && root.UI && root.UI.toast) root.UI.toast(r.why, 'warn'); showPrep(); }
     else if (k === 'go') { ui.querySelector('.df-slot').innerHTML = ''; nextWave(); }
     else if (k === 'end') finish();
+    else if (k === 'close') closeView();
+    else if (k === 'ftx') { st.selFt = null; ftCard(); }
+    else if (k === 'ftbuy') { const id = b.dataset.id, r = G.ftBuy(st.s, id); if (r.ok) { const [cx, cy] = camXY(cam.t), [x, y] = ftAt(id, cx, cy); num(x + cx, y + cy - 90, G.FT_NAME[id] + (r.lv > 1 ? ` Lv ${r.lv}` : ''), '#ffe36b'); st.bar = G.barMaxOf(st.s); st.barMax = st.bar; st.town = G.townMaxOf(st.s); st.townMax = st.town; if (root.UI && root.UI.hud) root.UI.hud(); } else if (root.UI && root.UI.toast) root.UI.toast(r.why, 'warn'); ftCard(); }
   }
+  // ---------- 117절 나-1: 평소의 방어선 판(보기) — 싸움 없이 열어 건물을 짓는 곳 · 열린 동안 시간이 섬 ----------
+  function openView(s) {
+    const G = root.GuildGame; if (DF.on || !s || !G.FTON || !G.FTON(s)) return false; if (s.raid && (s.raid.st === 'place' || s.raid.st === 'live')) return false;
+    DF.on = true; st = { s, view: true, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'view', total: 0, title: '', camGoal: null, bar: G.barMaxOf(s), barMax: G.barMaxOf(s), town: G.townMaxOf(s), townMax: G.townMaxOf(s), broken: [null, null, null], wave: 0, hov: null, selFt: null };
+    st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
+    if (root.UI && root.UI.close) root.UI.close(); if (root.Town && root.Town.active) root.Town.close();
+    if (!img.src) img.src = BOARD.src; build(); document.body.classList.add('invOn'); cam.t = 0; camTo(1, true); cam.t = st.camGoal; st.camGoal = null;
+    const v = G.ftView(s), nt = ui.querySelector('.df-note'); if (nt) { nt.textContent = v.notice ? `다음 침공: ${v.notice.name} · ${v.notice.left}주 뒤` : ''; nt.style.display = v.notice ? '' : 'none'; }   // [임시 글]
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
+  }
+  function closeView() { if (!st || !st.view) return; finish(); }
+  DF.openView = openView; DF.closeView = closeView; DF.viewOn = () => !!(DF.on && st && st.view);
   DF.check = function (s) {   // 화면의 고리가 프레임마다: 작은 침공이 방어선 판으로 열리면 시작 · 배치를 기다리면 배치 화면을 엶
     if (!s || !s.raid) return; const G = root.GuildGame;
     if (!DF.on && s.raid.st === 'live' && s.raid.run && s.raid.run.lines) begin(s);
