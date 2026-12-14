@@ -358,14 +358,24 @@
   // 기록 1건 반영. fx=false 면 효과 없이 상태만 (미니 뷰를 교전 도중에 열었을 때)
   // 2026-11-19 스킬 아이콘 (사용자 시안 확정): 스킬을 쓴 모험가 머리 위에 둥근 스킬 그림 약 1초 (명부 스킬 칸과 같은 그림). 한 사람에 하나만, 테두리 · 피해 숫자 = 스킬 색
   const SK_FILE = ['skill_str_0', 'skill_agi_0', 'skill_int_0', 'skill_spi_0', 'skill_dex_0'], SK_COL = { double0: '#e8443a', double1: '#4caf50', fire: '#ff8a2a', stab: '#a05ad8', heal: '#5ab8f0' };
-  const SKI = {}; const skImg = f => { if (!SKI[f]) { const im = new Image(); im.src = 'assets/icons/' + f + '.png'; SKI[f] = im; } return SKI[f]; };
-  function skPop(v, a, k) { const core = a.adv ? a.adv.core : 0, key = k === 'double' ? 'double' + (core === 1 ? 1 : 0) : k; v.sks = (v.sks || []).filter(o => o.who !== a); v.sks.push({ who: a, f: SK_FILE[core], col: SK_COL[key] || '#fff', t: 0 }); return SK_COL[key] || null; }
+  const SKI = {}; const skImg = f => { if (!SKI[f]) { const im = new Image(); im.onerror = () => { im.dead = 1; }; im.src = 'assets/icons/' + f + '.png'; SKI[f] = im; } return SKI[f]; };
+  const SK2_COL = { S: '#e8443a', A: '#ff8a2a', U: '#5ab8f0', P: '#8bc34a' };   /* 115절 나-1 [임시]: 스킬 스물의 테두리 색은 갈래마다 */
+  function skPop(v, a, k) { const D = Gm.SK2D && Gm.SK2D[k]; if (D) { const had = (v.sks || []).some(o => o.who === a && o.f === 'sk_' + k && o.t < 0.5); v.sks = (v.sks || []).filter(o => o.who !== a); v.sks.push({ who: a, f: 'sk_' + k, f2: Gm.sk2Icon(k), col: SK2_COL[D.t], t: had ? 0.25 : 0 }); if (!had) v.nums.push({ who: a, txt: D.n, flat: true, t: 0, k: numK(v, a), ox: 0 }); return SK2_COL[D.t]; }   /* 115절: 쓴 사람의 머리 위에 그림 + 이름 */
+    const core = a.adv ? a.adv.core : 0, key = k === 'double' ? 'double' + (core === 1 ? 1 : 0) : k; v.sks = (v.sks || []).filter(o => o.who !== a); v.sks.push({ who: a, f: SK_FILE[core], col: SK_COL[key] || '#fff', t: 0 }); return SK_COL[key] || null; }
+  function sk2Fx(v, x) {   /* 115절 나-1: 보조 · 수호의 기도가 걸린 쪽에 작은 글 하나씩 [임시 — 글자] · 발 걸기로 쉰 적 */
+    const A = id => v.actors.find(a => a.id === id), tag = (who, e, txt) => v.nums.push({ who, e: e ? 1 : 0, txt, flat: true, t: 0, k: numK(v, who), ox: 0 });
+    if (x.t === 'skip') { const m = fxE(v, x.by); if (m) tag(m, 1, '쉼'); return; }
+    const by = A(x.by); if (by && !by.down) skPop(v, by, x.k); const L = (Gm.SK2_TAG || {})[x.k]; if (!L) return;
+    if (x.k === 'c_a') { for (const a of v.actors) if (!a.down && a !== by) tag(a, 0, L); return; }
+    if (x.to != null) { const m = fxE(v, x.to); if (m) tag(m, 1, L); } else for (const m of v.enemies) if (m.hp > 0 && m.sd !== false) tag(m, 1, L); }
   function apply(v, x, fx, late) {   // late(타-화-B): 휘두름은 걸음이 올 때 이미 시작함(fxStart) — 여기서는 닿는 때의 것(숫자 · 번쩍임 · 체력)만
     const A = id => v.actors.find(a => a.id === id), E = i => fxE(v, i);   // 게시판 원정의 무대는 지금 무리만 서므로 싸움의 순번(idx)으로 찾음
     if (x.t === 'wave' || x.t === 'cover') return;
     if (x.t === 'flee' && x.why === 'window') { const m = E(x.to); if (m) m.hp = 0; return; }   // 몬스터가 달아남 — to가 몬스터의 순번이라 모험가의 id와 헷갈리지 않게 먼저 가름
     if (x.t === 'mpotion') { const a = A(x.to); if (!a) return; if (fx) potQ(v, a, { k: 'mp', mp: x.mp }); else if (x.mp != null) a.mp = x.mp; return; }   // 4차 D: 마력 물약도 머리 위에서 몸으로
+    if (x.t === 'skip') { if (fx) sk2Fx(v, x); return; }   /* 115절: 쉰 적 — by가 적의 순번이라 아래의 마력 줄보다 먼저 */
     if (x.by && x.mp != null) { const b = A(x.by); if (b) b.mp = x.mp; }
+    if (x.t === 'skill') { if (fx) sk2Fx(v, x); return; }   /* 115절: 보조 · 수호의 기도 */
     if (x.t === 'hit') { const m = E(x.to); if (!m) return;
       const dk = fx && x.hp <= 0 && m.hp > 0 && !m.work && !m.dk ? (m.boss && v.nw ? 'boss' : !m.boss && m.hp >= m.maxHp - 1e-6 ? 'hr' : 'norm') : null;   // 쓰러뜨림 3차(42-26 ~ 42-28): 보스 · 한 방(이 한 대 앞에 체력이 가득 = 이 걸음에 그 적에게 간 한 대뿐) · 일반 — 옛 길의 보스는 일반으로
       m.hp = x.hp; { const by = A(x.by); if (fx && !late && by && !by.down) { by.atk = ATK_T; by.t = 0.15; } }   // 2026-11-16: 실제로 공격할 때만 공격 모션 (앞 준비 동작 0.15초 건너뜀)
@@ -829,7 +839,7 @@
     fxPlay(v); if (v.nw) lootPlay(v); potPlay(v);
     drawSay(v, dt);
     { const SKT = 1.0; v.sks = (v.sks || []).filter(o => (o.t += dt) < SKT);   // 스킬 아이콘: 0.15초에 1.15배로 톡 → 0.25초에 1배, 끝 0.25초에 흐려짐
-      for (const o of v.sks) { const a = o.who; if (a.x == null || a.down) continue; const im = skImg(o.f); if (!im.complete || !im.naturalWidth) continue;
+      for (const o of v.sks) { const a = o.who; if (a.x == null || a.down) continue; let im = skImg(o.f); if (o.f2 && (im.dead || (im.complete && !im.naturalWidth))) im = skImg(o.f2); if (!im.complete || !im.naturalWidth) continue;   /* 115절: sk_<id>.png가 없으면 빌린 그림 */
         const p = o.t < 0.15 ? 0.6 + (o.t / 0.15) * 0.55 : o.t < 0.25 ? 1.15 - (o.t - 0.15) / 0.1 * 0.15 : 1, r = 11 * p, cx = Math.round(a.x), cy = SURF - 124 - Math.min(o.t, 0.25) * 8;
         g.save(); g.globalAlpha = Math.max(0, Math.min(1, (SKT - o.t) * 4)); g.beginPath(); g.arc(cx, cy, r + 2, 0, Math.PI * 2); g.fillStyle = o.col; g.fill(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#fff8e6'; g.fill(); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(im, cx - r, cy - r, r * 2, r * 2); g.restore(); } }
     // 피해·회복 숫자: 대상 머리 위로 떠올랐다가 사라짐 (치명타는 크고 금색, 아군이 맞으면 붉게, 회복은 초록)

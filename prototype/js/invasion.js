@@ -138,6 +138,11 @@
   }
   function applyEv(e) {
     const foe = i => st.foes.find(f => f.i === i);
+    const K2 = k => ((root.GuildGame || {}).SK2D || {})[k], T2 = k => ((root.GuildGame || {}).SK2_TAG || {})[k], SC = '#bfe3ff';   /* 115절 나-1: 스킬의 이름 · 걸린 쪽에 작은 글 [임시] */
+    if (e.t === 'skill') { const a = actorOf(e.by), D = K2(e.k), L = T2(e.k); if (a && D) num(a.x, a.y - 84, D.n, SC); if (L) { if (e.k === 'c_a') { for (const b of st.actors.values()) if (!b.down && b !== a) num(b.x, b.y - 70, L, SC); } else if (e.to != null) { const f = foe(e.to); if (f) num(f.x, f.y - (f.boss ? 86 : 60), L, SC); } else for (const f of st.foes) if (!f.dead) num(f.x, f.y - (f.boss ? 86 : 60), L, SC); } return; }
+    if (e.t === 'skip') { const f = foe(e.by); if (f) num(f.x, f.y - (f.boss ? 86 : 60), '쉼', SC); return; }
+    if (e.t === 'miss' && e.k === 'r_p') { const a = actorOf(e.to); if (a) num(a.x, a.y - 66, '피함', SC); return; }
+    if (e.t === 'hit' && K2(e.k)) { const a = actorOf(e.by); if (a && !(a.sk2T > now())) { a.sk2T = now() + 0.4; num(a.x, a.y - 84, K2(e.k).n, SC); } }
     if (e.t === 'hit') {
       const a = actorOf(e.by), f = foe(e.to); if (a) setAnim(a, 'attack'), a.atkEnd = now() + 0.55;
       if (f) { f.hp = e.hp; f.flash = 0.25; num(f.x, f.y - (f.boss ? 70 : 44), String(e.d), e.c ? '#ffe36b' : '#ffffff', !!e.c); if (e.hp <= 0 && !f.dead) { f.dead = true; f.act = 'fall'; f.mt = 0; } else if (Math.random() < 0.35) { f.act = 'attack'; f.mt = 0; } }

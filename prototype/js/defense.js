@@ -91,6 +91,11 @@
   }
   function apply(e) {
     const fo = i => st.foes.find(f => f.i === i), ac = id => st.actors.get(id);
+    const K2 = k => ((root.GuildGame || {}).SK2D || {})[k], T2 = k => ((root.GuildGame || {}).SK2_TAG || {})[k], SC = '#bfe3ff';   /* 115절 나-1: 스킬의 이름은 쓴 사람의 머리 위 · 걸린 쪽에 작은 글 [임시] */
+    if (e.t === 'skill') { const a = ac(e.by), D = K2(e.k), L = T2(e.k); if (a && D) num(a.x, a.y - 84, D.n, SC); if (L) { if (e.k === 'c_a') { for (const b of st.actors.values()) if (!b.down && b !== a) num(b.x, b.y - 70, L, SC); } else if (e.to != null) { const f = fo(e.to); if (f) num(f.x, f.y - (f.boss ? 86 : 60) - (f.sky ? 40 : 0), L, SC); } else for (const f of st.foes) if (!f.dead && f.hp > 0) num(f.x, f.y - (f.boss ? 86 : 60) - (f.sky ? 40 : 0), L, SC); } return; }
+    if (e.t === 'skip') { const f = fo(e.by); if (f) num(f.x, f.y - (f.boss ? 86 : 60) - (f.sky ? 40 : 0), '쉼', SC); return; }
+    if (e.t === 'miss' && e.k === 'r_p') { const a = ac(e.to); if (a) num(a.x, a.y - 66, '피함', SC); return; }
+    if (e.t === 'hit' && K2(e.k)) { const a = ac(e.by); if (a && !(a.sk2T > now())) { a.sk2T = now() + 0.4; num(a.x, a.y - 84, K2(e.k).n, SC); } }
     if (e.t === 'hit') { const a = ac(e.by), f = fo(e.to); if (a) { a.anim = 'attack'; a.at0 = now(); a.atkEnd = now() + 0.55; } if (f) { f.hp = e.hp; f.flash = 0.25; num(f.x, f.y - (f.boss ? 70 : 44) - (f.sky ? 40 : 0), String(e.d), e.c ? '#ffe36b' : '#fff'); if (e.hp <= 0 && !f.dead) { f.dead = true; f.act = 'fall'; f.mt = 0; } } }
     else if (e.t === 'hurt') { const a = ac(e.to); if (a) { a.hp = e.hp; a.flash = 0.25; num(a.x, a.y - 66, '−' + e.d, '#ff6b5b'); } }
     else if (e.t === 'down') { const a = ac(e.to); if (a) { a.down = true; a.hp = 0; a.anim = 'fall'; a.at0 = now(); a.downT = now(); } }

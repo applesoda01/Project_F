@@ -411,7 +411,7 @@
     if (nmSp == null) { nmSp = curSp; hooks.setSpeed && hooks.setSpeed(0); }
     if (!nmEl) { nmEl = document.createElement('div'); nmEl.id = 'nmPop'; stage.ui.appendChild(nmEl); }
     const q = qkOf(a), RS = Gm.RISK || ['신중', '보통', '무모'], SP = Gm.SPEND || ['절약', '보통', '낭비'], SO = Gm.SOCIAL || ['독불장군', '보통', '사교적'];
-    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr">모험심 ${RS[a.risk]} · 소비 ${SP[a.spend]} · 사교 ${SO[a.social]}</div>${q ? `<div class="nm-qk"><em>버릇 「${esc(q.name)}」</em> ${esc(q.desc || '')}</div>` : ''}`
+    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr">모험심 ${RS[a.risk]} · 소비 ${SP[a.spend]} · 사교 ${SO[a.social]}</div>${q ? `<div class="nm-qk"><em>버릇 「${esc(q.name)}」</em> ${esc(q.desc || '')}</div>` : ''}${SK2ON_() && a.sk2 && a.sk2[0] ? `<div class="nm-qk">${sk2One(a.sk2[0].id)}</div>` : ''}`   /* 115절 나-1: 올 때의 스킬 */
       + `<div class="nm-in"><input maxlength="${NM_MAX}" value="${esc(a.name)}" aria-label="모험가 이름"><button class="nm-re" title="다른 이름 추천">🎲</button></div><div class="nm-lim">이름을 지어 주세요 · 최대 ${NM_MAX}글자</div><div class="nm-err"></div><button class="nm-ok">이대로</button></div>`;
     nmEl.classList.add('on'); const box = nmEl.querySelector('.nm-box'), inp = nmEl.querySelector('input'), err = nmEl.querySelector('.nm-err');
     const shake = m => { err.textContent = m; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); };
@@ -433,7 +433,7 @@
     const q = qkOf(a), RS = Gm.RISK || ['신중', '보통', '무모'], SP = Gm.SPEND || ['절약', '보통', '낭비'], SO = Gm.SOCIAL || ['독불장군', '보통', '사교적'];
     arrEl.innerHTML = `<span class="arr-face" style="${faceStyle(a, 80, 300, 40)}"></span><h4>새 모험가가 찾아왔어요 <small>${esc(a.cls)} ${esc(a.name)} · Lv ${a.lv}</small></h4>`
       + `<div class="arr-tr">모험심 ${RS[a.risk]} · 소비 ${SP[a.spend]} · 사교 ${SO[a.social]}</div>`
-      + (q ? `<div class="arr-qk"><em>버릇 「${esc(q.name)}」</em>${esc(q.desc || '')}</div>` : '') + `<i class="arr-bar" style="animation-duration:${ARR_MS}ms"></i>`;
+      + (q ? `<div class="arr-qk"><em>버릇 「${esc(q.name)}」</em>${esc(q.desc || '')}</div>` : '') + (SK2ON_() && a.sk2 && a.sk2[0] ? `<div class="arr-qk">${sk2One(a.sk2[0].id, true)} <small>${esc(Gm.SK2D[a.sk2[0].id].e)}</small></div>` : '') + `<i class="arr-bar" style="animation-duration:${ARR_MS}ms"></i>`;
     arrEl.classList.remove('on'); void arrEl.offsetWidth; arrEl.classList.add('on'); arrTimer = setTimeout(arrNext, ARR_MS);
   }
   function gupShow(list) { for (const x of list) gupQ.push([x]); if (!gupEl || !gupEl.classList.contains('on')) gupNext(); }   // 2026-11-24 사용자 23:58: 여러 명이 한꺼번에 승급해도 한 사람씩 차례로 보여 주고 닫음
@@ -707,10 +707,13 @@
       <div class="ux-h">모험가 <small>${v.favCls ? '유리한 사람부터' : ''}</small></div>${rows}`;
   }
   let rdPlace = false;   /* 109절 6: 리퀘스트 장의 침공 쪽이 배치 화면인가 */
+  function rpSk2(id) {   /* 115절 나-1: 배치 화면의 모험가 표 — 스킬 칸 둘(마우스를 올리면 효과) [임시] */
+    const a = s.advs.find(x => x.id === id); if (!a) return ''; Gm.sk2Ensure(s, a); const N = Gm.SK2C(s).slots || 2, K = a.sk2 || [];
+    return ' ' + Array.from({ length: N }, (_, i) => { const k = K[i]; if (!k) return '<span class="ux-slot skslot empty" style="display:inline-block;width:18px;height:18px;vertical-align:middle;opacity:.5" title="빈 칸"></span>'; const D = Gm.SK2D[k.id]; return `<span class="ux-slot skslot" style="display:inline-block;width:18px;height:18px;vertical-align:middle" title="${esc(D.n)} — ${Gm.SK2_TN[D.t]} · ${esc(D.e)}">${sk2Img(k.id)}</span>`; }).join(''); }
   function raidPlaceHtml(v) {   /* 109절 6 · 시안 03-4: 방어선 셋(선마다 4칸 · 지형의 한 줄 풀이) · 모험가 표 · 선마다 뚫릴 확률 · 「시작」 [임시 글] */
     const X = v.lines, desc = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다'], byL = [0, 1, 2].map(L => v.roster.filter(r => r.line === L)), n = v.roster.filter(r => r.line != null).length, none = !v.roster.some(r => r.ready);   /* 112-1 (M-16): 세울 수 있는 사람이 0명 [임시 글] */
     const box = L => `<div style="margin:6px 0;padding:6px 8px;border:1px solid rgba(110,72,36,.3);border-radius:8px;background:rgba(255,250,240,.7)"><b>${esc(X.names[L])}</b> <small>${desc[L]}</small>${X.brk ? ` <small style="color:${X.brk[L] >= 60 ? '#9a3b26' : '#6b4a2e'}">· 뚫릴 확률 ${X.brk[L]}%</small>` : ''}<div style="display:flex;gap:4px;margin-top:4px">${Array.from({ length: X.max }, (_, k) => { const r = byL[L][k]; return `<span style="flex:1;padding:3px 4px;border:1px dashed #c9a46a;border-radius:6px;font-size:13px;min-height:20px">${r ? `${esc(r.name)}${r.fav ? ' <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}` : ''}</span>`; }).join('')}</div></div>`;
-    const row = r => `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;padding:3px 0;border-bottom:1px solid rgba(110,72,36,.15)"><span><b>${esc(r.name)}</b> <small>${esc(r.cls)} Lv ${r.lv}${r.fav ? ' · <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}${!r.ready ? ' · 그날 없음' : ''}</small></span><span>${[0, 1, 2].map(L => `<button class="ux-btn sm${r.line === L ? ' primary' : ''}" data-rpl="${r.id}:${L}" ${X.open && r.ready ? '' : 'disabled'}>${L + 1}차</button>`).join('')}<button class="ux-btn sm" data-rpl="${r.id}:x" ${X.open && r.line != null ? '' : 'disabled'}>빼기</button></span></div>`;
+    const row = r => `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;padding:3px 0;border-bottom:1px solid rgba(110,72,36,.15)"><span><b>${esc(r.name)}</b> <small>${esc(r.cls)} Lv ${r.lv}${r.fav ? ' · <em style="font-style:normal;color:#3d6b2c">유리</em>' : ''}${!r.ready ? ' · 그날 없음' : ''}</small>${SK2ON_() ? rpSk2(r.id) : ''}</span><span>${[0, 1, 2].map(L => `<button class="ux-btn sm${r.line === L ? ' primary' : ''}" data-rpl="${r.id}:${L}" ${X.open && r.ready ? '' : 'disabled'}>${L + 1}차</button>`).join('')}<button class="ux-btn sm" data-rpl="${r.id}:x" ${X.open && r.line != null ? '' : 'disabled'}>빼기</button></span></div>`;
     return `<div class="rq-head"><div><b>방어선에 세우기</b><span>${X.wait ? `<b style="color:#9a3b26">${none ? '몬스터가 코앞입니다 — 그날 설 수 있는 모험가가 없습니다' : '몬스터가 코앞입니다 — 한 명 이상 세우고 「시작」'}</b>` : `${v.left}주 뒤 · 선마다 ${X.max}명까지 · 한 사람은 한 선에만`}</span></div></div>
       ${[0, 1, 2].map(box).join('')}${X.dist ? `<p style="margin:4px 0">대비도 <b>완승 ${X.dist.full}% · 신승 ${X.dist.narrow}% · 피해 ${X.dist.lose}%</b> <small>(지금 세운 대로 · 안 세운 선은 그냥 지나감)</small></p>` : '<p style="margin:4px 0;color:#7a5c3c"><small>정찰하면 선마다 뚫릴 확률이 보입니다</small></p>'}
       <div style="display:flex;gap:8px;margin:6px 0">${X.wait ? (none ? '<button class="ux-btn primary" data-rpbegin="1">막을 사람이 없습니다 — 그대로 맞음</button>' : `<button class="ux-btn primary" data-rpbegin="1" ${n ? '' : 'disabled title="한 명 이상 세워야 시작할 수 있습니다"'}>시작</button>`) : '<button class="ux-btn" data-rdgo="back">← 침공 쪽으로</button>'}</div>
@@ -1863,6 +1866,25 @@
   (function () { const sk = (root.GAME_DATA || {}).skills || [], cnt = [0, 0, 0, 0, 0];
     for (const x of sk) { const li = Gm.STATS.indexOf(x.line); if (li < 0 || !/^[12]차/.test(x.stage)) continue; SK_ICON[x.name] = `skill_${SK_LINE[li]}_${cnt[li]++}.png`; } })();
   function skillIcon(k) { if (k && k.extra) return 'skill_dex_1.png'; return SK_ICON[skillName(k).name] || `skill_${SK_LINE[k.line]}_0.png`; }   // 화-30: 더한 스킬의 그림 [임시]
+
+  // 115절 나-1 (skill2,on 1): 스킬 스물 · 칸 둘의 그림 — 새 그림이 없어 있는 것을 빌림 · sk_<id>.png가 들어오면 그것을 먼저 씀 [글 모두 임시]
+  const SK2ON_ = () => !!(Gm.SK2ON && s && Gm.SK2ON(s));
+  const sk2Img = id => `<img src="assets/icons/sk_${id}.png" onerror="this.onerror=null;this.src='assets/icons/${Gm.sk2Icon(id)}.png'" alt="">`;
+  const sk2Src = k => k === 'born' ? '올 때부터' : k === 'env' ? '길드에서' : (Gm.SK2_SRC || {})[k] || '';
+  const SK2_CNT = { S: '토벌 · 탐사', A: '사냥·채집 · 조사', U: '호위·구호', P: '훈련 시설 5번 · 수행' };
+  function sk2One(id, small) { const D = Gm.SK2D[id]; return `<span style="display:inline-flex;align-items:center;gap:5px"><span class="ux-slot skslot" style="width:${small ? 22 : 30}px;height:${small ? 22 : 30}px">${sk2Img(id)}</span><span><b>${esc(D.n)}</b> <small style="color:#7a5c3c">${Gm.SK2_TN[D.t]}</small>${small ? '' : `<br><small>${esc(D.e)}</small>`}</span></span>`; }
+  function sk2Card(a) {   // 모험가 카드(명부 · 책): 칸 둘 + 아래 짧은 줄 — 찬 칸은 갈래 · 효과 · 어디서 · 빈 칸은 「이대로면」과 붙는 길의 네 셈(가장 많은 것이 밝음)
+    Gm.sk2Ensure(s, a); const K = a.sk2 || [], C = Gm.SK2C(s), N = C.slots || 2, LV = C.envLv || 3;
+    let row = '', info = '';
+    for (let i = 0; i < N; i++) { const k = K[i];
+      if (!k) { row += `<span class="sk empty"><span class="ux-slot skslot empty" data-ph=""></span><em>${a.lv >= LV ? '다음 레벨에' : `Lv ${LV}에 익힘`}</em></span>`; continue; }
+      const D = Gm.SK2D[k.id]; row += `<span class="sk" title="${esc(D.n)} — ${Gm.SK2_TN[D.t]} · ${esc(D.e)} · ${sk2Src(k.src)}"><span class="ux-slot skslot" data-line="${a.core}">${sk2Img(k.id)}</span><em>${esc(D.n)}</em></span>`;
+      info += `<div><b>${esc(D.n)}</b> <span style="color:#7a5c3c">${Gm.SK2_TN[D.t]} · ${sk2Src(k.src)}</span> — ${esc(D.e)}</div>`; }
+    if (K.length < N) { const nx = Gm.skillNext(s, a); if (nx) { const own = new Set(K.map(k => Gm.SK2D[k.id].t));
+      info += `<div style="margin-top:2px">${a.lv >= LV ? '다음 레벨에' : `Lv ${LV}에`} 익힘 · 이대로면: <b>${nx.zero ? '남은 것 가운데 하나' : esc(Gm.SK2D[nx.id].n)}</b></div><div style="color:#7a5c3c">${['S', 'A', 'U', 'P'].map(t => own.has(t) ? `<span style="opacity:.45">${Gm.SK2_TN[t]} — 가짐</span>` : `<span style="${!nx.zero && t === nx.t ? 'color:#3d6b2c;font-weight:bold' : ''}">${Gm.SK2_TN[t]} ${SK2_CNT[t]} ${nx.cnt[t]}</span>`).join(' · ')}</div>`; } }
+    row += `<div class="sk2-info" style="flex:1;min-width:0;align-self:center;font-size:11px;line-height:1.35;color:#5a3c22;text-align:left">${info}</div>`;   /* 책의 자리는 그대로 — 칸 다섯이던 줄의 남는 오른쪽에 */
+    return { row, info: '', n: K.length, N };
+  }
   function skillTipHtml(a, k) {
     if (k && k.extra) { const n = skillName(k); return `<div class="sk-tip"><b>${esc(n.name)}</b> <small>더한 스킬 · 비전서로 익힘</small><p>${esc(n.eff)}</p></div>`; }   // 화-30   // 장착 스킬 오버 창: 이름 · 계열·직업 · 효과 · 전직하면 바뀌는 모습
     const n = skillName(k), evo = [];
@@ -2493,7 +2515,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     return `<div class="nw-card ${guest ? 'g' : ''}"><div class="nw-top"><span class="face" style="${faceStyle(a, 64, 335, 32)}"></span><span><i class="nw-tag">${guest ? '손님' : '내보낼 사람'}</i><b>${esc(a.name)}</b>${starTag(a)}<br>Lv ${a.lv} · ${STAGE[a.stage]} ${esc(a.cls)}</span></div>
       <div class="nw-st">${st}</div>
       <div class="nw-row"><em>성향</em>${RS[a.risk] || ''} · ${SP[a.spend] || ''} · ${SO[a.social] || ''}</div>
-      <div class="nw-row"><em>버릇</em>${a.quirk ? esc(qkOf(a) ? qkOf(a).name : a.quirk) : '없음'}</div>
+      <div class="nw-row"><em>버릇</em>${a.quirk ? esc(qkOf(a) ? qkOf(a).name : a.quirk) : '없음'}</div>${SK2ON_() && a.sk2 ? `<div class="nw-row"><em>스킬</em>${a.sk2.map(k => sk2One(k.id, true)).join(' ')}</div>` : ''}
       <div class="nw-row"><em>애착</em>${guest ? '처음 옴 (0)' : `${Math.round(a.attach)} · ${esc(I.name || '방랑자')}`}${!guest && I.step >= 4 ? ' <i class="nw-set">정착</i>' : ''}</div>
       ${guest ? '' : `<div class="nw-row"><em>해낸 의뢰</em>${a.done || 0}장 · 길드에 온 지 ${Math.max(0, s.week - (a.joined || 0))}주</div>`}</div>`;
   }
@@ -2614,6 +2636,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
         if (!k) { sl += '<span class="sk empty"><span class="ux-slot skslot empty" data-ph=""></span><em>빈 칸</em></span>'; continue; }
         sl += `<span class="sk" data-sk="${i}"><span class="ux-slot skslot" data-line="${k.line}"><img src="assets/icons/${skillIcon(k)}" alt=""></span><em>${skillName(k).name}</em></span>`; }
       advFlip = false;
+      if (SK2ON_()) { const S2 = sk2Card(a); return h + `<div class="av-sk"><div class="ux-h">스킬 <small>${S2.n} / ${S2.N}</small></div><div class="skrow">${S2.row}</div>${S2.info}</div>`; }   /* 115절 나-1 */
       return h + `<div class="av-sk"><div class="ux-h">스킬 <small>${a.skills.length} / 5</small></div><div class="skrow">${sl}</div></div>`;
     }
     // 아래 탭: 스킬(기본) · 전직 · 성향 · 경력. 항상 하나가 펼쳐져 있음
@@ -2629,7 +2652,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
         const n = skillName(k);
         sl += `<span class="sk" data-sk="${i}"><span class="ux-slot skslot" data-line="${k.line}"><img src="assets/icons/${skillIcon(k)}" alt=""></span><em>${n.name}</em></span>`;
       }
-      h += `<div class="av-tb${advFlip ? ' flip' : ''}"><div class="ux-h">장착 스킬 <small>${a.skills.length} / 5</small></div><div class="skrow">${sl}</div></div>`;
+      if (SK2ON_()) { const S2 = sk2Card(a); h += `<div class="av-tb${advFlip ? ' flip' : ''}"><div class="ux-h">스킬 <small>${S2.n} / ${S2.N}</small></div><div class="skrow">${S2.row}</div>${S2.info}</div>`; }   /* 115절 나-1 */
+      else h += `<div class="av-tb${advFlip ? ' flip' : ''}"><div class="ux-h">장착 스킬 <small>${a.skills.length} / 5</small></div><div class="skrow">${sl}</div></div>`;
     }
     else if (advTab === 'path') h += `<div class="av-tb${advFlip ? ' flip' : ''}"><div class="ux-h">전직의 길</div>${pathHtml(a)}</div>`;
     else if (advTab === 'trait') {

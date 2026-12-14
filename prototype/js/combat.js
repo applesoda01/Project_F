@@ -41,6 +41,10 @@
     const skillMp = i => (C.skillMp || [20, 20, 30, 0, 15])[i];
     const skillRate = () => (C.skillRate != null ? C.skillRate : 0.2);
     const SK = (data && data.balance && data.balance.skill) || {}, extraRate = () => (SK.extraRate != null ? SK.extraRate : 0.2), PIERCE = { mp: 20, mult: 1.5 };   // 2026-12-01 62절 꿰-B: 더한 스킬 「꿰뚫기」 (마력 20 · 방어 0 · × 1.5 [명세의 값])
+    // 115절 가-1: 스킬 스무 개의 셈 — 갈래 S 단일 · A 범위 · P 패시브 · U 보조 · 값은 balance.csv의 skill2(없으면 아래 출발값)
+    const SK2 = (data && data.balance && data.balance.skill2) || {}, SK2V = (k, d) => SK2[k] != null ? SK2[k] : d;
+    const SK2T = { w_s: ['S', 20], w_a: ['A', 25], w_u: ['U', 10], a_s: ['S', 20], a_a: ['A', 25], a_u: ['U', 10], m_s: ['S', 30], m_a: ['A', 30], m_u: ['U', 15], c_s: ['S', 15], r_s: ['S', 15], r_a: ['A', 20], r_u: ['U', 10] };   // 능동 스킬 · [갈래, 마력] (힐 c_u · 수호의 기도 c_a는 따로)
+    const SK2_ORD = { U: 0, A: 1, S: 2 };
     const groupMax = g => (C.groupMax || [2, 3, 4, 4, 5, 6, 6])[g] || 2;
 
     // 모험가 → 전투 수치. a: { core, lv, risk, spend }, stat(i): 장비 판정 능력치까지 더한 최종 능력치, gearG: 장비 등급(-1 없음)
@@ -61,9 +65,13 @@
       const maxMp = (NEWF ? C.mpBase[c] : C.classMp[c] + a.lv * C.classMpLv[c]) + st(2) * C.mpPerMind + sum('mp') + (a.keepMp || 0);
       const atk = ((NEWF ? C.atkBase[c] + st(c) * C.atkPerCore[c] : C.classAtk[c] + a.lv * C.classAtkLv[c] + st(c)) + sum('atk') + (qk === 'hot' ? QB.hotAtk : 0) + spS('atk') + (set2 ? DB.setAtk : 0) + (EB ? EB.atk : 0) + (a.rareW ? a.rareW.atk || 0 : 0)) * (1 + (mealB || 0)) * (set3 ? 1 + DB.set3Atk : 1);
       let vs = null; if (set3) { vs = {}; for (const m in DGMON) if (DGMON[m] === DGI[SP.find(it => it.set === set3).key].dg) vs[m] = 1 + DB.set3Vs; }
-      return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
+      const K2 = Array.isArray(a.sk2) ? a.sk2.map(k => k.id) : null, k2 = id => !!(K2 && K2.includes(id));   /* 115절 가-1 (skill2,on 판만 · a.sk2가 있을 때만): 패시브는 싸움에 들어갈 때의 값에 곱함 */
+      const maxHp2 = maxHp * (k2('w_p') ? SK2V('wHp', 1.2) : 1), maxMp2 = maxMp * (k2('m_p') ? SK2V('mMp', 1.3) : 1);
+      if (K2) return Object.assign(unitBase(), { hp: maxHp2, maxHp: maxHp2, mp: maxMp2, maxMp: maxMp2, sk2: K2, heal: c === 3 ? (C.healBase + st(3) * C.healPerSpirit) * (k2('c_p') ? SK2V('cHeal', 1.3) : 1) : 0 });
+      return unitBase();
+      function unitBase() { return { a, core: c, row: POS[c], hp: maxHp, maxHp, mp: maxMp, maxMp, atk, def: sum('def') + spS('def'), mdef: 0, vs, rare: SP.some(it => it.rare),
         evade: 0, crit: st(1) * C.critPerDex, speed: 1 + st(4) * C.speedPerSkill, agi: st(1), skill: st(4), stat: [st(0), st(1), st(2), st(3), st(4)],   // stat: 일 칸 · 함정의 셈 (2026-11-27 바닥 5)
-        pierce: !!(a.skills && a.skills.some(k => k && k.id === 'pierce')), heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, pots2: a.pots2 || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 };
+        pierce: !!(a.skills && a.skills.some(k => k && k.id === 'pierce')), heal: c === 3 ? C.healBase + st(3) * C.healPerSpirit : 0, pots: a.pots || 0, pots2: a.pots2 || 0, mpots: a.mpots || 0, potLine: C.potionHp[a.risk], down: false, used: 0, cover: qk === 'devoted' ? QB.devotedCover : 0 }; }
     }
 
     // 전투. units: unit() 배열, enemies: [{hp, atk, def, boss, name}], g: 의뢰 등급, R: 0~1 난수 함수(없으면 고정 씨앗), wantLog: 미니 뷰 기록
@@ -94,6 +102,7 @@
       const vary = () => 1 + (rnd() * 2 - 1) * C_.dmgVar;
       const strike = (u, mult, tgt, k) => {                      // 한 번의 타격: (공격 × 배율 × 흔들림 [× 치명타]) − 방어, 0 미만이면 0
         if (st.x && st.x.ambush && !u._amb) { mult *= st.x.ambush; u._amb = 1; }   /* 109절 2: 숲 어귀 — 그 싸움에서 각자의 첫 공격 × ambush */
+        if (u.sk2) { if (u.sk2.includes('a_p') && u._apW !== st.wi) { mult *= SK2V('aFirst', 1.2); u._apW = st.wi; } if (tgt.mark != null && st.round <= tgt.mark) mult *= SK2V('aMark', 1.25); }   /* 115절: 매복 사격(무리마다 첫 공격) · 표적 찍기가 걸린 적 */
         let d = u.atk * mult * vary() * ((u.vs && tgt.mon && u.vs[tgt.mon]) || 1), crit = 0;   // 2026-11-20 세트 3부위: 그 던전 몬스터 상대 ×
         if (rnd() < u.crit) { d *= C_.critMult; crit = 1; }
         const dealt = Math.max(0, d - (u.core === 2 || k === 'pierce' ? 0 : tgt.def)) * (u.dmgMul || 1); tgt.hp -= dealt;   /* 107절 1: 작은 침공의 유리한 직업 — 주는 피해 × (없으면 1) */    // 2026-11-27 바닥 5 (16-5): 마법사의 공격은 방어를 무시 · 62절 꿰뚫기도
@@ -102,8 +111,33 @@
       const front = list => list.find(e => e.hp > 0);
       const behind = (list, e) => { const k = list.indexOf(e); return list.slice(k + 1).find(x => x.hp > 0); };
       const alive = () => P.reduce((t, u) => t + (u.down ? 0 : u.hp), 0);
+      const sk2Act = (x, W, t0) => {   // 115절 가-1: 나가는 법 — 쓸 까닭이 없는 때에는 굴리지 않음 · 마력이 모자라면 건너뜀
+        const L = W.filter(e => e.hp > 0), act = x.sk2.filter(id => SK2T[id]).sort((p, q) => SK2_ORD[SK2T[p][0]] - SK2_ORD[SK2T[q][0]]), rate = SK2V('rate', 0.2);
+        for (const id of act) { const [kd, mp] = SK2T[id];
+          if (kd === 'A' && L.length < 2) continue;
+          if (id === 'w_u' && L.every(e => e.taunt === x.id)) continue;
+          if (id === 'm_u' && L.every(e => e.frost)) continue;
+          if (id === 'a_u') { const e = L.slice().sort((p, q) => q.hp - p.hp)[0]; if (e.mark != null && e.mark >= st.round) continue; }   /* 115절: 도발과 같은 꼴 — 이미 걸려 있으면 굴리지 않음(서리 안개 · 표적 찍기 · 발 걸기) */
+          if (id === 'r_u' && !L.some(e => !e.boss && !e.skip)) continue;
+          if (x.mp < mp || !(rnd() < rate)) continue;
+          x.mp -= mp;
+          if (id === 'w_s' || id === 'a_s') { strike(x, 1, t0, id); const t1 = front(W); if (t1) strike(x, 1, t1, id); }
+          else if (id === 'w_a') { for (const e of L) if (e.hp > 0) strike(x, SK2V('wSweep', 0.7), e, id); }
+          else if (id === 'a_a') { for (const e of L.slice(0, 3)) if (e.hp > 0) strike(x, SK2V('aPierce', 0.8), e, id); }
+          else if (id === 'm_s') strike(x, SK2V('mIce', 2), t0, id);
+          else if (id === 'm_a') { for (const e of L) if (e.hp > 0) strike(x, 1.5, e, id); }
+          else if (id === 'c_s') strike(x, SK2V('cJudge', 1.5), t0, id);
+          else if (id === 'r_s') strike(x, 1.5, t0, id);
+          else if (id === 'r_a') { for (const e of L) if (e.hp > 0) strike(x, SK2V('rStar', 0.6), e, id); }
+          else if (id === 'w_u') { for (const e of L) e.taunt = x.id; push({ t: 'skill', by: x.id, k: id, mp: Math.round(x.mp) }); }
+          else if (id === 'a_u') { const e = L.slice().sort((p, q) => q.hp - p.hp)[0]; e.mark = st.round + 1; push({ t: 'skill', by: x.id, k: id, to: e.i, mp: Math.round(x.mp) }); }
+          else if (id === 'm_u') { for (const e of L) e.frost = true; push({ t: 'skill', by: x.id, k: id, mp: Math.round(x.mp) }); }
+          else if (id === 'r_u') { const e = L.filter(z => !z.boss && !z.skip).sort((p, q) => q.hp - p.hp)[0]; e.skip = true; push({ t: 'skill', by: x.id, k: id, to: e.i, mp: Math.round(x.mp) }); }
+          return true; }
+        return false; };
       if (!st.open) { st.open = true; push({ t: 'wave', n: st.wi + 1 });   // 결정 42-36 · 42-40 (5-37): 몬스터의 공격 타이머는 내려앉은 뒤부터 — 무리의 k째(0부터)는 d_k = 0.12 × (k+1) + 0.42걸음 늦게 시작 · 첫 무리는 걷는 걸음에 이미 나왔으므로 − 1걸음(0 아래면 0) [임시]
-        W.forEach((e, k) => { const d = Math.max(0, 0.12 * (k + 1) + 0.42 - (st.wi === 0 ? 1 : 0)); e.gauge = -100 * (e.speed || 1) * d; }); }
+        W.forEach((e, k) => { const d = Math.max(0, 0.12 * (k + 1) + 0.42 - (st.wi === 0 ? 1 : 0)); e.gauge = -100 * (e.speed || 1) * d; });
+        { const gc = P.find(u => u.sk2 && !u.down && u.sk2.includes('c_a') && u.mp >= SK2V('cGuardMp', 15)); if (gc) { gc.mp -= SK2V('cGuardMp', 15); st.guardW = st.wi; push({ t: 'skill', by: gc.id, k: 'c_a', mp: Math.round(gc.mp) }); } } }   /* 115절: 수호의 기도 — 무리가 시작될 때 마력이 되면 한 사람이 한 번(겹치지 않음 · 확률 아님) */
       if (W.some(e => e.hp > 0)) {
         st.round++;
         const actors = [...P.filter(u => !u.down), ...W.filter(e => e.hp > 0)];
@@ -120,6 +154,7 @@
               const hurt = P.filter(p => (st.x && st.x.downRegen ? !p.fled : !p.down) && p.hp < p.maxHp * 0.5).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0];
               if (x.heal && hurt && x.mp >= C_.healMp) { x.mp -= C_.healMp; const before = hurt.hp; hurt.hp = Math.min(hurt.maxHp, hurt.hp + x.heal); push({ t: 'heal', by: x.id, to: hurt.id, hp: hurt.hp, d: Math.round(hurt.hp - before), mp: Math.round(x.mp) }); continue; }
               const t0 = front(W); if (!t0) break;
+              if (x.sk2) { if (sk2Act(x, W, t0)) continue; if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp; strike(x, PIERCE.mult, t0, 'pierce'); } else strike(x, 1, t0, null); continue; }   /* 115절: 가진 능동 스킬을 보조 → 범위 → 단일로 하나씩 굴려 먼저 나온 하나 · 꿰뚫기의 책은 그대로 */
               const cost = skillMp(x.core);
               if (x.core !== 3 && x.mp >= cost && rnd() < skillRate()) {
                 x.mp -= cost;
@@ -132,9 +167,13 @@
               if (x.hp <= 0) continue;
               const live = P.filter(q => !q.down); if (!live.length) break;
               let tgt = live[0];
-              if (tgt.hp < tgt.maxHp * 0.3) { const cv = live.find(q => q !== tgt && q.cover && q.hp >= q.maxHp * q.cover); if (cv) { if (!cv.covered) push({ t: 'cover', by: cv.id, to: tgt.id }); cv.covered = (cv.covered || 0) + 1; tgt = cv; } }   // 2026-11-20 헌신: 위기(체력 30% 아래)의 동료 대신 맞음
+              if (x.skip) { x.skip = false; push({ t: 'skip', by: x.i }); continue; }   /* 115절: 발 걸기 — 그 적의 차례 한 번을 쉼 */
+              const tau = x.taunt != null ? live.find(q => q.id === x.taunt) : null; if (x.taunt != null) x.taunt = null;   /* 115절: 도발 — 다음 공격 한 번의 표적(쓰러지지 않았으면) · 헌신보다 먼저 */
+              if (tau) tgt = tau;
+              else if (tgt.hp < tgt.maxHp * 0.3) { const cv = live.find(q => q !== tgt && q.cover && q.hp >= q.maxHp * q.cover); if (cv) { if (!cv.covered) push({ t: 'cover', by: cv.id, to: tgt.id }); cv.covered = (cv.covered || 0) + 1; tgt = cv; } }   // 2026-11-20 헌신: 위기(체력 30% 아래)의 동료 대신 맞음
+              if (tgt.sk2 && tgt.sk2.includes('r_p') && rnd() < SK2V('rDodge', 0.15)) { if (st.log) push({ t: 'miss', to: tgt.id, by: x.i, k: 'r_p' }); x.frost = false; continue; }   /* 115절: 날랜 몸 — 15% 피함 */
               const vr = vary(), cr = !!(x.crit && rnd() < x.crit);   // 79절 (2026-12-03 유키 · 결정 42-30): 굴림의 차례(빠르기 → 치명타)와 횟수는 옛 줄 그대로 — 결과만 이름에 담음
-              const dealt = Math.max(0, x.atk * vr * (cr ? C_.critMult : 1) - tgt.def) * (tgt.dmgTaken || 1);
+              const dealt = Math.max(0, x.atk * vr * (cr ? C_.critMult : 1) * (x.frost ? SK2V('mFrost', 0.75) : 1) - tgt.def) * (tgt.dmgTaken || 1) * (st.guardW != null && st.guardW === st.wi ? SK2V('cGuard', 0.85) : 1); if (x.frost) x.frost = false;   /* 115절: 서리 안개(다음 공격 한 번 ×0.75) · 수호의 기도(그 무리 동안 ×0.85) — 끈 판은 둘 다 없음 */
               if (st.sure && (tgt.dodge || tgt.hp - dealt <= 0)) { tgt.dodge = true; if (st.log) push({ t: 'miss', to: tgt.id, by: x.i }); continue; }   // 2026-12-07 81절 · 결정 42-114: 꼭 해내는 리퀘스트(st.sure — 튜토리얼 · 들개 떼 우두머리)에서는 이 한 대로 쓰러질 때부터 그 사람에게 오는 공격을 모두 피함 (다른 싸움은 이 줄을 지나지 않음)
               tgt.hp -= dealt;   // 2026-11-27 바닥 5: 몬스터의 치명타(16-2 · 치명타가 있는 몬스터만 굴림) · 덧대기(받는 피해 ×)
               if (tgt.hp <= 0 && tgt.kit && tgt.kit.left > 0) {   // 결정 39-2 · 42-44 (5-38): 구급 주머니 — 쓰러지는 그 순간 다시 일어남(최대 체력의 20% · 윗급 40% [임시]) · 한 원정에 한 번 · 마력은 그대로
