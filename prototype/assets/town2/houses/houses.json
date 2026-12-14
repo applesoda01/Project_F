@@ -1,0 +1,93 @@
+{
+ "looks": {
+  "s1": "1단계 움막 (1×1만) — 갈색 판자 지붕",
+  "s2": "2단계 목조 — 갈색 널지붕",
+  "s3": "3·4단계 회반죽 — 붉은 기와",
+  "s5": "5단계 석조 — 푸른 기와"
+ },
+ "naming": "{크기}_{외관}_f{층수} — 지붕색은 재료마다 하나(색 번호 c는 쓰지 않음)",
+ "display_1x1_width_px": 85,
+ "flip": "2×1(gx 방향으로 긴 집)은 좌우 반전, ax → w-ax",
+ "scale_store": 2,
+ "draw_scale": 0.5,
+ "note": "2 : 1 칸(칸 가로 170px로 그림). ax,ay = 차지한 칸의 앞 꼭짓점(파일 픽셀). 그리기: drawImage(img, X-ax*0.5, Y-ay*0.5, w*0.5, h*0.5).",
+ "sets": {
+  "1x1_s1_f1": {
+   "w": 190,
+   "h": 234,
+   "ax": 95,
+   "ay": 234,
+   "file": "town2/houses/1x1_s1_f1.png"
+  },
+  "1x1_s2_f1": {
+   "w": 190,
+   "h": 241,
+   "ax": 95,
+   "ay": 241,
+   "file": "town2/houses/1x1_s2_f1.png"
+  },
+  "1x1_s3_f1": {
+   "w": 190,
+   "h": 244,
+   "ax": 95,
+   "ay": 244,
+   "file": "town2/houses/1x1_s3_f1.png"
+  },
+  "1x1_s3_f2": {
+   "w": 190,
+   "h": 372,
+   "ax": 95,
+   "ay": 372,
+   "file": "town2/houses/1x1_s3_f2.png"
+  },
+  "1x1_s5_f1": {
+   "w": 190,
+   "h": 241,
+   "ax": 95,
+   "ay": 241,
+   "file": "town2/houses/1x1_s5_f1.png"
+  },
+  "1x1_s5_f2": {
+   "w": 190,
+   "h": 374,
+   "ax": 95,
+   "ay": 374,
+   "file": "town2/houses/1x1_s5_f2.png"
+  },
+  "1x2_s2_f1": {
+   "w": 275,
+   "h": 281,
+   "ax": 95,
+   "ay": 281,
+   "file": "town2/houses/1x2_s2_f1.png"
+  },
+  "1x2_s3_f1": {
+   "w": 275,
+   "h": 284,
+   "ax": 95,
+   "ay": 284,
+   "file": "town2/houses/1x2_s3_f1.png"
+  },
+  "1x2_s3_f2": {
+   "w": 275,
+   "h": 413,
+   "ax": 95,
+   "ay": 413,
+   "file": "town2/houses/1x2_s3_f2.png"
+  },
+  "1x2_s5_f1": {
+   "w": 275,
+   "h": 282,
+   "ax": 95,
+   "ay": 282,
+   "file": "town2/houses/1x2_s5_f1.png"
+  },
+  "1x2_s5_f2": {
+   "w": 275,
+   "h": 429,
+   "ax": 95,
+   "ay": 429,
+   "file": "town2/houses/1x2_s5_f2.png"
+  }
+ }
+}
