@@ -10,7 +10,7 @@
   let stage = null, getS = null, hooks = {}, cv = null, g = null, ui = null, mm = null, st = null, raf = 0, last = 0;
   const BW = 3840, BH = 2200, VW = 1920, VH = 1080;
   const BOARD = { src: 'assets/defense/battlefield_1214.jpg', src2: 'assets/defense/backboard_1210.jpg',   /* 118-6 (결정 42-304): 싸움터 그림 — 없으면 앞의 백보드 */ ox: 3273.6, oy: -227.6, dx: 42.48, dy: 24.64,   // 값은 이 한곳에 (백보드의 풀이 그대로 · 모두 임시)
-    spawn: [10, 79], line: [66, 42, 20], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 22.3], gate: 17, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 22.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], ft: { ft_tower: [13.5, 66.5], ft_bar: [10, 46], ft_wall: [10, 17] } };   /* 117절: 방어 건물의 자리 [임시] · 118-5 (결정 42-303): 방벽 · 마을의 문 gy 15 → 17 · 3차 선 18 → 20(적이 서는 줄 20.3 → 22.3 · 하늘 끝 20.5 → 22.5) — 그림의 자리만(규칙은 이 값을 쓰지 않음) */
+    spawn: [10, 79], line: [66, 42, 20], advGx: k => 8.6 + 0.95 * k, foeGy: [68.3, 44.6, 22.3], gate: 17, town: [10, 9], sky: [3, 80, 21], skyEnd: [9.2, 22.5], river: [44, 47.5], bridge: [43.6, 47.9], road: [9, 11], barGap: 1.4, ft: { ft_tower: [13.5, 66.5], ft_bar: [10, 49.5],   /* 118-7 (결정 42-309): 방책 46 → 49.5(다리를 벗어난 숲 쪽 어귀) · 방책이 선 동안 2차의 적은 방책의 숲 쪽 barGap 칸에 멈춤 */ ft_wall: [10, 17] } };   /* 117절: 방어 건물의 자리 [임시] · 118-5 (결정 42-303): 방벽 · 마을의 문 gy 15 → 17 · 3차 선 18 → 20(적이 서는 줄 20.3 → 22.3 · 하늘 끝 20.5 → 22.5) — 그림의 자리만(규칙은 이 값을 쓰지 않음) */
   const B = (gx, gy) => [BOARD.ox + (gx - gy) * BOARD.dx, BOARD.oy + (gx + gy) * BOARD.dy];
   const img = new Image(); let imgOk = false; img.onload = () => { imgOk = img.naturalWidth > 0; }; img.onerror = () => { imgOk = false; if (img.src.indexOf(BOARD.src2) < 0) img.src = BOARD.src2; };   /* 118-6: 싸움터 그림이 없으면 백보드로 */
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
@@ -65,7 +65,8 @@
   }
   function banner(text, sub, dur) { st.banner = { text, sub, t0: now(), t1: now() + (dur || 2.2) }; }
   function num(x, y, text, color) { st.nums.push({ x: x + (Math.random() * 16 - 8), y, text, color, t0: now() }); }
-  const foeSpot = (L, i, n, boss, sky) => { if (boss) return B(10, BOARD.foeGy[L] + 0.6); const per = 3, row = Math.floor(i / per), k = i % per, m = Math.min(per, n - row * per); const p = B(10 + (k - (m - 1) / 2) * 0.95, BOARD.foeGy[L] + row * 0.9); return sky ? [p[0], p[1]] : p; };
+  const fGy = L => L === 1 && st && st.bar > 0 ? BOARD.ft.ft_bar[1] + BOARD.barGap : BOARD.foeGy[L];   /* 118-7: 방책이 서 있으면 그 앞 · 무너지면 지금의 2차 앞(44.6) */
+  const foeSpot = (L, i, n, boss, sky) => { if (boss) return B(10, fGy(L) + 0.6); const per = 3, row = Math.floor(i / per), k = i % per, m = Math.min(per, n - row * per); const p = B(10 + (k - (m - 1) / 2) * 0.95, fGy(L) + row * 0.9); return sky ? [p[0], p[1]] : p; };
   function walk(o, to, dur) { o.from = [o.x, o.y]; o.to = to; o.m0 = now(); o.m1 = now() + dur; }
   function seg() {
     const sg = st.q.shift(); st.seg = sg; st.ev = []; st.ei = 0; const RD = 0.42;
@@ -103,7 +104,7 @@
     else if (e.t === 'rise') { const a = ac(e.to); if (a) { a.down = false; a.hp = e.hp; a.anim = 'idle'; a.glow = 0.6; a.downT = null; num(a.x, a.y - 66, '일어남!', '#9fe0a0'); } }
     else if (e.t === 'heal' || e.t === 'potion') { const a = ac(e.to); if (a) { a.hp = e.hp; a.glow = 0.5; num(a.x, a.y - 66, '+' + e.d, '#7be08a'); } }
     else if (e.t === 'bar') st.bar = e.hp;
-    else if (e.t === 'barBroken') { st.bar = 0; banner('방책이 무너졌습니다!', '이제 적이 한꺼번에 덤빕니다', 1.8); }
+    else if (e.t === 'barBroken') { st.bar = 0; banner('방책이 무너졌습니다!', '이제 적이 한꺼번에 덤빕니다', 1.8); if (st.seg && st.seg.line === 1) { const L = st.foes.filter(f => !f.dead), n = L.filter(f => !f.boss).length; L.forEach((f, k) => walk(f, foeSpot(1, k, n, f.boss, f.sky), 1.6)); } }   /* 118-7: 무너지면 다리를 건너 2차 앞으로 */
   }
   // ---------- 갱신 · 그리기 ----------
   function loop(ts) {
@@ -146,8 +147,8 @@
         if (a.down) { const k = a.downT == null ? 0 : Math.min(1, (now() - a.downT) / (8 * 0.42)); bar(x, y - 46, 34, k, '#8fd0ff'); }   // 누운 사람: 차오르는 작은 막대 → 40%에 일어남
         else if (a.hp < a.maxHp) bar(x, y - H - 8, 38, a.hp / a.maxHp, '#5aa34a'); }
     }
-    if (!dReady('bar_ok')) { const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
-    else {  const p = B(10, 46); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
+    if (!dReady('bar_ok')) { const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
+    else {  const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
     { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
     drawForts(cx, cy, 1);   /* 118-3: 이름 · 점 · 빈 터는 위에 */
     for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = '800 20px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x - cx, n.y - cy - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x - cx, n.y - cy - k * 30); g.restore(); }
