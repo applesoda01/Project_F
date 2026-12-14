@@ -4571,6 +4571,13 @@
   const FTC = s => Object.assign({}, (GD.balance || {}).fort || {}, s.cfg.fort || {}), FTON = s => !!(FTC(s).on && RON(s) && RC(s).lines);
   const FT_IDS = ['ft_tower', 'ft_bar', 'ft_wall'], FT_NAME = { ft_tower: '망루', ft_bar: '돌 방책', ft_wall: '마을 방벽' }, FT_LINE = { ft_tower: 0, ft_bar: 1, ft_wall: 2 }, FT_KEY = { ft_tower: 'tower', ft_bar: 'bar', ft_wall: 'wall' };   // [임시 이름]
   const FT_DEF = { tower: [0.1, 0.2, 0.3], bar: [50, 100, 150], wall: [30, 60, 100], cost: [150, 300, 600] };
+  // 119절: 비행 타입(sky2,on 1 · raid,lines 판 · ?v7=1도 켜지 않음) — 근접(전사 · 도적)의 일반 공격은 하늘 적에게 sky2,melee의 몫만
+  const SK2Y = s => Object.assign({}, (GD.balance || {}).sky2 || {}, s.cfg.sky2 || {}), SKY2ON = s => !!(SK2Y(s).on && RON(s) && RC(s).lines);
+  function sky2Reach(s, a) {   // 배치 화면의 표시: ok 닿음 · skill 스킬로만 · half 일반은 몫만 · none 닿지 않음(공격 스킬이 없는 전사 · 도적)
+    if (a.core !== 0 && a.core !== 4) return 'ok'; if ((SK2Y(s).melee || 0) > 0) return 'half';
+    const atk = Array.isArray(a.sk2) && SK2ON(s) ? a.sk2.some(k => SK2D[k.id] && (SK2D[k.id].t === 'S' || SK2D[k.id].t === 'A')) : true;   // 스킬 스물이 꺼진 판은 직업 스킬(더블 스윙 · 급소 찌르기)이 늘 있음
+    return atk || (a.skills || []).some(k => k && k.id === 'pierce') ? 'skill' : 'none';
+  }
   const ftArr = (s, k) => { const v = FTC(s)[k]; return Array.isArray(v) ? v : v != null ? [v] : FT_DEF[k]; };
   const ftLv = (s, id) => FTON(s) ? ((s.fort || {})[id] || 0) : 0;
   const ftVal = (s, id, lv) => { const L = lv != null ? lv : ftLv(s, id); return L > 0 ? (ftArr(s, FT_KEY[id])[L - 1] || 0) : 0; };   // 망루 = 피해 배율의 덧 · 방책 · 방벽 = 내구의 덧
@@ -4634,7 +4641,7 @@
       const P = run.lines[L].map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive);
       if (run.broken[L] != null || !P.length) { if (wantLog) segs.push({ kind: 'pass', line: L, wave: w, n: at.length, why: run.broken[L] != null ? 'broken' : 'empty' }); pass = at; continue; }
       const ftT = L === 0 ? ftVal(s, 'ft_tower') : 0, U = P.map(a => { const u = Object.assign(unitOf(s, a, 0), favOf(C, a)), h = run.hp[a.id]; if (ftT) u.dmgMul = (u.dmgMul || 1) * (1 + ftT);   /* 117절: 망루 — 1차의 아군이 주는 피해 × (유리한 직업 · 숲 어귀와 곱) */ u.hp = h == null ? u.hp : Math.min(u.maxHp, h); u.down = !!run.dn[a.id]; u.pots = run.pots[a.id] || 0; u.pots2 = 0; return u; });
-      const X = Object.assign({}, X0, L === 0 ? { ambush: RLV(s, 'ambush', 2) } : null, L === 1 && run.bar > 0 ? { bar: { hp: run.bar, limit: RLV(s, 'barLimit', 3), hit: RLV(s, 'barHit', 2) } } : null);
+      const X = Object.assign({}, X0, SKY2ON(s) ? { sky2: { melee: SK2Y(s).melee || 0 } } : null, L === 0 ? { ambush: RLV(s, 'ambush', 2) } : null, L === 1 && run.bar > 0 ? { bar: { hp: run.bar, limit: RLV(s, 'barLimit', 3), hit: RLV(s, 'barHit', 2) } } : null);
       const seg = wantLog ? { kind: 'line', line: L, wave: w, units: U.map(u => ({ id: u.a.id, hp: u.hp, maxHp: u.maxHp, core: u.core, pots: u.pots || 0 })), foes: at.map(e => Object.assign({}, e)), bar0: run.bar } : null;
       const r = CB.fightX(U, at, C.group, Rnd, !!wantLog, X), by = new Map(r.units.map(u => [u.a, u]));
       for (const u of U) { const x = by.get(u.a); if (!x) continue; u.hp = x.down ? 0 : x.hp; u.down = x.down; u.pots = x.pots; u.usedPots = x.used || 0; if (x.down || x.rose) down.add(u.a.id); run.hp[u.a.id] = u.hp; run.dn[u.a.id] = u.down; run.pots[u.a.id] = u.pots || 0; }
@@ -4690,7 +4697,7 @@
     if (R.st !== 'notice' && R.st !== 'live' && R.st !== 'place') return v;
     const K = raidCfg(s), fav = R.scout >= 1 ? K.fav : null, defs = raidDefs(s, true);
     v.name = R.scout >= 1 ? K.kind.name : null; v.favCls = fav ? fav.map(i => CLASS1[i]) : null;
-    v.waves = K.waves.map((w, i) => ({ i, boss: !!w.boss, n: R.scout >= 2 ? w.n : null, name: R.scout >= (w.boss ? 3 : 1) ? w.name : null }));
+    v.waves = K.waves.map((w, i) => ({ i, boss: !!w.boss, n: R.scout >= 2 ? w.n : null, name: R.scout >= (w.boss ? 3 : 1) ? w.name : null, ...(SKY2ON(s) && R.scout >= 2 && w.sky ? { sky: true } : {}) }));   /* 119절: 비행은 정찰 2단계부터(땅 · 하늘의 길과 같은 때) */
     v.boss = R.scout >= 3 ? { name: K.waves[2].name, hp: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { hp: 300 }).hp * K.waves[2].hp), atk: Math.round(((GD.content.monsters || []).find(m => m.id === 'mon_05') || { atk: 55 }).atk * K.waves[2].atk) } : null;
     v.away = aliveAdvs(s).filter(a => raidAway(s, a)).map(a => a.name);   /* 111-2 ③ */
     v.ready = defs.length; v.favN = fav ? defs.filter(a => fav.includes(a.core)).length : null; v.odds = R.scout >= 1 && R.odds != null ? Math.round(R.odds * 100) : null;
@@ -5093,6 +5100,7 @@
   Object.assign(api, { SK2D, SK2_SRC, SK2_WHY, SK2_TN, SK2_TAG, sk2Icon, SK2ON, SK2C, sk2Ensure, skillAdd, skillNext, sk2Cnt, sk2Env });   /* 115절 */
   Object.assign(api, { f2MonthT: s => f2Month(s), f2BeatT: s => f2Beat(s), f2Pick, F2ON, f2View, f2LvWhy, f2LvUp, f2Upkeep, f2Gain, f2Of, F2_NEW, F2_STNM, reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
+  Object.assign(api, { SKY2ON, SK2Y, sky2Reach });   /* 119절 */
   Object.assign(api, { FTON, FTC, FT_IDS, FT_NAME, ftLv, ftVal, ftWhy, ftBuy, ftView, ftBot, barMaxOf, townMaxOf });   /* 117절 */
   Object.assign(api, { LINE_NAME, raidPlaceOpen, raidPlaceWhy, raidPlace, raidBegin, raidPlaceFor, raidFixBar, raidLineView, raidPredLines, raidLineRunT: (s, P) => raidLineRun(s, P), raidLineWaveT: (s, run, C, R, log) => raidLineWave(s, run, C, R, log) });   // 109절 V7 방어선 (raid,lines)
   Object.assign(api, { ROPS, OPS, raidOpP, raidOpWhy, raidOp, raidOpView });   // 110절 V7 사전 작전 (raid,ops)

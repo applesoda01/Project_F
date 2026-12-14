@@ -83,7 +83,7 @@
       opt = opt || {};
       const P = units.map((u, k) => { const o = Object.assign({}, u, { gauge: 0, ally: true, id: u.id != null ? u.id : (u.a ? u.a.id : undefined), k }); delete o.a; return o; });   // 2026-11-27 바닥 ①: 상태에는 모험가 객체를 넣지 않고 아이디만 (저장할 때 모험가가 두 번 적히지 않게). k = 넘겨받은 순번
       P.sort((x, y) => POS[x.core] - POS[y.core] || y.maxHp - x.maxHp);                 // 자동 배치: 맨 앞 → 맨 뒤
-      const E = enemies.map((e, i) => ({ i, name: e.name, mon: e.mon, hp: e.hp, maxHp: e.hp, atk: e.atk, def: e.def || 0, boss: !!e.boss, gauge: 0, speed: e.speed || 1, crit: e.crit || 0 }));   // 2026-11-27 바닥 5 (16-3): 몬스터의 빠르기 · 치명타 (옛 몬스터는 1 · 0)
+      const E = enemies.map((e, i) => ({ i, name: e.name, mon: e.mon, hp: e.hp, maxHp: e.hp, atk: e.atk, def: e.def || 0, boss: !!e.boss, gauge: 0, speed: e.speed || 1, crit: e.crit || 0, ...(opt.x && opt.x.sky2 && e.sky ? { sky: true } : {}) }));   /* 119절: sky2 판만 — 하늘 적은 끝까지 떠 있음 */   // 2026-11-27 바닥 5 (16-3): 몬스터의 빠르기 · 치명타 (옛 몬스터는 1 · 0)
       if (DB && DB.on && DB.rare && P.some(u => u.rare)) for (const u of P) if (!u._rp) { u.atk *= 1 + DB.rareParty; u._rp = 1; }   // 2026-11-20 레어 장신구: 같은 파티 전원 공격 + (방을 이어 가도 한 번만)
       const X = opt.x || null, normal = E.filter(e => !e.boss), bosses = E.filter(e => e.boss), gs = X && X.bar && X.bar.hp > 0 ? X.bar.limit : groupMax(g), waves = [];   /* 109절 2: 방어선의 싸움(opt.x)만 — 방책이 서 있으면 한 번에 limit마리 */   // 물결은 적의 순번(i)으로 적음 (저장할 수 있게)
       for (let k = 0; k < normal.length; k += gs) waves.push(normal.slice(k, k + gs).map(e => e.i));
@@ -109,6 +109,11 @@
         push({ t: 'hit', by: u.id, to: tgt.i, hp: Math.max(0, tgt.hp), c: crit, k, d: Math.round(dealt), mp: Math.round(u.mp) });
       };
       const front = list => list.find(e => e.hp > 0);
+      const hitN = (x, t0, W) => {   // 119절 (sky2 판 · 방어선): 근접(전사 · 도적 — 뿌리 직업)의 일반 공격은 하늘 적에게 sky2.melee의 몫만 · 땅의 적이 있으면 그 적 · 몫이 0이고 땅이 없으면 닿지 않음(기록 한 줄)
+        const K = st.x && st.x.sky2; if (!K || !t0.sky || (x.core !== 0 && x.core !== 4)) return strike(x, 1, t0, null);
+        const gr = W.find(e => e.hp > 0 && !e.sky); if (gr) return strike(x, 1, gr, null);
+        const m = K.melee || 0; if (m > 0) return strike(x, m, t0, null);
+        push({ t: 'nohit', by: x.id, to: t0.i }); };
       const behind = (list, e) => { const k = list.indexOf(e); return list.slice(k + 1).find(x => x.hp > 0); };
       const alive = () => P.reduce((t, u) => t + (u.down ? 0 : u.hp), 0);
       const sk2Act = (x, W, t0) => {   // 115절 가-1: 나가는 법 — 쓸 까닭이 없는 때에는 굴리지 않음 · 마력이 모자라면 건너뜀
@@ -154,7 +159,7 @@
               const hurt = P.filter(p => (st.x && st.x.downRegen ? !p.fled : !p.down) && p.hp < p.maxHp * 0.5).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0];
               if (x.heal && hurt && x.mp >= C_.healMp) { x.mp -= C_.healMp; const before = hurt.hp; hurt.hp = Math.min(hurt.maxHp, hurt.hp + x.heal); push({ t: 'heal', by: x.id, to: hurt.id, hp: hurt.hp, d: Math.round(hurt.hp - before), mp: Math.round(x.mp) }); continue; }
               const t0 = front(W); if (!t0) break;
-              if (x.sk2) { if (sk2Act(x, W, t0)) continue; if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp; strike(x, PIERCE.mult, t0, 'pierce'); } else strike(x, 1, t0, null); continue; }   /* 115절: 가진 능동 스킬을 보조 → 범위 → 단일로 하나씩 굴려 먼저 나온 하나 · 꿰뚫기의 책은 그대로 */
+              if (x.sk2) { if (sk2Act(x, W, t0)) continue; if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp; strike(x, PIERCE.mult, t0, 'pierce'); } else hitN(x, t0, W); continue; }   /* 115절: 가진 능동 스킬을 보조 → 범위 → 단일로 하나씩 굴려 먼저 나온 하나 · 꿰뚫기의 책은 그대로 */
               const cost = skillMp(x.core);
               if (x.core !== 3 && x.mp >= cost && rnd() < skillRate()) {
                 x.mp -= cost;
@@ -162,7 +167,7 @@
                 else if (x.core === 2) { for (const e of W) if (e.hp > 0) strike(x, 1.5, e, 'fire'); }                // 파이어볼: 앞에 나온 무리 전체 (2026-11-27 바닥 5 · 16-11)
                 else strike(x, 1.5, t0, 'stab');                                                                                                    // 급소 찌르기: 1.5배 한 번
               } else if (x.pierce && x.mp >= PIERCE.mp && rnd() < extraRate()) { x.mp -= PIERCE.mp; strike(x, PIERCE.mult, t0, 'pierce'); }   // 62절 꿰-B · 꿰-C · 꿰-E: 직업 스킬이 먼저 · 가진 사람만 난수를 굴림
-              else strike(x, 1, t0, null);
+              else hitN(x, t0, W);   /* 119절: 끈 판은 strike(x, 1, t0, null) 그대로 */
             } else {                                             // 적 행동: 살아 있는 맨 앞 아군부터
               if (x.hp <= 0) continue;
               const live = P.filter(q => !q.down); if (!live.length) break;
