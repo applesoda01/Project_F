@@ -13,6 +13,8 @@
 | `ltx_base_lastframe.json` | LTX 그래프(마지막 프레임 고정). 노드 398:376 프롬프트 · 398:373 부정 · 398:339/338 시드 · 395 · E1 그림 · 75 저장 이름 | ComfyUI `/prompt`에 `{prompt, front:true}`로 보냄 |
 | `base_nolast.json` | 마지막 프레임 고정 없는 LTX 그래프(쓰러짐용) | 위와 같음 |
 | `ltx_jobs_SEARCH1 · MON1 · EAT1.json` | 실제로 돌린 작업 목록(프롬프트 · 시드 · 저장 이름) | 다시 만들 때 프롬프트를 참고 |
+| `bw_key.py` · `bw_build.py` · `bw_preview.py` · `bw_run_all.py` · `bw_review.py` | **초록 바탕** 몬스터 영상(2026-12-15 박쥐 · 망령) → 키잉(초록 거리 + 초록 번짐 누름) → 16칸 고르기(서 있음: 한 바퀴 또는 영상 전체 중 이음매가 덜 튀는 쪽 · 공격: 움직임 구간 · 쓰러짐: 멎는 칸까지) → 넷에 같은 배율(가장 큰 동작이 칸에 들어가게) · 발의 자리 (128, 197) · 떠 있음 박쥐 30 · 망령 10 → 256×220 · 8열 webp + json · 바탕 셋 미리보기 | `CHOICE=choice.json python3 bw_run_all.py` (맨 위의 `V` · `OUT`을 고침) · `python3 bw_review.py bat` (후보 영상을 한 장에) |
+| `ltx_jobs_BW1.json` | 위 28편의 작업 목록(프롬프트 · 시드 · 저장 이름) | 다시 만들 때 프롬프트를 참고 |
 
 주의
 - 게임 사본에서 `tools/data_build.py`를 돌릴 때는 사본의 `assets`가 저장소를 가리키는 링크가 아닌지 먼저 확인합니다 (2026-11-16 저장소 `assets/icons/`를 덮어쓴 사고).
