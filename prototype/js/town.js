@@ -16,10 +16,15 @@
   const T2ON = s => { if (Q2) return true; const GD = root.GAME_DATA || {}; return !!Object.assign({}, (GD.balance || {}).town2 || {}, (s && s.cfg && s.cfg.town2) || {}).on; };
   let ON2 = false;
   let LAYON = false;   // 지금 건물에 입혀 둔 자리 표(false = 끈 판의 TOWN_LAYOUT · true = 켠 판의 LAY2)
-  function geo(s) { ON2 = T2ON(s); const o = ON2 ? GEO2 : GEO1; HY = o.HY; OX = o.OX; OY = o.OY; if (LAYON !== ON2) { LAYON = ON2; for (const b of B) Object.assign(b, ON2 ? Object.assign({}, b.L1, LAY2[b.id] || {}) : b.L1); } }
+  function geo(s) { ON2 = T2ON(s); SEASON = seasonKey(s); const o = ON2 ? GEO2 : GEO1; HY = o.HY; OX = o.OX; OY = o.OY; if (LAYON !== ON2) { LAYON = ON2; for (const b of B) Object.assign(b, ON2 ? Object.assign({}, b.L1, LAY2[b.id] || {}) : b.L1); } }
   // 새 그림 묶음(town2/<id>.png · 성은 castle1 ~ 5): 켠 판에서 처음 그릴 때 읽음. 크기는 파일에서 — 칸 가로 170px로 그린 그림을 0.5배로
   const T2IMG = {};
-  const t2Img = id => { let o = T2IMG[id]; if (!o) { const im = new Image(); o = T2IMG[id] = { im, ok: false }; im.onload = () => { o.ok = im.naturalWidth > 0; }; im.onerror = () => { o.ok = false; }; im.src = 'assets/town2/' + id; } return o.ok ? o.im : null; };   // id = 파일 이름(확장자 포함)
+  /* 127절 (결정 42-360 ~ 42-363): 계절의 그림 — 하늘이 가을 · 겨울이면 이름 뒤에 _autumn · _winter가 붙은 그림을, 없으면 지금 그림. 「파일 없음」이 나지 않게 들어 있는 것만 적어 둠(새 계절 그림을 넣으면 여기에 한 줄) */
+  const SEASON2 = { autumn: new Set(['plate_s1.jpg', 'plate_s2.jpg', 'plate_s3.jpg', 'plate_s4.jpg', 'plate_s5.jpg']), winter: new Set() };
+  const seasonKey = s => { const L = root.LobbySky, c = L ? (L.forced || (s && L.calendar ? L.calendar(s) : null)) : null; return c ? c.key : 'day'; };   // 마을의 입자(잎 · 눈 · 비)를 고르는 값과 같음
+  let SEASON = 'day';
+  const t2File = id => SEASON2[SEASON] && SEASON2[SEASON].has(id) ? id.replace(/(\.\w+)$/, '_' + SEASON + '$1') : id;
+  const t2Img = id0 => { const id = t2File(id0); let o = T2IMG[id]; if (!o) { const im = new Image(); o = T2IMG[id] = { im, ok: false }; im.onload = () => { o.ok = im.naturalWidth > 0; }; im.onerror = () => { o.ok = false; }; im.src = 'assets/town2/' + id; } return o.ok ? o.im : null; };   // id = 파일 이름(확장자 포함)
   const STAGE_NAMES = ['개척촌', '마을', '읍', '도시', '성채 도시'];
 
   // id, 이름, gx, gy, w, d, 등장 단계, 해금 조건, 특별(퀘스트 필요), 그림 크기(w,h), 교체 대상
@@ -395,23 +400,37 @@
     g.restore();
   }
   /* 124절 (결정 42-344 · 42-345): 켠 판의 성 앞 싸움 — 싸우는 무리를 덮는 앞쪽의 건물 · 집을 그동안 비쳐 보이게. 값은 여기 한곳 [출발값] */
-  const FADE = { alpha: 0.3, tin: 0.4, tout: 0.6, h: 46 };   // 불투명도 · 흐려지는 데 · 돌아오는 데(초) · 사람의 키(발밑에서 위로 px)
-  let fade = null;   // { keys: Set, on, t0 } — 싸움이 시작될 때 한 번 정하고 싸움 동안 바꾸지 않음
-  function fadeA(key) {
-    if (!fade || !key || !fade.keys.has(key)) return 1;
-    const k = fade.on ? Math.min(1, (T - fade.t0) / FADE.tin) : 1 - Math.min(1, (T - fade.t0) / FADE.tout);
-    return 1 - (1 - FADE.alpha) * Math.max(0, k);
+  const FADE = { alpha: 0.5, tin: 0.4, tout: 0.6, h: 46, w: 22 };   // 불투명도(126절 가 · 42-356: 0.3 → 0.5) · 흐려지는 데 · 돌아오는 데(초) · 사람의 키 · 걷는 무리의 한 사람 반폭(px) [출발값]
+  // 126절 나: 그림마다 따로 { on, t0, lock(성 앞 싸움이 정함), done(걷는 동안 한 번 비쳤다 돌아옴) } — 걷는 무리를 따라가며 비치고, 한 그림은 걷는 동안 한 번만
+  let fade = new Map();
+  function fadeK(f) { return f.on ? Math.min(1, (T - f.t0) / FADE.tin) : 1 - Math.min(1, (T - f.t0) / FADE.tout); }
+  function fadeA(key) { const f = key && fade.get(key); if (!f) return 1; return 1 - (1 - FADE.alpha) * Math.max(0, fadeK(f)); }
+  function fadeSet(key, on, lock) {
+    const f = fade.get(key);
+    if (on) { if (f && f.on) { if (lock) f.lock = true; return; } const k = f ? Math.max(0, fadeK(f)) : 0; fade.set(key, { on: true, t0: T - k * FADE.tin, lock: !!lock, done: f ? f.done : false }); }   // 돌아오던 중이면 그 자리에서 다시
+    else if (f && f.on) { const k = Math.max(0, fadeK(f)); fade.set(key, { on: false, t0: T - (1 - k) * FADE.tout, lock: false, done: true }); }
   }
-  // box = 화면의 상자 [x0, y0, x1, y1](싸우는 자리 + 사람의 키) · dMin = 그 자리의 가장 앞(gx + gy) — 그보다 앞에 그려지고 상자와 겹치는 그림만
-  Town.fadeOn = function (box, dMin) {
-    if (!ON2) return 0; const s = getS(), keys = new Set(), hit = (x0, y0, x1, y1) => x0 < box[2] && x1 > box[0] && y0 < box[3] && y1 > box[1];
-    for (const b of visible(s)) { if (depth(b) <= dMin) continue; const [ax, ay] = anchor(b), [w, h] = sizeOf(b, s); if (hit(ax - w / 2, ay - h, ax + w / 2, ay)) keys.add('b:' + b.id); }
-    for (const hd of houseDraws(s)) { if (hd.depth <= dMin) continue; const m = HM2[hd.k] || HM[hd.k]; if (!m) continue; const X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), W = m[0] * 0.5, ax = hd.flip ? W - m[2] * 0.5 : m[2] * 0.5; if (hit(X - ax, Y - m[3] * 0.5, X - ax + W, Y - m[3] * 0.5 + m[1] * 0.5)) keys.add('h:' + hd.gx + ',' + hd.gy); }
-    fade = { keys, on: true, t0: T }; return keys.size;
+  function fadeHits(boxes) {   // boxes = [[x0, y0, x1, y1, dMin, g]] — 상자와 겹치고 그 자리보다 앞에 그려지는 건물 · 집. g(칸 [gx, gy])가 있으면 「그 칸이 건물의 앞 두 변 안쪽(뒤)」으로, 없으면 앞 꼭짓점의 gx + gy > dMin으로 앞을 셈
+    const s = getS(), keys = new Set(), front = (o, dm, b) => b[5] ? b[5][0] < o.gx + o.w && b[5][1] < o.gy + o.d : dm > b[4];
+    const hit = (o, x0, y0, x1, y1, dm) => boxes.some(b => front(o, dm, b) && x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]);
+    for (const b of visible(s)) { const [ax, ay] = anchor(b), [w, h] = sizeOf(b, s); if (hit(b, ax - w / 2, ay - h, ax + w / 2, ay, depth(b))) keys.add('b:' + b.id); }
+    for (const hd of houseDraws(s)) { const m = HM2[hd.k] || HM[hd.k]; if (!m) continue; const X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), W = m[0] * 0.5, ax = hd.flip ? W - m[2] * 0.5 : m[2] * 0.5; if (hit(hd, X - ax, Y - m[3] * 0.5, X - ax + W, Y - m[3] * 0.5 + m[1] * 0.5, hd.depth)) keys.add('h:' + hd.gx + ',' + hd.gy); }
+    return keys;
+  }
+  // 124절: 성 앞의 싸움 — box = [x0, y0, x1, y1] · dMin. 싸움이 시작될 때 한 번 정하고(lock) 바꾸지 않음. 걷는 동안 비치던 것은 그대로 이어짐
+  Town.fadeOn = function (box, dMin) { if (!ON2) return 0; const keys = fadeHits([[box[0], box[1], box[2], box[3], dMin]]); for (const k of keys) fadeSet(k, true, true); for (const [k, f] of fade) if (f.on && !keys.has(k)) fadeSet(k, false); return keys.size; };
+  Town.fadeWalk = function () { for (const f of fade.values()) f.done = false; };   // 새로 걷기 시작: 「한 번만」을 새로 셈
+  // 126절 나: 걷는 무리 — pts = 화면의 발밑 [[x, y]]. 덮는 것은 비치고(한 번만), 지나간 것은 돌아옴(성 앞 싸움이 정한 것은 그대로)
+  Town.fadeFollow = function (pts) {
+    if (!ON2) return 0; const keys = fadeHits(pts.map(p => { const u = (p[0] - OX) / HX, v = (p[1] - OY) / HY; return [p[0] - FADE.w, p[1] - FADE.h, p[0] + FADE.w, p[1], v, [(u + v) / 2, (v - u) / 2]]; }));   // 화면의 발밑 → 칸
+    for (const k of keys) { const f = fade.get(k); if (!(f && f.done)) fadeSet(k, true, false); }
+    for (const [k, f] of fade) if (f.on && !f.lock && !keys.has(k)) fadeSet(k, false);
+    return keys.size;
   };
-  Town.fadeOff = function () { if (fade && fade.on) { const k = Math.min(1, (T - fade.t0) / FADE.tin); fade = { keys: fade.keys, on: false, t0: T - (1 - k) * FADE.tout }; } };   // 반쯤 흐렸으면 그 자리에서 돌아옴
-  Town.fadeClear = () => { fade = null; };   /* 125절 나: 마을 화면이 닫히면 흐림을 버림(닫힌 동안은 시계가 서서 돌아오는 중으로 남던 것) */
-  Town.fadeKeys = () => fade && (fade.on || T - fade.t0 < FADE.tout) ? [...fade.keys] : [];
+  Town.fadeOff = function () { for (const k of [...fade.keys()]) fadeSet(k, false); };   // 반쯤 흐렸으면 그 자리에서 돌아옴
+  Town.fadeClear = () => { fade = new Map(); };   /* 125절 나: 마을 화면이 닫히면 흐림을 버림(닫힌 동안은 시계가 서서 돌아오는 중으로 남던 것) */
+  Town.fadeKeys = () => [...fade].filter(([k, f]) => f.on || T - f.t0 < FADE.tout).map(([k]) => k);
+  Town.fadeLog = () => [...fade].map(([k, f]) => k + (f.on ? '+' : '-') + (f.lock ? 'L' : '') + (f.done ? 'D' : ''));
   Town.FADE = FADE;
   Town.draw = function (g, s) {
     geo(s); const A = root.Assets, TS = root.TownSeason, wg = TS ? TS.world() : g;   // 세계(판·건물·모험가)는 따로 그린 뒤 시간대 색을 곱해 올림
@@ -582,7 +601,7 @@
   };
   Town.close = function () { if (root.Invasion && root.Invasion.on) return;   // 침공을 보는 동안은 닫지 않음
     if (root.Smithy) root.Smithy.close();
-    Town.active = false; fade = null; if (ui) ui.classList.remove('on'); const dg = document.getElementById('dlg'); if (dg) dg.style.visibility = ''; hover = null; cv.style.cursor = ''; hubLabel(false); if (hooks.onClose) hooks.onClose(); };
+    Town.active = false; fade = new Map(); if (ui) ui.classList.remove('on'); const dg = document.getElementById('dlg'); if (dg) dg.style.visibility = ''; hover = null; cv.style.cursor = ''; hubLabel(false); if (hooks.onClose) hooks.onClose(); };
   Town.refresh = () => { if (Town.active) refreshUi(); };
-  Town._res = res; Town.px = px; Town.py = py; Town.T2ON = T2ON; root.Town = Town;
+  Town.seasonKey = seasonKey; Town._res = res; Town.px = px; Town.py = py; Town.T2ON = T2ON; root.Town = Town;
 })(this);

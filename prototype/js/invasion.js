@@ -13,7 +13,7 @@
   const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], POS = [0, 1, 1, 2, 0], sexOf = a => (a.id % 2 ? 'm' : 'f');
   const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
   const SDRUN = { archer_f: 24, archer_m: 18, cleric_f: 19, cleric_m: 20, mage_f: 26, mage_m: 17, rogue_f: 20, rogue_m: 20, warrior_f: 16, warrior_m: 41 };
-  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 45], wraith: ['wraith', 56], wraithboss: ['wraithboss', 45] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 닿는 칸은 이 화면이 쓰지 않음 */;
+  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 56], wraith: ['wraith', 56], wraithboss: ['wraithboss', 56] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 126절 다 (42-358 · 42-359): 우두머리 둘 45 → 56(졸개의 1.8배쯤) · 닿는 칸은 이 화면이 쓰지 않음 */;
   const IM = {}; const img = src => { if (!IM[src]) { const i = new Image(); i.src = src; IM[src] = i; } return IM[src]; };
   const ready = im => im && im.complete && im.naturalWidth > 0;
   function advSheet(k, anim) {
@@ -80,7 +80,7 @@
   function mkFoes(list, at, fromSpawn) {
     const n = list.filter(e => !e.boss).length;
     st.foes = list.map((e, i) => {
-      const sd = MONSD[e.sd || e.mon] || MONSD.mon_04;   /* 107절: 작은 침공은 빌려 쓴 그림(e.sd) */ ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
+      const sd = st.raid && (e.sd || e.mon) === 'mon_05' ? ['wolf_alpha', 57] : MONSD[e.sd || e.mon] || MONSD.mon_04;   /* 126절 다 (42-359): 작은 침공의 우두머리 늑대 66 → 57 · 끝 침공은 66 그대로 */   /* 107절: 작은 침공은 빌려 쓴 그림(e.sd) */ ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
       const f = { i, name: e.name, boss: !!e.boss, sd, hp: e.hp, maxHp: e.hp, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, x: 0, y: 0, to: null };
       const xy = foeSpot(at, i, n, f.boss);
       if (fromSpawn) { const SP = SPAWN_(), s0 = P(SP[0] + ((i % 3) - 1) * 0.9, SP[1] + Math.floor(i / 3) * 0.8); f.x = s0[0]; f.y = s0[1]; moveTo(f, xy, 2.0 + (i % 3) * 0.15); } else { f.x = xy[0]; f.y = xy[1]; }
@@ -132,14 +132,14 @@
       for (const a of st.actors.values()) if (a.down) a.revive = { t0: now() + 1.2, t1: now() + 5.4 };
       st.castleFrom = st.castle; st.castleTo = Math.max(0.3, st.castle - 0.45); st.cT0 = now() + 3.2; st.cT1 = now() + 5.4;
       st.castleSay = now() + 5.6;   // 다시 일어난 뒤 성 앞 대사 (update에서)
-      st.fadeAt = now() + 0.6 + (PATH_().length + 1) * 1.0;   /* 124절: 길을 걷는 동안은 흐리지 않고, 성 앞에 닿은 뒤부터 */
+      st.fadeAt = now() + 0.6 + (PATH_().length + 1) * 1.0; if (root.Town && root.Town.fadeWalk) root.Town.fadeWalk();   /* 124절: 성 앞에 닿은 뒤부터 성 앞 싸움의 흐림 · 126절 나: 걷는 동안은 무리를 따라가며(update) */
       st.segEnd = now() + 5.6;
     } else if (seg.kind === 'fall') {     // 또 전멸: 성이 무너짐
       banner('영주의 성이 무너지고 있습니다…', null, 2.6);
       const live = st.foes.filter(f => !f.dead), n = live.filter(f => !f.boss).length;
       const far = live.some(f => f.y > P(7, 12)[1]);   // 다리 앞에서 졌으면 길을 따라 성으로 걸어감
       live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); if (far) { f.path = [...PATH_().map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.4; f.mt1 = f.mt0 + 1.0; } else moveTo(f, end, 1.2); });
-      const d0 = far ? 3.6 : 1.0; st.fadeAt = now() + (far ? 0.4 + (PATH_().length + 1) * 1.0 : 1.2); st.castleShown = true; st.castleFrom = st.castle; st.castleTo = 0; st.cT0 = now() + d0; st.cT1 = now() + d0 + 2.4; st.smokeOn = now() + d0 + 2.0;
+      const d0 = far ? 3.6 : 1.0; st.fadeAt = now() + (far ? 0.4 + (PATH_().length + 1) * 1.0 : 1.2); if (root.Town && root.Town.fadeWalk) root.Town.fadeWalk(); st.castleShown = true; st.castleFrom = st.castle; st.castleTo = 0; st.cT0 = now() + d0; st.cT1 = now() + d0 + 2.4; st.smokeOn = now() + d0 + 2.0;
       st.segEnd = now() + d0 + 3.4;
     }
   }
@@ -194,7 +194,7 @@
   /* 124절 (결정 42-344 · 42-345): 켠 판(town2)의 성 앞 싸움 — 싸우는 자리(적 gy 6.4 ~ 6.8 · 모험가 7.15 ~ 7.65 · gx 4.3 ± 1.7)에 사람의 키를 더한 상자를 덮는 앞쪽의 건물 · 집을 비침. 싸움이 시작될 때 한 번 정함 */
   function castleZone(on) {
     const T = root.Town; if (!T || !T.fadeOn) return;
-    if (!on) { if (st && st.fadeOn) { st.fadeOn = false; T.fadeOff(); } if (st) st.fadeAt = 0; return; }
+    if (!on) { if (st) { st.fadeOn = false; st.fadeAt = 0; } T.fadeOff(); return; }
     if (st.fadeOn || !T2()) return; st.fadeOn = true;
     const c = [[2.6, 6.3], [6.0, 6.3], [2.6, 7.7], [6.0, 7.7]].map(q => P(q[0], q[1])), xs = c.map(q => q[0]), ys = c.map(q => q[1]);
     st.fadeN = T.fadeOn([Math.min(...xs), Math.min(...ys) - T.FADE.h, Math.max(...xs), Math.max(...ys)], 6.0 + 7.7);
@@ -315,6 +315,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     st.nums = st.nums.filter(n => now() - n.t0 < 1.1);
     if (st.castleSay && now() >= st.castleSay) { st.castleSay = 0; say('iv_castle'); }
     if (st.fadeAt && now() >= st.fadeAt) { st.fadeAt = 0; castleZone(true); }
+    else if (st.fadeAt && !st.fadeOn && T2() && root.Town.fadeFollow) root.Town.fadeFollow(st.foes.filter(f => !f.dead && f.alpha > 0.2).map(f => [f.x, f.y]));   /* 126절 나 (42-357): 성으로 걷는 동안 무리를 따라가며 앞의 건물 · 집을 비침 */
     if (st.says) st.says = st.says.filter(b => now() < b.t1);
     if (st.phase === 'play' && st.seg && now() >= st.segEnd) startSeg();
   };

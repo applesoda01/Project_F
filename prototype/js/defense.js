@@ -16,13 +16,21 @@
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
   const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], sexOf = a => (a.id % 2 ? 'm' : 'f');
   const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
-  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 45], wraith: ['wraith', 56], wraithboss: ['wraithboss', 45] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 닿는 칸은 이 화면이 쓰지 않음 */;
+  /* 126절 다: 우두머리 늑대 66 → 57(작은 침공에서만 · 이 화면은 작은 침공뿐) */ const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 57], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 56], wraith: ['wraith', 56], wraithboss: ['wraithboss', 56] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 126절 다 (42-358 · 42-359): 우두머리 둘 45 → 56(졸개의 1.8배쯤) · 닿는 칸은 이 화면이 쓰지 않음 */;
   const IM = {}; const im = src => { if (!IM[src]) { const i = new Image(); i.src = src; IM[src] = i; } return IM[src]; };
   const ready = i => i && i.complete && i.naturalWidth > 0;
   const advSheet = (k, a) => a === 'fall' ? { im: im('assets/expedition_sd/' + k + '_fall.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: 16, once: true }
     : a === 'attack' && SDATK[k] ? { im: im('assets/expedition_sd/' + k + '_' + SDATK[k] + '.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: 16 }
     : { im: im('assets/lobby_iso/chr/' + k + '_idle.webp'), fw: 160, fh: 200, cols: 12, n: 36, ax: 80, ay: 197, st: 129, fps: 12 };
   const monSheet = (k, act) => ({ im: im('assets/expedition_sd/mon_' + k + '_' + act + '.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: act === 'idle' ? 10 : 16, once: act === 'fall' });
+  /* 126절 라 (42-359): 나는 적의 그림자 — 같은 칸을 검게 칠해(장마다 한 번 만들어 둠) 세로로 눌러 발밑의 땅에 · 값 [출발값] */
+  const SHADOW = { squash: 0.35, alpha: 0.3 }, BLK = new Map();
+  function blackOf(im) { let c = BLK.get(im); if (!c) { c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); BLK.set(im, c); } return c; }
+  function shadowBlit(sh, t, x, y, h, flip, alpha) {
+    if (!sh || !ready(sh.im)) return false; const sc = h / sh.st, f = sh.once ? Math.min(sh.n - 1, Math.floor(t * sh.fps)) : Math.floor(t * sh.fps) % sh.n;
+    g.save(); g.globalAlpha = (alpha == null ? 1 : alpha) * SHADOW.alpha; g.translate(Math.round(x), Math.round(y)); g.scale(flip ? -1 : 1, SHADOW.squash);
+    g.drawImage(blackOf(sh.im), (f % sh.cols) * sh.fw, Math.floor(f / sh.cols) * sh.fh, sh.fw, sh.fh, -sh.ax * sc, -sh.ay * sc, sh.fw * sc, sh.fh * sc); g.restore(); return true;
+  }
   function blit(sh, t, x, y, h, flip, alpha) {
     if (!sh || !ready(sh.im)) return false; const sc = h / sh.st, f = sh.once ? Math.min(sh.n - 1, Math.floor(t * sh.fps)) : Math.floor(t * sh.fps) % sh.n;
     g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
@@ -40,7 +48,7 @@
     DF.on = true; st = { s, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'play', total: v.total, title: v.title, camGoal: null, bar: v.bar, town: v.town, townMax: v.townMax, barMax: v.barMax, broken: v.byLine.map(l => l.broke), wave: v.wave, kRaid: (s.raid && s.raid.k) || 0 };   /* 123절: 이 침공의 종류(끝에서 k가 다음으로 넘어가므로 시작 때 적어 둠) */
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close();
-    if (!img.src) img.src = BOARD.src;
+    seasonPick(s);   /* 127절 */
     build(); document.body.classList.add('invOn');
     for (const l of v.byLine) l.units.forEach((u, k) => { const adv = s.advs.find(a => a.id === u.id), key = CLS[u.core] + '_' + sexOf(adv || u); const p = B(BOARD.advGx(k), BOARD.line[l.L]);
       st.actors.set(u.id, { id: u.id, adv, name: u.name, k: key, L: l.L, x: p[0], y: p[1], hp: u.hp, maxHp: u.maxHp, down: u.down, anim: 'idle', at0: 0, flash: 0, glow: 0, downT: null }); });
@@ -148,7 +156,7 @@
     const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a })), ...dSprites(cx, cy)].sort((p, q) => p.y - q.y);   /* 118-3: 그림은 발밑의 높이로 함께 줄을 섬 */
     for (const o of list) {
       if (o.d) { o.d(); continue; }
-      if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; if (f.sky) { let sh0 = monSheet(f.sd[0], f.act); if (!ready(sh0.im)) sh0 = monSheet(f.sd[0], 'idle'); shadowBlit(sh0, f.mt, x, y, h, true, f.alpha); } else { g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore(); }   /* 126절 라: 하늘의 적은 그 칸을 검게 눌러 그림자로 */
         let sh = monSheet(f.sd[0], f.act); if (!ready(sh.im)) sh = monSheet(f.sd[0], 'idle'); if (!blit(sh, f.mt, x, y - lift, h, true, f.alpha)) { g.fillStyle = '#c0453a'; g.fillRect(x - 10, y - lift - 20, 20, 20); }
         if (!f.dead && f.hp < f.maxHp) bar(x, y - lift - h * 1.15, f.boss ? 70 : 40, f.hp / f.maxHp, '#d0453a'); }
       else { const a = o.a, H = 62, x = a.x - cx, y = a.y - cy; let sh = advSheet(a.k, a.down ? 'fall' : a.anim); if (!ready(sh.im)) sh = advSheet(a.k, 'idle');
@@ -167,7 +175,11 @@
     drawMini(cx, cy);
   }
   // ---------- 117절 나: 방어 건물 셋 — 지은 것 = 그림(없으면 도형) + 이름 · 레벨의 점 셋 · 평소의 판에서만 빈 터(옅은 테두리 + 「+」) [임시] ----------
-  const FTIMG = {}; const ftImg = id => { if (!FTIMG[id]) { const i = new Image(); i.onerror = () => { i.dead = 1; }; i.src = 'assets/defense/' + id + '.png'; FTIMG[id] = i; } return FTIMG[id]; };
+  /* 127절: 계절의 그림 — 가을 · 겨울이면 _autumn · _winter가 붙은 그림(들어 있는 것만 적어 둠 · 「파일 없음」이 나지 않게) · 계절은 마을과 같은 값(Town.seasonKey) */
+  const SEASOND = { autumn: new Set(['battlefield']), winter: new Set() }; let SEASON = 'day';
+  const sfx = id => SEASOND[SEASON] && SEASOND[SEASON].has(id) ? id + '_' + SEASON : id;
+  function seasonPick(s) { SEASON = root.Town && root.Town.seasonKey ? root.Town.seasonKey(s) : 'day'; const want = sfx('battlefield') === 'battlefield' ? BOARD.src : 'assets/defense/' + sfx('battlefield') + '.jpg'; if (img.getAttribute('src') !== want && !(img.src.indexOf(BOARD.src2) >= 0 && want === BOARD.src)) { imgOk = false; img.src = want; } }
+  const FTIMG = {}; const ftImg = id0 => { const id = sfx(id0); if (!FTIMG[id]) { const i = new Image(); i.onerror = () => { i.dead = 1; }; i.src = 'assets/defense/' + id + '.png'; FTIMG[id] = i; } return FTIMG[id]; };
   // 118-3: 방어선 판의 그림 다섯(판과 같은 기울기 · 1 : 1) — [가로, 세로, 발밑(맨 아래에서 위로)] · 발밑이 제 칸에 오게 그림 [어림 · 설계 1호의 값]
   const DIMG = { bar_ok: [181, 164, 49], bar_broken: [184, 171, 49], ft_bar: [181, 189, 49], ft_tower: [160, 408, 37], ft_wall: [279, 304, 78] };
   const dReady = k => ready(ftImg(k));
@@ -288,7 +300,7 @@
     DF.on = true; st = { s, view: true, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'view', total: 0, title: '', camGoal: null, bar: G.barMaxOf(s), barMax: G.barMaxOf(s), town: G.townMaxOf(s), townMax: G.townMaxOf(s), broken: [null, null, null], wave: 0, hov: null, selFt: null };
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close(); if (root.Town && root.Town.active) root.Town.close();
-    if (!img.src) img.src = BOARD.src; build(); document.body.classList.add('invOn'); cam.t = 0; camTo(1, true); cam.t = st.camGoal; st.camGoal = null;
+    seasonPick(s); build(); document.body.classList.add('invOn'); cam.t = 0; camTo(1, true); cam.t = st.camGoal; st.camGoal = null;
     const v = G.ftView(s), nt = ui.querySelector('.df-note'); if (nt) { nt.textContent = v.notice ? `다음 침공: ${v.notice.name} · ${v.notice.left}주 뒤` : ''; nt.style.display = v.notice ? '' : 'none'; }   // [임시 글]
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
   }

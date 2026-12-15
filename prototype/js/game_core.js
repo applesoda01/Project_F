@@ -3215,6 +3215,7 @@
     const lv0 = s.qlv && s.qlv[q.tid] ? s.qlv[q.tid].lv : null;
     if (ok) {
       s.stats.done++; s.month.success++; s.month.popAdd = (s.month.popAdd || 0) + tripCarry(s, 'pop', (s.cfg.town.perSuccess[0] || 0) * TV(s, 'popK', 1));   // 96절: 인구도 같게
+      trapCount(s, q);   /* 126절 마 */
       const ord = q.gq != null ? (s.gq || []).find(o => o.id === q.gq) : null;
       const RW = ord ? 0 : q.reward * (q.x2 ? 2 : 1), sp = econSplit(RW, x.rates && x.rates.length === party.length ? x.rates : party.map(m => rateOf(s, m, q)));
       if (ord) { gqWin(s, ord, q, party); gqClose(s, ord, 'done'); }   // ③-K: 주문한 종이 — 맡아 둔 보상을 모두 파티에 (수수료 0)
@@ -3544,6 +3545,7 @@
       else if (ok) {
         if (!q.self) s.subHalf = (s.subHalf || 0) + q.reward;   // 반기 보조금 실적: 외부 의뢰의 기본 보상(×2 전), 원정 번호당 한 번(정산 1회 보장), 길드 자가 발주 제외 (V2 결정 13)
         s.stats.done++; s.month.success++; s.month.popAdd = (s.month.popAdd || 0) + (s.cfg.town.perSuccess[q.g] || 0);   // 의뢰 성공 → 인구 (2026-11-13)
+        trapCount(s, q);   /* 126절 마 */
         const RW = q.gq != null ? 0 : q.reward * (q.x2 ? 2 : 1), DV = s.cfg.deco;   // 길드 의뢰: 보상은 납품마다 (dropMats)   // ×2 의뢰는 골드만 2배 (명성·경험치는 그대로)
         const sp = econSplit(RW, x.rates && x.rates.length === party.length ? x.rates : party.map(m => rateOf(s, m, q)));   // 출발 때 수수료로 정산 (귀환 전 정책 변경 무시), 예전 저장은 지금 요율
         const fee = sp.guild + (hasDeco(s, 'bench') && q.gq == null ? DV.gold : 0), resale = RW * E.resaleRate;   // 벤치 +5G는 중계 수입에 더함 · 소재 자동 차익은 4단계(E4-3)에서 정리
@@ -4440,7 +4442,7 @@
     if (R.st === 'wait') {
       const due = R.k === 0 ? s.week + 1 >= (C.first != null ? C.first : 16) - lead && aliveAdvs(s).length >= (C.need != null ? C.need : 5) : s.week >= R.at - lead;   // 첫 침공의 문턱: 등록 모험가 need명 — 모자라면 예고가 미뤄짐
       if (due) {
-        R.st = 'notice'; R.nw = s.week; if (R.k === 0) { R.at = s.week + lead; R.base = R.at; }
+        R.st = 'notice'; R.nw = s.week; if (RLV(s, 'trapNeed', 0)) R.trapN = 0;   /* 126절 마: 예고마다 새로 셈 */ if (R.k === 0) { R.at = s.week + lead; R.base = R.at; }
         R.n = aliveAdvs(s).length; R.prep = []; R.seen = false;
         const inv = R.inv.length ? R.inv.reduce((t, v) => t + v, 0) / R.inv.length : 0; R.scout = PLON(s) && R.inv.length && inv >= (C.scoutFree != null ? C.scoutFree : 3) ? 1 : 0;   // [임시] 조사를 많이 편성한 길드는 단계 1에서
         log(s, `${R.at - s.week}주 뒤 마을에 몬스터가 몰려온다는 소문이 돕니다. 무엇이 오는지는 아직 모릅니다.${R.scout ? ' (조사를 꾸준히 한 덕에 상대를 미리 압니다)' : ''}`, 'main');   // [임시 글]
@@ -4523,11 +4525,14 @@
     const B = opArr(s, 'opBase', [0, 25, 40]), st = a ? a.stats[OPS[key].stat] || 0 : 0;
     return size === 0 ? RLV(s, 'opSmallP', 0.9) : size === 1 ? Math.max(0.3, Math.min(0.95, st / (B[1] || 25))) : Math.max(0.15, Math.min(0.9, st / (B[2] || 40)));
   }
+  /* 126절 마 (결정 42-351): 함정 깔기의 잠금 — raid,trapNeed N(기본 0 = 지금 그대로)이면 예고가 뜬 뒤 길드가 탐사 의뢰를 N번 해내야 낼 수 있음 · 0이면 세지도 않음(저장이 그대로) */
+  function trapCount(s, q) { const need = RLV(s, 'trapNeed', 0); if (!need || !q || q.type !== 4) return; const R = s.raid; if (R && R.st === 'notice') R.trapN = (R.trapN || 0) + 1; }
   function raidOpWhy(s, key, size, aid) {   // 110절: 낼 수 있는가 — null이면 됨 [임시 글]
     if (!ROPS(s)) return '사전 작전이 꺼져 있습니다'; const R = raidOf(s), O = OPS[key]; if (!O) return '없는 작전입니다';
     if (R.st !== 'notice') return '침공 예고가 없습니다'; if (raidBlocked(s) || mainBlocked(s)) return '침공을 앞두고 있어 출발할 수 없습니다';
     if ((R.ops || {})[key] && R.ops[key].done) return '이미 해냈습니다';
     if (key === 'opWeak' && R.scout < 3) return '정찰 3단계 뒤';
+    if (key === 'opTrap') { const need = RLV(s, 'trapNeed', 0); if (need && (R.trapN || 0) < need) return `탐사 의뢰 ${R.trapN || 0} / ${need}`; }   /* 126절 마 [임시 글] */
     if (R.at - s.week > RLV(s, 'opLead', 4)) return `침공 ${RLV(s, 'opLead', 4)}주 전부터`;
     if (!(size >= 0 && size < 3)) return '규모를 고르세요';
     if (key === 'opBar') { const need = opArr(s, 'opBarMat', [4, 8, 14])[size]; return (s.mats.mat_hunt_F || 0) < need ? `참나무 가지가 ${need}개 있어야 합니다` : null; }
