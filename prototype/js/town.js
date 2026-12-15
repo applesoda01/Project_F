@@ -11,7 +11,7 @@
   const px = (gx, gy) => OX + (gx - gy) * HX;
   const py = (gx, gy) => OY + (gx + gy) * HY;
   /* 120절 (결정 42-312 ~ 42-315): 마을의 칸을 2 : 1로 — town2,on 1 또는 주소 ?town2=1(그 판만 · 보기용). 규칙은 이 값을 쓰지 않음(그림의 자리만) [이름 임시] */
-  const GEO1 = { HY: 29 * K, OX: 960, OY: 70 }, GEO2 = { HY: HX / 2, OX: 960, OY: (1080 - 2 * N * HX / 2) / 2 };   // 켠 판: 칸 가로 85 · 세로 42.5 · 20 × 20이 화면 가운데(높이 850)
+  const GEO1 = { HY: 29 * K, OX: 960, OY: 70 }, GEO2 = { HY: HX / 2, OX: 960, OY: 200 };   // 켠 판: 칸 가로 85 · 세로 42.5 · 20 × 20(높이 850) — 120-2 (결정 42-326 · 42-327): 위 꼭짓점 y 115.2(가운데) → 200(남는 자리를 모두 위에 · 출발값 — 이 한 곳에서 바꿈)
   const Q2 = typeof location !== 'undefined' && /[?&]town2=1/.test(location.search), QGRID = typeof location !== 'undefined' && /[?&]grid=1/.test(location.search);
   const T2ON = s => { if (Q2) return true; const GD = root.GAME_DATA || {}; return !!Object.assign({}, (GD.balance || {}).town2 || {}, (s && s.cfg && s.cfg.town2) || {}).on; };
   let ON2 = false;
