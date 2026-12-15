@@ -6,7 +6,7 @@
   "bat_fall": 1.474,
   "batboss_idle": 1.075,
   "batboss_attack": 0.775,
-  "batboss_fall": 0.778,
+  "batboss_fall": 1.074,
   "wraith_idle": 1.228,
   "wraith_attack": 1.206,
   "wraith_fall": 1.338,
@@ -17,6 +17,7 @@
  "rep": {
   "mon_bat_idle": {
    "src": "bat_idle_s9960_00001_.mp4",
+   "area_max": 108,
    "drift": 5.8,
    "S": [
     16,
@@ -50,6 +51,7 @@
   },
   "mon_bat_attack": {
    "src": "bat_attack_s9966_00001_.mp4",
+   "area_max": 100,
    "drift": 7.6,
    "S": [
     0,
@@ -100,6 +102,7 @@
   },
   "mon_bat_fall": {
    "src": "bat_fall_s9970_00001_.mp4",
+   "area_max": 103,
    "drift": 5.5,
    "S": [
     0,
@@ -133,6 +136,7 @@
   },
   "mon_batboss_idle": {
    "src": "batboss_idle_s9974_00001_.mp4",
+   "area_max": 104,
    "drift": 3.8,
    "S": [
     11,
@@ -166,7 +170,8 @@
   },
   "mon_batboss_attack": {
    "src": "batboss_attack_s9982_00001_.mp4",
-   "drift": 8.4,
+   "area_max": 105,
+   "drift": 3.7,
    "S": [
     0,
     2,
@@ -193,14 +198,14 @@
    ],
    "edge": 0,
    "green_px": 0,
-   "size": 79594,
-   "hit": 4,
+   "size": 78144,
+   "hit": 5,
    "minx": [
     71,
     71,
     59,
     60,
-    13,
+    57,
     51,
     73,
     56,
@@ -215,25 +220,26 @@
    ]
   },
   "mon_batboss_fall": {
-   "src": "batboss_fall_s9986_00001_.mp4",
-   "drift": 5.1,
+   "src": "batboss_fall_s10022_00001_.mp4",
+   "area_max": 105,
+   "drift": 2.8,
    "S": [
     0,
     1,
     3,
     4,
     5,
-    6,
+    7,
     8,
     9,
-    10,
     11,
+    12,
     13,
-    14,
     15,
     16,
-    18,
-    19
+    17,
+    19,
+    20
    ],
    "box0": [
     71,
@@ -242,13 +248,14 @@
     175
    ],
    "edge": 0,
-   "green_px": 1,
-   "size": 105946,
-   "last_bottom": 196,
-   "last_px": 7417
+   "green_px": 0,
+   "size": 70396,
+   "last_bottom": 197,
+   "last_px": 5118
   },
   "mon_wraith_idle": {
    "src": "wraith_idle_s9988_00001_.mp4",
+   "area_max": 101,
    "drift": 2.2,
    "S": [
     0,
@@ -282,6 +289,7 @@
   },
   "mon_wraith_attack": {
    "src": "wraith_attack_s9994_00001_.mp4",
+   "area_max": 106,
    "drift": 3.2,
    "S": [
     0,
@@ -332,6 +340,7 @@
   },
   "mon_wraith_fall": {
    "src": "wraith_fall_s10000_00001_.mp4",
+   "area_max": 109,
    "drift": 6.3,
    "S": [
     0,
@@ -365,6 +374,7 @@
   },
   "mon_wraithboss_idle": {
    "src": "wraithboss_idle_s10004_00001_.mp4",
+   "area_max": 101,
    "drift": 1.4,
    "S": [
     0,
@@ -398,6 +408,7 @@
   },
   "mon_wraithboss_attack": {
    "src": "wraithboss_attack_s10006_00001_.mp4",
+   "area_max": 127,
    "drift": 0.6,
    "S": [
     0,
@@ -448,6 +459,7 @@
   },
   "mon_wraithboss_fall": {
    "src": "wraithboss_fall_s10014_00001_.mp4",
+   "area_max": 113,
    "drift": 4.1,
    "S": [
     0,
