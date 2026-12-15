@@ -53,6 +53,11 @@
   ];
   for (const b of BR) { const o = LAY[b.id]; if (o) { b.gx = o.gx; b.gy = o.gy; b.w = o.w; b.d = o.d; b.sc = o.sc || 1; } }
   const bridgeMat = st => st <= 0 ? 1 : st <= 2 ? 2 : 3;
+  /* 120-3 (결정 42-335 · 42-336): 켠 판의 다리 — 길 띠(6 ~ 8칸째)에 맞춘 자리 · 그림 town2/bridge1 ~ 3.png(없으면 지금 그림). 값은 assets/town2/bridges.json을 옮겨 적음 */
+  const BR2 = [
+    { id: 'bridgeL', gx: 6, gy: 22.25, w: 2, d: 5, sc: 1, st: 0, flip: false },
+    { id: 'bridgeR', gx: 22.25, gy: 6, w: 5, d: 2, sc: 1, st: 1, flip: true }];   // 오른쪽은 같은 그림을 좌우로 뒤집음(ax → w − ax)
+  const BM2 = { 1: [618, 378, 179.5, 359.2], 2: [624, 372, 183.7, 352.8], 3: [627, 396, 188.8, 369.6] };   // [w, h, ax, ay] 파일 화소 · 0.5배 · (ax, ay) = 칸의 앞 꼭짓점 (gx + w, gy + d)
   const CASTLE_H = [[360, 297], [360, 308], [370, 317], [370, 317], [370, 314]];
   const RUMOR = [[7, 5], [5, 7], [7, 11], [11, 7], [13, 5], [5, 13], [13, 11], [11, 13]];
   const PATHS = [[[7, 19.9], [7, 7]], [[19.9, 7], [7, 7]], [[7, 13], [1, 13], [1, 1]]];
@@ -209,7 +214,7 @@
       for (const a of [0, 6, 12, 18]) { quad(a, 0, 2, N, '#c9a674'); quad(0, a, N, 2, '#c9a674'); }
     }
     wg.drawImage(g2Cv, 0, 0);
-    for (const br of BR) if (st >= br.st) { wg.beginPath(); [[br.gx, br.gy], [br.gx + br.w, br.gy], [br.gx + br.w, br.gy + br.d], [br.gx, br.gy + br.d]].forEach((p, i) => i ? wg.lineTo(px(p[0], p[1]), py(p[0], p[1])) : wg.moveTo(px(p[0], p[1]), py(p[0], p[1]))); wg.closePath(); wg.fillStyle = '#8a6a45'; wg.fill(); }   // 다리: 그 단계부터
+    for (const br of BR2) if (st >= br.st && !t2Img('bridge' + bridgeMat(st) + '.png')) { wg.beginPath(); [[br.gx, br.gy], [br.gx + br.w, br.gy], [br.gx + br.w, br.gy + br.d], [br.gx, br.gy + br.d]].forEach((p, i) => i ? wg.lineTo(px(p[0], p[1]), py(p[0], p[1])) : wg.moveTo(px(p[0], p[1]), py(p[0], p[1]))); wg.closePath(); wg.fillStyle = '#8a6a45'; wg.fill(); }   // 다리: 그 단계부터
   }
   // ---------- 하늘: 반투명 구름·그림자, 비둘기 무리 (2026-10-28) ----------
   // 그림 파일(town/sky/cloud1~4.png, town/sky/bird.png 가로 4칸 날갯짓 시트)이 있으면 그것을, 없으면 코드로 그린 임시 그림을 씀
@@ -371,6 +376,9 @@
       g.strokeStyle = '#e8402a'; g.beginPath(); g.moveTo(xl, yl); g.lineTo(xl, ay - h - 10); g.moveTo(xr, yr); g.lineTo(xr, ay - h - 10); g.stroke();
       g.fillStyle = '#e8402a'; g.beginPath(); g.arc(ax, ay, 4, 0, 7); g.fill();
     }
+    for (const br of BR2) if (curStage(s) >= br.st) {   /* 120-3: 다리의 칸 · 앞 꼭짓점 */
+      diamond(g, br, null, null); g.strokeStyle = '#ffe14a'; g.stroke(); g.fillStyle = '#e8402a'; g.beginPath(); g.arc(px(br.gx + br.w, br.gy + br.d), py(br.gx + br.w, br.gy + br.d), 4, 0, 7); g.fill();
+    }
     for (const hd of houseDraws(s)) {   /* 120-1: 집에도 차지한 칸 · 양 끝 · 앞 꼭짓점 */
       const m = HM2[hd.k], h = m ? m[1] * 0.5 : 40, X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), xl = px(hd.gx, hd.gy + hd.d), xr = px(hd.gx + hd.w, hd.gy), yl = py(hd.gx, hd.gy + hd.d), yr = py(hd.gx + hd.w, hd.gy);
       diamond(g, hd, null, null); g.strokeStyle = '#ffe14a'; g.stroke();
@@ -387,8 +395,10 @@
       const imgOf = k => A.has(k) && A.items[k].img ? A.items[k].img : null, keyOf2 = (st, k) => TS.plateKey(st, k, x => A.has(x));
       if (imgOf(keyOf2(curStage(s), TS.state.key))) TS.drawPlate(wg, curStage(s), keyOf2, imgOf); else ground(wg);   // 1단계는 계절 판, 그 밖은 일반 판 + 흔들림
     } else { const pk = 'town_plate' + (curStage(s) + 1); if (A.has(pk)) A.draw(wg, pk, 0, 0); else ground(wg); }
-    for (const br of BR) {
+    for (const br of (ON2 ? BR2 : BR)) {
       const st = curStage(s); if (st < br.st) continue;
+      if (ON2) { const im2 = t2Img('bridge' + bridgeMat(st) + '.png'), m = BM2[bridgeMat(st)]; if (im2) { const X = px(br.gx + br.w, br.gy + br.d), Y = py(br.gx + br.w, br.gy + br.d), W = m[0] * 0.5, H = m[1] * 0.5, ax = br.flip ? W - m[2] * 0.5 : m[2] * 0.5, x = X - ax, y = Y - m[3] * 0.5;
+        if (br.flip) { wg.save(); wg.translate(x + W, y); wg.scale(-1, 1); wg.drawImage(im2, 0, 0, W, H); wg.restore(); } else wg.drawImage(im2, x, y, W, H); continue; } }   /* 120-3: 새 다리 — 앞 꼭짓점에 (ax, ay) · 0.5배 */
       const k = 'town_bridge' + bridgeMat(st), it = A.items[k]; if (!(it && it.img)) continue;
       const cx = px(br.gx + br.w / 2, br.gy + br.d / 2), cy = py(br.gx + br.w / 2, br.gy + br.d / 2), w = (br.w + br.d) * HX * 1.1 * br.sc, h = w * 415 / 600;
       wg.save(); wg.translate(cx, cy); if (br.flip) wg.scale(-1, 1); wg.drawImage(it.img, -w / 2, -h / 2, w, h); wg.restore();
