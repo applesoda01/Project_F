@@ -26,6 +26,7 @@
 //   node prototype/tools/dev/v7_raid.js knob --part ops|scale [--muls ..] [--sky 2,1,0] [--lmax 4,3,2] [--pl auto,best] [--raids 0,1,2] [--pred 24] (12-11 · 10-28 라 · 마 — 침공 4주 앞의 저장에서 싸움만 다시)
 //   node prototype/tools/dev/v7_raid.js late (12-11 · 10-28 다 — 111-1 · 111-2: 손으로 보낸 보스 의뢰의 알림이 맞았는가 · 금지 동안 떠난 수)
 //   node prototype/tools/dev/v7_raid.js fac [--cf bot50,none,match2,miss2] (12-11 · 10-29 다 · 라 — 113절 훈련 시설의 몫 · 놓은 시설이 방향을 돌리는가) · hash에 v7nofac2(?v7=1에서 fac2만 끔)
+//   node prototype/tools/dev/v7_raid.js houses [--weeks 144] [--seeds 7000..7019] [--cf base,ten,v7all] [--trim 10] (12-15 · 10-35 다 — 판에서 집이 몇 채까지 지어지는가 · 끝의 칸을 뺀 표)
 //   node prototype/tools/dev/v7_raid.js skill [--weeks 25|49] [--meal 5] (12-14 · 10-30 다 · 라 — 115절 스킬의 몫 · 116절 식당) · hash에 v7noskill2(?v7=1에서 skill2만 끔) · v7all(?v7=1 통째)
 //   (12-14 · 10-31) knob --part scale --v7x --fort 0,1,3 --prep none:auto,allM:best(기본 · 잘 준비) · 모드 fortbot(봇이 건물에 쓴 돈 · 지은 주) · hash에 v7nofort · v7all(fort까지)
 //   (12-11 · 10-28) --v7: main을 ?v7=1의 판으로 · hash에 v7noops(plan · raid · lines · grow 1 · ops 0)
@@ -52,7 +53,24 @@ const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, r1 = x
 const alive = s => s.advs.filter(a => a.alive), dayDefs = (s, at) => alive(s).filter(a => !(a.state === 'injured' && a.until > at) && !(a.train && a.train.k === 'scout'));
 const out = o => console.log(JSON.stringify(o, null, 1));
 
-if (MODE === 'hash') { const G = load(), SEEDS = seedsOf('8101,8102,8103,8104,8105'), W = +opt('weeks', 25), res = [];
+/* 12-15 (10-35 다): houses — 판에서 집이 몇 채까지 지어지는가. base = seed_check의 손(autoRequests · stepWeek · autoCook) · ten = 사람의 새 게임 꼴(봇) · v7all = ?v7=1 통째. --trim N: 시험에서만 townHouses의 끝에서부터 칸의 합이 N 이상이 되게 뺀 표로 */
+if (MODE === 'houses') { const W = +opt('weeks', 144), SEEDS = seedsOf('7000..7019'), TRIM = +opt('trim', 0), CF = String(opt('cf', 'base,ten,v7all')).split(',');
+  const G = (() => { const ctx = { console, Math, JSON, Date }; ctx.window = ctx; vm.createContext(ctx); let cut = null; for (const f of ['data_gen.js', 'combat.js', 'sim_engine.js', 'game_core.js']) { vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f }); if (f === 'data_gen.js' && TRIM) { const T = ctx.GAME_DATA.townHouses; let c = 0, n = 0; while (c < TRIM && T.length) { const r = T.pop(); c += r[3] * r[4]; n++; } cut = { rows: n, cells: c, left: T.length }; } } return { Gm: ctx.GuildGame, Sim: ctx.GuildSim, ctx, cut }; })();
+  const { Gm, Sim } = G, SL = G.ctx.GAME_DATA.townHouses, out = { trim: G.cut, slots: SL.length, cells: SL.reduce((t, r) => t + r[3] * r[4], 0), weeks: W, rows: [] };
+  const stg = s => { let k = 0; for (const t of s.cfg.town.stages) if (s.pop >= t) k++; return k; };
+  for (const cf of CF) for (const seed of SEEDS) { let s;
+    if (cf === 'base') { const D = Sim.defaults(); D.train = Object.assign({}, D.train, { on: 0 }); D.trial = Object.assign({}, D.trial, { on: 0 }); D.growth.mileAuto = 1; D.town.custOn = 0; D.meal = Object.assign({}, D.meal, { order: 0 }); D.agroup = Object.assign({}, D.agroup, { stage3: 0 }); s = Gm.newGame(D, seed); Gm.autoPlace(s, true); }
+    else s = fresh(G, seed, cf === 'v7all' ? { plan: 1, raid: 1, grow: 1, lines: 1, ops: 1, fac2: 1, skill2: 1, fort: 1 } : {});
+    const ups = [], st0 = { k: stg(s) }; let fullW = 0, noSlotW = 0, maxH = 0;
+    const tick = () => { const k = stg(s); if (k > st0.k) { ups.push(`${k + 1}단계 ${s.week}주 · 인구 ${Math.round(s.pop)} · 집 ${(s.houses || []).length}`); st0.k = k; } const n = (s.houses || []).length; if (n > maxH) maxH = n; if (s.housingFull) { fullW++; const nx = SL[n]; if (!nx || nx[5] > k + 1) noSlotW++; } };
+    if (cf === 'base') for (let w = 0; w < W; w++) { Gm.autoRequests(s); Gm.stepWeek(s); Gm.autoCook(s); if (s.week % Gm.WPM === 0) Gm.autoPlace(s, false); tick(); }
+    else { const each = { week: () => tick() }; run(G, s, W, each); tick(); }
+    const H = s.houses || [], lv = {}; for (const h of H) { const key = (h.size === 2 ? '2칸' : '1칸') + ' Lv' + h.lv; lv[key] = (lv[key] || 0) + 1; }
+    out.rows.push({ cf, seed, week: s.week, pop: Math.round(s.pop), stage: stg(s) + 1, houses: H.length, maxHouses: maxH, lv, ups, '집이 모자란 주': fullW, '모자란데 열린 자리가 없던 주': noSlotW, gold: Math.round(s.gold) }); }
+  const by = {}; for (const r of out.rows) (by[r.cf] = by[r.cf] || []).push(r);
+  out.sum = Object.fromEntries(Object.entries(by).map(([k, rs]) => [k, { '판 끝 집(가장 적게 · 가운데 · 가장 많이)': (v => [v[0], v[v.length >> 1], v[v.length - 1]].join(' · '))(rs.map(r => r.houses).sort((a, b) => a - b)), '70 다 찬 판': rs.filter(r => r.houses >= SL.length).length, '단계(판 끝)': rs.map(r => r.stage).join(''), '모자란데 열린 자리 없던 주(판 수 · 합)': rs.filter(r => r['모자란데 열린 자리가 없던 주']).length + ' · ' + rs.reduce((t, r) => t + r['모자란데 열린 자리가 없던 주'], 0) }]));
+  if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out.sum, null, 1)); }
+else if (MODE === 'hash') { const G = load(), SEEDS = seedsOf('8101,8102,8103,8104,8105'), W = +opt('weeks', 25), res = [];
   for (const [name, o] of [['ten', {}], ['v7off', { plan: 1 }], ['v7nogrow', { plan: 1, raid: 1 }], ['v7nolines', { plan: 1, raid: 1, grow: 1 }], ['v7noops', { plan: 1, raid: 1, grow: 1, lines: 1 }], ['v7nofac2', { plan: 1, raid: 1, grow: 1, lines: 1, ops: 1 }], ['v7noskill2', { plan: 1, raid: 1, grow: 1, lines: 1, ops: 1, fac2: 1 }], ['v7nofort', { plan: 1, raid: 1, grow: 1, lines: 1, ops: 1, fac2: 1, skill2: 1 }], ['v7all', { plan: 1, raid: 1, grow: 1, lines: 1, ops: 1, fac2: 1, skill2: 1, fort: 1 }]]) for (const seed of SEEDS) { const s = fresh(G, seed, o); run(G, s, W); res.push({ cfg: name, seed, week: s.week, gold: Math.round(s.gold), advs: alive(s).length, done: s.stats.done, raid: s.raid ? s.raid.st : null, hash: hashOf(s), hashNoOdds: (() => { if (!s.raid) return hashOf(s); const R = s.raid, k = [R.dk, R.odds]; delete R.dk; delete R.odds; const h = hashOf(s); R.odds = k[1]; if (k[0] !== undefined) R.dk = k[0]; return h; })() });   /* 12-11 (10-28 사): 112-5의 R.dk · 대비도를 뺀 해시도 */ }
   out({ mode: 'hash', js: JS, weeks: W, res });
 } else if (MODE === 'main') { const G = load(), { Gm } = G, SEEDS = seedsOf('8101,8102'), W = +opt('weeks', 40), OFF = +opt('offer', 20), res = [];
