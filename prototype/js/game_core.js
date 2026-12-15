@@ -92,11 +92,13 @@
   // 집 수는 인구가 정함: 인구가 지금 집들의 수용 합을 넘으면 해금된 민가 자리에 1레벨(초가) 집이 생김.
   // 집은 매달 오래된 집부터 upgradePerMonth채가 한 레벨씩 오름(지은 뒤 upgradeWait개월, 상한 = 마을 단계 1~5). 1×2 자리는 2레벨(목조)부터 2칸.
   const HOUSE_SLOTS = (GD.townHouses || []).map(r => ({ id: r[0], gx: r[1], gy: r[2], w: r[3], d: r[4], st: r[5], c: r[6] }));
+  const houseMax = s => { const T2 = Object.assign({}, (GD.balance || {}).town2 || {}, (s.cfg && s.cfg.town2) || {}); return T2.on && T2.houses ? Math.min(T2.houses, HOUSE_SLOTS.length) : HOUSE_SLOTS.length; };   /* 121절 다 (결정 42-339): town2,on 1인 판은 집 자리 57(켠 판의 자리 표) · 끈 판은 표 그대로(70) */
   const houseCap = (T, h) => T.houseCap[h.lv - 1] * (h.size === 2 && h.lv >= 2 ? 2 : 1);
   const housingCap = s => (s.houses || []).reduce((t, h) => t + houseCap(s.cfg.town, h), 0);
   function addHouses(s, need) {   // need 명을 담을 때까지 해금된 자리에 초가를 지음. 지은 수를 돌려줌
     const T = s.cfg.town, st = popStage(s) + 1; let cap = housingCap(s), n = 0;
-    while (cap < need && s.houses.length < HOUSE_SLOTS.length && HOUSE_SLOTS[s.houses.length].st <= st) {
+    const hMax = houseMax(s);
+    while (cap < need && s.houses.length < hMax && HOUSE_SLOTS[s.houses.length].st <= st) {
       const sl = HOUSE_SLOTS[s.houses.length], h = { slot: sl.id, size: sl.w * sl.d, lv: 1, age: 0 };
       s.houses.push(h); cap += houseCap(T, h); n++;
     }
@@ -4385,10 +4387,10 @@
   //   끝 침공(s.main · MAIN_CFG)과 따로 된 상태 s.raid. 싸움의 셈(mainWaveFight · mainRest · mainFight · 화면의 차례와 정비 창)은 같은 것을 부르고 차례의 표(raidCfg)와 끝의 처리(raidFinish)만 다름
   const RC = s => Object.assign({}, (GD.balance || {}).raid || {}, s.cfg.raid || {});
   const RON = s => !!RC(s).on && !!COMBAT;
-  const RAID_K = [   // [임시] 능력은 늑대(mon_04 · 우두머리 mon_05)를 빌리고 이름 · 그림 · 유리한 직업만 다름. fav = 기본 직업(주 능력) 번호 · sd = 빌려 쓴 그림(새로 그리기 전까지 · 42-234)
+  const RAID_K = [   // [임시] 능력은 늑대(mon_04 · 우두머리 mon_05)를 빌리고 이름 · 그림 · 유리한 직업만 다름. fav = 기본 직업(주 능력) 번호 · sd · bsd = 화면의 그림(123절 · 42-343: 빌려 쓴 그림을 거두고 박쥐 · 망령의 그림으로)
     { name: '늑대 떼', foe: '늑대', boss: '우두머리 늑대', fav: [0] },
-    { name: '박쥐 떼', foe: '박쥐', boss: '우두머리 박쥐', fav: [1], sd: 'mon_03', bsd: 'mon_06' },
-    { name: '망령', foe: '망령', boss: '우두머리 망령', fav: [2, 3], sd: 'mon_02', bsd: 'mon_08' }];
+    { name: '박쥐 떼', foe: '박쥐', boss: '우두머리 박쥐', fav: [1], sd: 'bat', bsd: 'batboss' },
+    { name: '망령', foe: '망령', boss: '우두머리 망령', fav: [2, 3], sd: 'wraith', bsd: 'wraithboss' }];
   const raidOf = s => (s.raid = s.raid || { k: 0, st: 'wait', at: null, base: null, nw: null, n: 0, scout: 0, prep: [], res: [], inv: [], odds: null });   // st: wait → notice → live → (다음 침공의 wait | done)
   const raidBlocked = s => { const R = s.raid; return !!(R && R.st === 'notice' && R.at - s.week <= (RC(s).block != null ? RC(s).block : 1)); };   // 침공 1주 전: 모든 출발 금지
   function raidCfg(s, k, n) {   // 그 침공의 표 — 끝 침공의 MAIN_CFG에서 차례 · 배율 · 유리한 직업만 바꿈 [임시 — 차례의 표]
@@ -4639,7 +4641,8 @@
       if (!at.length) continue;
       if (L === 0) { const O = raidOf(s).ops || {}, tr = O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0; if (tr) { for (const e of at) e.hp *= 1 - tr; if (wantLog) segs.push({ kind: 'trap', line: 0, wave: w, n: at.length, cut: tr }); } }   /* 110절 1: 함정 — 1차에 닿은 땅의 적 모두 · 아무도 세우지 않아도 먹음 */
       const P = run.lines[L].map(id => s.advs.find(a => a.id === id)).filter(a => a && a.alive);
-      if (run.broken[L] != null || !P.length) { if (wantLog) segs.push({ kind: 'pass', line: L, wave: w, n: at.length, why: run.broken[L] != null ? 'broken' : 'empty' }); pass = at; continue; }
+      if (run.broken[L] != null || !P.length) { const crush = L === 1 && run.bar > 0 ? run.bar : 0; if (crush) { run.barCrush = (run.barCrush || 0) + crush; run.bar = 0; }   /* 122절 가-2 (결정 42-342): 2차에 설 사람이 없어 땅의 적이 지나가면 선 방책을 마저 부숨 */
+        if (wantLog) segs.push(Object.assign({ kind: 'pass', line: L, wave: w, n: at.length, why: run.broken[L] != null ? 'broken' : 'empty' }, crush ? { barLeft: crush } : null)); pass = at; continue; }
       const ftT = L === 0 ? ftVal(s, 'ft_tower') : 0, U = P.map(a => { const u = Object.assign(unitOf(s, a, 0), favOf(C, a)), h = run.hp[a.id]; if (ftT) u.dmgMul = (u.dmgMul || 1) * (1 + ftT);   /* 117절: 망루 — 1차의 아군이 주는 피해 × (유리한 직업 · 숲 어귀와 곱) */ u.hp = h == null ? u.hp : Math.min(u.maxHp, h); u.down = !!run.dn[a.id]; u.pots = run.pots[a.id] || 0; u.pots2 = 0; return u; });
       const X = Object.assign({}, X0, SKY2ON(s) ? { sky2: { melee: SK2Y(s).melee || 0 } } : null, L === 0 ? { ambush: RLV(s, 'ambush', 2) } : null, L === 1 && run.bar > 0 ? { bar: { hp: run.bar, limit: RLV(s, 'barLimit', 3), hit: RLV(s, 'barHit', 2) } } : null);
       const seg = wantLog ? { kind: 'line', line: L, wave: w, units: U.map(u => ({ id: u.a.id, hp: u.hp, maxHp: u.maxHp, core: u.core, pots: u.pots || 0 })), foes: at.map(e => Object.assign({}, e)), bar0: run.bar } : null;
@@ -4650,7 +4653,8 @@
       if (wantLog) { seg.log = r.log; seg.win = r.win; seg.bar = run.bar; segs.push(seg); }
       if (r.win) { pass = []; break; }
       run.broken[L] = w; pass = at.map((e, i) => Object.assign({}, e, { hp: left[i] })).filter(e => e.hp > 0);   // 뚫림 — 남은 적은 남은 체력 그대로 다음 선으로
-      if (wantLog) segs.push({ kind: 'broken', line: L, wave: w, n: pass.length });
+      const crush = L === 1 && run.bar > 0 ? run.bar : 0; if (crush) { run.barCrush = (run.barCrush || 0) + crush; run.bar = 0; }   /* 122절 가-1 (결정 42-342): 2차가 뚫리면 남은 적이 방책을 마저 부숨 — 뚫리기 바로 앞의 체력은 barLeft로 */
+      if (wantLog) segs.push(Object.assign({ kind: 'broken', line: L, wave: w, n: pass.length }, crush ? { barLeft: crush } : null));
     }
     if (pass.length) { const hit = pass.length * RLV(s, 'townHit', 8); run.town = Math.max(0, run.town - hit); run.townHit += hit; run.castle = 1; if (wantLog) segs.push({ kind: 'town', wave: w, n: pass.length, hit, town: run.town }); }   // 3차를 넘은 적: 한 마리마다 마을의 내구 −townHit · 그 물결은 끝
     run.down = [...down];
@@ -4668,7 +4672,7 @@
   }
   function raidLineSum(s, run) {   // 결과 창 · 기록: 선마다 누가 · 뚫렸는가(몇 번째 물결) · 잡은 수 · 방책 · 마을
     const nm = id => (s.advs.find(a => a.id === id) || {}).name || '';
-    return { lines: run.lines.map((ids, L) => ({ name: LINE_NAME[L], who: ids.map(nm), broke: run.broken[L], kills: run.kills[L] })), bar: run.bar, town: run.town, townMax: townMaxOf(s), ...(FTON(s) ? { fort: { tower: ftLv(s, 'ft_tower'), towerAdd: ftVal(s, 'ft_tower'), barAdd: ftVal(s, 'ft_bar'), barStart: barStart(s), barBase: barStart(s) - ftVal(s, 'ft_bar'), wallAdd: ftVal(s, 'ft_wall'), townBase: RLV(s, 'townHp', 100), townHit: run.townHit, kills0: run.kills[0] } } : {}) };   /* 117절: 결과 창의 「건물이 한 일」 재료 */
+    return { lines: run.lines.map((ids, L) => ({ name: LINE_NAME[L], who: ids.map(nm), broke: run.broken[L], kills: run.kills[L] })), bar: run.bar, ...(run.barCrush ? { barCrush: run.barCrush } : null), town: run.town, townMax: townMaxOf(s), ...(FTON(s) ? { fort: { tower: ftLv(s, 'ft_tower'), towerAdd: ftVal(s, 'ft_tower'), barAdd: ftVal(s, 'ft_bar'), barStart: barStart(s), barBase: barStart(s) - ftVal(s, 'ft_bar'), wallAdd: ftVal(s, 'ft_wall'), townBase: RLV(s, 'townHp', 100), townHit: run.townHit, kills0: run.kills[0] } } : {}) };   /* 117절: 결과 창의 「건물이 한 일」 재료 */
   }
   function raidPredLines(s, n, Rnd) {   // 109절 4: 대비도 — 지금 세운 대로(안 세웠으면 화면이 없는 판의 꼴) 모의 → 완승 · 신승 · 피해의 비율 · 선마다 뚫릴 확률
     const C = raidCfg(s), P = raidPlaceFor(s, true), N = n || MAIN_CFG.autoTrials, o = { full: 0, narrow: 0, lose: 0, brk: [0, 0, 0] };
@@ -4676,8 +4680,10 @@
       if (!r.win) o.lose++; else if (run.townHit) o.narrow++; else o.full++; for (let L = 0; L < 3; L++) if (run.broken[L] != null) o.brk[L]++; }
     return { win: (o.full + o.narrow) / N, full: o.full / N, narrow: o.narrow / N, lose: o.lose / N, brk: o.brk.map(v => v / N), place: P };
   }
+  const barFixNo = (s, run) => run.broken[1] != null || !run.lines[1].some(id => { const a = s.advs.find(x => x.id === id); return a && a.alive; }) ? '2차가 뚫려 이번 침공에는 방책을 다시 세우지 않습니다' : null;   /* 122절 가-4 [임시 글] — 2차가 뚫렸거나 설 사람이 없으면 고치지 않음 */
   function raidFixBar(s) {   // 109절 3: 정비 — 참나무 가지 barFixMat개 → 방책 +barFix (100을 넘지 않음 · 0이 된 방책도 다시 세움)
     const R = s.raid, run = R && R.run; if (!run || !run.lines || R.st !== 'live') return { ok: false, why: '고칠 방책이 없습니다' };
+    { const no = barFixNo(s, run); if (no) return { ok: false, why: no }; }
     const need = RLV(s, 'barFixMat', 4), mx = barMaxOf(s); if (run.bar >= mx) return { ok: false, why: '방책이 멀쩡합니다' };
     if ((s.mats.mat_hunt_F || 0) < need) return { ok: false, why: `참나무 가지가 ${need}개 있어야 합니다` };
     s.mats.mat_hunt_F -= need; run.bar = Math.min(mx, run.bar + RLV(s, 'barFix', 30)); return { ok: true, bar: run.bar };
@@ -4687,7 +4693,7 @@
     const unit = id => { const a = s.advs.find(x => x.id === id); if (!a) return null; const u = unitOf(s, a, 0), h = run.hp[id]; return { id, name: a.name, cls: a.cls, core: a.core, lv: a.lv, hp: Math.round(h == null ? u.hp : Math.min(u.maxHp, h)), maxHp: Math.round(u.maxHp), down: !!run.dn[id], pots: run.pots[id] || 0, fav: !!(C.fav && C.fav.includes(a.core)) }; };
     const lines = run.lines.map((ids, L) => ({ L, name: LINE_NAME[L], broke: run.broken[L], kills: run.kills[L], units: ids.map(unit).filter(Boolean) }));
     return { raid: true, lines: true, title: C.title, wave: run.wave, total: C.waves.length, castle: 0, castleMax: 0, price: mainPotPrice(), units: [].concat(...lines.map(l => l.units)), byLine: lines, bar: run.bar, barMax: barMaxOf(s), town: run.town, townMax: townMaxOf(s),
-      fixNeed: RLV(s, 'barFixMat', 4), fixGot: s.mats.mat_hunt_F || 0, fixAdd: RLV(s, 'barFix', 30),
+      fixNeed: RLV(s, 'barFixMat', 4), fixGot: s.mats.mat_hunt_F || 0, fixAdd: RLV(s, 'barFix', 30), fixNo: barFixNo(s, run),   /* 122절 가-4 */
       next: nx ? { name: nx.name, n: nx.n, boss: !!nx.boss, sky: (R.scout || 0) >= 2 ? !!nx.sky : null } : null };
   }
   function raidView(s) {   // 107절 5: 화면이 읽는 문 하나 — 정찰 단계마다 「보여도 되는 것」만 줌

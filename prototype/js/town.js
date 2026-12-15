@@ -15,7 +15,8 @@
   const Q2 = typeof location !== 'undefined' && /[?&]town2=1/.test(location.search), QGRID = typeof location !== 'undefined' && /[?&]grid=1/.test(location.search);
   const T2ON = s => { if (Q2) return true; const GD = root.GAME_DATA || {}; return !!Object.assign({}, (GD.balance || {}).town2 || {}, (s && s.cfg && s.cfg.town2) || {}).on; };
   let ON2 = false;
-  function geo(s) { ON2 = T2ON(s); const o = ON2 ? GEO2 : GEO1; HY = o.HY; OX = o.OX; OY = o.OY; }
+  let LAYON = false;   // 지금 건물에 입혀 둔 자리 표(false = 끈 판의 TOWN_LAYOUT · true = 켠 판의 LAY2)
+  function geo(s) { ON2 = T2ON(s); const o = ON2 ? GEO2 : GEO1; HY = o.HY; OX = o.OX; OY = o.OY; if (LAYON !== ON2) { LAYON = ON2; for (const b of B) Object.assign(b, ON2 ? Object.assign({}, b.L1, LAY2[b.id] || {}) : b.L1); } }
   // 새 그림 묶음(town2/<id>.png · 성은 castle1 ~ 5): 켠 판에서 처음 그릴 때 읽음. 크기는 파일에서 — 칸 가로 170px로 그린 그림을 0.5배로
   const T2IMG = {};
   const t2Img = id => { let o = T2IMG[id]; if (!o) { const im = new Image(); o = T2IMG[id] = { im, ok: false }; im.onload = () => { o.ok = im.naturalWidth > 0; }; im.onerror = () => { o.ok = false; }; im.src = 'assets/town2/' + id; } return o.ok ? o.im : null; };   // id = 파일 이름(확장자 포함)
@@ -44,7 +45,10 @@
 ].map(r => ({ id: r[0], name: r[1], gx: r[2], gy: r[3], w: r[4], d: r[5], st: r[6], req: r[7], special: !!r[8], sw: r[9], sh: r[10], replaces: r[11] || null }));
   // 배치 툴(tools/town_editor.html)이 내보낸 js/town_layout.js 가 있으면 위치·크기를 덮어씀
   const LAY = root.TOWN_LAYOUT || {};
-  for (const b of B) { const o = LAY[b.id]; b.sc = 1; if (o) { b.gx = o.gx; b.gy = o.gy; b.w = o.w; b.d = o.d; b.sc = o.sc || 1; } }
+  for (const b of B) { const o = LAY[b.id]; b.sc = 1; if (o) { b.gx = o.gx; b.gy = o.gy; b.w = o.w; b.d = o.d; b.sc = o.sc || 1; } b.L1 = { gx: b.gx, gy: b.gy, w: b.w, d: b.d }; }
+  /* 121절 가 (결정 42-331 · 42-337 ~ 42-339): 켠 판의 건물 자리 — 핵심 건물은 구역의 앞 모서리 · 길드 회관 4 × 4(town2/guild_hall.png). 나머지는 TOWN_LAYOUT 그대로 */
+  const LAY2 = { guild: { gx: 8, gy: 8, w: 4, d: 4 }, church: { gx: 10, gy: 4 }, cathedral: { gx: 10, gy: 4 }, potion: { gx: 4, gy: 10 }, alchemy: { gx: 4, gy: 10 }, dojo: { gx: 4, gy: 16 }, tent: { gx: 16, gy: 14 } };
+  const T2FILE = { guild: 'guild_hall' };   // 켠 판의 그림 이름이 id와 다른 것
   // 다리 (지면판에는 없음): 왼쪽은 1단계부터, 오른쪽은 2단계(마을)부터. 재질: 1단계 통나무 / 2~3단계 보강 목재 / 4~5단계 석조
   // gx,gy,w,d = 다리가 놓이는 칸(왼쪽은 +gy 방향, 오른쪽은 +gx 방향으로 강을 건넘). 배치 툴로 위치·크기 조정 가능
   const BR = [
@@ -80,10 +84,13 @@
   for (const k in HM) for (let c = 0; c < 4; c++) M['town_house_' + k + '_c' + c] = { src: `town/houses/${k}_c${c}.png`, w: HM[k][0], h: HM[k][1], ax: HM[k][2] / HM[k][0], ay: HM[k][3] / HM[k][1], color: '#b98d5e', optional: true };
   const H_LOOK = ['s1_f1', 's2_f1', 's3_f1', 's3_f2', 's5_f2'];   // 집 레벨 1~5 → 그림 (초가 · 목조 · 회반죽 · 회반죽 2층 · 석조)
   const SLOT_BY = {}; for (const r of ((root.GAME_DATA || {}).townHouses || [])) SLOT_BY[r[0]] = { gx: r[1], gy: r[2], w: r[3], d: r[4], c: r[6] };
+  /* 121절 나 (결정 42-339): 켠 판의 집 자리 57 — [차례, gx, gy, w, d, 열리는 단계]. 차례 = townHouses의 줄 순서(크기 · 단계는 같고 칸만 새로). 58번째부터는 켠 판에서 그리지 않음 */
+  const HOUSE2 = [[1, 5, 8, 1, 1, 1], [2, 5, 9, 1, 1, 1], [3, 8, 14, 1, 1, 1], [4, 9, 14, 1, 1, 1], [5, 5, 14, 1, 1, 1], [6, 14, 10, 1, 1, 1], [7, 14, 11, 1, 1, 1], [8, 14, 14, 1, 1, 1], [9, 4, 8, 1, 1, 2], [10, 8, 4, 1, 1, 2], [11, 4, 9, 1, 1, 2], [12, 9, 4, 1, 1, 2], [13, 8, 15, 1, 1, 2], [14, 9, 15, 1, 1, 2], [15, 15, 10, 1, 1, 2], [16, 4, 14, 1, 1, 2], [17, 15, 5, 1, 1, 2], [18, 5, 15, 1, 1, 2], [19, 4, 15, 1, 1, 2], [20, 15, 4, 1, 1, 2], [21, 14, 8, 1, 2, 2], [22, 15, 11, 1, 1, 2], [23, 10, 14, 1, 2, 2], [24, 15, 14, 1, 1, 3], [25, 14, 15, 1, 1, 3], [26, 15, 15, 1, 1, 3], [27, 8, 3, 1, 1, 3], [28, 3, 8, 1, 1, 3], [29, 15, 8, 1, 2, 3], [30, 3, 9, 1, 1, 3], [31, 11, 14, 1, 2, 3], [32, 9, 3, 1, 1, 3], [33, 3, 10, 1, 1, 3], [34, 3, 11, 1, 1, 3], [35, 14, 3, 1, 1, 3], [36, 3, 14, 1, 1, 3], [37, 3, 15, 1, 1, 3], [38, 15, 3, 1, 1, 3], [39, 14, 16, 1, 1, 3], [40, 8, 5, 2, 1, 4], [41, 15, 16, 1, 1, 4], [42, 2, 8, 1, 1, 4], [43, 8, 2, 1, 1, 4], [44, 9, 2, 1, 1, 4], [45, 2, 9, 1, 1, 4], [46, 2, 10, 1, 1, 4], [47, 2, 11, 1, 1, 4], [48, 17, 8, 1, 1, 4], [49, 17, 9, 1, 1, 4], [50, 16, 8, 1, 2, 4], [51, 2, 14, 1, 1, 4], [52, 14, 2, 1, 1, 4], [53, 15, 2, 1, 1, 4], [54, 2, 15, 1, 1, 4], [55, 14, 17, 1, 1, 4], [56, 15, 17, 1, 1, 4], [57, 14, 4, 1, 2, 5]];
+  const SLOT2 = {}; HOUSE2.forEach((r, i) => { const o = ((root.GAME_DATA || {}).townHouses || [])[i]; if (o) SLOT2[o[0]] = { gx: r[1], gy: r[2], w: r[3], d: r[4], c: o[6] }; });
   function houseDraws(s) {   // 지어진 집 → 그릴 정보. 1×2 자리는 2레벨(목조)부터 1×2, 그 전에는 앞 칸에 1×1
     const out = [];
     for (const h of (s.houses || [])) {
-      const sl = SLOT_BY[h.slot]; if (!sl) continue;
+      const sl = (ON2 ? SLOT2 : SLOT_BY)[h.slot]; if (!sl) continue;
       const big = sl.w * sl.d === 2 && h.lv >= 2, w = big ? sl.w : 1, d = big ? sl.d : 1;
       const gx = sl.gx + (sl.w - w), gy = sl.gy + (sl.d - d);   // 1×1일 때는 앞 칸
       out.push({ k: (big ? '1x2_' : '1x1_') + H_LOOK[h.lv - 1], c: sl.c, gx, gy, w, d, flip: big && sl.w === 2, depth: gx + w + gy + d });
@@ -123,7 +130,7 @@
     return on.filter(b => !hide.has(b.id));
   }
   const keyOf = (b, s) => b.id === 'castle' ? 'town_castle' + (curStage(s) + 1) : 'town_' + b.id;
-  const t2Of = (b, s) => ON2 ? t2Img((b.id === 'castle' ? 'castle' + (curStage(s) + 1) : b.id) + '.png') : null;   /* 120절 나: 켠 판의 새 그림(없으면 null → 지금 그림) */
+  const t2Of = (b, s) => ON2 ? t2Img((b.id === 'castle' ? 'castle' + (curStage(s) + 1) : T2FILE[b.id] || b.id) + '.png') : null;   /* 120절 나: 켠 판의 새 그림(없으면 null → 지금 그림) */
   const sizeOf = (b, s) => { const im2 = t2Of(b, s); if (im2) return [im2.naturalWidth * 0.5, im2.naturalHeight * 0.5]; const it = root.Assets.items[keyOf(b, s)], d = it ? [it.w, it.h] : [b.sw, b.sh]; return [d[0] * b.sc * S, d[1] * b.sc * S]; };
   const anchor = b => [px(b.gx + b.w, b.gy + b.d), py(b.gx + b.w, b.gy + b.d)];
   const depth = b => b.gx + b.w + b.gy + b.d;

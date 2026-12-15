@@ -16,7 +16,7 @@
   // ---------- 그림 (invasion.js와 같은 SD 시트) ----------
   const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], sexOf = a => (a.id % 2 ? 'm' : 'f');
   const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
-  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52] };
+  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 45], wraith: ['wraith', 56], wraithboss: ['wraithboss', 45] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 닿는 칸은 이 화면이 쓰지 않음 */;
   const IM = {}; const im = src => { if (!IM[src]) { const i = new Image(); i.src = src; IM[src] = i; } return IM[src]; };
   const ready = i => i && i.complete && i.naturalWidth > 0;
   const advSheet = (k, a) => a === 'fall' ? { im: im('assets/expedition_sd/' + k + '_fall.webp'), fw: 256, fh: 220, cols: 8, n: 16, ax: 128, ay: 197, st: 129, fps: 16, once: true }
@@ -37,7 +37,7 @@
   // ---------- 상태 ----------
   function begin(s) {
     const G = root.GuildGame, v = G.mainLiveView(s); if (!v || !v.lines) return;
-    DF.on = true; st = { s, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'play', total: v.total, title: v.title, camGoal: null, bar: v.bar, town: v.town, townMax: v.townMax, barMax: v.barMax, broken: v.byLine.map(l => l.broke), wave: v.wave };
+    DF.on = true; st = { s, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'play', total: v.total, title: v.title, camGoal: null, bar: v.bar, town: v.town, townMax: v.townMax, barMax: v.barMax, broken: v.byLine.map(l => l.broke), wave: v.wave, kRaid: (s.raid && s.raid.k) || 0 };   /* 123절: 이 침공의 종류(끝에서 k가 다음으로 넘어가므로 시작 때 적어 둠) */
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close();
     if (!img.src) img.src = BOARD.src;
@@ -81,16 +81,26 @@
       const pre = 2.4, byR = new Map(); for (const e of sg.log || []) { if (e.t === 'wave') continue; if (!byR.has(e.r)) byR.set(e.r, []); byR.get(e.r).push(e); }
       for (const [r, L] of byR) L.forEach((e, j) => st.ev.push({ at: now() + pre + ((r || 1) - 1) * RD + (j / L.length) * RD * 0.9, e }));
       st.ev.sort((a, b) => a.at - b.at); st.segEnd = (st.ev.length ? st.ev[st.ev.length - 1].at : now() + pre) + 0.9;
-    } else if (sg.kind === 'broken') { st.broken[sg.line] = sg.wave; banner(`${root.GuildGame.LINE_NAME[sg.line]}가 뚫렸습니다!`, `남은 ${sg.n}마리가 다음 선으로`, 2.0); if (sg.line < 2) camTo(sg.line + 1); st.segEnd = now() + 1.6; }
+    } else if (sg.kind === 'broken' && sg.barLeft) { st.broken[sg.line] = sg.wave; banner('2차 방어선이 뚫렸습니다!', `적이 방책을 부수고 지나갑니다 — 남은 ${sg.n}마리가 다음 선으로`, 2.4); camTo(1); crush(sg.barLeft, 0);   /* 122절 나-1 · 나-2 [임시 글]: 체력이 남은 방책 — 치고 → 부서지고 → (다음 조각에서) 건넘 */ }
+    else if (sg.kind === 'broken') { st.broken[sg.line] = sg.wave; banner(`${root.GuildGame.LINE_NAME[sg.line]}가 뚫렸습니다!`, `남은 ${sg.n}마리가 다음 선으로`, 2.0); if (sg.line < 2) camTo(sg.line + 1); st.segEnd = now() + 1.6; }
     else if (sg.kind === 'pass') { camTo(sg.line); const n = st.foes.filter(f => !f.dead).length;   // 뚫린 · 빈 선을 그냥 지나감
-      if (!st.foes.length) { st.foes = Array.from({ length: sg.n }, (_, i) => ({ i, sd: MONSD.mon_04, hp: 1, maxHp: 1, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, ...(() => { const p = B(BOARD.spawn[0] + ((i % 3) - 1) * 0.9, BOARD.spawn[1] + Math.floor(i / 3) * 0.8); return { x: p[0], y: p[1] }; })() })); }
-      st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(Math.min(2, sg.line + 1), k, n, f.boss, f.sky), 2.4)); st.segEnd = now() + 2.6; }
+      if (!st.foes.length) { st.foes = Array.from({ length: sg.n }, (_, i) => ({ i, sd: [MONSD.mon_04, MONSD.bat, MONSD.wraith][st.kRaid || 0] || MONSD.mon_04,   /* 123절: 빈 선을 지나는 자리채움도 그 침공의 그림으로 */ hp: 1, maxHp: 1, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, ...(() => { const p = B(BOARD.spawn[0] + ((i % 3) - 1) * 0.9, BOARD.spawn[1] + Math.floor(i / 3) * 0.8); return { x: p[0], y: p[1] }; })() })); }
+      if (sg.line === 1 && sg.barLeft) { st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(1, k, n, f.boss, f.sky), 2.2)); banner('적이 방책을 부수고 지나갑니다', '', 4.4); crush(sg.barLeft, 2.3, n); }   /* 122절 나-3 [임시 글]: 빈 2차 — 방책 앞까지 와서 치고 → 부서지고 → 건넘 */
+      else { st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(Math.min(2, sg.line + 1), k, n, f.boss, f.sky), 2.4)); st.segEnd = now() + 2.6; } }
     else if (sg.kind === 'trap') { camTo(0); banner('함정이 터졌습니다!', `숲 어귀에 닿은 적 ${sg.n}마리의 체력 −${Math.round(sg.cut * 100)}%`, 1.8); for (const f of st.foes) f.flash = 0.4; st.segEnd = now() + 1.2; }   /* 110절: 함정 깔기 */
     else if (sg.kind === 'town') { camTo(2); banner('몬스터가 마을로 들어왔습니다!', `마을의 내구 −${sg.hit}`, 2.2);
       st.foes.filter(f => !f.dead).forEach((f, k) => { walk(f, B(10 + ((k % 3) - 1) * 0.8, BOARD.gate - 1), 2.0); f.fade = now() + 2.0; }); st.townTo = sg.town; st.segEnd = now() + 2.8; }
     else st.segEnd = now() + 0.2;
   }
+  function crush(left, delay, nWalk) {   /* 122절 나: 남은 적이 방책을 침(1.2초 [출발값]) → 게이지가 0으로 → 부서진 그림 → nWalk가 있으면 다리를 건너 3차 앞으로 */
+    const T = 1.2, t0 = now() + delay; st.bar = left;
+    st.ev.push({ at: t0, e: { t: 'crushHit' } }, { at: t0 + T / 2, e: { t: 'crushHit' } }, { at: t0 + T, e: { t: 'crushEnd' } }, { at: t0 + T + 0.8, e: { t: 'crushGo', walk: nWalk || 0 } });   // 부서진 그림을 0.8초 보여 준 뒤 건넘
+    st.ev.sort((a, b) => a.at - b.at); st.crushT = { t0, t1: t0 + T, from: left }; st.segEnd = t0 + T + (nWalk ? 3.4 : 0.9);
+  }
   function apply(e) {
+    if (e.t === 'crushHit') { for (const f of st.foes) if (!f.dead) { f.act = 'attack'; f.mt = 0; } return; }
+    if (e.t === 'crushEnd') { st.bar = 0; st.crushT = null; for (const f of st.foes) if (!f.dead) f.act = 'idle'; return; }
+    if (e.t === 'crushGo') { if (e.walk) { camTo(2); st.foes.filter(f => !f.dead).forEach((f, k) => walk(f, foeSpot(2, k, e.walk, f.boss, f.sky), 2.4)); } return; }   // 2차가 뚫린 조각은 다음 조각(3차)이 걸음을 맡음
     const fo = i => st.foes.find(f => f.i === i), ac = id => st.actors.get(id);
     const K2 = k => ((root.GuildGame || {}).SK2D || {})[k], T2 = k => ((root.GuildGame || {}).SK2_TAG || {})[k], SC = '#bfe3ff';   /* 115절 나-1: 스킬의 이름은 쓴 사람의 머리 위 · 걸린 쪽에 작은 글 [임시] */
     if (e.t === 'skill') { const a = ac(e.by), D = K2(e.k), L = T2(e.k); if (a && D) num(a.x, a.y - 84, D.n, SC); if (L) { if (e.k === 'c_a') { for (const b of st.actors.values()) if (!b.down && b !== a) num(b.x, b.y - 70, L, SC); } else if (e.to != null) { const f = fo(e.to); if (f) num(f.x, f.y - (f.boss ? 86 : 60) - (f.sky ? 40 : 0), L, SC); } else for (const f of st.foes) if (!f.dead && f.hp > 0) num(f.x, f.y - (f.boss ? 86 : 60) - (f.sky ? 40 : 0), L, SC); } return; }
@@ -114,6 +124,7 @@
     for (const f of st.foes) { f.mt += dt; f.flash = Math.max(0, f.flash - dt); if (f.act === 'attack' && f.mt > 1) f.act = 'idle'; if (f.dead && f.mt > 1.2) f.alpha = Math.max(0, f.alpha - dt * 1.5); if (f.fade && now() > f.fade) f.alpha = Math.max(0, f.alpha - dt * 2); }
     for (const a of st.actors.values()) { a.flash = Math.max(0, a.flash - dt); a.glow = Math.max(0, a.glow - dt); if (a.anim === 'attack' && now() > (a.atkEnd || 0)) a.anim = 'idle'; }
     if (st.townTo != null && st.town > st.townTo) st.town = Math.max(st.townTo, st.town - dt * 20);
+    if (st.crushT && now() >= st.crushT.t0) st.bar = Math.max(0, st.crushT.from * (1 - (now() - st.crushT.t0) / (st.crushT.t1 - st.crushT.t0)));   /* 122절: 치는 동안 게이지가 0으로 */
     while (st.ei < st.ev.length && st.ev[st.ei].at <= now()) apply(st.ev[st.ei++].e);
     st.nums = st.nums.filter(n => now() - n.t0 < 1.1);
     if (st.phase === 'play' && st.seg && now() >= st.segEnd) seg();
@@ -244,7 +255,7 @@
     const G = root.GuildGame, v = G.mainLiveView(st.s); if (!v) return; st.bar = v.bar; st.town = v.town; st.wave = v.wave;
     const nx = v.next, way = nx ? (nx.sky == null ? '?' : nx.sky ? '하늘로 옵니다(1 · 2차를 건너뜀)' : '땅으로 옵니다') : '';
     const row = u => `<div class="df-row"><span><b>${u.name}</b> <small>${u.cls} Lv ${u.lv}${u.fav ? ' · 유리' : ''}${u.down ? ' · 다시 일어남' : ''}</small></span><span class="df-hp"><u style="width:${Math.round(u.hp / u.maxHp * 100)}%"></u></span><span>물약 <b>${u.pots}</b> <button data-df="pot" data-id="${u.id}" data-n="1" ${u.pots >= 3 || st.s.gold < v.price ? 'disabled' : ''}>+</button><button data-df="pot" data-id="${u.id}" data-n="-1" ${u.pots <= 0 ? 'disabled' : ''}>−</button></span></div>`;
-    const fixWhy = v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다 (지금 ${v.fixGot}개)` : null;
+    const fixWhy = v.fixNo ? v.fixNo : v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다 (지금 ${v.fixGot}개)` : null;
     ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>정비 — ${v.wave}번째 물결을 지났습니다</h3><p>다음: <b>${nx ? `${nx.name}${nx.boss ? ' (우두머리)' : ' ×' + nx.n}` : ''}</b> · 오는 길 <b>${way}</b> · 마을 ${v.town} / ${v.townMax}</p>`
       + v.byLine.map(l => `<div class="df-ln"><h4>${l.name}${l.broke != null ? ` — ${l.broke + 1}번째 물결에 뚫림 (이번 침공에 다시 서지 않음)` : !l.units.length ? ' — 비어 있음' : ''}${l.L === 1 ? ` · 방책 ${Math.round(v.bar)} / ${v.barMax} <button data-df="fix" ${fixWhy ? `disabled title="${fixWhy}"` : ''}>방책 고치기 (가지 ${v.fixNeed} → +${v.fixAdd})</button>${fixWhy ? ` <small>${fixWhy}</small>` : ''}` : ''}</h4>${l.broke == null ? l.units.map(row).join('') : ''}</div>`).join('')
       + `<p><small>물약 1개 ${v.price}G (금고 ${fmt(st.s.gold)}G) · 선을 옮기거나 싸우는 동안 손을 쓸 수는 없습니다</small></p><button class="df-go" data-df="go">${v.wave + 1}번째 물결 맞서기</button></div>`;
@@ -256,7 +267,7 @@
     const note = `${R.ops && R.ops.length ? `잘된 것: ${R.ops.join(' · ')}를 해냈습니다. ` : ''}${best && best.kills ? `${R.ops && R.ops.length ? '' : '잘된 것: '}${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
     const F = R.lines && R.lines.fort, fl = [];   /* 117절 나-2: 건물이 한 일 — 셀 수 있는 것만 [임시 글] */
     if (F) { if (F.tower) fl.push(`망루(Lv ${F.tower})가 1차 선의 피해를 +${Math.round(F.towerAdd * 100)}% 올렸습니다${F.kills0 ? ` — 1차에서 ${F.kills0}마리` : ''}`);
-      if (F.barAdd) { const used = Math.max(0, F.barStart - R.lines.bar); fl.push(`돌 방책이 내구 +${F.barAdd}을 더했습니다${used ? ` — 방책이 ${Math.round(used)}을 맞았습니다${used > F.barBase ? '(돌 방책이 없었다면 무너졌습니다)' : ''}` : ''}`); }
+      if (F.barAdd) { const used = Math.max(0, F.barStart - R.lines.bar - (R.lines.barCrush || 0)); fl.push(`돌 방책이 내구 +${F.barAdd}을 더했습니다${used ? ` — 방책이 ${Math.round(used)}을 맞았습니다${used > F.barBase ? '(돌 방책이 없었다면 무너졌습니다)' : ''}` : ''}${R.lines.barCrush ? ' · 2차가 뚫린 뒤 적이 방책을 부쉈습니다' : ''}`); }   /* 122절 나-5: 맞은 양은 뚫리기 바로 앞까지 [임시 글] */
       if (F.wallAdd) fl.push(`마을 방벽이 내구 +${F.wallAdd}을 더했습니다${F.townHit ? ` — 마을이 ${F.townHit}을 맞았습니다${F.townHit >= F.townBase && R.lines.town > 0 ? '(방벽이 없었다면 졌습니다)' : ''}` : ''}`); }
     ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p>${fl.length ? `<p><small>건물: ${fl.join(' · ')}</small></p>` : ''}<button class="df-go" data-df="end">확인</button></div>`;
   }

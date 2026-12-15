@@ -13,7 +13,7 @@
   const CLS = ['warrior', 'archer', 'mage', 'cleric', 'rogue'], POS = [0, 1, 1, 2, 0], sexOf = a => (a.id % 2 ? 'm' : 'f');
   const SDATK = { warrior_m: 'attack_horiz', warrior_f: 'attack_slash', archer_m: 'attack_shoot', archer_f: 'attack_shoot', rogue_m: 'attack_stab', rogue_f: 'attack_stab', mage_m: 'attack_strike', mage_f: 'attack_strike', cleric_m: 'attack_bless', cleric_f: 'attack_bless' };
   const SDRUN = { archer_f: 24, archer_m: 18, cleric_f: 19, cleric_m: 20, mage_f: 26, mage_m: 17, rogue_f: 20, rogue_m: 20, warrior_f: 16, warrior_m: 41 };
-  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52] };
+  const MONSD = { mon_01: ['dog', 34], mon_02: ['thief', 48], mon_03: ['slime', 30], mon_04: ['wolf', 40], mon_05: ['wolf_alpha', 66], mon_06: ['goblin', 42], mon_07: ['boar', 40], mon_08: ['bandit', 52], bat: ['bat', 56], batboss: ['batboss', 45], wraith: ['wraith', 56], wraithboss: ['wraithboss', 45] }   /* 123절 (결정 42-343): 박쥐 · 망령과 우두머리의 그림 — 키는 늑대(40)와 같은 배율 [출발값] · 닿는 칸은 이 화면이 쓰지 않음 */;
   const IM = {}; const img = src => { if (!IM[src]) { const i = new Image(); i.src = src; IM[src] = i; } return IM[src]; };
   const ready = im => im && im.complete && im.naturalWidth > 0;
   function advSheet(k, anim) {
@@ -37,19 +37,23 @@
 
   // ---------- 자리 (마을 격자 좌표 → 화면) ----------
   const P = (gx, gy) => [root.Town.px(gx, gy), root.Town.py(gx, gy)];
-  const SPAWN = [10.2, 29];                    // 다리 바깥 끝 (적이 나타나는 곳)
-  const GUILD = [11.4, 11.6];                  // 길드 앞 (모험가가 뛰어나오는 곳)
+  /* 121절 라 (결정 42-341): 켠 판(town2)에서만 — 새 다리(gx 6 ~ 8) 앞으로 · 옛 다리를 기준으로 적힌 자리는 gx −3.2 · 성 앞은 성과 앞 구역 사이의 길 위(gy 6.3 ~ 7.7) [출발값] · 길드는 4 × 4(앞 꼭짓점 12, 12). 끈 판은 그대로 */
+  const T2 = () => !!(st && root.Town && root.Town.T2ON && root.Town.T2ON(st.s));
+  const BX = () => T2() ? 7 : 10.2;            // 다리 앞의 gx (옛 10.2 · 켠 판 7 = 새 다리의 가운데)
+  const SPAWN_ = () => T2() ? [7, 29] : [10.2, 29];   // 다리 바깥 끝 (적이 나타나는 곳)
+  const GUILD_ = () => T2() ? [12.4, 12.6] : [11.4, 11.6];   // 길드 앞 (모험가가 뛰어나오는 곳)
   const CASTLE = [6, 6];                       // 영주의 성 앞 꼭짓점 (그림 아래 가운데)
   function advSpot(at, row, k, n) {            // 다리 앞 / 성 앞 대열: 줄(앞 0 · 가운데 1 · 뒤 2)마다 가로로 늘어섬
     const off = (k - (n - 1) / 2) * 0.95;
-    return at === 'castle' ? P(4.3 + off, 8.0 + row * 0.75) : P(10.2 + off, 21.9 - row * 0.95);   // 성 앞: 성의 왼쪽 아래 면 바깥 (길드 그림에 가리지 않는 자리)
+    if (at === 'castle' && T2()) return P(4.3 + off, 7.15 + row * 0.25);   // 켠 판: 성 앞 길 위
+    return at === 'castle' ? P(4.3 + off, 8.0 + row * 0.75) : P(BX() + off, 21.9 - row * 0.95);   // 성 앞: 성의 왼쪽 아래 면 바깥 (길드 그림에 가리지 않는 자리)
   }
   function foeSpot(at, i, n, boss) {
-    if (boss) return at === 'castle' ? P(4.4, 6.8) : P(10.2, 24.1);
+    if (boss) return at === 'castle' ? P(4.4, T2() ? 6.6 : 6.8) : P(BX(), 24.1);
     const per = 3, row = Math.floor(i / per), k = i % per, m = Math.min(per, n - row * per), off = (k - (m - 1) / 2) * 0.95;
-    return at === 'castle' ? P(4.4 + off, 6.55 + row * 0.5) : P(10.2 + off, 23.6 + row * 0.9);
+    return at === 'castle' ? P(4.4 + off, T2() ? 6.4 + row * 0.4 : 6.55 + row * 0.5) : P(BX() + off, 23.6 + row * 0.9);
   }
-  const PATH = [[7.4, 20.5], [6.6, 12.5], [6.0, 9.2]];    // 다리 → 왼쪽 길 → 성 앞 (길드 그림을 피해 감)
+  const PATH_ = () => T2() ? [[7.2, 20.5], [6.9, 12.5], [6.6, 7.2]] : [[7.4, 20.5], [6.6, 12.5], [6.0, 9.2]];    // 다리 → 왼쪽 길 → 성 앞 (길드 그림을 피해 감)
 
   // ---------- 상태 ----------
   let st = null;   // { s, actors:Map, foes:[], q(남은 구간), seg, t, events, ei, nums, banner, castle(0~1), castleShown, smoke, phase, waitPanel, sp }
@@ -79,7 +83,7 @@
       const sd = MONSD[e.sd || e.mon] || MONSD.mon_04;   /* 107절: 작은 침공은 빌려 쓴 그림(e.sd) */ ['idle', 'attack', 'fall'].forEach(a => monSheet(sd[0], a));
       const f = { i, name: e.name, boss: !!e.boss, sd, hp: e.hp, maxHp: e.hp, act: 'idle', mt: 0, flash: 0, alpha: 1, dead: false, x: 0, y: 0, to: null };
       const xy = foeSpot(at, i, n, f.boss);
-      if (fromSpawn) { const s0 = P(SPAWN[0] + ((i % 3) - 1) * 0.9, SPAWN[1] + Math.floor(i / 3) * 0.8); f.x = s0[0]; f.y = s0[1]; moveTo(f, xy, 2.0 + (i % 3) * 0.15); } else { f.x = xy[0]; f.y = xy[1]; }
+      if (fromSpawn) { const SP = SPAWN_(), s0 = P(SP[0] + ((i % 3) - 1) * 0.9, SP[1] + Math.floor(i / 3) * 0.8); f.x = s0[0]; f.y = s0[1]; moveTo(f, xy, 2.0 + (i % 3) * 0.15); } else { f.x = xy[0]; f.y = xy[1]; }
       return f;
     });
   }
@@ -97,7 +101,7 @@
   }
   function linaSay(ev, delay) {
     const SP = root.Speech; if (!SP || !st) return; const text = SP.lina(ev); if (!text) return;
-    const t0 = now() + (delay || 0), xy = P(GUILD[0], GUILD[1]); (st.says = st.says || []).push({ lina: true, x: xy[0], y: xy[1] - 70, text, t0, t1: t0 + SAY_T + 0.8 });
+    const t0 = now() + (delay || 0), xy = P(GUILD_()[0], GUILD_()[1]); (st.says = st.says || []).push({ lina: true, x: xy[0], y: xy[1] - 70, text, t0, t1: t0 + SAY_T + 0.8 });
     if (root.UI && root.UI.chat) root.UI.chat('리나', text, 'lina');
   }
 
@@ -122,7 +126,7 @@
       banner('모험가가 모두 쓰러졌습니다!', '몬스터가 영주의 성으로 향합니다', 2.2);
       st.castleShown = true;
       const live = st.foes.filter(f => !f.dead), n = live.filter(f => !f.boss).length;
-      live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); f.path = [...PATH.map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.6; f.mt1 = f.mt0 + 1.0; });
+      live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); f.path = [...PATH_().map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.6; f.mt1 = f.mt0 + 1.0; });
       for (const a of st.actors.values()) if (a.down) a.revive = { t0: now() + 1.2, t1: now() + 5.4 };
       st.castleFrom = st.castle; st.castleTo = Math.max(0.3, st.castle - 0.45); st.cT0 = now() + 3.2; st.cT1 = now() + 5.4;
       st.castleSay = now() + 5.6;   // 다시 일어난 뒤 성 앞 대사 (update에서)
@@ -131,7 +135,7 @@
       banner('영주의 성이 무너지고 있습니다…', null, 2.6);
       const live = st.foes.filter(f => !f.dead), n = live.filter(f => !f.boss).length;
       const far = live.some(f => f.y > P(7, 12)[1]);   // 다리 앞에서 졌으면 길을 따라 성으로 걸어감
-      live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); if (far) { f.path = [...PATH.map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.4; f.mt1 = f.mt0 + 1.0; } else moveTo(f, end, 1.2); });
+      live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); if (far) { f.path = [...PATH_().map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.4; f.mt1 = f.mt0 + 1.0; } else moveTo(f, end, 1.2); });
       const d0 = far ? 3.6 : 1.0; st.castleShown = true; st.castleFrom = st.castle; st.castleTo = 0; st.cT0 = now() + d0; st.cT1 = now() + d0 + 2.4; st.smokeOn = now() + d0 + 2.0;
       st.segEnd = now() + d0 + 3.4;
     }
@@ -178,7 +182,7 @@
     if (root.UI && root.UI.close) root.UI.close();
     document.body.classList.add('invOn');
     if (root.Town && !root.Town.active) root.Town.open();
-    for (const u of v.units) { const adv = s.advs.find(a => a.id === u.id), a = mkActor(u, adv); st.actors.set(u.id, a); const g0 = P(GUILD[0] + (Math.random() - 0.5), GUILD[1] + (Math.random() - 0.5)); a.x = g0[0]; a.y = g0[1]; }
+    for (const u of v.units) { const adv = s.advs.find(a => a.id === u.id), a = mkActor(u, adv); st.actors.set(u.id, a); const GD0 = GUILD_(), g0 = P(GD0[0] + (Math.random() - 0.5), GD0[1] + (Math.random() - 0.5)); a.x = g0[0]; a.y = g0[1]; }
     buildUi(); hud();
     banner(st.raid ? `${st.title}!` : '몬스터가 다리로 쳐들어옵니다!', `모험가 ${v.units.length}명이 다리를 지킵니다`, 2.4);   /* 107절: 작은 침공의 이름 [임시 글] */
     linaSay('lina_iv_start', 0.3); say('iv_start', null, 1.6);
