@@ -394,6 +394,24 @@
     }
     g.restore();
   }
+  /* 124절 (결정 42-344 · 42-345): 켠 판의 성 앞 싸움 — 싸우는 무리를 덮는 앞쪽의 건물 · 집을 그동안 비쳐 보이게. 값은 여기 한곳 [출발값] */
+  const FADE = { alpha: 0.3, tin: 0.4, tout: 0.6, h: 46 };   // 불투명도 · 흐려지는 데 · 돌아오는 데(초) · 사람의 키(발밑에서 위로 px)
+  let fade = null;   // { keys: Set, on, t0 } — 싸움이 시작될 때 한 번 정하고 싸움 동안 바꾸지 않음
+  function fadeA(key) {
+    if (!fade || !key || !fade.keys.has(key)) return 1;
+    const k = fade.on ? Math.min(1, (T - fade.t0) / FADE.tin) : 1 - Math.min(1, (T - fade.t0) / FADE.tout);
+    return 1 - (1 - FADE.alpha) * Math.max(0, k);
+  }
+  // box = 화면의 상자 [x0, y0, x1, y1](싸우는 자리 + 사람의 키) · dMin = 그 자리의 가장 앞(gx + gy) — 그보다 앞에 그려지고 상자와 겹치는 그림만
+  Town.fadeOn = function (box, dMin) {
+    if (!ON2) return 0; const s = getS(), keys = new Set(), hit = (x0, y0, x1, y1) => x0 < box[2] && x1 > box[0] && y0 < box[3] && y1 > box[1];
+    for (const b of visible(s)) { if (depth(b) <= dMin) continue; const [ax, ay] = anchor(b), [w, h] = sizeOf(b, s); if (hit(ax - w / 2, ay - h, ax + w / 2, ay)) keys.add('b:' + b.id); }
+    for (const hd of houseDraws(s)) { if (hd.depth <= dMin) continue; const m = HM2[hd.k] || HM[hd.k]; if (!m) continue; const X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), W = m[0] * 0.5, ax = hd.flip ? W - m[2] * 0.5 : m[2] * 0.5; if (hit(X - ax, Y - m[3] * 0.5, X - ax + W, Y - m[3] * 0.5 + m[1] * 0.5)) keys.add('h:' + hd.gx + ',' + hd.gy); }
+    fade = { keys, on: true, t0: T }; return keys.size;
+  };
+  Town.fadeOff = function () { if (fade && fade.on) { const k = Math.min(1, (T - fade.t0) / FADE.tin); fade = { keys: fade.keys, on: false, t0: T - (1 - k) * FADE.tout }; } };   // 반쯤 흐렸으면 그 자리에서 돌아옴
+  Town.fadeKeys = () => fade && (fade.on || T - fade.t0 < FADE.tout) ? [...fade.keys] : [];
+  Town.FADE = FADE;
   Town.draw = function (g, s) {
     geo(s); const A = root.Assets, TS = root.TownSeason, wg = TS ? TS.world() : g;   // 세계(판·건물·모험가)는 따로 그린 뒤 시간대 색을 곱해 올림
     wg.fillStyle = '#6f8d56'; wg.fillRect(0, 0, 1920, 1080);
@@ -415,6 +433,7 @@
     for (const hd of houseDraws(s)) items.push({ t: 2, d: hd.depth - 0.01, hd });   // 민가 (클릭 불가 장식)
     items.sort((p, q) => p.d - q.d);
     for (const it of items) {
+      const fa = fadeA(it.b ? 'b:' + it.b.id : it.hd ? 'h:' + it.hd.gx + ',' + it.hd.gy : null); if (fa < 1) { wg.save(); wg.globalAlpha = fa; }   /* 124절: 성 앞의 싸움을 가리는 건물 · 집을 비침(그림자 · 이름표도 함께) */
       if (it.b) {
         const b = it.b, [ax, ay] = anchor(b);
         if (b === hover || b === sel) diamond(wg, b, 'rgba(255,230,140,.35)', b === sel ? '#ffd25a' : 'rgba(255,240,190,.9)');
@@ -424,6 +443,7 @@
         else if (A.items[k] && A.items[k].img) { const [dw, dh] = sizeOf(b, s); A.draw(wg, k, ax, ay, { w: dw, h: dh }); }
         else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "Malgun Gothic",sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
       } else if (it.hd) drawHouse(wg, it.hd); else drawRes(wg, it.r, T);
+      if (fa < 1) wg.restore();
     }
     if (TS) { TS.tint(wg); g.drawImage(TS.worldImage(), 0, 0); TS.drawFx(g); }   // 시간대 색 → 화면 → 낙엽·눈·비
     if (TS) TS.drawSky(g, c => skyDraw(c, skyImg)); else skyDraw(g, skyImg); // 구름 그림자·새·구름 (클릭 판정과 무관). 계절 모듈이 있으면 일반 배경의 아침~노을에만 보임

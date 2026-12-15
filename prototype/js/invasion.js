@@ -115,9 +115,10 @@
     if (seg.kind === 'fight') {
       for (const u of seg.units) { const a = actorOf(u.id); if (a) { a.hp = u.hp; a.maxHp = u.maxHp; a.down = false; setAnim(a, 'idle'); } }
       let pre = 0.4;
+      if (seg.at === 'bridge') castleZone(false);   /* 124절: 다리 앞으로 돌아가면 흐림을 거둠 */
       if (seg.at === 'bridge' && st.waveFresh) { mkFoes(seg.foes, 'bridge', true); placeAdvs('bridge', 1.6); pre = PRE.bridge; st.waveFresh = false;
         banner(st.waveName, st.waveSub, 2.0); if (st.waveIdx > 0 || (st.lastRes && st.waveName === '보스 등장!')) say(st.waveName === '보스 등장!' ? 'iv_boss' : 'iv_wave', null, 1.2); }
-      else if (seg.at === 'castle') { st.foes.filter(f => !f.dead).forEach((f, k) => { f.i = k; }); st.foes = st.foes.filter(f => !f.dead); placeAdvs('castle', 1.6); pre = PRE.castle; }
+      else if (seg.at === 'castle') { st.foes.filter(f => !f.dead).forEach((f, k) => { f.i = k; }); st.foes = st.foes.filter(f => !f.dead); placeAdvs('castle', 1.6); pre = PRE.castle; castleZone(true); }
       const RD = h1On() ? 1 : RD0, byR = new Map(); for (const e of seg.log || []) { if (e.t === 'wave') continue; if (!byR.has(e.r)) byR.set(e.r, []); byR.get(e.r).push(e); }
       for (const [r, list] of byR) list.forEach((e, j) => st.events.push({ at: st.segT0 + pre + (r - 1) * RD + (j / list.length) * RD * 0.9, e }));
       st.events.sort((a, b) => a.at - b.at);
@@ -130,13 +131,14 @@
       for (const a of st.actors.values()) if (a.down) a.revive = { t0: now() + 1.2, t1: now() + 5.4 };
       st.castleFrom = st.castle; st.castleTo = Math.max(0.3, st.castle - 0.45); st.cT0 = now() + 3.2; st.cT1 = now() + 5.4;
       st.castleSay = now() + 5.6;   // 다시 일어난 뒤 성 앞 대사 (update에서)
+      st.fadeAt = now() + 0.6 + (PATH_().length + 1) * 1.0;   /* 124절: 길을 걷는 동안은 흐리지 않고, 성 앞에 닿은 뒤부터 */
       st.segEnd = now() + 5.6;
     } else if (seg.kind === 'fall') {     // 또 전멸: 성이 무너짐
       banner('영주의 성이 무너지고 있습니다…', null, 2.6);
       const live = st.foes.filter(f => !f.dead), n = live.filter(f => !f.boss).length;
       const far = live.some(f => f.y > P(7, 12)[1]);   // 다리 앞에서 졌으면 길을 따라 성으로 걸어감
       live.forEach((f, k) => { const end = foeSpot('castle', f.boss ? 0 : k, n, f.boss); if (far) { f.path = [...PATH_().map(p => P(p[0] + ((k % 3) - 1) * 0.5, p[1])), end]; f.pk = 0; f.from = [f.x, f.y]; f.to = f.path[0]; f.mt0 = now() + 0.4; f.mt1 = f.mt0 + 1.0; } else moveTo(f, end, 1.2); });
-      const d0 = far ? 3.6 : 1.0; st.castleShown = true; st.castleFrom = st.castle; st.castleTo = 0; st.cT0 = now() + d0; st.cT1 = now() + d0 + 2.4; st.smokeOn = now() + d0 + 2.0;
+      const d0 = far ? 3.6 : 1.0; st.fadeAt = now() + (far ? 0.4 + (PATH_().length + 1) * 1.0 : 1.2); st.castleShown = true; st.castleFrom = st.castle; st.castleTo = 0; st.cT0 = now() + d0; st.cT1 = now() + d0 + 2.4; st.smokeOn = now() + d0 + 2.0;
       st.segEnd = now() + d0 + 3.4;
     }
   }
@@ -188,8 +190,16 @@
     linaSay('lina_iv_start', 0.3); say('iv_start', null, 1.6);
     setTimeout(() => { if (IV.on && st && st.s === s) nextWave(); }, 1200);
   }
+  /* 124절 (결정 42-344 · 42-345): 켠 판(town2)의 성 앞 싸움 — 싸우는 자리(적 gy 6.4 ~ 6.8 · 모험가 7.15 ~ 7.65 · gx 4.3 ± 1.7)에 사람의 키를 더한 상자를 덮는 앞쪽의 건물 · 집을 비침. 싸움이 시작될 때 한 번 정함 */
+  function castleZone(on) {
+    const T = root.Town; if (!T || !T.fadeOn) return;
+    if (!on) { if (st && st.fadeOn) { st.fadeOn = false; T.fadeOff(); } if (st) st.fadeAt = 0; return; }
+    if (st.fadeOn || !T2()) return; st.fadeOn = true;
+    const c = [[2.6, 6.3], [6.0, 6.3], [2.6, 7.7], [6.0, 7.7]].map(q => P(q[0], q[1])), xs = c.map(q => q[0]), ys = c.map(q => q[1]);
+    st.fadeN = T.fadeOn([Math.min(...xs), Math.min(...ys) - T.FADE.h, Math.max(...xs), Math.max(...ys)], 6.0 + 7.7);
+  }
   function finish() {   // 결과 창의 확인: 마을 화면을 닫고 시간을 되돌림
-    const prev = st ? st.prevSpeed : 1; IV.on = false; st = null;
+    castleZone(false); const prev = st ? st.prevSpeed : 1; IV.on = false; st = null;
     document.body.classList.remove('invOn'); if (ui) ui.classList.remove('on');
     if (root.Town && root.Town.active) root.Town.close();
     if (hooks.setSpeed) hooks.setSpeed(prev || 1);
@@ -303,6 +313,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     while (st.ei < st.events.length && st.events[st.ei].at <= now()) applyEv(st.events[st.ei++].e);
     st.nums = st.nums.filter(n => now() - n.t0 < 1.1);
     if (st.castleSay && now() >= st.castleSay) { st.castleSay = 0; say('iv_castle'); }
+    if (st.fadeAt && now() >= st.fadeAt) { st.fadeAt = 0; castleZone(true); }
     if (st.says) st.says = st.says.filter(b => now() < b.t1);
     if (st.phase === 'play' && st.seg && now() >= st.segEnd) startSeg();
   };
