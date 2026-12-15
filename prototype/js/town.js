@@ -85,7 +85,12 @@
     }
     return out;
   }
+  /* 120-1 (결정 42-325): 켠 판의 새 집 — assets/town2/houses/<꼴>.png 11장(지붕색은 재료가 정함 · 색 번호 c는 쓰지 않음). 값은 houses.json의 sets를 옮겨 적음 [w, h, ax, ay](파일 화소 · 0.5배 · (ax, ay) = 차지한 칸의 앞 꼭짓점) */
+  const HM2 = { '1x1_s1_f1': [190, 234, 95, 234], '1x1_s2_f1': [190, 241, 95, 241], '1x1_s3_f1': [190, 244, 95, 244], '1x1_s3_f2': [190, 372, 95, 372], '1x1_s5_f1': [190, 241, 95, 241], '1x1_s5_f2': [190, 374, 95, 374],
+    '1x2_s2_f1': [275, 281, 95, 281], '1x2_s3_f1': [275, 284, 95, 284], '1x2_s3_f2': [275, 413, 95, 413], '1x2_s5_f1': [275, 282, 95, 282], '1x2_s5_f2': [275, 429, 95, 429] };
   function drawHouse(g, hd) {
+    if (ON2 && HM2[hd.k]) { const im = t2Img('houses/' + hd.k + '.png'); if (im) { const m = HM2[hd.k], X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), W = m[0] * 0.5, H = m[1] * 0.5, ax = hd.flip ? W - m[2] * 0.5 : m[2] * 0.5, x = X - ax, y = Y - m[3] * 0.5;
+      shade2(g, hd); if (hd.flip) { g.save(); g.translate(x + W, y); g.scale(-1, 1); g.drawImage(im, 0, 0, W, H); g.restore(); } else g.drawImage(im, x, y, W, H); return; } }   // 2 × 1(gx로 긴 집)은 좌우 반전 · 새 그림이 없으면 아래의 지금 그림
     const it = root.Assets.items['town_house_' + hd.k + '_c' + hd.c], m = HM[hd.k]; if (!m) return;
     const X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), W = m[0] * 0.5, H = m[1] * 0.5, ax = hd.flip ? W - m[2] * 0.5 : m[2] * 0.5, x = X - ax, y = Y - m[3] * 0.5;
     if (it && it.img) { if (hd.flip) { g.save(); g.translate(x + W, y); g.scale(-1, 1); g.drawImage(it.img, 0, 0, W, H); g.restore(); } else g.drawImage(it.img, x, y, W, H); }
@@ -365,6 +370,12 @@
       diamond(g, b, null, null); g.strokeStyle = '#ffe14a'; g.stroke();
       g.strokeStyle = '#e8402a'; g.beginPath(); g.moveTo(xl, yl); g.lineTo(xl, ay - h - 10); g.moveTo(xr, yr); g.lineTo(xr, ay - h - 10); g.stroke();
       g.fillStyle = '#e8402a'; g.beginPath(); g.arc(ax, ay, 4, 0, 7); g.fill();
+    }
+    for (const hd of houseDraws(s)) {   /* 120-1: 집에도 차지한 칸 · 양 끝 · 앞 꼭짓점 */
+      const m = HM2[hd.k], h = m ? m[1] * 0.5 : 40, X = px(hd.gx + hd.w, hd.gy + hd.d), Y = py(hd.gx + hd.w, hd.gy + hd.d), xl = px(hd.gx, hd.gy + hd.d), xr = px(hd.gx + hd.w, hd.gy), yl = py(hd.gx, hd.gy + hd.d), yr = py(hd.gx + hd.w, hd.gy);
+      diamond(g, hd, null, null); g.strokeStyle = '#ffe14a'; g.stroke();
+      g.strokeStyle = '#e8402a'; g.beginPath(); g.moveTo(xl, yl); g.lineTo(xl, Y - h - 6); g.moveTo(xr, yr); g.lineTo(xr, Y - h - 6); g.stroke();
+      g.fillStyle = '#e8402a'; g.beginPath(); g.arc(X, Y, 3, 0, 7); g.fill();
     }
     g.restore();
   }
