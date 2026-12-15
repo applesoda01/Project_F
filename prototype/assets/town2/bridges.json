@@ -1,0 +1,43 @@
+{
+ "note": "켠 판(town2)의 다리 셋. 그림은 칸 가로 170px로 저장 — 0.5배로 그림. (ax, ay) = 다리가 차지한 칸의 앞 꼭짓점(파일 화소). 그리기: drawImage(img, X-ax*0.5, Y-ay*0.5, w*0.5, h*0.5), (X, Y) = 화면에서 칸 (gx+w, gy+d)의 자리. 오른쪽 다리는 좌우 반전(ax -> w-ax).",
+ "scale_store": 2,
+ "draw_scale": 0.5,
+ "left": {
+  "gx": 6,
+  "gy": 22.25,
+  "w": 2,
+  "d": 5,
+  "flip": false
+ },
+ "right": {
+  "gx": 22.25,
+  "gy": 6,
+  "w": 5,
+  "d": 2,
+  "flip": true
+ },
+ "material": "bridge1 = 1단계 · bridge2 = 2 ~ 3단계 · bridge3 = 4 ~ 5단계 (지금의 bridgeMat 그대로)",
+ "sets": {
+  "bridge1": {
+   "w": 618,
+   "h": 378,
+   "ax": 179.5,
+   "ay": 359.2,
+   "file": "bridge1.png"
+  },
+  "bridge2": {
+   "w": 624,
+   "h": 372,
+   "ax": 183.7,
+   "ay": 352.8,
+   "file": "bridge2.png"
+  },
+  "bridge3": {
+   "w": 627,
+   "h": 396,
+   "ax": 188.8,
+   "ay": 369.6,
+   "file": "bridge3.png"
+  }
+ }
+}
