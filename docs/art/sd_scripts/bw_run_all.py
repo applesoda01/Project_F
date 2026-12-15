@@ -1,7 +1,7 @@
 import sys, pickle, json, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from bw_build import *; from bw_preview import *
 V = '/mnt/user-data/uploads/output/pf/npc/mon3/'; OUT = '/tmp/yk/bw/game'; os.makedirs(OUT, exist_ok=True)
 CH = json.load(open(os.environ.get('CHOICE', 'choice.json')))   # 고른 시드 · V = 영상 폴더 · OUT = 결과 폴더(맨 위의 경로를 환경에 맞게)
-FAR = {('wraithboss', 'attack'): 60}
+FAR = {('wraithboss', 'attack'): 60, ('batboss', 'attack'): 1}   # 박쥐 우두머리 공격 s9982의 4번째 칸 날개 번짐 조각을 지움(가장 큰 덩어리에 붙은 것만 남김)
 Ps = {}
 for k, d in CH.items():
     for a, s in d.items():
@@ -20,7 +20,7 @@ for k in CH:
         box = [(int(x.min()), int(x.max()), int(y.min()), int(y.max())) for y, x in bb]
         edge = sum(1 for b in box if b[0] <= 0 or b[1] >= FW - 1 or b[2] <= 0 or b[3] >= FH - 1)
         g = sum(int(((f[..., 3] > 20) & (f[..., 1].astype(int) - np.maximum(f[..., 0], f[..., 2]).astype(int) > 12)).sum()) for f in fr)
-        r = dict(src=P['src'], drift=r_drift, S=P['S'], box0=box[0], edge=edge, green_px=g, size=os.path.getsize(f'{OUT}/{name}.webp'))
+        a0 = (fr[0][..., 3] > 40).sum(); r = dict(src=P['src'], area_max=round(max((f[..., 3] > 40).sum() for f in fr) / a0 * 100), drift=r_drift, S=P['S'], box0=box[0], edge=edge, green_px=g, size=os.path.getsize(f'{OUT}/{name}.webp'))
         if a == 'attack': r['hit'] = int(np.argmin([b[0] for b in box])); r['minx'] = [b[0] for b in box]
         if a == 'idle':
             r['seam'] = round(float(np.abs(fr[15].astype(float) - fr[0].astype(float)).mean()), 2)

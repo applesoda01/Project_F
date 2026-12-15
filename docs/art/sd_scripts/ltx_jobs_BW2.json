@@ -1,0 +1,62 @@
+[
+{
+"k": "batboss",
+"act": "attack",
+"s": 10016,
+"img": "pf_mon_start_batboss_grn.png",
+"last": true,
+"pre": "pf/npc/mon3/batboss_attack_s10016",
+"pos": "Use the provided start image as the first frame and also as the last frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. Its whole body suddenly lunges forward toward the left side of the frame like a heavy pounce, it bites once with its big fangs, then it quickly flies back to the starting position. The lunge is big, heavy and powerful, like a boss monster. The attack is extremely fast, with no pause in any pose. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon"
+},
+{
+"k": "batboss",
+"act": "attack",
+"s": 10018,
+"img": "pf_mon_start_batboss_grn.png",
+"last": true,
+"pre": "pf/npc/mon3/batboss_attack_s10018",
+"pos": "Use the provided start image as the first frame and also as the last frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. Its whole body suddenly lunges forward toward the left side of the frame like a heavy pounce, it bites once with its big fangs, then it quickly flies back to the starting position. The lunge is big, heavy and powerful, like a boss monster. The attack is extremely fast, with no pause in any pose. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon"
+},
+{
+"k": "batboss",
+"act": "attack",
+"s": 10020,
+"img": "pf_mon_start_batboss_grn.png",
+"last": true,
+"pre": "pf/npc/mon3/batboss_attack_s10020",
+"pos": "Use the provided start image as the first frame and also as the last frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. Its whole body suddenly lunges forward toward the left side of the frame like a heavy pounce, it bites once with its big fangs, then it quickly flies back to the starting position. The lunge is big, heavy and powerful, like a boss monster. The attack is extremely fast, with no pause in any pose. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon"
+},
+{
+"k": "batboss",
+"act": "fall",
+"s": 10022,
+"img": "pf_mon_start_batboss_grn.png",
+"last": false,
+"pre": "pf/npc/mon3/batboss_fall_s10022",
+"pos": "Use the provided start image as the first frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. It is hit hard, its big wings fold in close to its body, and it drops heavily straight down to the ground and lies on its side with its wings folded, still and motionless until the end. The body stays exactly the same size on screen from the first frame to the last and never comes closer to the viewer. It does not spread its wings wide; it folds them as it falls. The bat stays fully visible lying on the ground at the end. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon, vanishing completely, empty frame, growing bigger, coming closer, close-up, wings spread wide"
+},
+{
+"k": "batboss",
+"act": "fall",
+"s": 10024,
+"img": "pf_mon_start_batboss_grn.png",
+"last": false,
+"pre": "pf/npc/mon3/batboss_fall_s10024",
+"pos": "Use the provided start image as the first frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. It is hit hard, its big wings fold in close to its body, and it drops heavily straight down to the ground and lies on its side with its wings folded, still and motionless until the end. The body stays exactly the same size on screen from the first frame to the last and never comes closer to the viewer. It does not spread its wings wide; it folds them as it falls. The bat stays fully visible lying on the ground at the end. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon, vanishing completely, empty frame, growing bigger, coming closer, close-up, wings spread wide"
+},
+{
+"k": "batboss",
+"act": "fall",
+"s": 10026,
+"img": "pf_mon_start_batboss_grn.png",
+"last": false,
+"pre": "pf/npc/mon3/batboss_fall_s10026",
+"pos": "Use the provided start image as the first frame. a big dark purple-gray bat boss with torn ears, a white fur collar on its neck, glowing orange eyes, a scar on its face and fangs, a game monster seen from the front, flying with its wings spread, on a plain solid bright green background. It is hit hard, its big wings fold in close to its body, and it drops heavily straight down to the ground and lies on its side with its wings folded, still and motionless until the end. The body stays exactly the same size on screen from the first frame to the last and never comes closer to the viewer. It does not spread its wings wide; it folds them as it falls. The bat stays fully visible lying on the ground at the end. There is nothing else in the scene. The face, colors, design and art style stay exactly the same as the start image, flat colors and thick dark outlines. The whole body always stays fully inside the frame. The camera is locked and does not move, zoom or pan. The background stays plain solid bright green and does not change. No text.",
+"neg": "blurry, motion blur, speed lines, energy effects, extra limbs, extra heads, deformed, melting body, text, watermark, camera movement, zoom, background change, realistic, 3d render, walking away, running away, turning around, new objects, shadow, magic effects, glow, sparkles, flash, impact effect, blood, smoke, dust, second character, other creatures, afterimage, ghost copy, duplicate weapon, vanishing completely, empty frame, growing bigger, coming closer, close-up, wings spread wide"
+}
+]
