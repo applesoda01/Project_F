@@ -410,6 +410,7 @@
     fade = { keys, on: true, t0: T }; return keys.size;
   };
   Town.fadeOff = function () { if (fade && fade.on) { const k = Math.min(1, (T - fade.t0) / FADE.tin); fade = { keys: fade.keys, on: false, t0: T - (1 - k) * FADE.tout }; } };   // 반쯤 흐렸으면 그 자리에서 돌아옴
+  Town.fadeClear = () => { fade = null; };   /* 125절 나: 마을 화면이 닫히면 흐림을 버림(닫힌 동안은 시계가 서서 돌아오는 중으로 남던 것) */
   Town.fadeKeys = () => fade && (fade.on || T - fade.t0 < FADE.tout) ? [...fade.keys] : [];
   Town.FADE = FADE;
   Town.draw = function (g, s) {
@@ -581,7 +582,7 @@
   };
   Town.close = function () { if (root.Invasion && root.Invasion.on) return;   // 침공을 보는 동안은 닫지 않음
     if (root.Smithy) root.Smithy.close();
-    Town.active = false; if (ui) ui.classList.remove('on'); const dg = document.getElementById('dlg'); if (dg) dg.style.visibility = ''; hover = null; cv.style.cursor = ''; hubLabel(false); if (hooks.onClose) hooks.onClose(); };
+    Town.active = false; fade = null; if (ui) ui.classList.remove('on'); const dg = document.getElementById('dlg'); if (dg) dg.style.visibility = ''; hover = null; cv.style.cursor = ''; hubLabel(false); if (hooks.onClose) hooks.onClose(); };
   Town.refresh = () => { if (Town.active) refreshUi(); };
   Town._res = res; Town.px = px; Town.py = py; Town.T2ON = T2ON; root.Town = Town;
 })(this);

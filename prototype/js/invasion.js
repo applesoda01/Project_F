@@ -100,7 +100,8 @@
     if (root.UI && root.UI.chat && a.adv) setTimeout(() => { if (IV.on) root.UI.chat(a.adv.name, text, null, a.adv); }, (delay || 0) * 1000);
   }
   function linaSay(ev, delay) {
-    const SP = root.Speech; if (!SP || !st) return; const text = SP.lina(ev); if (!text) return;
+    const SP = root.Speech; if (!SP || !st) return; let text = SP.lina(ev); if (!text) return;
+    if (st.raid && ev === 'lina_iv_start') { const m = /「(.+)」/.exec(st.title || ''); if (m) { const c = m[1].charCodeAt(m[1].length - 1) - 0xAC00, jo = c >= 0 && c < 11172 && c % 28 ? '이' : '가'; text = text.replace('늑대 떼가', m[1] + jo); } }   /* 125절 다: 작은 침공의 첫 말에 그 침공의 이름 [임시 — 말 줄은 늑대 떼 하나뿐] */
     const t0 = now() + (delay || 0), xy = P(GUILD_()[0], GUILD_()[1]); (st.says = st.says || []).push({ lina: true, x: xy[0], y: xy[1] - 70, text, t0, t1: t0 + SAY_T + 0.8 });
     if (root.UI && root.UI.chat) root.UI.chat('리나', text, 'lina');
   }
@@ -199,7 +200,7 @@
     st.fadeN = T.fadeOn([Math.min(...xs), Math.min(...ys) - T.FADE.h, Math.max(...xs), Math.max(...ys)], 6.0 + 7.7);
   }
   function finish() {   // 결과 창의 확인: 마을 화면을 닫고 시간을 되돌림
-    castleZone(false); const prev = st ? st.prevSpeed : 1; IV.on = false; st = null;
+    castleZone(false); if (root.Town && root.Town.fadeClear) root.Town.fadeClear();   /* 125절 나 */ const prev = st ? st.prevSpeed : 1; IV.on = false; st = null;
     document.body.classList.remove('invOn'); if (ui) ui.classList.remove('on');
     if (root.Town && root.Town.active) root.Town.close();
     if (hooks.setSpeed) hooks.setSpeed(prev || 1);
