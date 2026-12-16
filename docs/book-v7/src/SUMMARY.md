@@ -111,6 +111,8 @@
     - [06 · 바뀌는 것 대조표](improve/06-changes.md)
     - [07 · 기타 아이디어](improve/07-ideas.md)
     - [08 · 필요한 그래픽 리소스](improve/08-art.md)
+    - [09 · 새 마을](improve/09-town.md)
+    - [10 · 계절과 날씨](improve/10-season.md)
 
 ---
 
