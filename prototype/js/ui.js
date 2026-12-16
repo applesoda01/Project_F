@@ -546,7 +546,7 @@
     mk.innerHTML = BOOK.map(c => `<button data-ch="${c.id}" style="--bm:${c.col}"><i>${c.name}</i></button>`).join('');
     mk.onclick = e => { const b = e.target.closest('[data-ch]'); if (!b) return; earFrom = null; earSync(); const c = BOOK.find(x => x.id === b.dataset.ch); if (c && !c.pops.includes(popup)) UI.open(c.pops.find(p => p !== 'sell' || s.built['판매창구']) || c.pops[0]); };
     const subGo = sub => {
-      if (sub === 'advs:gift') { UI.openGift(openAdv); return; }
+      if (sub === 'advs:gift') { earFrom = { pop: 'gift', to: '명부로', act: 'sub:advs' }; UI.openGift(openAdv); return; }   /* 135절 마 (K-46): 명부의 「🎁 선물」 단추는 「선물하기」 장으로 넘어감 → 「뒤로 가기 · 명부로」 (갈피 「선물하기」로 열면 없음) */
       if (sub === 'gift') { UI.openGift(popup === 'advs' ? openAdv : null); return; }   // 명부에서 보던 사람을 맨 위로   // 5-59: 명부의 「🎁 선물」 → 선물하기 창(그 사람이 맨 위)
       if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts' || sub === 'advs:dismiss' || sub === 'advs:guest') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : sub === 'advs:dismiss' ? 'dismiss' : sub === 'advs:guest' ? 'guest' : 'detail'; nwDraft = null; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
@@ -704,7 +704,7 @@
   const OPNM = { scout: '정찰하기', opVan: '선발대 보내기', opNest: '둥지 불태우기', opWeak: '약점 캐기', opTrap: '함정 설치', opBar: '방책 보강하기' };
   const OPK6 = ['scout', 'opVan', 'opNest', 'opWeak', 'opTrap', 'opBar'], OPNUM = ['①', '②', '③', '④', '⑤', '⑥'], SZN = ['작게', '보통', '크게'];
   const OPNM_OLD = { '선발대 치기': '선발대 보내기', '함정 깔기': '함정 설치', '방책 세우기': '방책 보강하기' }, OPJ = { 을: '를', 이: '가', 은: '는', 과: '와' };
-  const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : ''));   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
+  const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : '')).replace(/다리에 방책을 세웠습니다/g, '다리의 방책을 보강했습니다');   /* 135절 나 (K-43): 방책 보강의 기록 글 · 방어 건물 「돌 방책」의 「다리 앞에 … 세웠습니다」는 그대로 */   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
   UI.opName = opNameFix;
   const opFxTxt = f => String(f).replace('1차에 닿은', '1차 방어선에 닿은');
   let rxSz = {}, rxWho = {}, rxDD = null;   /* 고른 규모 · 사람(줄마다) · 열린 드롭다운 {k, t: 'sz' | 'who'} */
@@ -718,11 +718,12 @@
     /* 2. 때의 띠 — 왼쪽 끝 = 예고가 온 때 · 점 = 대비 의뢰가 열림(opLead주 전) · 모험가를 세움(placeLead 박자 전) · 침공 */
     { const t0 = (R.nw != null ? R.nw : s.week) * BPW, t1 = (R.at != null ? R.at : s.week + 1) * BPW, span = Math.max(1, t1 - t0), f = x => Math.max(0, Math.min(1, (x - t0) / span)) * 100, now = f(s.tick), pOp = f(t1 - lead * BPW), pPl = f(t1 - pLead);
       const left = Math.max(0, Math.ceil((t1 - s.tick) / BPW)), dl = Math.round(pLead / ((s.cfg.time && s.cfg.time.beatsPerDay) || 10));
-      h += `<div class="rx-band"><i class="rx-line"><u style="width:${now.toFixed(1)}%"></u></i><i class="rx-pt${now >= pOp ? ' on' : ''}" style="left:${pOp.toFixed(1)}%"><b>대비 의뢰가 열림</b><small>${lead}주 전</small></i><i class="rx-pt pl${now >= pPl ? ' on' : ''}" style="left:${pPl.toFixed(1)}%"><b>모험가를 세움</b><small>${dl}일 전</small></i><i class="rx-pt end" style="left:100%"><b>침공</b></i><i class="rx-now" style="left:${now.toFixed(1)}%"><em>지금 · ${left}주 전</em></i></div>`; }
+      const pPlD = Math.min(pPl, 88);   /* 136절: 「모험가를 세움」 점은 시안처럼 88%를 넘지 않게(침공의 글과 겹치지 않게 — 3일 전은 띠의 95%쯤) */
+      h += `<div class="rx-band"><i class="rx-line"></i><i class="rx-fill" style="width:${now.toFixed(1)}%"></i><span class="rx-tk" style="left:${pOp.toFixed(1)}%"><b>대비 의뢰가 열림</b>${lead}주 전</span><span class="rx-tk" style="left:${pPlD.toFixed(1)}%"><b>모험가를 세움</b>${dl}일 전</span><span class="rx-tk" style="left:100%"><b>침공</b></span><i class="rx-nd" style="left:${now.toFixed(1)}%"></i><span class="rx-nl${now < 12 ? ' l' : now > 88 ? ' r' : ''}" style="left:${now.toFixed(1)}%">지금 · ${left}주 전</span></div>`; }   /* 136절 (42-397): 시안 V7_1216_raid_onepage.html의 .tlw · .tk 그대로 · 135절 다: 끝에 가까우면 「지금」 글을 안쪽으로 */
     /* 3. 차례 셋 + 대비도(지금 화면이 보이던 것 그대로) */
     const sil = w => `<i class="rq-sil"><i style="background-image:url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)"></i><b>?</b></i>`, col = w => `<i class="rx-mon" style="background-image:url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)"></i>`;
     h += `<div class="rx-mid"><div class="rx-wvs">${v.waves.map((w, i) => `<div class="rx-wv"><em>${['①', '②', '③'][i]}</em>${w.name ? col(w) : sil(w)}<small>${w.name ? `${esc(w.name)}${w.n != null && !w.boss ? ' ×' + w.n : ''}` : '&nbsp;'}</small></div>`).join('')}</div>
-      <div class="rx-odds"><b>대비도${v.odds != null ? ` <span>${v.odds}</span>` : ''}</b><i class="rx-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${v.odds == null ? 'transparent' : v.odds >= 60 ? '#7aa35a' : v.odds >= 40 ? '#d9a441' : '#c0453a'}"></u></i><small>${v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))}${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 보입니다'}${v.scout >= 1 && v.scout < 3 ? '<br>우두머리는 정찰 3단계에서 알아냅니다.' : ''}</small></div></div>`;
+      <div class="rx-odds"><b>대비도${v.odds != null ? ` <small>${v.odds}</small>` : ''}</b><i class="rx-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${v.odds == null ? 'transparent' : v.odds >= 60 ? '#7aa35a' : v.odds >= 40 ? '#d9a441' : '#c0453a'}"></u></i><small>${v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))}${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 보입니다'}${v.scout >= 1 && v.scout < 3 ? '<br>우두머리는 정찰 3단계에서 알아냅니다.' : ''}</small></div></div>`;
     /* 4. 침공 대비 의뢰 여섯 줄 */
     const nOut = (v.prep || []).length;
     h += `<div class="rx-h"><b>침공 대비 의뢰</b> <small>${nOut} / ${v.slots}건 · 보상은 금고에서 냅니다 · 못 해내도 돌려받지 못합니다</small></div><div class="rx-list">`;
@@ -750,7 +751,7 @@
       const hard = [0, 1, 2].map(z => K.sizes[z].why).every(w => w && !soft(w)) ? K.sizes[0].why : null, barNo = k === 'opBar' && K.sizes.every(z => z.why && /있어야 합니다/.test(z.why)) ? K.sizes[0].why : null;
       if (hard || barNo) { h += row(k, i, 'no', `<em class="rx-why">${esc(hard || barNo)}</em>`, k === 'opBar' ? `방책의 처음 내구 +${K.sizes[1].fx} · 창고의 참나무 가지 ${O.mats}개 · 사람과 돈은 들지 않습니다` : esc(opFxTxt(K.fx)) + (k === 'opWeak' ? '을 깎습니다' : '')); return; }
       let z = rxSz[k] != null ? rxSz[k] : 1; rxSz[k] = z;
-      const zItems = K.sizes.map(x => `<button class="rx-mi${x.z === z ? ' on' : ''}${x.why && /모자랍니다|있어야 합니다/.test(x.why) ? ' no' : ''}" data-rx="sz:${k}:${x.z}"><b>${SZN[x.z]} ${k === 'opBar' ? `가지 ${x.mat}개` : x.cost + 'G'}</b><small>${esc(k === 'opBar' ? '방책 +' + x.fx : fxs(x.z))}${x.z === 2 && k !== 'opBar' ? ` · 못 해내면 ${O.hurt}주 다침` : ''}</small></button>`).join('');
+      const zItems = K.sizes.map(x => `<button class="rx-mi${x.z === z ? ' on' : ''}${x.why && /모자랍니다|있어야 합니다/.test(x.why) ? ' no' : ''}" data-rx="sz:${k}:${x.z}"><b>${SZN[x.z]} ${k === 'opBar' ? `가지 ${x.mat}개` : x.cost + 'G'}</b><small>${esc(k === 'opBar' ? '방책 +' + x.fx : fxs(x.z).split(/\s+/).slice(-2).join(' '))}${x.z === 2 && k !== 'opBar' ? ` · 못 해내면 ${O.hurt}주 다침` : ''}</small></button>`).join('');
       const zLab = `${SZN[z]} ${k === 'opBar' ? `· 가지 ${K.sizes[z].mat}개` : K.sizes[z].cost + 'G'}`;
       if (k === 'opBar') { const w = Gm.raidOpWhy(s, 'opBar', z, null); h += row(k, i, 'can', dd(k, 'sz', zLab, zItems) + `<button class="bx-b go" data-rx="go:opBar" ${w ? `disabled title="${esc(w)}"` : ''}>보강하기</button>`, `방책의 처음 내구 +${K.sizes[z].fx} · 창고의 참나무 가지 ${O.mats}개 · 사람과 돈은 들지 않습니다`); return; }
       const RO = (Gm.raidOpView(s, k, z) || {}).roster || [], L = RO.slice().sort((x, y) => (!!rxNo(x.id) - !!rxNo(y.id)) || (y.p - x.p)), cur = L.find(a => a.id === rxWho[k] && !rxNo(a.id)) || L.find(a => !rxNo(a.id)) || null; rxWho[k] = cur ? cur.id : null;
@@ -1531,14 +1532,15 @@
     for (let k = O.length; k < max; k++) L += '<div class="od-empty bx-empty">빈 자리 · 오른쪽에서 주문하세요</div>';
     const D = (s.gqDone || []).slice(0, 5);
     L += '<div class="od-h od-h2">끝난 주문 <small>최근 순</small></div>';
-    L += D.length ? D.map(x => { const ago = s.week - x.w, m = x.kind === 'order' && /^(.*) Lv(\d+) 주문$/.exec(x.label || ''); return `<div class="od-log">${ago ? ago + '주 전' : '이번 주'} · <b>${m ? `${esc(m[1])} <em class="no-lvb">Lv${m[2]}</em>` : esc(x.label || `${mn(x.m)} ${x.n}개 납품`)}</b>${!x.kind || x.kind === 'mat' ? ` ${x.got} / ${x.n}개` : ''} <span class="gq-why ${x.why}">${GQ_WHY[x.why] || x.why}</span> <em>(지급 ${fmt(x.paid)}G${x.back ? ` · 돌려받음 ${fmt(x.back)}G` : ''})</em></div>`; }).join('') : '<div class="od-log none">아직 끝난 주문이 없습니다.</div>';
+    const NO_WHY = { done: '해냄', end: '기한 끝', cancel: '거둠' };   /* 136절: 시안 .l2 — 왼쪽 이름 · 오른쪽 「n주 전 · 해냄 · ○G를 모험가에게」 */
+    L += D.length ? D.map(x => { const ago = s.week - x.w, m = x.kind === 'order' && /^(.*) Lv(\d+) 주문$/.exec(x.label || ''); return `<div class="od-log"><b>${m ? `${esc(m[1])} <em class="no-lvb">Lv${m[2]}</em>` : esc(x.label || `${mn(x.m)} ${x.n}개 납품`)}${!x.kind || x.kind === 'mat' ? ` ${x.got} / ${x.n}개` : ''}</b><span>${ago ? ago + '주 전' : '이번 주'} · ${NO_WHY[x.why] || x.why}${x.paid ? ` · ${fmt(x.paid)}G를 모험가에게` : ''}${x.back ? ` · ${fmt(x.back)}G를 돌려받음` : ''}</span></div>`; }).join('') : '<div class="od-log none">아직 끝난 주문이 없습니다.</div>';
     const logs = (s.buyLog || []).filter(x => x.ord).slice(0, 6);
-    L += '<div class="od-h od-h2">들어온 소재 <small>최근 순</small></div>';
-    L += logs.length ? logs.map(x => { const ps = who(x.ids), ago = s.week - x.w; return `<div class="od-log">${ago ? ago + '주 전' : '이번 주'} · <b>${ps.map(a => esc(a.name)).join(' · ') || '떠난 모험가'}</b> ${esc(mn(x.m))} ${x.n}개 <em>(${fmt(x.g)}G 지급)</em></div>`; }).join('') : '<div class="od-log none">아직 주문으로 들어온 소재가 없습니다.</div>';
+    L += '<div class="od-h od-h2">들어온 소재 <small>주문으로 길드에 들어온 것</small></div>';
+    L += logs.length ? logs.map(x => { const ps = who(x.ids), ago = s.week - x.w; return `<div class="od-log"><b>${esc(mn(x.m))} ×${x.n}</b><span>${ago ? ago + '주 전' : '이번 주'} · ${ps.map(a => esc(a.name)).join(' · ') || '떠난 모험가'} · ${fmt(x.g)}G 지급</span></div>`; }).join('') : '<div class="od-log none">아직 주문으로 들어온 소재가 없습니다.</div>';
     // 오른쪽: 새 주문
     const QM = Math.max(1, ((s.cfg && s.cfg.qlv) || {}).max || 3), FS = noFrames(), ing = tid => O.some(o => o.kind === 'order' && o.tid === tid);
     if (noSel && !(FS.some(f => f.id === noSel.tid) && noSel.lv <= noLv(noSel.tid))) noSel = null;
-    let R = `<div class="no-pg"><div class="no-hd"><b>새 주문</b><small>금고 ${fmt(Math.floor(s.gold))}G · 주문 ${O.length} / ${max}건</small></div>`
+    let R = `<div class="no-pg"><div class="no-hd"><b>새 주문</b><small>금고 <b>${fmt(Math.floor(s.gold))}G</b> · 주문 ${O.length} / ${max}건</small></div>`
       + '<div class="no-sub">금고의 돈으로 의뢰 한 장을 게시판에 더 붙입니다.<br>보상은 미리 맡아 두고, 수수료는 받지 않습니다.</div>'
       + `<div class="no-h"><b>의뢰와 레벨을 고릅니다</b> <small>열린 레벨까지 · ${Array.from({ length: QM }, (_, i) => `Lv${i + 1} ${fmt(noPrice(i + 1))}G`).join(' · ')}</small></div><div class="no-list bx-box">`;
     for (let g = 0; g < Gm.QTYPE.length; g++) { const fs = FS.filter(f => f.giver === g); if (!fs.length) continue;
@@ -1548,7 +1550,7 @@
     if (noSel) { const F = noFr(noSel.tid), rw = noPrice(noSel.lv), why = Gm.nqOrderWhy(s, noSel.tid, noSel.lv);
       R += `<div class="no-sum bx-box"><div><b>${esc(F.name)} Lv${noSel.lv}</b><small>${fmt(rw)}G를 금고에서 맡아 둡니다 · 해내면 모험가에게 · 거두면 돌려받습니다</small></div><button class="bx-b go" data-noorder="1" ${why ? `disabled title="${esc(why)}"` : ''}>주문하기 ${fmt(rw)}G</button></div>`; }
     else R += '<div class="no-sum bx-box"><div><b>의뢰와 레벨을 골라 주세요</b><small>고르면 맡아 둘 돈이 여기에 나옵니다</small></div><button class="bx-b go" disabled title="의뢰와 레벨을 골라 주세요">주문하기</button></div>';
-    return `<div class="bk2 bk-od bk-gq"><section class="bk-l">${L}</section><section class="bk-r">${R}</div></section></div>`;
+    return `<div class="bk2 bk-od bk-gq"><section class="bk-l"><div class="no-lp">${L}</div></section><section class="bk-r">${R}</div></section></div>`;
   }
   function gqClick(e) {
     { const n = e.target.closest('[data-nopick], [data-noorder]'); if (n && !n.disabled) { const d = n.dataset;   /* 134절 나 */
@@ -3123,7 +3125,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let logFilter = 'all';
   // 기록 글 꾸미기: 모험가 이름(e.who) 굵게, 퀘스트 이름(「」) 색
   function logText(e) {
-    let t = esc(e.text).replace(/「(.+?)」/g, '<span class="gl-q">$1</span>');
+    let t = esc(opNameFix(e.text)).replace(/「(.+?)」/g, '<span class="gl-q">$1</span>');
     for (const n of [...new Set(e.who || [])].sort((a, b) => b.length - a.length)) { const N = esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       t = t.replace(new RegExp(`(^|[\\s·(])${N}(?=[이가은는의을를과와·\\s)]|$)`, 'g'), `$1<b class="gl-n">${esc(n)}</b>`); }
     return t;

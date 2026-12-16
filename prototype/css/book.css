@@ -1762,3 +1762,107 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rx-menu.up{top:auto;bottom:calc(100% + 4px)}.rx-menu{min-width:300px}
 .rx-pg>*{flex-shrink:0}   /* 134절 가: 칸이 눌려 때의 띠 글이 물결 칸 밑에 숨던 것 — 줄이지 않고 줄의 여백을 덜어 맞춤 */
 .no-pg>*:not(.no-list){flex-shrink:0}
+/* 135절 다 (K-44): 「지금 · n주 전」이 띠의 끝에 가까우면 글을 안쪽으로 — 장 밖으로 잘리지 않게 */
+.rx-now.l em{left:-8px;transform:none}.rx-now.r em{left:auto;right:-8px;transform:none}
+/* 135절 라 (K-45): 규모의 세 줄이 한 줄씩 — 목록을 넓히고 효과 글을 한 줄로 */
+.rx-menu{min-width:0;width:max-content;max-width:560px}.rx-mi small{white-space:nowrap}
+/* ===== 136절 (결정 42-397 · K-37 · K-45): 침공 쪽 한 장 = 시안 V7_1216_raid_onepage.html의 값 그대로 =====
+   시안은 1920 화면 px — 책은 1920에서 1.12배이므로 이 장만 zoom 1/1.12로 두고 시안의 px를 그대로 씀(다른 해상도에서는 책과 함께 줄어듦) */
+.bk-r:has(.rx-pg){overflow:visible}
+.rx-pg{zoom:.892857;height:748px;gap:7px;font-family:var(--hf,"MaruBuri",serif);font-size:15px;color:#3a2a1b}
+.rx-pg>*{flex:none}
+.rx-hd{align-items:flex-end;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1.5px solid #cdb893}
+.rx-hd>b{font:700 27px/1.25 var(--hf,"MaruBuri",serif);margin-right:auto}
+.rx-hd>.rx-tag{align-self:center;font:700 13px/1.4 var(--hf,"MaruBuri",serif);color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px;margin-bottom:0}
+.rx-hd{align-items:center}.rx-hr{align-self:flex-end;font-size:14px;color:#6b5540;line-height:1.45;gap:0}
+.rx-dots{color:inherit;letter-spacing:0}
+/* 때의 띠 (.tlw · .tk) */
+.rx-band{position:relative;height:74px;margin:2px 6px 0}
+.rx-line{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.rx-fill{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26}
+.rx-tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap;line-height:1.2}
+.rx-tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px;box-sizing:border-box}
+.rx-tk b{display:block;color:#3a2a1b;font-size:14px}
+.rx-nd{position:absolute;top:12px;width:20px;height:20px;border-radius:50%;background:#9a3b26;transform:translateX(-50%)}
+.rx-nl{position:absolute;top:-9px;transform:translateX(-50%);font-size:13px;font-weight:700;color:#9a3b26;white-space:nowrap}
+.rx-nl.l{transform:translateX(-10px)}.rx-nl.r{transform:translateX(calc(-100% + 10px))}
+/* 물결과 대비도 */
+.rx-mid{display:flex;gap:16px;align-items:center;margin:0}
+.rx-wvs{display:flex;gap:10px}
+.rx-wv{width:96px;height:84px;padding:0 0 6px;box-sizing:border-box;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px;justify-content:flex-end}
+.rx-wv>em{left:8px;top:5px;font:400 14px/1 var(--hf,"MaruBuri",serif);color:#5a4028}
+.rx-wv small{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;font-weight:600;color:#3a2a1b;background:rgba(255,251,242,.85)}
+.rx-wv .rx-mon{width:67px;height:58px;margin-bottom:14px;background-position:-33.7px -55.2px}
+.rx-wv .rq-sil{width:72px;height:62px}
+.rx-odds{gap:0;font-size:13px;color:#7a6550}
+.rx-odds>b{font-size:15px;font-weight:700;color:#5a4028}.rx-odds>b small{font-size:13px;font-weight:400;color:#8a745c;margin-left:8px}
+.rx-bar{height:12px;border-radius:6px;background:#d6c6aa;margin-top:8px}
+.rx-odds>small{margin-top:7px;font-size:13px;color:#7a6550;line-height:1.4}
+/* 제목 · 줄 여섯 */
+.rx-h{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#5a4028}.rx-h b{font:700 15px var(--hf,"MaruBuri",serif)}.rx-h small{font-size:13px;font-weight:400;color:#8a745c}
+.rx-list{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.rx-row{padding:8px 16px;border-top:0}.rx-row+.rx-row{border-top:1px solid #e3d3b6}
+.rx-r1{gap:12px;min-height:32px}.rx-r1>b{font:700 15px var(--hf,"MaruBuri",serif);flex:1}
+.rx-ctl{gap:12px}
+.rx-r2{margin-top:4px;font-size:13px;color:#6b5540;min-height:0;line-height:1.3}
+.rx-row.no .rx-r1>b,.rx-row.no .rx-r2{opacity:1}.rx-row.no .rx-r1>b{color:#bdb2a2}.rx-row.no .rx-r2{color:#c9bfb0}
+.rx-out,.rx-ok{font-size:13px;font-weight:700;font-style:normal;white-space:nowrap}.rx-out{color:#2f7f76}.rx-ok{color:#3d6b2c}
+.rx-pg .rx-why,.rx-pg em.rx-why{font-size:13px;font-weight:400;font-style:normal;color:#9a5b3a}
+/* 단추 (.btn · .pick) */
+.rx-pg .bx-b{font:600 14px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690}
+.rx-pg .bx-b.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.rx-pg .rx-dd>.bx-b{font:400 13.5px/1.4 var(--hf,"MaruBuri",serif);background:#fffaf0;padding:5px 9px;box-shadow:none}
+.rx-pg .rx-dd.on>.bx-b{border:2px solid #2f7f76;box-shadow:none;padding:4.5px 8.5px}
+.rx-pg .bx-b:disabled{opacity:.45}
+/* 연 목록 (.dd) */
+.rx-menu{min-width:330px;width:max-content;max-width:520px;padding:0;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;box-shadow:0 6px 14px rgba(60,40,20,.25);overflow:hidden}
+.rx-mi{display:flex;justify-content:space-between;align-items:baseline;gap:12px;white-space:nowrap;padding:7px 12px;font-size:14px;border-radius:0;border-bottom:1px solid #eadcc2}
+.rx-mi:last-child{border-bottom:0}.rx-mi.on{background:#e4f3ee;font-weight:600}
+.rx-mi b{font-size:14px;font-weight:inherit}.rx-mi small{font-size:12.5px;color:#7a6550;margin-right:auto}.rx-mi em{font-size:14px}
+/* 아래 단추 셋 */
+.rx-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:0;padding-top:0;text-align:center}
+.rx-foot>span{gap:2px}.rx-foot .bx-b{width:100%}.rx-foot small{font-size:13px;color:#7a6550}.rx-foot small.rx-why{color:#9a5b3a}
+.rx-foot .bx-b:disabled{opacity:1;color:#bdb2a2;border-color:#dccfb6;box-shadow:none}
+/* ===== 136절 (결정 42-397): 「주문」 쪽 = 시안 V7_1216_guild_order.html의 값 그대로 (zoom 1/1.12 — 위 침공 쪽과 같은 셈) ===== */
+.no-lp{zoom:.892857;width:632px;display:flex;flex-direction:column;gap:11px;font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b}
+.no-lp>*{flex:none}
+.bk-gq .no-lp .od-h{font:700 21px/1.33 var(--hf,"MaruBuri",serif);color:#3a2a1b;display:flex;align-items:baseline;gap:10px;margin:6px 0 0}
+.bk-gq .no-lp .od-h small{font-size:14px;font-weight:400;color:#7a6550}
+.bk-gq .no-lp .od-card{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.bk-gq .no-lp .od-card .ic{flex:none}.bk-gq .no-lp .no-ic{width:40px;height:40px;border-radius:50%;background:#ead9b5;border:1.5px solid #c9b28c;box-sizing:border-box}
+.bk-gq .no-lp .od-card .n b{font-size:18px;font-weight:700;color:#3a2a1b}
+.bk-gq .no-lp .od-card .sub{font-size:14px;color:#6b5540;margin-top:2px}
+.bk-gq .no-lp .od-on{color:#2f7f76;font-weight:600}
+.bk-gq .no-lp .od-card .n b em.no-lvb,.bk-gq .no-lp .od-log em.no-lvb{font:700 12px/1.4 var(--hf,"MaruBuri",serif);color:#fff;background:#8a6f4f;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.bk-gq .no-lp .bx-b{font:600 15px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690}
+.bk-gq .no-lp .od-empty{border:1.5px dashed #c9b28c;border-radius:10px;color:#9b8d7c;font-size:15px;text-align:center;padding:15px;margin:0;background:none}
+.bk-gq .no-lp .od-log{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:7px 4px;border-bottom:1px solid #e3d3b6;margin:0}
+.bk-gq .no-lp .od-log>b{font-weight:700}.bk-gq .no-lp .od-log>span{color:#6b5540;font-size:14px;text-align:right}
+.bk-gq .no-lp .od-log.none{color:#9b8d7c;justify-content:flex-start}
+.bk-gq .no-lp .od-log+.od-log{margin-top:-11px}
+/* 오른쪽 */
+.bk-r:has(.no-pg){overflow:visible}
+.no-pg{zoom:.892857;height:748px;gap:12px;font-family:var(--hf,"MaruBuri",serif)}
+.no-hd{align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.no-hd>b{font:700 27px/1.25 var(--hf,"MaruBuri",serif)}.no-hd>small{font-size:14px;color:#6b5540;line-height:1.45}.no-hd>small b{font-weight:700}
+.no-sub{margin:0;font-size:14px;line-height:1.5;color:#7a6550}
+.no-h{margin:0;display:flex;align-items:center;gap:8px}.no-h b{font:700 15px var(--hf,"MaruBuri",serif);color:#5a4028}.no-h small{font-size:13px;color:#8a745c;margin:0}
+.no-list{flex:0 1 auto;min-height:0;overflow-y:auto;padding:2px 4px;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.no-g{display:flex;grid-template-columns:none;gap:0;padding:0;border-top:0;border-bottom:1px solid #e3d3b6}.no-g:last-child{border-bottom:0}.no-g:first-child{border-top:0}
+.no-gt{width:104px;flex:none;padding:10px 0 0 14px;box-sizing:border-box}.no-gt b{display:block;font:700 15px/1.3 var(--hf,"MaruBuri",serif);color:#5a4028}.no-gt small{display:block;font-size:12px;color:#8a745c}
+.no-rows{flex:1;gap:0}
+.no-row{height:44px;box-sizing:border-box;padding:0 10px 0 8px;font-size:15px;border:2px solid transparent;border-radius:8px;gap:8px}
+.no-row.bx-sel{border:2px solid #2f7f76;background:rgba(228,243,238,.92)}
+.no-n{font:600 15px var(--hf,"MaruBuri",serif)}
+.no-tag,.no-ing{font-size:12px;font-weight:400;color:#6b5540;border:1px solid #cdb893;border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.no-ing{color:#2f7f76;border-color:#2f7f76}
+.no-lvs{gap:5px}
+.no-lvs .bx-b{font:400 13px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:3px 8px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;box-shadow:none}
+.no-lvs .bx-b.pick{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.no-lvs .bx-b:disabled{opacity:.5}
+.no-sum{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.no-sum b{display:block;font:700 17px/1.3 var(--hf,"MaruBuri",serif)}.no-sum small{display:block;font-size:13px;color:#6b5540;margin-top:2px;white-space:nowrap}
+.no-pg .no-sum .bx-b.go{font:600 17px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:9px 20px;background:linear-gradient(#fbe7a6,#e8bb5e);border:1.5px solid #a8782f;border-radius:9px;box-shadow:0 2px 0 #b98b3c}
+.no-pg .no-sum .bx-b.go:disabled{opacity:.45}
+.rx-pg,.no-pg{width:606px}
+.no-hd>b{line-height:35.5px}.no-pg .no-sum .bx-b.go{line-height:21px}

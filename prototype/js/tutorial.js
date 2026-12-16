@@ -346,10 +346,11 @@
     if (blockedNow()) return null;
     return s.advs.find(a => a.alive && Math.floor(a.pts || 0) > 0) || null;
   }
+  const BOARD_FEE = '.mk5-fee .ct-seg button:not([disabled]), .pl-fee .bx-b:not([disabled])';   /* 135절 가 (K-42): 134절 다-1에서 게시판 편성 줄이 .pl-row · .pl-fee로 바뀜 — 옛 줄과 둘 다 받음 */
   const TAPS = {   /* 133절 나-1: 「(눌러서 …)」 걸음 — sel = 밝힌 칸(눌리면 그대로 통과) · go = 그 칸을 누른 것과 같은 넘김 */
     ledger: g => pop() === 'ledger' && !lgNeedSum(g) && LEDGER_ST[g.st - 1] && document.querySelector(LEDGER_ST[g.st - 1][0]) ? { key: 'ledger' + g.st, sel: LEDGER_ST[g.st - 1][0], go: () => { g.st++; } } : null,
     injury: g => pop() === 'advs' && rowOn(g.id) && !injBack() && document.querySelector('.av-head .ux-tag.injured') ? { key: 'injury', sel: '.av-head .ux-tag.injured', go: () => { g.st = 1; } } : null,
-    board: g => pop() !== 'board' ? null : g.st === 1 && document.querySelector('.qb-bars') ? { key: 'board1', sel: '.qb-bars', go: () => { g.st = 2; } } : g.st === 2 ? { key: 'board2', sel: '.mk5-fee .ct-seg button:not([disabled])', go: () => { g.st = 3; } } : null,
+    board: g => pop() !== 'board' ? null : g.st === 1 && document.querySelector('.qb-bars') ? { key: 'board1', sel: '.qb-bars', go: () => { g.st = 2; } } : g.st === 2 && document.querySelector(BOARD_FEE) ? { key: 'board2', sel: BOARD_FEE, go: () => { g.st = 3; } } : null,   /* 135절 가: 수수료 단추는 옛 줄(.mk5-fee) 또는 게시판 편성 줄(.pl-fee) */
     pts: g => pop() === 'advs' && rowOn(g.id) && document.querySelector('.pt-pg') && ptSt(g) === 5 ? { key: 'pts5', sel: '.hg-est', go: () => { g.est = 1; } } : null
   };
   const GUIDE = {
@@ -357,7 +358,7 @@
       hint: () => pop() !== 'fac' ? '「시설」을 눌러 보세요' : '접수대의 「업그레이드」를 눌러 주세요',
       done: () => { const s = getS(); return !!Gm.upg(s, '접수대') || s.gold < Gm.upgCost(s, '접수대'); } },
     // 4차 3: 장부를 연 뒤 수입 → 지출 → 순이익 → 길드 승급을 차례로 밝히고 설명 (밝힌 칸을 누르면 다음)
-    ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
+    ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; while (LEDGER_ST[g.st - 1] && !document.querySelector(LEDGER_ST[g.st - 1][0]) && !(g.st === LEDGER_ST.length && document.querySelector(LEDGER_SUM))) g.st++;   /* 135절 가-2: 가리킬 칸이 장에 없으면 그 걸음을 건넘(끝 걸음이면 끝) */ return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
       hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : lgNeedSum(g) ? '「요약 보기」를 눌러 주세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],   // [임시 글]
       click: (g, el) => { const c = LEDGER_ST[g.st - 1]; if (pop() === 'ledger' && c && el.closest(c[0])) g.st++; }, done: g => pop() === 'ledger' && g.st > LEDGER_ST.length },
     mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else if (pop()) { const sb = ['sell', 'trade'].find(k => document.querySelector(`#bookSub [data-sub="${k}"]`)); return sb ? `#bookSub [data-sub="${sb}"]` : '#bookMarks [data-ch="mgmt"]'; } else return mgStep('sell'); } return null; },   // 5-73 · 5-74 (P-12): 길드 의뢰가 켜진 판(gqOn)은 경영 장의 「소재 관리」 책갈피가 data-sub="trade"라서, sell만 찾던 mgStep이 경영 책갈피만 밝히고 넘어가지 않았음(이미 경영 장이면 누를 곳이 없음) → 있는 쪽(sell · trade)을 밝힘   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
@@ -373,10 +374,11 @@
       click: (g, el) => { const b = el.closest('.ct-of [data-ct="go"]'); if (b && !b.disabled) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!a.contract || !!g.st || !!Gm.contractWhy(s, a); } },   // 5-73 (P-23): 계약이 맺어질 때만 끝나 거절되면 갇혔음 → 「제안하기」를 한 번 눌러 답(대화)을 들으면 끝(받든 고민하든) · 그 사람과 계약할 수 없게 되어도 끝
     board: { glow: g => { if (!g.st) { if (pop() === 'board') g.st = 1; else return '[data-pop="board"]'; } if (pop() !== 'board') return '[data-pop="board"]';
-      if (g.st === 1 && document.querySelector('.mk5-fee') && !document.querySelector('.qb-bars')) g.st = 2;   // 5-56: 새 게시판에는 의뢰 배분 막대가 없음(결정 8-1) → 수수료 걸음으로
-      return g.st === 1 ? '.qb-bars' : '.mk5-fee .ct-seg button:not([disabled])'; },   // 잠긴 20% 칸은 눌리지 않으므로 열린 칸만 밝힘
-      hint: g => !g.st ? '「의뢰」를 눌러 게시판을 열어 보세요' : g.st === 1 ? '의뢰 배분: 막대가 많을수록 그 등급 의뢰가 많이 붙어요 (눌러서 넘기기)' : '기본 수수료: 높으면 수입이 늘지만 돈이 급한 모험가는 잘 안 맡아요 (눌러서 끝)',
-      click: (g, el) => { if (g.st === 1 && el.closest('.qb-bars')) g.st = 2; else if (g.st === 2 && el.closest('.mk5-fee')) g.st = 3; }, done: g => g.st >= 3 },
+      if (g.st === 1 && !document.querySelector('.qb-bars')) g.st = 2;   // 5-56: 새 게시판에는 의뢰 배분 막대가 없음(결정 8-1) → 수수료 걸음으로   /* 135절 가-2 (K-42): 가리킬 막대가 없으면 무엇이 있든 넘김 */
+      if (g.st === 2 && !document.querySelector(BOARD_FEE)) g.st = 3;   /* 135절 가-2: 가리킬 수수료 단추도 없으면 이 안내를 끝냄(갇히지 않음) */
+      return g.st === 1 ? '.qb-bars' : g.st === 2 ? BOARD_FEE : null; },   // 잠긴 20% 칸은 눌리지 않으므로 열린 칸만 밝힘
+      hint: g => !g.st ? '「의뢰」를 눌러 게시판을 열어 보세요' : g.st === 1 ? '의뢰 배분: 막대가 많을수록 그 등급 의뢰가 많이 붙어요 (눌러서 넘기기)' : document.querySelector('.pl-fee') ? '수수료: 높으면 수입이 늘지만 돈이 급한 모험가는 잘 안 맡아요 (눌러서 끝)' : '기본 수수료: 높으면 수입이 늘지만 돈이 급한 모험가는 잘 안 맡아요 (눌러서 끝)',   /* 135절 가-1 [임시 글] */
+      click: (g, el) => { if (g.st === 1 && el.closest('.qb-bars')) g.st = 2; else if (g.st === 2 && el.closest('.mk5-fee, .pl-fee')) g.st = 3; }, done: g => g.st >= 3 },
     prep: { glow: g => pop() !== 'meals' ? '[data-pop="meals"]' : `[data-kpp="${CSS.escape(String(g.id))}:-1"]:not([disabled])`,   // 메뉴판 정리안: 그 요리 「준비 −」
       hint: g => pop() !== 'meals' ? '「음식」을 열어 메뉴판을 보세요' : '「준비」를 줄이면 남는 그릇이 줄어요 (− 를 눌러 보세요)',
       click: (g, el) => { if (el.closest('[data-kpp$=":-1"]')) g.st = 1; }, done: g => !!g.st || !document.querySelector('[data-pop="meals"]') },
@@ -706,7 +708,7 @@
       if (t.pause && !(t.guide && t.guide.k === 'pts') && !(ptsSay != null && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
       else if (t.pause && H.getSpeed && H.getSpeed() > 0 && !root.UI.popupName()) { t.sp = H.getSpeed(); H.setSpeed(0); }   // 103절 ①: 점수 안내 동안 배속을 눌러도 다시 세움(기본 튜토리얼과 같은 법)
       if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
-        (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.gq-kinds'; glow('.gq-kinds'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
+        (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.no-list'; glow('.no-list'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
       if (ptsSay != null && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'pts')) { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; }   /* 132절: 대사가 끊기면(같은 판) 「본 것」으로 적고 다시 걸지 않음 — 불러온 판은 저장에 「본 것」이 없어 다시 걸림(P-39) */   // 105절 답 2 (P-39): 대사가 사라졌는데(불러오기 · 넘김) 안내가 서지 않았으면 다시 걸 수 있게
       { const pa = ptsTutWant(s, t); if (pa) { ask(s, 'pts'); ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (planSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'plan')) { planSay = false; if (!(t.seen && t.seen.planTut != null)) { (t.seen = t.seen || {}).planTut = s.week; if (!t.guide) t.guide = { k: 'plan' }; } }   /* 132절: 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */   // 대사가 사라졌는데(불러오기) 안내가 서지 않았으면 다시 걸 수 있게
