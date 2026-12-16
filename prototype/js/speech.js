@@ -21,8 +21,10 @@
     const text = set[Math.floor(Math.random() * set.length)].replace(/\{(\w+)(?::([^}]+))?\}/g, (m0, k, sfx) => h.v[k] != null ? josa(String(h.v[k]), sfx) : m0);
     G.hintSaid(s, h, text, a); return text;
   }
+  /* 134절 라-4 (K-28): 보조금이 꺼진 판(subsidyMode 1 · subsidyRate 0)에서는 보조금 소문을 고르지 않음 — 셈은 tutorial.js subOff · ui.js 장부의 subOn과 같음 */
+  function rumorPool() { const s = getS && getS(), E = Object.assign({}, ((root.GAME_DATA || {}).balance || {}).econ || {}, (s && s.cfg && s.cfg.econ) || {}); return E.subsidyMode === 1 && !(E.subsidyRate > 0) ? RUMOR.filter(x => !/보조금/.test(x)) : RUMOR; }
   function line(a, ev, seed) {
-    if (ev === 'chat' && Math.random() < 0.3 * (a && a.quirk === 'glutton' ? 2 : 1)) { const h = Math.random() < (a && a.quirk === 'glutton' ? 1 : HINT_P) ? hintLine(a) : null; if (h) return h; if (RUMOR.length) return RUMOR[Math.floor(Math.random() * RUMOR.length)]; }
+    if (ev === 'chat' && Math.random() < 0.3 * (a && a.quirk === 'glutton' ? 2 : 1)) { const h = Math.random() < (a && a.quirk === 'glutton' ? 1 : HINT_P) ? hintLine(a) : null; if (h) return h; const RU = rumorPool(); if (RU.length) return RU[Math.floor(Math.random() * RU.length)]; }
     const g = L[ev] || L.chat || {}, t = g[tone(a)];
     const set = t && t.length ? t : (g.plain || ['…']);
     const i = seed != null ? Math.abs(seed) % set.length : Math.floor(Math.random() * set.length);

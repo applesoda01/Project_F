@@ -1668,3 +1668,97 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .gq-k.lk .gq-when{white-space:normal;font-size:11px;line-height:1.3;color:#7a5c3c}
 /* 133절 사-3 (V-12): 원정 뒤 성장 카드(#growStack · 오른쪽 아래)가 대화 창(#dlg · 아래 24px · 높이 220px)에 가려 끝만 보이던 것 — 대화 창이 떠 있는 동안은 그 위로 올려 다 보이게 */
 .stage-ui.dlgOn #growStack{bottom:262px;z-index:11;transition:bottom .2s}
+/* ===== 134절 다-1 (VN-14 · 18 · 결정 42-390): 책의 공통 테두리 넷 · 단추 넷 [출발값] — 가(침공 한 장) · 나(주문) · 「의뢰」 쪽의 게시판 편성에 씀 ===== */
+.bx-box{border:1px solid #d9c5a2;background:rgba(255,250,240,.55);border-radius:8px}
+.bx-sel{border:2px solid #2f7f76;background:rgba(47,127,118,.08);border-radius:8px}
+.bx-empty{border:1.5px dashed #c9b28c;background:none;border-radius:8px}
+.bx-no{border:1px solid #d9c5a2;background:rgba(255,250,240,.35);border-radius:8px}.bx-no>*:not(.bx-why){opacity:.45}
+.bx-why,.rx-why{color:#9a5b3a;font-weight:700;opacity:1}
+.bx-b{font:600 15px/1.2 var(--hf);color:#4a2e18;background:linear-gradient(#fffaf0,#efe0c0);border:1.5px solid #8a6040;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 rgba(90,58,34,.22)}
+.bx-b:hover:not(:disabled){filter:brightness(1.04)}
+.bx-b.go{color:#4a2a08;background:linear-gradient(#ffe7a4,#e9b94f);border-color:#a8721a;font-weight:700}
+.bx-b.pick,.bx-b.on{color:#fff6e4;background:#6b4a2e;border-color:#5a3c22}
+.bx-b:disabled{opacity:.45;cursor:default;box-shadow:none}
+/* ===== 134절 가: 리퀘스트의 침공 쪽 한 장 ===== */
+.bk-r:has(.rx-pg){overflow:hidden}
+.rx-pg{display:flex;flex-direction:column;height:100%;min-height:0;font-size:15px;word-break:keep-all;color:#3a2410}
+.rx-hd{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid rgba(110,72,36,.25)}
+.rx-hd>b{font:800 28px/1.1 var(--hf)}
+.rx-tag{font-style:normal;font:700 13px/1 var(--hf);color:#fff3dc;background:#9a3b26;border-radius:6px;padding:4px 8px}
+.rx-hr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;font-size:14px;color:#6b4a2e;gap:2px}
+.rx-dots{font-style:normal;color:#6b4a2e;letter-spacing:1px}
+.rx-band{position:relative;height:66px;margin:20px 26px 2px 8px}
+.rx-pt.pl b,.rx-pt.pl small{left:auto;right:14px;transform:none}
+.rx-line{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:#d9c5a2}.rx-line u{display:block;height:100%;border-radius:3px;background:#9a3b26}
+.rx-pt{position:absolute;top:3px;width:14px;height:14px;margin-left:-8px;border-radius:50%;background:#fffaf0;border:2.5px solid #8a6040;font-style:normal}
+.rx-pt.on{border-color:#9a3b26}
+.rx-pt b,.rx-pt small{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px}.rx-pt b{top:20px;color:#3a2410}.rx-pt small{top:37px;color:#8a6a4a}
+.rx-pt.end b{left:auto;right:-6px;transform:none}
+.rx-now{position:absolute;top:1px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#9a3b26;border:3px solid #fff3dc;box-shadow:0 0 0 1.5px #9a3b26;font-style:normal}
+.rx-now em{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 13px/1 var(--hf);font-style:normal;color:#9a3b26}
+.rx-mid{display:flex;gap:14px;align-items:flex-start;margin:4px 0 6px}
+.rx-wvs{display:flex;gap:8px}
+.rx-wv{position:relative;width:92px;height:88px;border:1px solid #d9c5a2;background:rgba(255,250,240,.55);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3px}
+.rx-wv>em{position:absolute;left:5px;top:3px;font:700 15px/1 var(--hf);font-style:normal;color:#3a2410;z-index:1}
+.rx-wv small{font-size:12px;color:#4a2e18;white-space:nowrap}
+.rx-wv .rq-sil{width:72px;height:62px}.rx-wv .rq-sil>i{background-position:-36px -59px;background-size:1600% 400%}
+.rx-mon{display:block;width:72px;height:62px;background-repeat:no-repeat;background-size:1600% 400%;background-position:-36px -59px}
+.rx-odds{flex:1;display:flex;flex-direction:column;gap:5px;font-size:14px;color:#5a3a22}.rx-odds>b{font-size:16px;color:#3a2410}.rx-odds>b span{margin-left:6px}
+.rx-bar{display:block;height:10px;border-radius:5px;background:#e8dcc4;overflow:hidden}.rx-bar u{display:block;height:100%}
+.rx-h{margin:4px 0 4px}.rx-h b{font:800 17px/1.2 var(--hf)}.rx-h small{font-size:13px;color:#7a5c3c}
+.rx-list{border:1px solid #d9c5a2;background:rgba(255,250,240,.55);border-radius:8px}
+.rx-row{position:relative;padding:4px 12px 3px;border-top:1px solid rgba(217,197,162,.8)}.rx-row:first-child{border-top:0}
+.rx-r1{display:flex;align-items:center;gap:8px;min-height:31px}.rx-r1>b{font:700 16px/1.2 var(--hf)}
+.rx-ctl{margin-left:auto;display:flex;align-items:center;gap:8px}
+.rx-r2{font-size:13px;color:#6b4a2e;min-height:17px}
+.rx-row.no .rx-r1>b,.rx-row.no .rx-r2{opacity:.4}
+.rx-out{font-style:normal;font-weight:700;color:#2f7f76}.rx-ok{font-style:normal;font-weight:700;color:#3d6b2c}
+.rx-dd{position:relative}.rx-dd>.bx-b{font-weight:600;padding:5px 10px}
+.rx-dd.on>.bx-b{border-color:#2f7f76;box-shadow:0 0 0 1px #2f7f76}
+.rx-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:240px;max-height:300px;overflow-y:auto;display:flex;flex-direction:column;padding:4px;border-radius:8px;background:#fffaf0;border:1.5px solid #8a6040;box-shadow:0 8px 18px rgba(40,22,10,.3)}
+.rx-mi{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px;padding:6px 8px;border:0;border-radius:6px;background:none;font:inherit;text-align:left;cursor:pointer;color:#3a2410}
+.rx-mi:hover:not(:disabled){background:rgba(47,127,118,.08)}.rx-mi.on{background:rgba(47,127,118,.14)}
+.rx-mi b{font-size:15px;white-space:nowrap}.rx-mi small{font-size:12px;color:#7a5c3c}.rx-mi em{font-style:normal;font-weight:700;white-space:nowrap}
+.rx-mi.no{opacity:.5;cursor:default}.rx-mi.no em{color:#9a5b3a}
+.rx-foot{display:flex;gap:10px;margin-top:auto;padding-top:8px}.rx-foot>span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.rx-foot .bx-b{width:100%}.rx-foot small{font-size:13px;color:#7a5c3c}
+/* ===== 134절 나: 「길드 의뢰」 쪽 = 주문 — 오른쪽은 목록만 스크롤 [출발값] ===== */
+.bk-gq .od-card.bx-box{border:1px solid #d9c5a2;background:rgba(255,250,240,.7)}
+.bk-gq .od-empty.bx-empty{border:1.5px dashed #c9b28c;background:none;text-align:center;color:#8a6a4a}
+.no-lvb{font-style:normal;font:700 12px/1 var(--hf);color:#fff6e4;background:#8a6a4a;border-radius:4px;padding:2px 5px;margin-left:4px;vertical-align:2px}
+.no-ic{display:block;width:34px;height:34px;border-radius:50%;background:#e8d9b8;border:1px solid #d9c5a2}
+.bk-r:has(.no-pg){overflow:hidden}
+.no-pg{display:flex;flex-direction:column;height:100%;min-height:0;word-break:keep-all;color:#3a2410}
+.no-hd{display:flex;align-items:baseline;gap:10px;padding-bottom:6px;border-bottom:1px solid rgba(110,72,36,.25)}.no-hd>b{font:800 28px/1.1 var(--hf)}.no-hd>small{margin-left:auto;font-size:14px;color:#6b4a2e}
+.no-sub{margin:8px 0 8px;font-size:14px;line-height:1.55;color:#6b4a2e}
+.no-h{margin:0 0 6px}.no-h b{font:800 16px/1.2 var(--hf)}.no-h small{font-size:13px;color:#7a5c3c;margin-left:6px}
+.no-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 6px}
+.no-g{display:grid;grid-template-columns:96px 1fr;gap:4px;padding:6px 4px;border-top:1px solid rgba(217,197,162,.8)}.no-g:first-child{border-top:0}
+.no-gt b{display:block;font:700 16px/1.2 var(--hf)}.no-gt small{font-size:12px;color:#8a6a4a}
+.no-rows{display:flex;flex-direction:column;gap:2px}
+.no-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border:2px solid transparent;border-radius:8px}
+.no-row.bx-sel{border-color:#2f7f76;background:rgba(47,127,118,.08)}
+.no-n{flex:1;min-width:0;font:600 15px/1.25 var(--hf)}
+.no-tag,.no-ing{font-style:normal;font-size:11px;font-weight:600;border:1px solid #c9b28c;border-radius:4px;padding:1px 4px;margin-left:4px;color:#7a5c3c;vertical-align:1px}
+.no-ing{border-color:#2f7f76;color:#2f7f76}
+.no-lvs{display:flex;gap:5px}.no-lvs .bx-b{padding:3px 8px;font-size:13px;box-shadow:none}
+.no-sum{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px}.no-sum>div{flex:1;min-width:0}.no-sum b{display:block;font:700 17px/1.3 var(--hf)}.no-sum small{font-size:13px;color:#6b4a2e}
+.no-sum .bx-b.go{padding:9px 18px;font-size:16px}
+.bk-gq .od-card .n b em.no-lvb,.bk-gq .od-log em.no-lvb{color:#fff6e4;font-size:12px;margin-left:6px}
+/* 134절 다-1: 「의뢰」 쪽의 게시판 편성 */
+.pl-box{padding:4px 10px;margin-bottom:8px}
+.pl-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:15px}.pl-row>b{min-width:76px;font-weight:700}.pl-row>small{min-width:30px;color:#7a5c3c}.pl-row>small.pl-cap{min-width:56px}
+.pl-n{display:flex;align-items:center;gap:6px}.pl-n>b{min-width:22px;text-align:center;font-size:17px}
+.pl-n .bx-b,.pl-fee .bx-b{padding:3px 9px;font-size:14px;box-shadow:none}
+.pl-fee{display:flex;gap:4px;margin-left:auto}
+.bx-b.is-no{opacity:.45}
+/* 134절 다-2: 뒤로 가기 = 접힌 모서리 (1920에서 왼쪽 199 · 위 57 · 한 변 100 → 책 좌표 ÷1.12) [출발값] */
+#bookEar{position:absolute;left:96px;top:8px;z-index:6;display:none;align-items:flex-start;gap:6px;cursor:pointer;pointer-events:auto}
+#pop.book #bookEar.on{display:flex}
+#bookEar svg{width:90px;height:90px;flex:none;transition:transform .12s}
+#bookEar:hover svg{transform:translate(-2px,-2px)}
+#bookEar>span{margin-top:12px;white-space:nowrap;color:#3a2410;font:400 14px/1.2 var(--hf,"MaruBuri",serif)}
+#bookEar>span b{font:800 17px/1.2 var(--hf,"MaruBuri",serif);margin-right:4px}
+#bookEar>span small{font-size:14px;color:#7a5c3c}
+.rx-menu.up{top:auto;bottom:calc(100% + 4px)}.rx-menu{min-width:300px}
+.rx-pg>*{flex-shrink:0}   /* 134절 가: 칸이 눌려 때의 띠 글이 물결 칸 밑에 숨던 것 — 줄이지 않고 줄의 여백을 덜어 맞춤 */
+.no-pg>*:not(.no-list){flex-shrink:0}

@@ -615,7 +615,7 @@
               if (f >= EAT_N) { sp.ea = null; sp.nx = D.t + 5 + Math.random() * 9; }
               else { eatImg = sheet(ac, sp.ea.v); efi = f; ek = Math.min(1, et / 0.2, (EAT_N / EAT_FPS - et) / 0.2); } }
           }
-          const bob = sp.mode === 'idle' ? Math.sin(D.it * 2.2 + ac.id) * 0.7 : 0;   /* 133절 사-2: 앉은 사람의 숨(작은 오르내림)도 멈춘 동안 실제 시간으로 · 먹기 · 맥주는 D.t 그대로(멈춤) */
+          const bob = sp.mode === 'idle' ? Math.sin(D.it * 2.2 + ac.id) * 2 : 0;   /* 134절 라-2 (K-33): 0.7 → 2(눈에 보이게 · 약 ±2px) · 133절 사-2: 앉은 사람의 숨(작은 오르내림)도 멈춘 동안 실제 시간으로 · 먹기 · 맥주는 D.t 그대로(멈춤) */
           const k = sp.mode === 'down' && ac.xfIn != null ? Math.min(1, (D.t - ac.xfIn) / XF) : 1;   // 앉기 시작: 서 있는 모습이 사라지며 앉기 그림이 나타남
           if (k < 1) standDraw(1);   // 아래층은 그대로, 위층만 서서히 나타남(둘 다 반투명이 되어 흐려지는 현상 방지)
           if (eatImg && ek >= 1) I.sitFrame(g, eatImg, efi, sp.ax, sp.ay + bob, sp.flip, k);
