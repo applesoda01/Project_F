@@ -64,7 +64,7 @@
       for (const q of [.45, .72]) { const bx = ca * s * q, by = sa * s * q, bl = s * (q < .5 ? .4 : .26); for (const sg of [-1, 1]) { const b = a + sg * Math.PI / 3; px.moveTo(bx, by); px.lineTo(bx + Math.cos(b) * bl, by + Math.sin(b) * bl); } } }
     px.stroke(); px.restore();
   }
-  function drawParts(dt) {
+  function drawParts(dt, noRip) {
     const px = S.pc.getContext('2d'); px.setTransform(1, 0, 0, 1, 0, 0); px.clearRect(0, 0, W, H);
     const k = S.key; if (k === 'day') return false;
     px.setTransform(1.5, 0, 0, 1.5, 0, 0);
@@ -77,8 +77,8 @@
       px.strokeStyle = 'rgba(205,220,240,.38)'; px.lineWidth = 1.2; px.beginPath(); const nd = Math.round(drops.length / 2 * PK);
       for (let i = 0; i < nd; i++) { const d = drops[i]; d.y += d.v * dt; d.x -= d.v * .16 * dt; if (d.y > 730 || d.x < -60) { d.y = rnd(-80, -10); d.x = rnd(0, 1400); } px.moveTo(d.x, d.y); px.lineTo(d.x + d.l * .16, d.y - d.l); }
       px.stroke();
-      nextRip -= dt; if (nextRip <= 0) { nextRip = rnd(.12, .3) / Math.max(.2, PK * 2); const pd = PUD[Math.floor(Math.random() * PUD.length)]; ripples.push({ x: pd[0] + rnd(-pd[2] * .4, pd[2] * .4), y: pd[1] + rnd(-pd[2] * .2, pd[2] * .2), r: 0, m: pd[2] * .8, a: 1 }); }
-      for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.r += r.m * 1.1 * dt; r.a -= 1.3 * dt; if (r.a <= 0) { ripples.splice(i, 1); continue; } px.strokeStyle = 'rgba(225,238,250,' + (r.a * .7).toFixed(2) + ')'; px.lineWidth = 1; px.beginPath(); px.ellipse(r.x, r.y, r.r, r.r * .45, 0, 0, 6.283); px.stroke(); }
+      if (!noRip) { nextRip -= dt; if (nextRip <= 0) { nextRip = rnd(.12, .3) / Math.max(.2, PK * 2); const pd = PUD[Math.floor(Math.random() * PUD.length)]; ripples.push({ x: pd[0] + rnd(-pd[2] * .4, pd[2] * .4), y: pd[1] + rnd(-pd[2] * .2, pd[2] * .2), r: 0, m: pd[2] * .8, a: 1 }); }
+      for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.r += r.m * 1.1 * dt; r.a -= 1.3 * dt; if (r.a <= 0) { ripples.splice(i, 1); continue; } px.strokeStyle = 'rgba(225,238,250,' + (r.a * .7).toFixed(2) + ')'; px.lineWidth = 1; px.beginPath(); px.ellipse(r.x, r.y, r.r, r.r * .45, 0, 0, 6.283); px.stroke(); } }   /* 129절: 싸움터는 웅덩이 파문 없음(마을의 웅덩이 자리라) */
     }
     return true;
   }
@@ -144,6 +144,8 @@
     S.vis = key === 'day' ? skyVis(p) : 0; S.dt = dt; S.still = !!still;
   };
   Town.state = S;
+  // 129절: 싸움터의 입자 — 계절만 맞추고 시간만 보냄(시간대 색 · 판 섞기는 건드리지 않음)
+  Town.fxStep = function (s, dt) { Town.prepare(); const key = calendar(s).key; if (S.key !== key) { S.key = key; S.from = null; S.xf = 0; initParts(); } S.T += dt; return key; };
   // 세계(지면판·건물·모험가)를 그릴 캔버스: 다 그린 뒤 tint() 로 시간대 색을 곱하고 worldImage() 를 화면에 올림
   Town.world = function () { const wg = S.world.getContext('2d'); wg.globalCompositeOperation = 'source-over'; wg.globalAlpha = 1; return wg; };
   // 판 그리기 (계절이 바뀌는 중이면 앞 판에서 섞음). getPlate(key) → 그림
@@ -157,9 +159,11 @@
   };
   Town.worldImage = () => S.world;
   // 입자: 시간대 밝기를 따라 어두워짐
-  Town.drawFx = function (g) {
-    if (!drawParts(S.dt || 0)) return;
-    g.save(); try { g.filter = 'brightness(' + Math.max(.35, S.lum).toFixed(2) + ')'; } catch (e) { /* 미지원 */ } g.drawImage(S.pc, 0, 0); g.restore();
+  // 129절: o = { dt, lum, noRip } — 싸움터(defense.js)가 같은 입자를 씀(시간대 색이 없는 화면이라 lum 1 · 웅덩이 없음)
+  Town.drawFx = function (g, o) {
+    if (!drawParts(o && o.dt != null ? o.dt : (S.dt || 0), o && o.noRip)) return;
+    const lum = o && o.lum != null ? o.lum : S.lum;
+    g.save(); try { g.filter = 'brightness(' + Math.max(.35, lum).toFixed(2) + ')'; } catch (e) { /* 미지원 */ } g.drawImage(S.pc, 0, 0); g.restore();
   };
   // 구름·새: drawFn(ctx) 가 그린 것에 시간대 색을 곱하고 보임 정도(vis)만큼 반투명으로 올림 (일반 배경의 아침~노을에만)
   Town.drawSky = function (g, drawFn) {

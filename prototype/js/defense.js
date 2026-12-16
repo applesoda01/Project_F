@@ -126,7 +126,7 @@
   }
   // ---------- 갱신 · 그리기 ----------
   function loop(ts) {
-    if (!DF.on || !st) return; const dt = Math.min(0.1, (ts - last) / 1000) * st.sp; last = ts; st.t += dt;
+    if (!DF.on || !st) return; const rdt = Math.min(0.1, (ts - last) / 1000), dt = rdt * st.sp; last = ts; st.t += dt; st.fxDt = root.Town && root.Town.still ? 0 : rdt;   /* 129절: 입자는 배속과 상관없이 · 움직임 줄이기면 멈춤(마을과 같음) */
     if (st.camGoal != null) { const d = st.camGoal - cam.t; cam.t += Math.abs(d) < 0.002 ? d : d * Math.min(1, dt * 3 / st.sp); }
     for (const o of [...st.foes, ...st.actors.values()]) if (o.to) { const k = Math.min(1, (now() - o.m0) / Math.max(0.01, o.m1 - o.m0)); o.x = o.from[0] + (o.to[0] - o.from[0]) * k; o.y = o.from[1] + (o.to[1] - o.from[1]) * k; if (k >= 1) o.to = null; }
     for (const f of st.foes) { f.mt += dt; f.flash = Math.max(0, f.flash - dt); if (f.act === 'attack' && f.mt > 1) f.act = 'idle'; if (f.dead && f.mt > 1.2) f.alpha = Math.max(0, f.alpha - dt * 1.5); if (f.fade && now() > f.fade) f.alpha = Math.max(0, f.alpha - dt * 2); }
@@ -149,23 +149,27 @@
   }
   function draw() {
     const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
+    const TS = root.TownSeason, fx = !!(TS && TS.fxStep && SEASON !== 'day'), later = [], gbar = fx ? (...a) => later.push(a) : bar;   /* 129절: 계절의 입자가 있으면 게이지 · 이름표는 입자 뒤에 그림 */
     const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
-    if (st.view) { const D = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
-    BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); });
+    const tags = () => { if (st.view) { const D = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
+    BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); }); };
+    if (!fx) tags();
     drawForts(cx, cy, 0);   /* 118-3: 그림이 없는 건물의 도형(뒤) */
     const list = [...st.foes.filter(f => f.alpha > 0).map(f => ({ y: f.y, f })), ...[...st.actors.values()].map(a => ({ y: a.y, a })), ...dSprites(cx, cy)].sort((p, q) => p.y - q.y);   /* 118-3: 그림은 발밑의 높이로 함께 줄을 섬 */
     for (const o of list) {
       if (o.d) { o.d(); continue; }
       if (o.f) { const f = o.f, h = f.sd[1] * (f.boss ? 1.25 : 1), x = f.x - cx, y = f.y - cy, lift = f.sky ? 46 : 0; if (f.sky) { let sh0 = monSheet(f.sd[0], f.act); if (!ready(sh0.im)) sh0 = monSheet(f.sd[0], 'idle'); shadowBlit(sh0, f.mt, x, y, h, true, f.alpha); } else { g.save(); g.globalAlpha = f.alpha * 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, h * 0.45, h * 0.13, 0, 0, Math.PI * 2); g.fill(); g.restore(); }   /* 126절 라: 하늘의 적은 그 칸을 검게 눌러 그림자로 */
         let sh = monSheet(f.sd[0], f.act); if (!ready(sh.im)) sh = monSheet(f.sd[0], 'idle'); if (!blit(sh, f.mt, x, y - lift, h, true, f.alpha)) { g.fillStyle = '#c0453a'; g.fillRect(x - 10, y - lift - 20, 20, 20); }
-        if (!f.dead && f.hp < f.maxHp) bar(x, y - lift - h * 1.15, f.boss ? 70 : 40, f.hp / f.maxHp, '#d0453a'); }
+        if (!f.dead && f.hp < f.maxHp) gbar(x, y - lift - h * 1.15, f.boss ? 70 : 40, f.hp / f.maxHp, '#d0453a'); }
       else { const a = o.a, H = 62, x = a.x - cx, y = a.y - cy; let sh = advSheet(a.k, a.down ? 'fall' : a.anim); if (!ready(sh.im)) sh = advSheet(a.k, 'idle');
         g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, 20, 6, 0, 0, Math.PI * 2); g.fill(); g.restore();
         if (!blit(sh, now() - a.at0, x, y, H, true)) { g.fillStyle = a.down ? '#556' : '#3a6fb0'; g.fillRect(x - 10, y - 40, 20, 40); }
         if (a.flash > 0) { g.fillStyle = 'rgba(255,40,30,.3)'; g.fillRect(x - 14, y - 60, 28, 60); }
-        if (a.down) { const k = a.downT == null ? 0 : Math.min(1, (now() - a.downT) / (8 * 0.42)); bar(x, y - 46, 34, k, '#8fd0ff'); }   // 누운 사람: 차오르는 작은 막대 → 40%에 일어남
-        else if (a.hp < a.maxHp) bar(x, y - H - 8, 38, a.hp / a.maxHp, '#5aa34a'); }
+        if (a.down) { const k = a.downT == null ? 0 : Math.min(1, (now() - a.downT) / (8 * 0.42)); gbar(x, y - 46, 34, k, '#8fd0ff'); }   // 누운 사람: 차오르는 작은 막대 → 40%에 일어남
+        else if (a.hp < a.maxHp) gbar(x, y - H - 8, 38, a.hp / a.maxHp, '#5aa34a'); }
     }
+    if (fx) { const key = TS.fxStep(st.s, st.fxDt || 0); if (key === 'rain') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(230,230,230)'; g.fillRect(0, 0, VW, VH); g.restore(); }   /* 129절: 비 = 마을과 같은 어두운 색(×0.9) + 빗줄기 */
+      TS.drawFx(g, { dt: st.fxDt || 0, lum: 1, noRip: true }); tags(); for (const a of later) bar(...a); }   /* 입자 → 선의 이름표 · 게이지 (아래의 방책 · 문 · 숫자 · 알림도 입자 위) */
     if (!dReady('bar_ok')) { const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
     else {  const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
     { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
@@ -176,7 +180,7 @@
   }
   // ---------- 117절 나: 방어 건물 셋 — 지은 것 = 그림(없으면 도형) + 이름 · 레벨의 점 셋 · 평소의 판에서만 빈 터(옅은 테두리 + 「+」) [임시] ----------
   /* 127절: 계절의 그림 — 가을 · 겨울이면 _autumn · _winter가 붙은 그림(들어 있는 것만 적어 둠 · 「파일 없음」이 나지 않게) · 계절은 마을과 같은 값(Town.seasonKey) */
-  const SEASOND = { autumn: new Set(['battlefield']), winter: new Set() }; let SEASON = 'day';
+  const SEASOND = { autumn: new Set(['battlefield']), winter: new Set(['battlefield', 'bar_ok', 'bar_broken', 'ft_bar', 'ft_tower', 'ft_wall']) };   /* 128절: 겨울 6장 */ let SEASON = 'day';
   const sfx = id => SEASOND[SEASON] && SEASOND[SEASON].has(id) ? id + '_' + SEASON : id;
   function seasonPick(s) { SEASON = root.Town && root.Town.seasonKey ? root.Town.seasonKey(s) : 'day'; const want = sfx('battlefield') === 'battlefield' ? BOARD.src : 'assets/defense/' + sfx('battlefield') + '.jpg'; if (img.getAttribute('src') !== want && !(img.src.indexOf(BOARD.src2) >= 0 && want === BOARD.src)) { imgOk = false; img.src = want; } }
   const FTIMG = {}; const ftImg = id0 => { const id = sfx(id0); if (!FTIMG[id]) { const i = new Image(); i.onerror = () => { i.dead = 1; }; i.src = 'assets/defense/' + id + '.png'; FTIMG[id] = i; } return FTIMG[id]; };

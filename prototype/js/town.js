@@ -20,7 +20,8 @@
   // 새 그림 묶음(town2/<id>.png · 성은 castle1 ~ 5): 켠 판에서 처음 그릴 때 읽음. 크기는 파일에서 — 칸 가로 170px로 그린 그림을 0.5배로
   const T2IMG = {};
   /* 127절 (결정 42-360 ~ 42-363): 계절의 그림 — 하늘이 가을 · 겨울이면 이름 뒤에 _autumn · _winter가 붙은 그림을, 없으면 지금 그림. 「파일 없음」이 나지 않게 들어 있는 것만 적어 둠(새 계절 그림을 넣으면 여기에 한 줄) */
-  const SEASON2 = { autumn: new Set(['plate_s1.jpg', 'plate_s2.jpg', 'plate_s3.jpg', 'plate_s4.jpg', 'plate_s5.jpg']), winter: new Set() };
+  const SEASON2 = { autumn: new Set(['plate_s1.jpg', 'plate_s2.jpg', 'plate_s3.jpg', 'plate_s4.jpg', 'plate_s5.jpg']), winter: new Set([   /* 128절 (결정 42-364 ~ 42-367): 겨울 42장 — 바탕 5 · 건물 17 · 길드 회관 · 성 5 · 다리 3 · 집 11 */
+    'plate_s1.jpg', 'plate_s2.jpg', 'plate_s3.jpg', 'plate_s4.jpg', 'plate_s5.jpg', 'alchemy.png', 'arena.png', 'cathedral.png', 'church.png', 'dojo.png', 'guild.png', 'hunter.png', 'inn.png', 'library.png', 'magic.png', 'observ.png', 'potion.png', 'smith.png', 'tent.png', 'theater.png', 'tower.png', 'watch.png', 'guild_hall.png', 'castle1.png', 'castle2.png', 'castle3.png', 'castle4.png', 'castle5.png', 'bridge1.png', 'bridge2.png', 'bridge3.png', 'houses/1x1_s1_f1.png', 'houses/1x1_s2_f1.png', 'houses/1x1_s3_f1.png', 'houses/1x1_s3_f2.png', 'houses/1x1_s5_f1.png', 'houses/1x1_s5_f2.png', 'houses/1x2_s2_f1.png', 'houses/1x2_s3_f1.png', 'houses/1x2_s3_f2.png', 'houses/1x2_s5_f1.png', 'houses/1x2_s5_f2.png']) };
   const seasonKey = s => { const L = root.LobbySky, c = L ? (L.forced || (s && L.calendar ? L.calendar(s) : null)) : null; return c ? c.key : 'day'; };   // 마을의 입자(잎 · 눈 · 비)를 고르는 값과 같음
   let SEASON = 'day';
   const t2File = id => SEASON2[SEASON] && SEASON2[SEASON].has(id) ? id.replace(/(\.\w+)$/, '_' + SEASON + '$1') : id;
