@@ -19,7 +19,7 @@
   const WALK_FPS = 30, WALK_FRAMES = 24, IDLE_FRAMES = 36, IDLE_FPS = 12, STAND_H = 150;
   const EAT_N = 24, EAT_FPS = 12;   // 먹기 · 맥주 시트 (lobby_eat/)
   const faceLeft = (dx, prev) => Math.abs(dx) < 1 ? prev : dx < 0;
-  const D = { actors: new Map(), seats: [], winUse: { meal: [], quest: [], sale: [] }, speed: 1, t: 0 };
+  const D = { actors: new Map(), seats: [], winUse: { meal: [], quest: [], sale: [] }, speed: 1, t: 0, it: 0, itAt: 0 };
   const sexOf = a => (a.id % 2 ? 'm' : 'f');
   const isoKey = a => I.charKey(CLS[a.core], sexOf(a));
   const sheet = (ac, v) => { const it = A.items[`iso_${ac.ik}_${v}`]; return it && it.ok ? it.img : null; };
@@ -527,7 +527,7 @@
     const ac = pick(L); ac.doze = true; ac.lab = '💤 졸고 있음'; (ac.bubble = { text: 'Zzz…', until: D.t + 2.2, t0: D.t });
   }
   D.update = function (dt, mdt) {   // dt: 글의 시계(말풍선 · 대화 — 지금 그대로) · mdt: 움직임의 시계(5-78 원정의 시계 판: 배속 그대로 · 없으면 dt)
-    D.t += dt; fltTick(); if (mdt == null) mdt = dt; if (dt > 0) D.kr = mdt / dt;   // 5-78: 움직임 시계 ÷ 글 시계 (리나의 응대 길이를 글 시계로 옮길 때)
+    D.t += dt; { const nw = performance.now(), rdt = D.itAt ? Math.min(0.1, (nw - D.itAt) / 1000) : 0; D.itAt = nw; D.it += dt > 0 ? dt : rdt; }   /* 131절 가 (42-380): 서 있는 사람의 대기 동작의 시계 — 움직이는 동안은 D.t와 같이, 일시정지 · 메뉴 · 튜토리얼로 화면의 시계가 선 동안에도 실제 시간으로 감(시계 · 규칙 · 자리 · 걸음은 그대로) */ fltTick(); if (mdt == null) mdt = dt; if (dt > 0) D.kr = mdt / dt;   // 5-78: 움직임 시계 ÷ 글 시계 (리나의 응대 길이를 글 시계로 옮길 때)
     if (D.s && tdOn(D.s)) ruleSync(D.s);
     for (const ac of D.actors.values()) if (ac.doze) { if (ac.a && ac.a.state !== 'town') ac.doze = false; else { ac.lab = '💤 졸고 있음'; if (!ac.bubble || D.t > ac.bubble.until + 2.5) (ac.bubble = { text: 'Zzz…', until: D.t + 1.6, t0: D.t }); } }   // 졸음 유지 (깨우거나 떠나면 끝)
     for (let i = D.timers.length - 1; i >= 0; i--) if (D.timers[i].t <= D.t) { const f = D.timers[i].fn; D.timers.splice(i, 1); f(); }   // 대화 다음 줄
@@ -588,11 +588,11 @@
         const a = ac.a, emblem = !!(a && a.stage >= 2); // 전직 외형 그림이 들어오기 전까지는 직업 표식으로 표시
         const walkImg = sheet(ac, 'walk'), idleImg = sheet(ac, 'idle'), sitImg = sheet(ac, 'sit');
         // 서 있는 모습 (걷는 중이면 걷기, 아니면 서 있기 시트; 시트가 없으면 걷기 첫 칸)
-        if (ac.x !== ac.mvX || ac.y !== ac.mvY) { ac.mvX = ac.x; ac.mvY = ac.y; ac.mvT = D.t; }   /* 130절 다 (V-3): 움직임의 시계(규칙의 박자 · mdt)가 서 있는 동안 걷던 사람은 「걷는 중」으로 남아 걷기 그림의 한 칸에 멈춰 보였음 — 0.2초 넘게 제자리면 서 있기(대기 시트)로 그림 (화면만 · 걸음과 자리는 그대로) */
-        const walking = ac.pose === 'walk' && D.t - (ac.mvT || 0) < 0.2;
+        if (ac.x !== ac.mvX || ac.y !== ac.mvY) { ac.mvX = ac.x; ac.mvY = ac.y; ac.mvT = D.it; }   /* 130절 다 (V-3): 움직임의 시계(규칙의 박자 · mdt)가 서 있는 동안 걷던 사람은 「걷는 중」으로 남아 걷기 그림의 한 칸에 멈춰 보였음 — 0.2초 넘게 제자리면 서 있기(대기 시트)로 그림 (화면만 · 걸음과 자리는 그대로) */
+        const walking = ac.pose === 'walk' && D.it - (ac.mvT || 0) < 0.2;   /* 131절 가: 실제 시간으로 잼(멈춘 동안에도 0.2초 뒤 대기 그림) */
         const standDraw = al => {
           if (walking && walkImg) { const f = Math.floor(ac.wf || 0) % WALK_FRAMES; I.frame(g, walkImg, I.SH.walk, f % 12, Math.floor(f / 12), ac.x, ac.y, ac.face, al); }
-          else if (idleImg) { const f = Math.floor(D.t * IDLE_FPS + ac.id * 5) % IDLE_FRAMES; I.frame(g, idleImg, I.SH.idle, f % 12, Math.floor(f / 12), ac.x, ac.y, false, al); }
+          else if (idleImg) { const f = Math.floor(D.it * IDLE_FPS + ac.id * 5) % IDLE_FRAMES; I.frame(g, idleImg, I.SH.idle, f % 12, Math.floor(f / 12), ac.x, ac.y, false, al); }
           else if (walkImg) I.frame(g, walkImg, I.SH.walk, 0, 0, ac.x, ac.y, false, al);   // 서 있기 시트가 없는 캐릭터(남 전사)
         };
         if (ac.pc != null) {   // 파티 발밑 원 (C안): 같은 의뢰를 가는 모험가끼리 같은 색
