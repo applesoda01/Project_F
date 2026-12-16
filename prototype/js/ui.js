@@ -3147,6 +3147,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.addEventListener('mouseover', e => { const b = e.target.closest('[data-pm]'); if (b && !pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = b.dataset.tip; });
     pmMenu.addEventListener('mouseleave', () => { if (pmMenu.dataset.fac && !pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = ''; });
     pmMenu.addEventListener('mouseleave', () => { if (!pmMenu.classList.contains('warn')) pmMenu.querySelector('.pm-tip').textContent = ''; });
+    document.addEventListener('pointerdown', e => { if (pmMenu.dataset.adv && pmMenu.classList.contains('on') && !pmMenu.contains(e.target) && e.target !== stage.canvas) pmMenuClose(); }, true);   /* 130절 바-5: 아이콘 밖의 아무 곳(화면의 단추 · 창 따위)을 누르면 닫힘 — 로비 바닥은 pmItemClick이 닫음 */
     document.addEventListener('click', e => { const G = pmGone; if (!G || e.target !== stage.canvas) return; if (performance.now() > G.until) { pmGone = null; return; } if (e.clientX < G.l || e.clientX > G.r || e.clientY < G.t || e.clientY > G.b) return; pmGone = null; e.stopImmediatePropagation(); e.preventDefault(); toast(G.why, 'info'); }, true);   /* 118-1: 닫힌 메뉴 자리를 누른 손 — 밑으로 새지 않음 */
     document.addEventListener('pointerdown', e => { if (pmMenu.classList.contains('on') && !e.target.closest('#placeMenu') && e.target !== stage.canvas) pmMenuClose(); }, true);   // 닫기 버튼 대신 다른 곳을 누르면 닫힘
     // A작업 (2026-11-12): 놓인 물건을 0.4초 누르고 있으면 옮기기 모드. 누르는 동안 금빛 원이 차오름. 누른 채 끌어서 놓기
@@ -3306,18 +3307,22 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let advAc = null, pmGone = null, advSp = null;   /* 118-4: 메뉴를 띄우기 전의 빠르기 */   /* 118-1 */
   const advMenuOk = () => !!(Gm.F2ON && s && Gm.F2ON(s));
   const ADV_ICONS = [
-    { id: 'gift', txt: '선물', tip: '선물하기', why: () => null, open: a => UI.openGift(a.id) },
-    { id: 'train', txt: '수행', tip: '수행 보내기', why: a => { const W = TRAIN_KS.map(k => Gm.trainWhy(s, a.id, k)); if (W.some(w => !w)) return null; const w = W[a.core] || W[0]; return TR_WHY[w] || '지금은 보낼 수 없습니다'; }, open: a => { trAid = a.id; UI.open('train'); } },
-    { id: 'info', txt: '정보', tip: '모험가 카드', why: () => null, open: a => { openAdv = a.id; advView = 'detail'; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); } } ];
+    { id: 'gift', txt: '선물', nm: '선물하기', tip: '선물하기', why: () => null, open: a => UI.openGift(a.id) },   /* 130절 바: nm = 올렸을 때의 이름(42-377) */
+    { id: 'train', txt: '수행', nm: '수행', tip: '수행 보내기', why: a => { const W = TRAIN_KS.map(k => Gm.trainWhy(s, a.id, k)); if (W.some(w => !w)) return null; const w = W[a.core] || W[0]; return TR_WHY[w] || '지금은 보낼 수 없습니다'; }, open: a => { trAid = a.id; UI.open('train'); } },
+    { id: 'info', txt: '정보', nm: '정보', tip: '모험가 카드', why: () => null, open: a => { openAdv = a.id; advView = 'detail'; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); } } ];
   const TRAIN_KS = ['str', 'dex', 'int', 'wis', 'tec'];
+  const ADV_FAN = { d: 64, r: 150, deg: 50, pop: 0.16, gap: 0.06 };   /* 130절 바 [출발값]: 지름 · 머리에서 아이콘 가운데까지 · 좌우 벌림(°) · 튀어나옴(초) · 차례의 틈(초) */
   UI.advMenu = function (ac) {   // Director.tap이 부름 — true면 메뉴를 띄움(이 판에서는 누름의 한마디 대신)
     if (!advMenuOk() || !ac || !ac.a || PM || popup || (root.Town && root.Town.active) || Dlg.open || (root.Defense && root.Defense.on) || (root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) return false;
     const a = ac.a; if (!a.alive || a.state !== 'town') return false;
+    if (advAc === ac) { pmMenuClose(); return true; }   /* 130절 바-5: 같은 모험가를 다시 누르면 닫음 */
     pmMenuClose(); advAc = ac; ac.hold = true; advSp = curSp; if (curSp) hooks.setSpeed && hooks.setSpeed(0);   /* 118-4: 메뉴가 뜨면 시간이 섬 — 닫으면 띄우기 전의 빠르기(0이었으면 0) */   // 그 자리에 멈춰 섬(화면만 — 규칙의 박자 · 로비의 일은 그대로 흐름)
     pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = a.id; pmMenu.classList.remove('fac', 'warn'); pmMenu.classList.add('adv');
-    pmMenu.innerHTML = `<b class="pm-nm">${esc(a.name)} <small>Lv ${a.lv}</small></b><div class="pm-ics">${ADV_ICONS.map(I => { const w = I.why(a); return `<button class="pm-ic${w ? ' dim' : ''}" data-pm="${I.id}" data-tip="${esc(w || I.tip)}" style="${w ? 'opacity:.45;' : ''}font:700 15px inherit;color:#5a3a1c"><i style="display:none"></i>${I.txt}</button>`; }).join('')}</div><div class="pm-tip"></div>`;
-    const top = ac.y - (ac.pose === 'sit' ? 135 : 141) - 34, above = top >= 260;
-    pmMenu.style.left = Math.round(Math.max(230, Math.min(1690, ac.x))) + 'px'; pmMenu.style.top = Math.round(above ? top : ac.y + 14) + 'px'; pmMenu.classList.toggle('below', !above);
+    /* 130절 바 (42-376 · 42-377): 네모 창 대신 머리 둘레의 동그란 아이콘 셋 — 머리 위 부채꼴(가운데는 머리 바로 위 · 좌우 ±50°) · 차례로 튀어나옴 · 올리면 이름 [출발값] */
+    const R = ADV_FAN.r, D0 = ADV_FAN.d, hy = ac.y - (ac.pose === 'sit' ? 135 : 141), up = hy - R - D0 / 2 >= 8, py = up ? hy : ac.y + 10, px = Math.max(R * 0.77 + D0 / 2 + 8, Math.min(1920 - R * 0.77 - D0 / 2 - 8, ac.x)), sg = up ? -1 : 1;
+    pmMenu.innerHTML = ADV_ICONS.map((I, k) => { const w = I.why(a), an = (k - 1) * ADV_FAN.deg * Math.PI / 180, dx = Math.round(Math.sin(an) * R), dy = Math.round(sg * Math.cos(an) * R), dl = (k * (ADV_FAN.pop + ADV_FAN.gap)).toFixed(2);
+      return `<button class="pm-ic pm-adv${w ? ' dim' : ''}" data-pm="${I.id}" data-tip="${esc(w || I.tip)}" style="left:${dx - D0 / 2}px;top:${dy - D0 / 2}px;width:${D0}px;height:${D0}px;--fx:${-dx}px;--fy:${-dy}px;animation-duration:${ADV_FAN.pop}s;animation-delay:${dl}s"><img src="assets/icons/menu_${I.id}.png" alt="${esc(I.nm)}"><span class="pm-lb">${esc(I.nm)}${w ? `<small>${esc(w)}</small>` : ''}</span></button>`; }).join('') + '<div class="pm-tip" style="display:none"></div>';
+    pmMenu.style.left = Math.round(px) + 'px'; pmMenu.style.top = Math.round(py) + 'px'; pmMenu.classList.remove('below');
     pmMenu.classList.add('on'); return true;
   };
   UI.advMenuOn = () => advAc ? advAc.id : null;
@@ -3343,6 +3348,14 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.style.top = Math.round(above ? bx[1] - 8 : bx[1] + bx[3] + 8) + 'px'; pmMenu.classList.toggle('below', !above);
     pmMenu.classList.add('on');
   }
+  function advTipOk() {   /* 130절 가 (V-1): 「모험가를 눌러 보세요」의 때 — ① 첫 만남(첫 모험가의 인사 → 첫 의뢰를 보냄)이 끝남 ② 로비 안에 서 있거나 앉은 모험가(걷는 중 · 들어오는 중이 아님) ③ 튜토리얼의 안내 · 덮개 · 창 · 이름 창이 없음 */
+    const T = root.Tutorial, t = s.tut, R = s.tutR, D = root.Director;
+    if (T && T.active && T.active()) return false; if (t && (t.guide || t.sitSel || t.pause)) return false;
+    if (t && t.on && !t.base && R && !R.went1 && !((R.done || {}).T1 != null)) return false;
+    if (document.querySelector('.tutHint.on, #tutWin.on, #nmPop.on, #placeLay.on') || (document.getElementById('tutDim') || {}).style && document.getElementById('tutDim').style.display === 'block') return false;
+    return !!(D && D.actors && [...D.actors.values()].some(ac => ac.a && ac.a.alive && ac.a.state === 'town' && !ac.off && !ac.tw && !ac.gl && ac.pose !== 'walk' && !(ac.tasks && ac.tasks.length && ac.tasks[0].k === 'walk')));
+  }
+  function pmRect() { const bs = [...pmMenu.querySelectorAll('.pm-adv')].map(b => b.getBoundingClientRect()).filter(r => r.width); if (!bs.length) return pmMenu.getBoundingClientRect(); return { left: Math.min(...bs.map(r => r.left)), top: Math.min(...bs.map(r => r.top)), right: Math.max(...bs.map(r => r.right)), bottom: Math.max(...bs.map(r => r.bottom)) }; }   /* 130절 바: 아이콘 셋이 차지한 자리 */
   function pmMenuClose() { if (advAc) { advAc.hold = false; advAc = null; if (advSp != null) { const v = advSp; advSp = null; if (v && !curSp) hooks.setSpeed && hooks.setSpeed(v); } } if (pmMenu) { pmMenu.classList.remove('on', 'fac', 'adv'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
 
   stagePopClicks();
@@ -3649,10 +3662,10 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     heldWatch();
     const rH = raidHold();
     if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) {   /* 118-1: 저절로 닫힌 자리를 1.5초 기억 — 그 사이 그 자리를 누르면 밑의 물건 · 시설로 새지 않고 까닭을 한 줄로 */
-      const a = advAc.a, nm = a ? a.name : '', r = pmMenu.getBoundingClientRect(), why = !a || !a.alive || a.state !== 'town' || advAc.off ? `${josa(nm, '이', '가')} 로비를 떠나 메뉴를 닫았습니다` : rH ? '방어전이 시작되어 메뉴를 닫았습니다' : `대화가 떠서 ${nm}의 메뉴를 닫았습니다 — 대화가 끝난 뒤 다시 눌러 주세요`;   // [임시 글]
+      const a = advAc.a, nm = a ? a.name : '', r = pmRect(), why = !a || !a.alive || a.state !== 'town' || advAc.off ? `${josa(nm, '이', '가')} 로비를 떠나 메뉴를 닫았습니다` : rH ? '방어전이 시작되어 메뉴를 닫았습니다' : `대화가 떠서 ${nm}의 메뉴를 닫았습니다 — 대화가 끝난 뒤 다시 눌러 주세요`;   // [임시 글]
       pmGone = { l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10, until: performance.now() + 1500, why }; pmMenuClose(); }   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
     if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on)) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
-    if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && s.advs.some(a => a.alive && a.state === 'town')) { (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
+    if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && advTipOk()) {   /* 130절 가 (V-1): 첫 만남 뒤 · 누를 수 있는 사람이 서거나 앉아 있음 · 튜토리얼이 가리키지 않음 */ (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼

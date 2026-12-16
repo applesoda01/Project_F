@@ -341,8 +341,9 @@
     for (const a of s.advs) {
       const L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
       if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } else if (ac && ac.rd && a.alive && a.state === 'train' && !ac.out) { ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, '수행'); } continue; }   /* 114-8 (113절 가-6): 수행에 나간 사람(규칙의 로비에서 빠짐)은 문으로 걸어 나감 — 전에는 그 자리에 남아 보였음 */   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
-      if (L.ph === 'out') { if (L.tutIn && ac && ac.tw) continue; if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
+      if (L.ph === 'out') { if (L.tutIn && ac && (ac.tw || ac.twEnd)) continue;   /* 130절 나 (V-2): 다 걸어 들어온 뒤 「다 들어옴」(0.4초 뒤)까지 규칙은 아직 문 밖이라 사람을 지웠다가 다시 그렸음(깜빡임) — 들어온 사람은 그대로 둠 */ if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
+      ac.twEnd = null;
       if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
       if (ac.hold) continue;   /* 114-8: 메뉴가 떠 있는 동안 화면의 그 사람만 그 자리에 — 규칙의 로비의 일은 그대로 흐르고, 닫으면 규칙의 자리로 이어 그림 */
       const prev = D.tdk.get(a.id), key = L.ph + ':' + L.t0; D.tdk.set(a.id, { ph: L.ph, key, t: prev && prev.key === key ? prev.t : D.t });
@@ -382,7 +383,7 @@
     const L = W.legs[k], f = Math.max(0, Math.min(1, (e - acc) / Math.max(1e-6, L.sec))), p = cellPt([L.from[0] + (L.to[0] - L.from[0]) * f, L.from[1] + (L.to[1] - L.from[1]) * f]), dx = p.x - ac.x, mv = Math.hypot(dx, p.y - ac.y);
     if (mv > 0.01 && mv < 400) { ac.face = faceLeft(dx, ac.face); ac.wf = (ac.wf || 0) + mv / WALK_SPEED * WALK_FPS; }
     ac.x = p.x; ac.y = p.y; ac.pose = 'walk'; ac.seat = null; ac.sp = null; ac.zMin = null;
-    if (e >= W.sec) { ac.pose = 'stand'; ac.dir = 'back'; const fn = W.done; ac.tw = null; if (fn) fn(ac); }
+    if (e >= W.sec) { ac.pose = 'stand'; ac.dir = 'back'; const fn = W.done; ac.tw = null; ac.twEnd = performance.now(); if (fn) fn(ac); }
   }
   D.tutWalk = function (s, aid, path, done) {   // path = Gm.tutEnter(s, aid) — { from, at, legs: [{ from, to, sec }], sec }
     const a = s.advs.find(x => x.id === aid); if (!a || !path || !path.legs || !path.legs.length) { if (done) done(null); return null; }
@@ -587,8 +588,10 @@
         const a = ac.a, emblem = !!(a && a.stage >= 2); // 전직 외형 그림이 들어오기 전까지는 직업 표식으로 표시
         const walkImg = sheet(ac, 'walk'), idleImg = sheet(ac, 'idle'), sitImg = sheet(ac, 'sit');
         // 서 있는 모습 (걷는 중이면 걷기, 아니면 서 있기 시트; 시트가 없으면 걷기 첫 칸)
+        if (ac.x !== ac.mvX || ac.y !== ac.mvY) { ac.mvX = ac.x; ac.mvY = ac.y; ac.mvT = D.t; }   /* 130절 다 (V-3): 움직임의 시계(규칙의 박자 · mdt)가 서 있는 동안 걷던 사람은 「걷는 중」으로 남아 걷기 그림의 한 칸에 멈춰 보였음 — 0.2초 넘게 제자리면 서 있기(대기 시트)로 그림 (화면만 · 걸음과 자리는 그대로) */
+        const walking = ac.pose === 'walk' && D.t - (ac.mvT || 0) < 0.2;
         const standDraw = al => {
-          if (ac.pose === 'walk' && walkImg) { const f = Math.floor(ac.wf || 0) % WALK_FRAMES; I.frame(g, walkImg, I.SH.walk, f % 12, Math.floor(f / 12), ac.x, ac.y, ac.face, al); }
+          if (walking && walkImg) { const f = Math.floor(ac.wf || 0) % WALK_FRAMES; I.frame(g, walkImg, I.SH.walk, f % 12, Math.floor(f / 12), ac.x, ac.y, ac.face, al); }
           else if (idleImg) { const f = Math.floor(D.t * IDLE_FPS + ac.id * 5) % IDLE_FRAMES; I.frame(g, idleImg, I.SH.idle, f % 12, Math.floor(f / 12), ac.x, ac.y, false, al); }
           else if (walkImg) I.frame(g, walkImg, I.SH.walk, 0, 0, ac.x, ac.y, false, al);   // 서 있기 시트가 없는 캐릭터(남 전사)
         };

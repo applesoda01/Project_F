@@ -101,7 +101,8 @@
     const avJ = glowSel === '[data-pop="advs"]' && !pop();   // 5-84 가 (「갇히지 않게」 ②): 「모험가」도 올리면 하위 메뉴(명부 · 선물하기)가 열림 — 경영(P-33)과 같이 단추 + 하위 메뉴를 한 덩어리로 열어 둠
     const join = glowSel && (/#mgUp/.test(glowSel) || avJ) ? (avJ ? [...document.querySelectorAll('.grp > .mb[data-pop="advs"], #avUp .btn, #avUp .btn .nm')] : [document.getElementById('mgBtn'), ...document.querySelectorAll('#mgUp .btn, #mgUp .btn .nm')]).filter(el => el && el.getBoundingClientRect().width)   // 5-81 (P-33 · 결정 42-193): 칸 오른쪽의 이름표(「장부」 글자)까지 한 덩어리로 — 이름표 쪽으로 비스듬히 올라가면 마우스가 덮개 위로 나가 메뉴(올린 동안만 열림)가 닫혔음
       : area ? [...document.querySelectorAll(area)].filter(el => el.getBoundingClientRect().width) : null;
-    dimPaint(want.size && can ? [...want] : null, can && !!glowSel, join);
+    const lit = W && W.lit && want.size && can ? [...document.querySelectorAll(W.lit())].filter(el => el.getBoundingClientRect().width) : [];   /* 130절 라: 함께 밝힐 곳(구멍만) */
+    dimPaint(want.size && can ? [...want, ...lit] : null, can && !!glowSel, join);
     hintDodge([...want]);
   }
   // 5-75: 밝힌 칸이 안내 글(위쪽 가운데)과 겹치면 글을 아래로 내림 — 책 오른쪽 쪽의 「← 명부로」가 글 밑에 숨던 것
@@ -212,7 +213,7 @@
     board: { glow: () => root.UI.popupName() === 'board' ? `.qcard[data-q="${getS().tut.qid}"]` : '[data-pop="board"]', hint: () => root.UI.popupName() === 'board' ? '「오늘 저녁 삼겹살」을 눌러 보내 주세요' : '아래 「의뢰」를 눌러 게시판을 여세요' },
     mini: { dim: false, glow: () => '#hudExp', hint: () => (getS().tut.awaySp ? '▶▶ 2배속 · ' : '') + '오른쪽 원정 목록의 줄을 눌러 보세요', test: () => !!document.querySelector('#expView.on') || WAIT.away.test(), done() { getS().tut.ph = 'away'; } },   // 2배속 · 안내는 awayStart(출발 직후)에서   // 2026-11-23 빈 시간 2: 첫 원정 기다림(약 29초) 동안 2배속 → 약 15초
     away: { test: () => { const s = getS(), t = s.tut, a = s.advs.find(x => x.id === t.wid); return !a || (a.state !== 'quest' && !s.active.some(x => x.party.includes(t.wid))); }, done() { const t = getS().tut; t.ph = 'wait'; if (t.awaySp && H.setSpeed) { H.setSpeed(t.awaySp); t.awaySp = null; } after(3.5, () => go('FT0004')); } },
-    table: { glow: () => document.querySelector('#placeLay.on') ? null : root.UI.popupName() === 'fac' ? '[data-place="table"]' : '[data-pop="fac"]', hint: () => document.querySelector('#placeLay.on') ? '바닥의 초록 칸을 눌러 테이블 세트를 놓아 주세요' : '「시설」에서 테이블 세트를 놓아 주세요', /* 2026-11-22 시안 7 반영: 배치 중에는 「시설」을 빛내지 않고 안내를 바꿈 */ test: () => getS().place.items.some(i => i.id === 'table'), done() { getS().tut.ph = 'wait'; after(1.5, () => go('FT0005')); } },
+    table: { glow: () => document.querySelector('#placeLay.on') ? null : root.UI.popupName() === 'fac' ? '[data-place="table"]' : '[data-pop="fac"]', lit: () => !document.querySelector('#placeLay.on') && root.UI.popupName() === 'fac' ? '[data-fbs="table"]' : null, /* 130절 라 (V-4): 「놓기」와 함께 왼쪽 위의 「테이블」 카드도 밝힘(덮개의 구멍만 — 빛나는 테두리 · 누를 곳은 「놓기」 그대로) */ hint: () => document.querySelector('#placeLay.on') ? '바닥의 초록 칸을 눌러 테이블 세트를 놓아 주세요' : '「시설」에서 테이블 세트를 놓아 주세요', /* 2026-11-22 시안 7 반영: 배치 중에는 「시설」을 빛내지 않고 안내를 바꿈 */ test: () => getS().place.items.some(i => i.id === 'table'), done() { getS().tut.ph = 'wait'; after(1.5, () => go('FT0005')); } },
     meals: { glow: () => '[data-pop="meals"]', hint: () => '아래 「음식」을 눌러 보세요', test: () => root.UI.popupName() === 'meals',
       done() { const s = getS(), t = s.tut; t.ph = 'wait'; say('FT0008', 2, () => { give(s); root.UI.repop(); if (t3Open(s)) t.ph = 'cook'; }); } },   // 5-63 나: 걸음이 이미 닫혔으면 조리 안내로 가지 않음
     // 테스트 의견 4 (11-19 시안 2 확인): 고기 → 향신료 → 「만들어 보기」 차례로 한 칸씩만 밝힘. 다른 재료는 어두운 덮개에 막혀 못 누르므로 멧돼지 스테이크 정식만 나옴
@@ -635,6 +636,10 @@
       after(1.2, () => go('FT0003'));
     };
     document.addEventListener('click', clickHook, true);
+    /* 130절 마 (VN-1): 게시판 안내의 수수료 걸음(「…(눌러서 끝)」)은 화면 어디를 눌러도 끝 — 밝은 수수료 단추는 그대로 눌리고(그 클릭이 끝냄), 그 밖은 안내만 끝내고 아래의 것은 누르지 않음 [출발값] */
+    let feeEat = false; const feeEnd = () => { const s = getS(), t = s && s.tut, g = t && t.guide; return !!(g && g.k === 'board' && g.st === 2 && pop() === 'board') && g; };
+    document.addEventListener('pointerdown', e => { feeEat = false; const g = feeEnd(); if (!g || (e.target.closest && e.target.closest('.mk5-fee .ct-seg button:not([disabled])'))) return; e.stopPropagation(); e.preventDefault(); feeEat = true; g.st = 3; }, true);
+    document.addEventListener('click', e => { if (!feeEat) return; feeEat = false; e.stopPropagation(); e.preventDefault(); }, true);
     // 2026-11-23 2차 1번 C안: 상황별 안내로 빛나는 버튼을 누르면 암전 · 빛남을 끔
     document.addEventListener('click', e => { const s = getS(), t = s && s.tut; if (t && t.guide && e.target.closest) { const G = GUIDE[t.guide.k]; if (G && G.click) G.click(t.guide, e.target); }   // 4차 1: 설명 단계는 밝힌 칸을 누르면 다음으로
       if (!t || !t.sitSel || !e.target.closest) return; if (e.target.closest(bookSel(t.sitSel)) || e.target.closest(t.sitSel)) { t.sitSel = null; unglow(); } }, true);
