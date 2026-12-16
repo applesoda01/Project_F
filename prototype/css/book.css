@@ -1643,3 +1643,28 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .pt-row .v .pt-hd{font-style:normal;font-size:12px;font-weight:700;color:#3a6aa8;margin-left:3px}
 .pt-go .pt-sure b{color:#3a6aa8}
 .pt-pg.hg-on:has(>.pt-held) .hg-est{grid-row:4}
+
+/* 133절 다 (V-7 · V-8): 설비 그림이 제 칸(모서리 표시) 안에 — 세로로 긴 그림(화분 · 사물함 · 벽난로 따위)이 그리드 안에서 제 비율로 늘어나 칸 아래로 내려가고 이름을 덮던 것 · 글씨(이름 · 값 · 0/1)는 늘 그림 위 */
+.bk-fac .fb-ic{position:relative}
+.bk-fac .fb-ic img{position:absolute;left:7%;top:7%;width:86%;height:86%;max-height:none;object-fit:contain;z-index:0}
+.bk-fac .fc b,.bk-fac .fc small,.bk-fac .fc .mk{position:relative;z-index:2}
+.bk-fac .fb-ic .ux-grade,.bk-fac .fb-ic .q{position:relative;z-index:1}
+
+/* 133절 라 (VN-19 ~ 21 · V-13): 리퀘스트의 침공 쪽 — 실루엣 차례 · 단추 한 줄 · 왼쪽 장과 같은 글자 크기 · 장은 고정, 모험가 표만 굴러감 */
+.bk-r:has(.rq-raidpg){overflow:hidden}
+.rq-raidpg{display:flex;flex-direction:column;height:100%;min-height:0;font-size:16px;word-break:keep-all}
+.rq-raidpg p{font-size:16px;line-height:1.45}
+.rq-raidpg .rq-roster{flex:1 1 auto;min-height:60px;overflow-y:auto}
+.rq-wvs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rq-wvs.sil{grid-template-columns:repeat(3,auto);justify-content:start;gap:14px}
+.rq-wv{display:flex;flex-direction:column;align-items:center;gap:0}
+.rq-wv small{font:700 14px/1 var(--hf);color:#6b4a2e}
+.rq-sil{position:relative;display:block;width:84px;height:72px;overflow:hidden}
+.rq-sil>i{position:absolute;inset:0;background-repeat:no-repeat;background-size:1600% 400%;background-position:-42px -69px;filter:brightness(0) sepia(1) saturate(3) hue-rotate(-12deg) brightness(.42);opacity:.8}
+.rq-sil b{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);font:800 24px/1 var(--hf);color:#fbf1dc;text-shadow:0 0 3px #000,0 1px 2px #000}
+.rq-rdbtns{display:flex;gap:6px;margin:10px 0;flex-wrap:nowrap}
+.rq-rdbtns .ux-btn{white-space:nowrap;font-size:15px;padding:6px 10px;flex:0 1 auto}
+/* 133절 마 (VN-26): 못 내는 갈래 — 칸 안에 언제 열리는지 한 줄 */
+.gq-k.lk .gq-when{white-space:normal;font-size:11px;line-height:1.3;color:#7a5c3c}
+/* 133절 사-3 (V-12): 원정 뒤 성장 카드(#growStack · 오른쪽 아래)가 대화 창(#dlg · 아래 24px · 높이 220px)에 가려 끝만 보이던 것 — 대화 창이 떠 있는 동안은 그 위로 올려 다 보이게 */
+.stage-ui.dlgOn #growStack{bottom:262px;z-index:11;transition:bottom .2s}

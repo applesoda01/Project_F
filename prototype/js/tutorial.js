@@ -142,8 +142,10 @@
   // ---------- 대사 ----------
   const advOf = id => { const s = getS(); return id == null ? null : (s && s.advs.find(x => x.id === id)) || null; };
   const advName = id => { const s = getS(), a = s && s.advs.find(x => x.id === id); return a ? a.name : ''; };
+  const subOff = s => { const E = Object.assign({}, ((root.GAME_DATA || {}).balance || {}).econ || {}, (s && s.cfg && s.cfg.econ) || {}); return E.subsidyMode === 1 && !(E.subsidyRate > 0); };   /* 133절 나-3: ui.js 장부의 subOn과 같은 셈 */
   function lines(id, part) {
     const s = getS(), D = (root.GAME_DATA && root.GAME_DATA.tutorial) || {}, P = D[id] || [], L = PTL[id + ':' + (part || 1)] || (s.tut && s.tut.v2 && V2L[id + ':' + (part || 1)]) || P[(part || 1) - 1] || [];   // 5-84 가: 점수 나누기 안내의 줄(PTL)   // 튜-화-C: 두 묶음 판은 새로 고른 줄(V2L)
+    if (id === 'FT0010' && (part || 1) === 1 && subOff(s)) return [{ name: '리나', face: 'smile', text: '한 달이 지났어요! 이번 달 장부를 정리해 두었어요.' }, { name: '리나', face: 'smile', text: '경영 장의 장부에서 이번 달에 돈이 어디서 들어오고 어디로 나갔는지 볼 수 있어요.' }];   /* 133절 나-3 (V-5): 보조금이 없는 판(비율 0)은 보조금 말을 빼고 두 줄 [임시 글] */
     const t = s.tut, v = { 전사: advName(t.wid), 모험가: advName(t.cur || t.aid) };
     const sub = x => String(x).replace(/\{(전사|모험가)\}/g, (m, k) => v[k] || m);
     return L.map(l => ({ name: sub(l.name), face: l.face || 'smile', text: sub(l.text), adv: advOf(l.name === '{전사}' ? t.wid : l.name === '{모험가}' ? (t.cur || t.aid) : null) }));   // 11-19: 기록 칸 이름표가 「undefined Lvundefined」로 나와 번호 대신 모험가를 넘김
@@ -284,7 +286,7 @@
     ['FT0010', s => (s.history || []).length >= 1, null, 'g:ledger'],
     ['FT0013', s => !!s.built['집무실'], null, 'g:board'],   // 2026-11-23 4차 1: 게시판만 열고 끝나던 것 → 의뢰 배분 · 기본 수수료까지
     ['FT0017', s => s.advs.some(a => a.alive && a.state === 'injured'), null, 'g:injury', s => (s.advs.find(a => a.alive && a.state === 'injured') || {}).id],
-    ['FT0007', s => alive(s).length >= 5 && s.active.filter(x => x.start === s.week - 1).length >= 2 && !Gm.upg(s, '접수대'), null, '[data-pop="fac"]'],
+    ['FT0007', s => alive(s).length >= 5 && s.active.filter(x => x.start === s.week - 1).length >= 2 && !Gm.upg(s, '접수대'), null, 'g:upgDesk'],   /* 133절 나-5 (VN-12): 「시설」 단추만 빛나고 책이 열리면 가리킴이 끝났음 → 여러 단계 안내로 「접수대 · 업그레이드」까지 */
     ['FT0015', s => Object.values(s.mats || {}).some(n => n > 10) || (s.consign || []).length > 0, null, 'g:mats'],   // 2026-12-07 튜-화-E(42-102): 셋째 조건 「상단이 와 있음」을 뺌 — 소재가 쌓였거나 맡긴 것이 있을 때만(전: 2026-11-23 3차 17 — 상단이 처음 와도 이 안내)
     ['FT0016', s => (s.req ? s.req.open : []).some(r => { const n = Gm.reqNeed(s, r); return Object.keys(n.mats || {}).length && !Gm.reqCanPay(s, r); }), null, 'g:gq'],   // 2026-11-23 4차 10: 길드 발주 → 길드 의뢰 (리퀘스트 → 길드 의뢰 책갈피까지)
     ['FT0036', s => Object.keys(s.kRun || {}).some(k => s.kRun[k] >= 2 && s.dishes[k]), null, 'g:prep', s => Object.keys(s.kRun || {}).find(k => s.kRun[k] >= 2 && s.dishes[k])],   // 2026-11-23 메뉴판 정리안: 같은 요리가 2주 연속 남으면 준비량 줄이기 안내
@@ -333,6 +335,7 @@
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
   const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on'));   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
   const planOn = s => !!(Gm.PLON && Gm.PLON(s));   /* 106절 4 (V7 · plan,on · 결정 42-218): 리나가 「의뢰」 장을 한 번 짚음 */
+  const REQ2L = [{ name: '리나', face: 'smile', text: '마스터, 새 리퀘스트가 왔어요. 이번 일은 혼자서는 버거워서, 두 명이 함께 가야 해요.' }, { name: '리나', face: 'serious', text: '리퀘스트 장에서 두 명을 지명해 보내 주세요.' }];   /* 133절 나-2 [임시 글] */
   const ASKED = new WeakMap(), asked = (s, k) => !!(ASKED.get(s) || {})[k], ask = (s, k) => { const o = ASKED.get(s) || {}; o[k] = 1; ASKED.set(s, o); };   /* 132절 (V-15 · 42-384): 한 판(불러온 state 하나)에서 한 번 걸었으면 다시 걸지 않음 — 저장에 남지 않으므로 대사 중에 저장 → 불러오면(새 state) 다시 걸림(P-39 그대로) */
   let planSay = false, raidSay = false;   // raidSay: 107절 5 — 첫 침공의 예고 때 리나의 대사가 떠 있음
   function raidTutWant(s, t) { const v = Gm.raidView ? Gm.raidView(s) : null; return !!(v && v.st === 'notice' && v.k === 0) && !(t.seen && t.seen.raidTut != null) && !raidSay && !asked(s, 'raid') && !t.guide && !t.sitSel && !blockedNow(); }   /* 107절 5: 첫 침공의 예고가 뜰 때 한 번 — 「의뢰」 장을 한 번 더 가리킴 */   // 리나의 편성 대사가 떠 있음(저장에 남지 않음 — 「본 것」은 안내가 서는 때에 적음 · P-39와 같은 꼴)
@@ -343,7 +346,16 @@
     if (blockedNow()) return null;
     return s.advs.find(a => a.alive && Math.floor(a.pts || 0) > 0) || null;
   }
+  const TAPS = {   /* 133절 나-1: 「(눌러서 …)」 걸음 — sel = 밝힌 칸(눌리면 그대로 통과) · go = 그 칸을 누른 것과 같은 넘김 */
+    ledger: g => pop() === 'ledger' && !lgNeedSum(g) && LEDGER_ST[g.st - 1] && document.querySelector(LEDGER_ST[g.st - 1][0]) ? { key: 'ledger' + g.st, sel: LEDGER_ST[g.st - 1][0], go: () => { g.st++; } } : null,
+    injury: g => pop() === 'advs' && rowOn(g.id) && !injBack() && document.querySelector('.av-head .ux-tag.injured') ? { key: 'injury', sel: '.av-head .ux-tag.injured', go: () => { g.st = 1; } } : null,
+    board: g => pop() !== 'board' ? null : g.st === 1 && document.querySelector('.qb-bars') ? { key: 'board1', sel: '.qb-bars', go: () => { g.st = 2; } } : g.st === 2 ? { key: 'board2', sel: '.mk5-fee .ct-seg button:not([disabled])', go: () => { g.st = 3; } } : null,
+    pts: g => pop() === 'advs' && rowOn(g.id) && document.querySelector('.pt-pg') && ptSt(g) === 5 ? { key: 'pts5', sel: '.hg-est', go: () => { g.est = 1; } } : null
+  };
   const GUIDE = {
+    upgDesk: { glow: () => pop() !== 'fac' ? '[data-pop="fac"]' : '[data-upg="접수대"]:not([disabled])',   /* 133절 나-5: 「시설」 → 오른쪽 장의 「접수대 · 업그레이드」 [임시 글] */
+      hint: () => pop() !== 'fac' ? '「시설」을 눌러 보세요' : '접수대의 「업그레이드」를 눌러 주세요',
+      done: () => { const s = getS(); return !!Gm.upg(s, '접수대') || s.gold < Gm.upgCost(s, '접수대'); } },
     // 4차 3: 장부를 연 뒤 수입 → 지출 → 순이익 → 길드 승급을 차례로 밝히고 설명 (밝힌 칸을 누르면 다음)
     ledger: { glow: g => { if (pop() !== 'ledger') { if (g.st) g.st = 0; return mgStep('ledger'); } if (!g.st) g.st = 1; if (lgNeedSum(g)) return LEDGER_SUM; return LEDGER_ST[g.st - 1] ? LEDGER_ST[g.st - 1][0] : null; },
       hint: g => pop() !== 'ledger' ? '「경영」 → 「장부」를 눌러 이번 달 장부를 보세요' : lgNeedSum(g) ? '「요약 보기」를 눌러 주세요' : (LEDGER_ST[g.st - 1] || [, ''])[1],   // [임시 글]
@@ -538,7 +550,7 @@
       T4: () => say('FT0010', 1, () => { unlock('mgmt'); t.guide = { k: 'ledger' }; t.ph = 'g'; }),
       T5: () => say('FT0006', 1, () => { if (isSeq(s)) T.win({ head: '받았습니다', lines: [gotLine('금화 100G')] }, () => { t.ph = 'office'; }); else t.ph = 'office'; }),   // 83절 라: 금화 주머니의 대사 뒤 받는 창 (머리글 [임시 글])
       T6: () => say('FT0006', 2, () => { unlock('req'); t.ph = 'nom'; }),
-      T7: () => { unlock('req'); t.guide = { k: 'req2' }; t.ph = 'g'; }
+      T7: () => root.UI.say(REQ2L.concat([{ fn: () => { unlock('req'); t.guide = { k: 'req2' }; t.ph = 'g'; } }]))   /* 133절 나-2 (VN-6): 두 명짜리의 까닭을 리나가 먼저 [임시 글] */
     }[k];
     if (open) whenClosed(open);
   }
@@ -637,10 +649,14 @@
       after(1.2, () => go('FT0003'));
     };
     document.addEventListener('click', clickHook, true);
-    /* 130절 마 (VN-1): 게시판 안내의 수수료 걸음(「…(눌러서 끝)」)은 화면 어디를 눌러도 끝 — 밝은 수수료 단추는 그대로 눌리고(그 클릭이 끝냄), 그 밖은 안내만 끝내고 아래의 것은 누르지 않음 [출발값] */
-    let feeEat = false; const feeEnd = () => { const s = getS(), t = s && s.tut, g = t && t.guide; return !!(g && g.k === 'board' && g.st === 2 && pop() === 'board') && g; };
-    document.addEventListener('pointerdown', e => { feeEat = false; const g = feeEnd(); if (!g || (e.target.closest && e.target.closest('.mk5-fee .ct-seg button:not([disabled])'))) return; e.stopPropagation(); e.preventDefault(); feeEat = true; g.st = 3; }, true);
-    document.addEventListener('click', e => { if (!feeEat) return; feeEat = false; e.stopPropagation(); e.preventDefault(); }, true);
+    /* 133절 나-1 (VN-1 · 7 · 42-382): 「(눌러서 넘기기)」 · 「(눌러서 끝)」 꼴의 걸음은 화면 어디를 눌러도 넘어감 — 밝힌 칸을 누르면 그 칸이 그대로 눌리고(그 클릭이 넘김), 그 밖은 걸음만 넘기고 아래의 것은 누르지 않음 · 걸음이 뜬 뒤 0.4초는 누름을 받지 않음 [출발값] (130절 마의 수수료 걸음을 넓힘) */
+    const TAP_MS = 400; let tapEat = false, tapKey = '', tapT0 = 0;
+    const tapNow = () => { const s = getS(), t = s && s.tut, g = t && t.guide; if (!g || !TAPS[g.k]) return null; return TAPS[g.k](g); };
+    document.addEventListener('pointerdown', e => { tapEat = false; const tp = tapNow(); if (!tp) return; const now = performance.now();
+      if (now - tapT0 < TAP_MS) { e.stopPropagation(); e.preventDefault(); tapEat = true; return; }
+      if (e.target.closest && e.target.closest(tp.sel)) return; e.stopPropagation(); e.preventDefault(); tapEat = true; tp.go(); }, true);
+    document.addEventListener('click', e => { if (!tapEat) return; tapEat = false; e.stopPropagation(); e.preventDefault(); }, true);
+    T.tapTick = () => { const tp = tapNow(), k = tp ? tp.key : ''; if (k !== tapKey) { tapKey = k; tapT0 = performance.now(); } };
     // 2026-11-23 2차 1번 C안: 상황별 안내로 빛나는 버튼을 누르면 암전 · 빛남을 끔
     document.addEventListener('click', e => { const s = getS(), t = s && s.tut; if (t && t.guide && e.target.closest) { const G = GUIDE[t.guide.k]; if (G && G.click) G.click(t.guide, e.target); }   // 4차 1: 설명 단계는 밝힌 칸을 누르면 다음으로
       if (!t || !t.sitSel || !e.target.closest) return; if (e.target.closest(bookSel(t.sitSel)) || e.target.closest(t.sitSel)) { t.sitSel = null; unglow(); } }, true);
@@ -684,7 +700,7 @@
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
-      if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow()) t.guide = { k: 'req2' };   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
+      if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
       if (t.sitSel && !root.UI.dlgBusy()) { const live = [...document.querySelectorAll(bookSel(t.sitSel))].some(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled; }); sitNoT = live ? 0 : sitNoT + dt; } else sitNoT = 0;   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207 · 42-209): 장면마다 — 눌러서 나아갈 빛나는 곳이 0.6초 넘게 없으면 덮개를 띄우지 않고 시간도 세우지 않음(책이 넘어가는 찰나는 셈하지 않음) */
       if (t.pause && !(t.guide && t.guide.k === 'pts') && !(ptsSay != null && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
@@ -697,6 +713,7 @@
       if (raidSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'raid')) { raidSay = false; if (!(t.seen && t.seen.raidTut != null)) { (t.seen = t.seen || {}).raidTut = s.week; if (!t.guide) t.guide = { k: 'raid' }; } }   /* 132절 (V-15): 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */
       if (raidTutWant(s, t)) { ask(s, 'raid'); raidSay = true; root.UI.say(lines('RAID', 1).concat([{ fn: () => { raidSay = false; (t.seen = t.seen || {}).raidTut = s.week; t.guide = { k: 'raid' }; } }])); return; }   /* 107절 5: 첫 침공의 예고(한 번) */
       if (planTutWant(s, t)) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
+      if (T.tapTick) T.tapTick();
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
         if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림

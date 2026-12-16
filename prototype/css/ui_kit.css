@@ -776,3 +776,9 @@ span.kslot{cursor:default}
 #gupLay .gup-c{font-weight:400}#gupLay .gup-c i{font-style:normal;color:#9a7a5a}#gupLay .gup-c b{font-weight:800}#gupLay .gup-c u{text-decoration:none;color:#3b8a2a;font-weight:800;margin-left:4px}
 #gupLay .gup-mf{width:26px;height:26px;border-radius:50%;background-color:#efe2cf;background-repeat:no-repeat}
 #gupLay .rqd-pop small{font-size:13px;color:#9a8466}#gupLay .rqd-pop em{font:800 22px/1 "MaruBuri",serif;font-style:normal;color:#9a7a5a}
+
+/* 133절 가 (V-10 · VN-22): 올렸을 때의 설명 — 게임의 팝업 하나(이름표의 글꼴 · 양피지 바탕) · ui.js gTipInit */
+#gTip{position:absolute;z-index:1000;display:none;pointer-events:none;max-width:420px;padding:7px 12px;border-radius:10px;background:linear-gradient(#fffaf0,#f3e3c1);border:2px solid var(--ux-wood2,#8a5a32);box-shadow:0 4px 12px rgba(40,22,10,.3);font:600 15px/1.45 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ux-ink,#3a2410);white-space:pre-line;text-align:left}
+#gTip.on{display:block}
+.kspice .lb small{font-weight:600;color:#8a6a3a;margin-left:2px}
+.kspice button b{font-weight:700;color:#7a4a12;margin-left:1px}

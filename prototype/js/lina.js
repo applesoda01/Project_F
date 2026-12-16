@@ -37,7 +37,7 @@
   };
 
   Lina.update = function (dt) {
-    Lina.t += dt;
+    Lina.t += dt; { const nw = performance.now(), rdt = Lina.itAt ? Math.min(0.1, (nw - Lina.itAt) / 1000) : 0; Lina.itAt = nw; Lina.it = (Lina.it || 0) + (dt > 0 ? dt : rdt); }   /* 133절 사-2 (42-380 · 「응」): 숨 쉬는 동작(대기 시트)의 시계 — 멈춘 동안에도 실제 시간으로 · 응대 · 동작(일이 진행되는 것)은 Lina.t 그대로 */
     // 응대 (자리 이동 없이 바로 시작)
     if (!Lina.job && Lina.queue.length) {
       const j = Lina.job = Lina.queue.shift(); j.t = 0; j.started = true; Lina.mode = j.mode || 'talk';
@@ -71,7 +71,7 @@
   Lina.draw = function (g) { // 오른쪽을 보도록 좌우반전, 숨쉬기는 시트 안에 들어 있음
     const I = root.Iso; let key = 'iso_lina_idle', f;
     if (Lina.anim && A.has(Lina.anim.key)) { key = Lina.anim.key; f = Math.min(71, Math.floor(Lina.anim.t * 24)); }
-    else f = Math.floor(Lina.t * 24) % 72;
+    else f = Math.floor((Lina.it || Lina.t) * 24) % 72;
     const it = A.items[key]; if (!it || !it.img) return;
     I.frame(g, it.img, I.SH.lina, f % 12, Math.floor(f / 12), X, FEET, true, 1);
   };
