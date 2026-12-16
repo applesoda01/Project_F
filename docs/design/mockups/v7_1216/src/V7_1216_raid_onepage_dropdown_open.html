@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- 시안의 원본(설계 1호 · 2026-12-16). 1920 x 1080 화면 px로 그린 것 — 게임의 책 단위로는 책의 배율로 나눔. 바탕 그림 · 글꼴 · 몬스터 그림 파일은 넣지 않았음(값을 읽는 데 씀). 그림: 같은 폴더 위의 V7_1216_*.png --><meta charset=utf-8><style>
+@font-face{font-family:MB;src:url(MaruBuri-Regular.woff2);font-weight:400}
+@font-face{font-family:MB;src:url(MaruBuri-SemiBold.woff2);font-weight:600}
+@font-face{font-family:MB;src:url(MaruBuri-Bold.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;background:#e9dcc0;font-family:MB,serif;color:#3a2a1b;position:relative;overflow:hidden}
+.pg{position:absolute;left:1064px;top:172px;width:606px;height:748px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.hd h1{font-size:27px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bdg{font-size:13px;font-weight:700;color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px}
+.hd .meta{font-size:14px;color:#6b5540;text-align:right;line-height:1.45}
+.sec{font-size:15px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:400;color:#8a745c;font-size:13px}
+.card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.btn{font-family:MB;font-size:15px;font-weight:600;color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690;white-space:nowrap}
+.btn.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.btn.off{opacity:.45}
+.why{font-size:13px;color:#9a5b3a}
+.mut{font-size:13px;color:#7a6550}
+.wave{display:flex;gap:10px}
+.wv{width:96px;height:84px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.wv img{height:62px;opacity:.88}
+.wv b{position:absolute;left:8px;top:5px;font-size:14px;color:#5a4028}
+.wv i{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:24px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.bar{height:12px;border-radius:6px;background:#d6c6aa}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.row+.row{border-top:1px solid #e3d3b6}
+.num{width:26px;height:26px;border-radius:50%;background:#5a4028;color:#fbf3e0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.num.dn{background:#cdb893}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px;font-weight:700}
+.rt div{font-size:13px;color:#6b5540;margin-top:1px}
+.pick{font-family:MB;font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;padding:6px 10px;white-space:nowrap}
+.list{flex:1;min-height:0;overflow:hidden;position:relative;padding-right:14px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e3d3b6;font-size:15px}
+.li b{font-weight:700;font-size:16px}
+.li span small{color:#6b5540;font-size:13px}
+.sb{position:absolute;right:2px;top:2px;bottom:2px;width:6px;border-radius:3px;background:#e0d0b2}
+.sb:after{content:"";position:absolute;left:0;right:0;top:0;height:55%;border-radius:3px;background:#8a6f4f}
+.good{color:#3d6b2c;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl{padding:9px 10px;display:flex;gap:9px;align-items:center;min-height:58px}
+.tl .ic{width:36px;height:36px;border-radius:50%;border:1.5px dashed #b79a6f;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a745c}
+.tl b{font-size:15px;font-weight:700;display:block}
+.tl small{font-size:12px;color:#7a6550}
+.tl.on{border:2px solid #2f7f76;background:rgba(228,243,238,.9)}
+.tl.lk{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;padding:5px 10px;background:#fffaf0}
+.chip.on{border:2px solid #2f7f76;background:#e4f3ee;font-weight:600}
+.chip.no{opacity:.5}
+.tlw{position:relative;height:74px;margin:2px 6px 0}
+.tln{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.tlf{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26;width:2%}
+.tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap}
+.tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px}
+.tk.now:before{background:#9a3b26;border-color:#9a3b26}
+.tk b{display:block;color:#3a2a1b;font-size:14px}
+.cap{position:absolute;left:34px;top:38px;font:700 34px MB;color:#fff;background:#2b1e14;border:3px solid #f1c75a;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+
+.row.s{padding:8px 14px}.row.s .rt b{font-size:15px}
+.off b{color:#bdb2a2!important}.off .rt div{color:#c9bfb0}
+
+.pg>*{flex:none}
+.wv .nm{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;font-weight:600;color:#3a2a1b;background:rgba(255,251,242,.85)}
+.wv img.c{height:58px;opacity:1;margin-bottom:14px}
+.r{padding:7px 14px}
+.r+.r{border-top:1px solid #e3d3b6}
+.r .l1{display:flex;align-items:center;gap:10px;min-height:32px}
+.r .l1 b{font-size:15px;font-weight:700;flex:1}
+.r .l2{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#6b5540;margin-top:1px}
+.r.off b{color:#bdb2a2}.r.off .l2{color:#c9bfb0}
+.seg{display:flex;gap:4px}
+.seg span{font-size:12.5px;border:1.5px solid #b79a6f;border-radius:8px;padding:2px 8px;background:#fffaf0;color:#3a2a1b;white-space:nowrap}
+.seg span.val{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.out{color:#2f7f76}.st.ok{color:#3d6b2c}
+.btn{padding:5px 12px;font-size:14px}.pick{padding:5px 9px;font-size:13.5px}
+.fill{height:12px;border-radius:6px;background:#7d9a4e;width:62%}
+
+.tlw{height:74px}
+.r{padding:8px 16px}
+.r .l1{gap:12px;min-height:32px}
+.r .l2{margin-top:4px;justify-content:flex-start;gap:14px}
+.seg{gap:8px}
+.seg span{padding:3px 11px;font-size:13px}
+.btn{padding:6px 14px}
+
+.dd{position:absolute;top:40px;width:330px;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;box-shadow:0 6px 14px rgba(60,40,20,.25);z-index:5;overflow:hidden}
+.dd div{display:flex;justify-content:space-between;white-space:nowrap;padding:7px 12px;font-size:14px;border-bottom:1px solid #eadcc2}
+.dd div.on{background:#e4f3ee;font-weight:600}
+.dd small{color:#7a6550;font-size:12.5px}
+</style><body><div class="pg" style="gap:7px"><div class="hd"><h1><span class="bdg">침공</span>늑대 떼</h1><div class="meta">3주 뒤 · 1번째 침공 · 규모가 작다<br>정찰 ●●○ 2 / 3</div></div><div class="tlw"><div class="tln"></div><div class="tlf" style="width:60%"></div>
+ <span class="tk" style="left:50%"><b>대비 의뢰가 열림</b>4주 전</span>
+ <span style="position:absolute;left:60%;top:12px;width:20px;height:20px;border-radius:50%;background:#9a3b26;transform:translateX(-50%)"></span>
+ <span style="position:absolute;left:60%;top:-9px;transform:translateX(-50%);font-size:13px;font-weight:700;color:#9a3b26;white-space:nowrap">지금 · 3주 전</span>
+ <span class="tk" style="left:88%"><b>모험가를 세움</b>3일 전</span>
+ <span class="tk" style="left:100%"><b>침공</b></span></div><div style="display:flex;gap:16px;align-items:center"><div class="wave">
+<div class="wv card"><b>①</b><img class="c" src="mon_wolf_idle_col.png"><span class="nm">늑대 ×4</span></div>
+<div class="wv card"><b>②</b><img class="c" src="mon_wolf_idle_col.png"><span class="nm">늑대 ×6</span></div>
+<div class="wv card"><b>③</b><img src="mon_wolf_alpha_idle_sil.png"><i>?</i></div></div><div style="flex:1"><div class="sec">대비도 <small>버틸 만함</small></div><div class="bar" style="margin-top:8px"><div class="fill"></div></div><div class="mut" style="margin-top:7px">유리한 직업: 궁수 · 도적<br>우두머리는 정찰 3단계에서 알아냅니다.</div></div></div><div class="sec">침공 대비 의뢰 <small>1 / 2건 · 보상은 금고에서 냅니다 · 못 해내도 돌려받지 못합니다</small></div><div class="card">
+<div class="r"><div class="l1"><b>① 정찰하기</b><span class="pick">실비아 · 50% ▾</span><button class="btn go">보내기 30G</button></div><div class="l2"><span>2 / 3 · 다음에 알아낼 것: 우두머리</span></div></div>
+<div class="r"><div class="l1"><b>② 선발대 보내기</b><span class="st out">나가 있음</span></div><div class="l2"><span>카스가 가는 중 · 보통 · 1주 뒤 돌아옴 · 가망 68%</span></div></div>
+<div class="r"><div class="l1"><b>③ 둥지 불태우기</b><span class="st ok">✓ 해냄</span></div><div class="l2"><span>모든 물결의 적 −15% (보통)</span></div></div>
+<div class="r off"><div class="l1"><b>④ 약점 캐기</b><span class="why">정찰 3단계 뒤</span></div><div class="l2"><span>우두머리의 체력을 깎습니다</span></div></div>
+<div class="r" style="position:relative"><div class="l1"><b>⑤ 함정 설치</b><span class="pick" style="border-color:#2f7f76;border-width:2px">보통 80G ▴</span><span class="pick">벤 · 72% ▾</span><button class="btn go">보내기 80G</button><div class="dd" style="right:142px"><div><span>작게 40G</span><small>체력 −5%</small></div><div class="on"><span>보통 80G</span><small>체력 −10%</small></div><div style="border:0"><span>크게 140G</span><small>체력 −18% · 못 해내면 2주 다침</small></div></div></div><div class="l2"><span>1차 방어선에 닿은 적의 체력 −10%</span></div></div>
+<div class="r"><div class="l1"><b>⑥ 방책 보강하기</b><span class="pick">보통 · 가지 8개 ▾</span><button class="btn go">보강하기</button></div><div class="l2"><span>방책의 처음 내구 +60 · 창고의 참나무 가지 11개 · 사람과 돈은 들지 않습니다</span></div></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center">
+ <div><button class="btn" style="width:100%">방어선 보기</button><div class="mut" style="margin-top:2px">방어 건물을 짓습니다</div></div>
+ <div><button class="btn" style="width:100%">게시판 편성</button><div class="mut" style="margin-top:2px">게시판의 칸을 침공에 맞게</div></div>
+ <div><button class="btn" style="width:100%;color:#bdb2a2;border-color:#dccfb6;box-shadow:none">모험가 세우기</button><div class="why" style="margin-top:2px">침공 3일 전부터</div></div>
+</div></div></body>

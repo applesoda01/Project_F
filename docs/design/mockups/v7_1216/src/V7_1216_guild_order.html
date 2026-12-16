@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- 시안의 원본(설계 1호 · 2026-12-16). 1920 x 1080 화면 px로 그린 것 — 게임의 책 단위로는 책의 배율로 나눔. 바탕 그림 · 글꼴 · 몬스터 그림 파일은 넣지 않았음(값을 읽는 데 씀). 그림: 같은 폴더 위의 V7_1216_*.png --><meta charset=utf-8><style>
+@font-face{font-family:MB;src:url(MaruBuri-Regular.woff2);font-weight:400}
+@font-face{font-family:MB;src:url(MaruBuri-SemiBold.woff2);font-weight:600}
+@font-face{font-family:MB;src:url(MaruBuri-Bold.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;background:#e9dcc0;font-family:MB,serif;color:#3a2a1b;position:relative;overflow:hidden}
+.pg{position:absolute;left:1064px;top:172px;width:606px;height:748px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.hd h1{font-size:27px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bdg{font-size:13px;font-weight:700;color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px}
+.hd .meta{font-size:14px;color:#6b5540;text-align:right;line-height:1.45}
+.sec{font-size:15px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:400;color:#8a745c;font-size:13px}
+.card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.btn{font-family:MB;font-size:15px;font-weight:600;color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690;white-space:nowrap}
+.btn.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.btn.off{opacity:.45}
+.why{font-size:13px;color:#9a5b3a}
+.mut{font-size:13px;color:#7a6550}
+.wave{display:flex;gap:10px}
+.wv{width:96px;height:84px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.wv img{height:62px;opacity:.88}
+.wv b{position:absolute;left:8px;top:5px;font-size:14px;color:#5a4028}
+.wv i{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:24px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.bar{height:12px;border-radius:6px;background:#d6c6aa}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.row+.row{border-top:1px solid #e3d3b6}
+.num{width:26px;height:26px;border-radius:50%;background:#5a4028;color:#fbf3e0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.num.dn{background:#cdb893}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px;font-weight:700}
+.rt div{font-size:13px;color:#6b5540;margin-top:1px}
+.pick{font-family:MB;font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;padding:6px 10px;white-space:nowrap}
+.list{flex:1;min-height:0;overflow:hidden;position:relative;padding-right:14px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e3d3b6;font-size:15px}
+.li b{font-weight:700;font-size:16px}
+.li span small{color:#6b5540;font-size:13px}
+.sb{position:absolute;right:2px;top:2px;bottom:2px;width:6px;border-radius:3px;background:#e0d0b2}
+.sb:after{content:"";position:absolute;left:0;right:0;top:0;height:55%;border-radius:3px;background:#8a6f4f}
+.good{color:#3d6b2c;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl{padding:9px 10px;display:flex;gap:9px;align-items:center;min-height:58px}
+.tl .ic{width:36px;height:36px;border-radius:50%;border:1.5px dashed #b79a6f;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a745c}
+.tl b{font-size:15px;font-weight:700;display:block}
+.tl small{font-size:12px;color:#7a6550}
+.tl.on{border:2px solid #2f7f76;background:rgba(228,243,238,.9)}
+.tl.lk{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;padding:5px 10px;background:#fffaf0}
+.chip.on{border:2px solid #2f7f76;background:#e4f3ee;font-weight:600}
+.chip.no{opacity:.5}
+.tlw{position:relative;height:74px;margin:2px 6px 0}
+.tln{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.tlf{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26;width:2%}
+.tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap}
+.tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px}
+.tk.now:before{background:#9a3b26;border-color:#9a3b26}
+.tk b{display:block;color:#3a2a1b;font-size:14px}
+.cap{position:absolute;left:34px;top:38px;font:700 34px MB;color:#fff;background:#2b1e14;border:3px solid #f1c75a;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+
+.pg>*{flex:none}
+.lp{position:absolute;left:278px;top:236px;width:632px;height:624px;display:flex;flex-direction:column;gap:11px}
+.s2{font-size:21px;font-weight:700;color:#3a2a1b;display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.s2 small{font-size:14px;font-weight:400;color:#7a6550}
+.oc{display:flex;align-items:center;gap:14px;padding:12px 16px}
+.oc .ic{width:40px;height:40px;border-radius:50%;background:#ead9b5;border:1.5px solid #c9b28c;flex:none}
+.oc b{font-size:18px;font-weight:700}
+.oc .d{font-size:14px;color:#6b5540;margin-top:2px}
+.lv{font-size:12px;font-weight:700;color:#fff;background:#8a6f4f;border-radius:5px;padding:1px 6px;vertical-align:2px;margin-left:4px}
+.emp{border:1.5px dashed #c9b28c;border-radius:10px;color:#9b8d7c;font-size:15px;text-align:center;padding:15px}
+.l2{display:flex;justify-content:space-between;font-size:15px;padding:7px 4px;border-bottom:1px solid #e3d3b6}
+.l2 span{color:#6b5540;font-size:14px}
+.tag{font-size:12px;color:#6b5540;border:1px solid #cdb893;border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.chip.val{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.sel{border:2px solid #2f7f76!important;background:rgba(228,243,238,.92)!important}
+.grp{display:flex;border-bottom:1px solid #e3d3b6}
+.grp:last-child{border-bottom:none}
+.gl{width:104px;flex:none;padding:10px 0 0 14px;font-size:15px;font-weight:700;color:#5a4028}
+.gl small{display:block;font-size:12px;font-weight:400;color:#8a745c}
+.gr{flex:1}
+.r2{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 10px 0 8px;font-size:15px;border-radius:8px;border:2px solid transparent}
+.r2 .chips{gap:5px;flex-wrap:nowrap}
+.r2 .chip{font-size:13px;padding:3px 8px}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.sum b{font-size:17px}
+.sum div div{font-size:13px;color:#6b5540;margin-top:2px}
+.big{font-size:17px!important;padding:9px 20px!important}
+</style><body><div class="lp">
+<div class="s2">주문한 의뢰 <small>1 / 2건 · 길드의 돈으로 게시판에 더 붙인 의뢰</small></div>
+<div class="card oc"><span class="ic"></span><div style="flex:1"><b>먹어도 되나요 <span class="lv">Lv2</span></b><div class="d">조사 · 32G를 맡아 둠 · <span style="color:#2f7f76;font-weight:600">게시 중</span> · 기한 없음</div></div><span class="btn">거두기</span></div>
+<div class="emp">빈 자리 · 오른쪽에서 주문하세요</div>
+<div class="s2">끝난 주문 <small>최근 순</small></div>
+<div><div class="l2"><b>장작이 부족해요 <span class="lv">Lv1</span></b><span>7주 · 해냄 · 16G를 모험가에게</span></div>
+<div class="l2"><b>광견병 물리치료 <span class="lv">Lv1</span></b><span>5주 · 거둠 · 16G를 돌려받음</span></div></div>
+<div class="s2">들어온 소재 <small>주문으로 길드에 들어온 것</small></div>
+<div><div class="l2"><b>장작 ×3</b><span>7주 · 장작이 부족해요</span></div></div>
+</div><div class="pg" style="gap:12px"><div class="hd"><h1>새 주문</h1><div class="meta">금고 <b>211G</b> · 주문 1 / 2건</div></div>
+<div class="mut" style="font-size:14px;line-height:1.5">금고의 돈으로 의뢰 한 장을 게시판에 더 붙입니다.<br>보상은 미리 맡아 두고, 수수료는 받지 않습니다.</div>
+<div class="sec">의뢰와 레벨을 고릅니다 <small>열린 레벨까지 · Lv1 16G · Lv2 32G · Lv3 48G</small></div>
+<div class="card" style="padding:2px 4px"><div class="grp"><div class="gl">토벌<small>힘</small></div><div class="gr"><div class="r2"><span><b style="font-weight:600">광견병 물리치료</b><span class="tag">싸움</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div><div class="r2"><span><b style="font-weight:600">오늘 저녁 삼겹살</b><span class="tag">일</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip">Lv2</span><span class="chip no">Lv3</span></span></div></div></div><div class="grp"><div class="gl">사냥·채집<small>민첩</small></div><div class="gr"><div class="r2"><span><b style="font-weight:600">그 멧돼지는 이름이 있다</b><span class="tag">싸움</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip">Lv2</span><span class="chip">Lv3</span></span></div><div class="r2 sel"><span><b style="font-weight:600">장작이 부족해요</b><span class="tag">일</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip val">Lv2</span><span class="chip no">Lv3</span></span></div></div></div><div class="grp"><div class="gl">조사<small>지력</small></div><div class="gr"><div class="r2"><span><b style="font-weight:600">이거 마석 맞냐</b><span class="tag">싸움</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div><div class="r2"><span><b style="font-weight:600">먹어도 되나요</b><span class="tag">일</span><span class="tag" style="color:#2f7f76;border-color:#2f7f76">주문 중</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip">Lv2</span><span class="chip no">Lv3</span></span></div></div></div><div class="grp"><div class="gl">호위·구호<small>정신</small></div><div class="gr"><div class="r2"><span><b style="font-weight:600">무명천 사수작전</b><span class="tag">싸움</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div><div class="r2"><span><b style="font-weight:600">잡초 말고 약초</b><span class="tag">일</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div></div></div><div class="grp"><div class="gl">탐사<small>기교</small></div><div class="gr"><div class="r2"><span><b style="font-weight:600">반짝이면 다 내 거</b><span class="tag">싸움</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div><div class="r2"><span><b style="font-weight:600">펄떡이는 생선</b><span class="tag">일</span></span><span class="chips"><span class="chip">Lv1</span><span class="chip no">Lv2</span><span class="chip no">Lv3</span></span></div></div></div></div>
+<div style="flex:1 1 auto"></div>
+<div class="card sum"><div><b>장작이 부족해요 Lv2</b><div>32G를 금고에서 맡아 둡니다 · 해내면 모험가에게 · 거두면 돌려받습니다</div></div><span class="btn go big">주문하기 32G</span></div>
+</div></body>
