@@ -417,7 +417,7 @@
       if (!ok) continue;
       t.seen[id] = s.week; t.cur = who ? who(s) : null;
       if (fx) { fx(s); root.UI.hud(); }
-      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) { t.guide = { k: sel.slice(2), id: who_ }; if (sel === 'g:upgDesk' && root.UI && root.UI.open) setTimeout(() => { if (t.guide && t.guide.k === 'upgDesk' && !root.UI.popupName()) root.UI.open('fac'); }, 150); }   /* 139절 10 (VN-34): 대사가 끝나면 책을 바로 「시설」로 — 「업그레이드」만 가리킴(첫 걸음 「시설」을 없앰 · 말풍선이 책에 가리지 않게 대사 뒤에 엶) */ else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
+      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) { t.guide = { k: sel.slice(2), id: who_ }; if (sel === 'g:upgDesk' && root.UI && root.UI.open) setTimeout(() => { if (t.guide && t.guide.k === 'upgDesk' && !root.UI.popupName() && !(root.UI.dlgBusy && root.UI.dlgBusy())) root.UI.open('fac'); }, 150); }   /* 140절 (시험 손이 9주에 멈춘 까닭): 대사가 남아 있으면 책을 열지 않고 「시설」 단추의 빛으로 둠 — */ /* 139절 10 (VN-34): 대사가 끝나면 책을 바로 「시설」로 — 「업그레이드」만 가리킴(첫 걸음 「시설」을 없앰 · 말풍선이 책에 가리지 않게 대사 뒤에 엶) */ else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
       return true;
     }
     return false;
@@ -688,6 +688,89 @@
     if (root.UI.dlgBusy()) return;
     situational();
   };
+  /* ===== 141절 가 (42-423 · VN-37): 침공의 튜토리얼 — 다섯 토막(㉮ 예고 · ㉯ 첫 정찰 · ㉰ 대비 의뢰 · ㉱ 세우기 · ㉲ 싸움과 그 뒤) · 첫 침공에만 토막마다 한 번
+     「말」 = 리나의 대사(책 · 방어전 위에서도 바로) · 「가리킴」 = 그곳을 밝히고 위에 한 줄 — 어디를 눌러도 다음으로(꼭 눌러야 하는 걸음 셋만 그 일이 될 때까지)
+     가리킬 곳이 화면에 없으면 그 걸음을 넘김 · 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄 · 숫자와 이름은 규칙에서 읽음 (대사의 글은 사용자가 받으신 글) */
+  const KN = n => { n = Math.round(n); if (n === 20) return '스무'; const U = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'], X = ['', '열', '스물', '서른', '마흔', '쉰']; return n <= 0 || n >= 60 ? String(n) : X[Math.floor(n / 10)] + U[n % 10]; };
+  const jong = w => { const c = String(w || '').charCodeAt(String(w || '').length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+  const JO = (w, a, b) => w + (jong(w) ? a : b);
+  const vis = sel => { if (!sel) return null; const el = [...document.querySelectorAll(sel)].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); return el || null; };
+  let rt = null, rtClick = false;
+  document.addEventListener('pointerdown', () => { if (rt && rt.pt) rtClick = true; }, true);   // 「가리킴」은 어디를 눌러도 다음으로(누른 곳의 일은 그대로 함)
+  const rtCfg = s => (Gm.RC ? Gm.RC(s) : {}) || {};
+  function rtSay(face, text) { return { say: { name: '리나', face, text } }; }
+  function rtSteps(s, key) {
+    const C = rtCfg(s), v = Gm.raidView(s) || {}, BPW = Gm.BPW ? Gm.BPW(s) : 70, fav = (v.favCls || []).join(' · ') || '전사', nm = v.name || '정체 모를 적';
+    const tab = () => pop() === 'raid' ? null : pop() ? '#bookSub button.rt-tab' : '[data-pop="req"]';
+    const B24 = [{ pt: () => '.rt-L .rt-od', text: `이번에는 ${JO(fav, '이', '가')} 유리해요. 유리한 직업은 피해를 ${C.favor != null ? C.favor : 1.5}배로 줘요` },
+      { pt: () => '[data-rdgo="fort"]', text: '돈이 남으면 방어 건물을 지을 수 있어요. 지은 건물은 져도 남아요' },
+      rtSay('smile', `침공까지 남은 동안 ${JO(fav, '을', '를')} 키워 두면 좋아요. 정찰을 더 보내면 몇 마리가 오는지도 알 수 있어요.`)];
+    const D36 = [{ pt: () => '.rt-R .rt-lns', text: '적은 1차, 2차, 3차의 차례로 와요. 3차를 넘으면 마을이 다쳐요' },
+      { pt: () => '.rt-L .rt-ros', text: `사람을 누르고, 세울 칸을 눌러요. 한 선에 ${KN(C.lineMax != null ? C.lineMax : 4)} 명까지예요` },
+      { pt: () => '.rt-od2', text: '세울 때마다 숫자가 바뀌어요. 초록이 길수록 좋아요' },
+      { pt: () => '[data-rtauto]', text: '어려우면 이 단추에 맡겨도 돼요. 나중에 손으로 바꿀 수 있어요' }];
+    if (key === 'A') { const free = (v.scout || 0) >= 1;
+      return [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(C.lead != null ? C.lead : 8)} 주 뒤래요.`), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
+        { pt: tab, must: () => pop() === 'raid', book: 'open', text: '「침공」 갈피를 눌러 주세요' },
+        { pt: () => '.rt-L .rx-band', text: `지금은 여기예요. ${KN(C.opLead != null ? C.opLead : 4)} 주 전부터 대비 의뢰를 내고, ${KN(Math.max(1, Math.ceil((C.placeLead != null ? C.placeLead : BPW) / BPW)))} 주 전부터 모험가를 세워요` },
+        { pt: () => '.rt-L .rt-wvs', text: free ? '무엇이 오는지는 벌써 알아요. 정찰하면 더 알게 돼요' : '아직 무엇이 오는지 몰라요. 정찰하면 하나씩 알게 돼요' },
+        ...(free ? [] : [{ pt: () => { const b = document.querySelector('[data-rx="go:scout"]'); return b && !b.disabled ? '[data-rx="go:scout"]' : null; }, must: () => !!((s.raid.prep || []).some(p => p.kind === 'scout')), book: 1, text: '정찰을 한 번 보내 볼까요? 갈 사람을 고르고 「보내기」를 눌러요' }]),
+        ...(free ? B24 : []), rtSay('smile', '오늘은 여기까지예요. 정찰이 돌아오면 무엇이 오는지 알 수 있어요.')]; }
+    if (key === 'B') return [rtSay('surprised', `정찰이 돌아왔어요! ${nm}${jong(nm) ? '이래요' : '래요'}.`), ...B24];
+    if (key === 'C') return [rtSay('smile', '마스터, 이제 침공 대비 의뢰를 낼 수 있어요.'), { open: 1 },
+      { pt: () => '.rt-R .rx-list', text: `적을 줄이거나 방책을 튼튼하게 하는 일이에요. 한 번에 ${KN(v.slots || 2)} 건까지 낼 수 있어요` },
+      { pt: () => document.querySelector('[data-rxrow="opTrap"] .rx-dd') ? '[data-rxrow="opTrap"] .rx-dd' : '.rt-R .rx-row:not([data-rxrow="scout"]) .rx-dd', text: '크게 걸수록 효과가 크지만 돈이 더 들어요. 못 해내도 돈은 돌아오지 않아요' },
+      rtSay('smile', '다 하지 않아도 괜찮아요. 금고를 보고 골라요.')];
+    if (key === 'D1') return [rtSay('worried', '한 주 남았어요. 이제 방어선에 모험가를 세울 수 있어요.'), { open: 1 },
+      { pt: () => { const b = document.querySelector('[data-rdgo="place"]'); return document.querySelector('.rt-lns') ? null : b && !b.disabled ? '[data-rdgo="place"]' : null; }, must: () => !!document.querySelector('.rt-lns'), book: 1, text: '「모험가 세우기」를 눌러 주세요' }, ...D36];
+    if (key === 'D2') return [...(t0().seen.rtD1ok != null ? [] : D36), rtSay('worried', '왔어요! 다 세웠으면 「시작」을 눌러요. 싸우는 동안에는 손을 쓸 수 없어요.')];
+    if (key === 'E1') return [rtSay('smile', '첫째 무리를 막았어요! 다음 무리가 오기 전에 숨을 돌려요.'),
+      { pt: () => '#defUi [data-df="pot"]', text: '다친 사람에게 물약을 쥐여 줄 수 있어요. 체력이 낮아지면 스스로 마셔요' },
+      { pt: () => '#defUi .fixb', text: '방책이 상했으면 참나무 가지로 고쳐요' }];
+    if (key === 'E2') { const k = ((s.raid && s.raid.result) || {}).kind, E = { full: ['smile', '해냈어요, 마스터! 마을은 멀쩡해요.'], narrow: ['awkward', '막아 냈어요. 마을이 조금 다쳤지만요…'], lose: ['worried', '…막지 못했어요. 다음에는 꼭 막아요, 마스터.'] }[k] || ['smile', '해냈어요, 마스터! 마을은 멀쩡해요.'];
+      return [rtSay(E[0], E[1]), { pt: () => '#defUi .dp-res .two>div:last-child', text: `여기를 보면 다음에 무엇을 채울지 알 수 있어요. 다음 침공은 ${KN(C.gap != null ? C.gap : 16)} 주 뒤예요` }]; }
+    return [];
+  }
+  const t0 = () => getS().tut;
+  function rtStart(s, t, key) { (t.seen = t.seen || {})['rt' + key] = s.week; rt = { key, steps: rtSteps(s, key), i: 0, pt: null, wait: false }; if (key === 'A' && (Gm.raidView(s) || {}).scout >= 1) t.seen.rtB = s.week; if (key === 'E2') t.seen.rtE1 = t.seen.rtE1 != null ? t.seen.rtE1 : s.week; if (key === 'D2') t.seen.rtD1 = t.seen.rtD1 != null ? t.seen.rtD1 : s.week; }
+  function rtEnd() { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt = null; rtClick = false; unglow(); hint(null); const t = t0(); if (t && t.sitSel) t.sitSel = null; }
+  function rtStep(s, t) {   // 한 프레임: 지금 걸음을 보이거나 넘김
+    if (!rt) return;
+    if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) rtEnd(); return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
+    if (rt.wait) return;
+    const S = rt.steps[rt.i]; if (!S) { if (rt.key === 'D1') (t.seen = t.seen || {}).rtD1ok = s.week; rtEnd(); return; }
+    const nextStep = () => { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt.i++; rt.pt = null; rtClick = false; unglow(); hint(null); if (t.sitSel) t.sitSel = null; };
+    if (S.say) { let n = 0; while (rt.steps[rt.i + n] && rt.steps[rt.i + n].say) n++; const L = rt.steps.slice(rt.i, rt.i + n).map(x => Object.assign({ once: 'RT:' + rt.key, rt: true, urgent: true }, x.say)); rt.wait = true; root.UI.say(L.concat([{ fn: () => { if (rt) { rt.wait = false; rt.i += n - 1; nextStep(); } } }]), { urgent: true, rt: true }); return; }   // 이어진 말은 한 장면으로(다른 대화가 사이에 끼지 않게)
+    if (S.open) { if (!pop()) root.UI.open('raid'); nextStep(); return; }   // ㉰-1 · ㉱-1 뒤: 책이 닫혀 있으면 침공 갈피를 바로 엶
+    if (S.book && rt.bookSeen && !pop()) { rtEnd(); return; }   // 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄
+    if (pop()) rt.bookSeen = true;
+    if (S.must && S.must()) { nextStep(); return; }
+    const sel = S.pt(); if (!sel || !vis(sel)) { if (S.must && S.book === 'open') { if (rt.bookSeen && !pop()) { rtEnd(); return; } } else { nextStep(); return; } }
+    if (!sel) return;
+    { const el = vis(sel); if (el && !el.hasAttribute('data-rtpt')) { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); el.setAttribute('data-rtpt', '1'); } }   // 한 번에 한 곳만(고른 것이 여럿이면 처음 보이는 하나)
+    const one = '[data-rtpt="1"]';
+    if (rt.pt !== sel) { rt.pt = sel; rtClick = false; glow(one); if (S.book === 'open' && !pop()) t.sitSel = one; } else if (glowSel !== one) glow(one); else paintGlow(); hint(S.text);
+    if (!S.must && rtClick) { rtClick = false; nextStep(); }
+  }
+  function rtTick(s, t) {   // 참이면 이 프레임은 침공의 튜토리얼이 씀
+    if (rt) { rtStep(s, t); return true; }
+    if (!Gm.raidView || !s.raid) return false; const v = Gm.raidView(s); if (!v) return false; const firstRes = (s.raid.res || []).length === 1;   // 첫 침공에만(둘째부터는 하나도 나오지 않음) — 결과 창은 침공의 차례(k)가 이미 넘어간 뒤라 「결과가 하나뿐」으로 가름
+    if (v.k !== 0 && !(firstRes && t.seen && t.seen.rtE2 == null && vis('#defUi .dp-res'))) return false;
+    const S = t.seen || {}, busy = root.UI.dlgBusy(), win = T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on'), p = pop(), DF = root.Defense, df = DF && DF.on;
+    const late = v.st === 'place' || v.st === 'live' || df || (v.k !== 0 && firstRes);   // 코앞 · 방어전 · 결과 창: 그 앞에 미뤄 둔 대화가 줄을 서 있어도(방어전 동안은 접혀 있음) 기다리지 않음 — 말은 줄의 맨 앞으로 들어감
+    if ((busy && !late) || win) return false;
+    let key = null;
+    if (v.k !== 0) key = S.rtE2 == null && firstRes && vis('#defUi .dp-res') ? 'E2' : null;
+    else if (v.st === 'notice' && S.rtA == null && !p && !df) key = 'A';
+    else if (v.st === 'notice' && S.rtA != null && S.rtB == null && (v.scout || 0) >= 1 && p === 'raid') key = 'B';
+    else if (v.st === 'notice' && S.rtA != null && S.rtC == null && Gm.raidOpView && v.at != null && s.week >= v.at - (rtCfg(s).opLead != null ? rtCfg(s).opLead : 4) && (!p || p === 'raid') && !df) key = 'C';
+    else if (v.st === 'notice' && S.rtA != null && S.rtD1 == null && v.lines && v.lines.open && (!p || p === 'raid') && !df) key = 'D1';
+    else if (v.st === 'place' && S.rtD2 == null && p === 'raid') key = 'D2';
+    else if ((v.st === 'live' || df) && S.rtE1 == null && vis('#defUi .dp-pn:not(.dp-res)')) key = 'E1';
+    else if (S.rtE2 == null && firstRes && vis('#defUi .dp-res')) key = 'E2';
+    if (!key) return false; rtStart(s, t, key); rtStep(s, t); return true;
+  }
+  T.rtOn = () => !!rt;
   T.update = function (dt) {
     clock += dt;
     for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); f(); }
@@ -701,6 +784,7 @@
     if (glowSel && glowUntil && clock > glowUntil) unglow();
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
+      if (rtTick(s, t)) return;   /* 141절 가: 침공의 튜토리얼 */
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
@@ -712,8 +796,8 @@
       if (ptsSay != null && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'pts')) { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; }   /* 132절: 대사가 끊기면(같은 판) 「본 것」으로 적고 다시 걸지 않음 — 불러온 판은 저장에 「본 것」이 없어 다시 걸림(P-39) */   // 105절 답 2 (P-39): 대사가 사라졌는데(불러오기 · 넘김) 안내가 서지 않았으면 다시 걸 수 있게
       { const pa = ptsTutWant(s, t); if (pa) { ask(s, 'pts'); ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (planSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'plan')) { planSay = false; if (!(t.seen && t.seen.planTut != null)) { (t.seen = t.seen || {}).planTut = s.week; if (!t.guide) t.guide = { k: 'plan' }; } }   /* 132절: 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */   // 대사가 사라졌는데(불러오기) 안내가 서지 않았으면 다시 걸 수 있게
-      if (raidSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'raid')) { raidSay = false; if (!(t.seen && t.seen.raidTut != null)) { (t.seen = t.seen || {}).raidTut = s.week; if (!t.guide) t.guide = { k: 'raid' }; } }   /* 132절 (V-15): 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */
-      if (raidTutWant(s, t)) { ask(s, 'raid'); raidSay = true; root.UI.say(lines('RAID', 1).map(L => Object.assign({}, L, { once: 'RAID' })).concat([{ fn: () => { raidSay = false; (t.seen = t.seen || {}).raidTut = s.week; t.guide = { k: 'raid' }; } }])); return; }   /* 107절 5: 첫 침공의 예고(한 번) */
+      /* 141절 가: 예전 「RAID:1」 두 줄과 「의뢰」 가리킴(guide raid)은 침공의 튜토리얼 ㉮로 갈음 */
+      /* (141절 가: raidTutWant는 쓰지 않음) */
       if (planTutWant(s, t)) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
       if (T.tapTick) T.tapTick();
       if (t.guide && !root.UI.dlgBusy()) {

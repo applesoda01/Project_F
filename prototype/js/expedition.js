@@ -147,7 +147,7 @@
         tipId = e.id; tip.style.display = 'block'; tip.style.top = (PANEL.y + r.offsetTop - list.scrollTop) + 'px';
         const en = x.fight ? groupName(x.fight.enemies) : null;
         if (x.nw) { const z = e.done ? null : Gm.nqStatus(getS(), x), dd = b => Math.ceil(b / DAYB(getS()));
-          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (${GR[q.g]}급 · Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>남은 길 어림 ${isFinite(z.est) ? dd(z.est) + '일' : '?'} · 기한 ${dd(z.left)}일` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
+          tip.innerHTML = `<b>${q.name || '의뢰'}</b> (${GR[q.g]}급 · Lv${q.lv || 1} · ${(q.nodes || []).filter(c => c.done).length}/${(q.nodes || []).length}곳)<br>파티: ${party.map(a => a.name + (x.escort === a.id ? ' <em class="esc">동행</em>' : '')).join(' · ')}<br>${z ? `가장 지친 사람의 체력 ${Math.round(z.lo * 100)}%<br>${backWord(z)}` : '귀환'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}${prepTip(x, party)}`;   // [임시 글]
           return; }
         tip.innerHTML = `<b>${q.name || QTYPE[q.type] + ' 의뢰'}</b> (${GR[q.g]}급 ${QTYPE[q.type]})<br>${q.tutorial ? '첫 의뢰 연습 · 무사히 돌아와요' : `예상 성공률 ${Math.min(100, rate)}%`}<br>${en ? '적: ' + en : '비전투 의뢰'}<br>파티: ${party.map(a => `<span style="white-space:nowrap">${a.name}(${a.cls} Lv${a.lv})</span>`).join(', ')}`;
       };
@@ -157,11 +157,14 @@
     });
     for (const a of TRs) { const T = trTk(a), r = document.createElement('div'), d = trDays(s, a);   /* 113절 나-3: 수행 중인 사람도 같은 목록에 한 줄 — 누르면 수행의 미니뷰 */
       r.className = 'row nwr trr' + (sel === 'tr' + a.id ? ' sel' : ''); r.dataset.id = 'tr' + a.id;
-      r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? T.names[(a.train.lv || 1) - 1] : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${Math.max(0, 7 - d)}일 남음</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
+      r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? T.names[(a.train.lv || 1) - 1] : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${trEnd(getS(), a)}</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
       r.onclick = () => openTrain(a.id); list.appendChild(r); }
     if (tipId == null) tip.style.display = 'none';   // 5-67 P-20: 올려 둔 줄이 사라졌거나 목록이 비면 풍선도 끔
   }
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
+  const wkN = (s, tk) => Math.floor(Math.max(0, tk - 1) / (Gm.BPW ? Gm.BPW(s) : 70)) - s.week, wkIn = k => k <= 0 ? '이번 주' : k === 1 ? '다음 주' : `${k}주 뒤`;   /* 141절 바 (K-52): 보이는 글의 「일」 → 「주」 [임시 글 · 세 낱말은 설계 1호] */
+  const backWord = z => { const s = getS(); if (!isFinite(z.est)) return '언제 돌아올지 모름'; const k = wkN(s, s.tick + z.est); return `${wkIn(k)}에 돌아올 듯 · ${z.est < z.left * 0.7 ? '기한에 넉넉함' : z.est <= z.left ? '기한에 빠듯함' : '기한을 넘길 듯'}`; };
+  const trEnd = (s, a) => { const k = wkN(s, a.train.until || 0); return `${wkIn(k)}에 끝남`; };
   const backTk = e => { const s = getS(), W = Gm.BPW ? Gm.BPW(s) : 70; return e.x.nw && e.x.deadT != null ? e.x.deadT : e.x.backT != null ? e.x.backT : (e.x.back || 0) * W; };
   const wkWord = n => n <= 0 ? '이번 주 귀환' : n === 1 ? '다음 주 귀환' : `${n}주 뒤 귀환`;
   const leftText = e => { if (e.done) return '귀환'; const s = getS(), W = Gm.BPW ? Gm.BPW(s) : 70; return e.x.nw ? wkWord(Math.floor(backTk(e) / W) - s.week) : e.left <= 1 ? '곧 귀환' : e.left + '주 남음'; };   /* 139절 12 (VN-46): 「n일 남음」 → 「이번 주 귀환 · 다음 주 귀환 · n주 뒤 귀환」(기한의 주로 셈) */
@@ -261,7 +264,7 @@
     // ① ~ ③ 위 띠
     const box = ev.querySelector('.nwStrip'); if (box) { let sq = ''; for (let i = 0; i < 7; i++) sq += `<b class="${i < d ? 'on' : ''}"></b>`;
       const gl = can >= 1 ? `${STATS_[st]} +${Math.round(can)} 예정` : '높이에 닿음';   // [임시 글]
-      const h = `<div class="r1"><span class="t">${esc(A.name)}</span><span class="lv">Lv ${a ? a.lv : ''}</span><span class="dl">수행 · ${esc(T ? T.names[lv - 1] : '')} ${sq}</span></div><div class="r2"><div class="chs"><span class="ch c"><i></i>${7 - d}일 남음</span></div><span class="nmat">${gl}</span></div>`;
+      const h = `<div class="r1"><span class="t">${esc(A.name)}</span><span class="lv">Lv ${a ? a.lv : ''}</span><span class="dl">수행 · ${esc(T ? T.names[lv - 1] : '')} ${sq}</span></div><div class="r2"><div class="chs"><span class="ch c"><i></i>${a && a.train ? trEnd(s, a) : '이번 주에 끝남'}</span></div><span class="nmat">${gl}</span></div>`;
       if (h !== v.strip) { v.strip = h; box.innerHTML = h; } }
     // ④ 바탕
     g.clearRect(0, 0, EVW, EVH); const PS = PAS[v.pl] || PAS.forest; pasBack(v, PS); pasGround(v, PS, -1e9, 0);
@@ -270,7 +273,7 @@
     drawActor(A, 230);
     // ⑥ 막대: 줄지 않고 하루마다 참
     { const bw = 96, bx = tx - bw / 2, by = SURF - 118; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(bx - 1, by - 1, bw + 2, 9); g.fillStyle = '#2a2010'; g.fillRect(bx, by, bw, 7); g.fillStyle = '#e8b44a'; g.fillRect(bx, by, bw * d / 7, 7);
-      g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; g.fillText(`${d} / 7일`, tx, by - 6); }
+      g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; /* 141절 바-3: 막대 위의 「d / 7일」을 뺌 */ }
     if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
     if (a && a.train) v.got = can;
   }
@@ -1025,7 +1028,7 @@
     if (ch && ch.state && ch.state !== 'skip') chips.push(`<span class="ch ${ch.open ? 'd' : !e.done ? 'c' : ''}"><i></i>보물상자</span>`);   // 4-1
     const chipH = chips.join('<u></u>');
     let sq = ''; for (let k = 0; k < 7; k++) sq += `<b class="${k >= 7 - days ? 'on' : ''}"></b>`;
-    const h = `<div class="r1"><span class="t">${esc(x.q.name || '의뢰')}</span><span class="lv">Lv ${x.q.lv || 1}</span><span class="dl">기한 <em>${days}일</em> 남음 ${sq}</span></div><div class="r2"><div class="chs">${chipH}</div><span class="nmat">소재 <em>${x.mats || 0}</em> / ${all}</span></div>`;
+    const h = `<div class="r1"><span class="t">${esc(x.q.name || '의뢰')}</span><span class="lv">Lv ${x.q.lv || 1}</span><span class="dl">기한: <em>${wkIn(wkN(s, x.deadT))}</em> ${sq}</span></div><div class="r2"><div class="chs">${chipH}</div><span class="nmat">소재 <em>${x.mats || 0}</em> / ${all}</span></div>`;
     if (h !== v.strip) { v.strip = h; box.innerHTML = h; }
   }
 

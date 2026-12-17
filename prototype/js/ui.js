@@ -51,7 +51,7 @@
     UI.autoReport = root.Snd ? !!root.Snd.opt.report : true;
     pmEls();   // 로비 롤오버·물건 메뉴·배치 모드 요소를 처음부터 붙임 (2026-11-12)
   };
-  UI.setState = st => { if (advAc) pmMenuClose();   /* 118-4: 메뉴를 띄운 채 불러오면 — 멈춘 사람과 선 시간을 남기지 않음 */
+  UI.setState = st => { rqHide.clear(); if (advAc) pmMenuClose();   /* 118-4: 메뉴를 띄운 채 불러오면 — 멈춘 사람과 선 시간을 남기지 않음 */
     s = st; talkEndQ.length = 0; UI.trSeenAll && UI.trSeenAll(st); for (const e of ((st || {}).attachUp || [])) attSeen.add(e); openAdv = null; rareSaid = st && st.rare ? st.rare.n : null; };
   const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>';
   let curSp = 1, lastSp = 1; // 일시정지 버튼: 멈추면 직전 배속을 기억했다가 재생 때 되돌림
@@ -381,6 +381,7 @@
         ls = ls.concat(rqLinesOf(L.rq.key, L.rq.ev, L.rq.who));
         if (L.rq.ev === 'ok' && Gm.NQ_BY[L.rq.key].type === 'town') ls = ls.concat(rqLinesOf(L.rq.key, 'req2', L.rq.who));
         if (ls.length && (L.rq.ev === 'req' || L.rq.ev === 'req2')) { const o = (R0.open || []).find(r => r.key === L.rq.key), oid = o ? o.id : null, ost = o ? o.stage : null, stale = () => { const n = (Gm.reqOf(s).open || []).find(r => r.id === oid); return oid == null || !n || n.stage !== ost || /done|ok/.test(n.state || ''); }; ls = ls.map(x => Object.assign({}, x, { stale })); }   /* 139절 5 (V-22): 부탁의 대사가 다른 대화에 밀려 그 사이 해낸 뒤라면 내지 않음 [출발값] */
+        if (ls.length && L.rq.ev === 'req') { const o = (R0.open || []).find(r => r.key === L.rq.key), oid = o ? o.id : null; if (oid != null && !rqHide.has(oid)) { rqHide.add(oid); ls = ls.concat([{ fn: () => { rqHide.delete(oid); if (popup === 'req') renderPopup(); else UI.reqBadge(); } }]); } }   /* 141절 마 (V-22 · 42-424): 부탁의 대사가 끝난 뒤에 목록 · 건수 · 붉은 점에 올림(규칙의 열림 · 기한은 그대로) · 마-2 (42-425): 그동안 시계는 섬(UI.rqWait) */
         if (ls.length) { if (L.rq.ev === 'req' && (rqdQ.length || rqdOn || rqAfter.length)) rqAfter.push(ls); else UI.say(ls); }   // 2026-11-23 버그 10: 완료 카드가 남아 있으면 새 리퀘스트 대사는 카드가 닫힌 뒤
         if (L.rq.ev === 'ok2' || L.rq.ev === 'ok_y2' || (L.rq.ev === 'ok' && Gm.NQ_BY[L.rq.key] && Gm.NQ_BY[L.rq.key].type !== 'town')) rqdShow(L);   // 완료 카드 (대사가 끝나면 뜸)
         if (popup === 'req') renderPopup(); else UI.reqBadge();
@@ -479,6 +480,8 @@
   //   front = 방금 끝난 대화에 딸린 것(던전 칸 · 왕국의 편지)은 먼저, 월말 장부 · 보상 고르기는 그 뒤
   const talkEndQ = []; const afterTalk = (fn, front) => { if (front) talkEndQ.unshift(fn); else talkEndQ.push(fn); };
   let carOpenQ = false, carSeen = '';   // 2026-11-20 사용자: 상단 도착 대화가 끝나면 상단 화면을 한 번 열고, 하단 경영 메뉴에 '상단' + 빨간 점
+  const rqHide = new Set();   /* 141절 마: 부탁의 대사를 기다리는 리퀘스트(id) — 화면에만 있는 표(저장하지 않음 · 불러온 판은 바로 보임) */
+  UI.rqWait = () => rqHide.size > 0 && !raidHold();   /* 141절 마-2: 부탁의 대사가 기다리는 동안 시계를 세움 — 침공의 세우기 · 싸움 동안은 쓰지 않음 */
   const RQD_MS = 4500, rqdQ = [], rqAfter = []; let rqdEl = null, rqdTimer = 0, rqdOn = false;
   function rqdFace(key, who) {   // 의뢰인 얼굴: NPC 초상(눈 위치 기준으로 잘라 냄) 또는 모험가 SD 얼굴
     const d = Gm.NQ_BY[key]; if (!d) return '';
@@ -581,12 +584,13 @@
     const $ = sel => b.querySelector(sel), mk = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
     let inner = '', L = [], Rn = [];
     if (kind === 'ledger') { const lg = $('.lg-book'); if (!lg) return; inner = 'lg-book'; Rn = [lg.querySelector('.lg-chart')]; L = [...lg.children].filter(x => x !== Rn[0]); }
-    else if (kind === 'meals') { const k = $('.kitchen'); if (!k) return; inner = 'kitchen'; const p = [...k.children]; L = p.slice(2); Rn = p.slice(0, 2); }   // 2026-11-16 동료 피드백 '레시피(메뉴판)가 메인': 왼쪽 쪽 전체 = 메뉴판 / 오른쪽 = 소재 보관함 + 조리대 (예전 11-13: 왼쪽 보관함 · 오른쪽 조리대 + 메뉴판)
+    else if (kind === 'meals') { const k = $('.kitchen'); if (!k) return; inner = 'kitchen'; const p = [...k.children]; if (k.querySelector(':scope>.pk-L')) { L = [k.querySelector(':scope>.pk-L')]; Rn = [k.querySelector(':scope>.pk-R')]; } else { L = p.slice(2); Rn = p.slice(0, 2); } }   // 2026-11-16 동료 피드백 '레시피(메뉴판)가 메인': 왼쪽 쪽 전체 = 메뉴판 / 오른쪽 = 소재 보관함 + 조리대 (예전 11-13: 왼쪽 보관함 · 오른쪽 조리대 + 메뉴판)
     else if (kind === 'sell') { const k = $('.sell'); if (!k) return; inner = 'sell'; L = [$('.sl-left'), $('.sl-bar')]; Rn = [$('.sl-right')]; }
     else if (kind === 'codex') { const k = $('.cdx'); if (!k) return; inner = 'cdx'; L = [...k.children];
       const t0 = codexTab, rows = CODEX_TABS.map((t, i) => { codexTab = i; const m = codexHtml().match(/(\d+) \/ (\d+) 발견/); return [i, t, m ? +m[1] : 0, m ? +m[2] : 0]; }); codexTab = t0;   // 도감별 발견 수 (각 도감 화면의 "n / N 발견"과 같은 값)
       const tot = rows.reduce((a, r) => [a[0] + r[2], a[1] + r[3]], [0, 0]);
       Rn = [mk('div', 'cdx-sum', `<div class="ux-h">도감 진행 <small>전체 ${tot[0]} / ${tot[1]}</small></div>` + rows.map(([i, t, g, n]) => `<button class="cs-row ${i === codexTab ? 'on' : ''}" data-ctab="${i}"><b>${t}</b><span class="ibar"><i class="f" style="width:${n ? g / n * 100 : 0}%;--w:${Math.max(1, n ? g / n * 100 : 0)}"></i></span><em>${g} / ${n}</em></button>`).join('') + '<p class="cs-note">의뢰에서 만난 몬스터 · 얻은 소재 · 찾은 직업 · 만든 요리 · 산 장비가 채워집니다.</p>')]; }
+    else if (kind === 'log' && $('.glog>.pk-L')) { inner = 'glog'; L = [$('.glog>.pk-L')]; Rn = [$('.glog>.pk-R')]; }   /* 140절 마: 두 장을 logHtml이 바로 지음 */
     else if (kind === 'log') { const g = $('.glog'); if (!g) return; inner = 'glog'; const list = $('.gl-list'), ms = [...list.children];
       const l1 = mk('div', 'gl-list'), l2 = mk('div', 'gl-list'); if (ms[0]) l1.appendChild(ms[0]); ms.slice(1).forEach(x => l2.appendChild(x));
       L = [mk('div', 'bk-ear-wrap', '<i class="bk-earmk" hidden data-ear="sub:ledger" data-to="장부로"></i>'), $('.gl-top'), l1]; Rn = [mk('div', 'ux-h gl-rh', '지난 기록'), l2]; }   // 2026-11-23 사용자 A안: 기록 탭 대신 「← 장부로」 → 134절 다-2: 접힌 모서리 「뒤로 가기 · 장부로」
@@ -720,10 +724,10 @@
     const R = s.raid || {}, BPW = Gm.BPW(s), lead = rcfg('opLead') != null ? rcfg('opLead') : 4, pLead = rcfg('placeLead') != null ? rcfg('placeLead') : 30;
     const O = Gm.raidOpView ? Gm.raidOpView(s, null, 1) : null, SDK = [['wolf', 'wolf_alpha'], ['bat', 'batboss'], ['wraith', 'wraithboss']][v.k] || ['wolf', 'wolf_alpha'];
     /* 1. 머리 */
-    let h = `<div class="rx-pg"><div class="rx-hd"><i class="rx-tag">침공</i><b>${v.name ? esc(v.name) : '정체 모를 무리'}</b><span class="rx-hr"><span>${v.left}주 뒤 · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}</span><span>정찰 <i class="rx-dots">${[0, 1, 2].map(i => i < v.scout ? '●' : '○').join('')}</i> ${v.scout} / 3</span></span></div>`;
+    let h = `<div class="rx-pg"><div class="rx-hd"><i class="rx-tag">침공</i><b>${v.name ? esc(v.name) : '정체 모를 적'}</b><span class="rx-hr"><span>${v.left}주 뒤 · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}</span><span>정찰 <i class="rx-dots">${[0, 1, 2].map(i => i < v.scout ? '●' : '○').join('')}</i> ${v.scout} / 3</span></span></div>`;
     /* 2. 때의 띠 — 왼쪽 끝 = 예고가 온 때 · 점 = 대비 의뢰가 열림(opLead주 전) · 모험가를 세움(placeLead 박자 전) · 침공 */
     { const t0 = (R.nw != null ? R.nw : s.week) * BPW, t1 = (R.at != null ? R.at : s.week + 1) * BPW, span = Math.max(1, t1 - t0), f = x => Math.max(0, Math.min(1, (x - t0) / span)) * 100, now = f(s.tick), pOp = f(t1 - lead * BPW), pPl = f(t1 - pLead);
-      const left = Math.max(0, Math.ceil((t1 - s.tick) / BPW)), dl = pLead >= BPW ? Math.round(pLead / BPW) + '주' : Math.round(pLead / ((s.cfg.time && s.cfg.time.beatsPerDay) || 10)) + '일';   /* 138절 (V-20): 「1주 전」 — 보이는 글에 「일」을 쓰지 않음(42-401) */
+      const left = Math.max(0, Math.ceil((t1 - s.tick) / BPW)), dl = Math.max(1, Math.ceil(pLead / BPW)) + '주';   /* 141절 바-7 (K-52): 한 주로 나뉘지 않으면 올려서 「n주 전」 */   /* 138절 (V-20): 「1주 전」 — 보이는 글에 「일」을 쓰지 않음(42-401) */
       const pPlD = Math.min(pPl, 88);   /* 136절: 「모험가를 세움」 점은 시안처럼 88%를 넘지 않게(침공의 글과 겹치지 않게 — 3일 전은 띠의 95%쯤) */
       h += '<!--§B-->';
       h += `<div class="rx-band"><i class="rx-line"></i><i class="rx-fill" style="width:${now.toFixed(1)}%"></i><span class="rx-tk" style="left:${pOp.toFixed(1)}%"><b>대비 의뢰가 열림</b>${lead}주 전</span><span class="rx-tk" style="left:${pPlD.toFixed(1)}%"><b>모험가를 세움</b>${dl} 전</span><span class="rx-tk" style="left:100%"><b>침공</b></span><i class="rx-nd" style="left:${now.toFixed(1)}%"></i><span class="rx-nl${now < 12 ? ' l' : now > 88 ? ' r' : ''}" style="left:${now.toFixed(1)}%">지금 · ${left}주 전</span></div>`; }   /* 136절 (42-397): 시안 V7_1216_raid_onepage.html의 .tlw · .tk 그대로 · 135절 다: 끝에 가까우면 「지금」 글을 안쪽으로 */
@@ -772,7 +776,7 @@
     /* 5. 아래 단추 셋 */
     const fortOn = Gm.FTON && Gm.FTON(s), plOn = !!v.lines, plOk = plOn && v.lines.open;
     h += '<!--§F-->';
-    h += `<div class="rx-foot">${fortOn ? '<span><button class="bx-b" data-rdgo="fort">방어선 보기</button><small>방어 건물을 짓습니다</small></span>' : ''}<span><button class="bx-b" data-rdgo="board">게시판 편성</button><small>게시판의 칸을 침공에 맞게</small></span>${plOn ? `<span><button class="bx-b" data-rdgo="place" ${plOk ? '' : 'disabled title="침공 1주 전부터 세울 수 있습니다"'}>모험가 세우기</button><small class="${plOk ? '' : 'rx-why'}">침공 1주 전부터</small></span>` : ''}</div><!--§E--></div>`;   /* 138절 마-1: 1주 전부터 */
+    h += `<div class="rx-foot">${fortOn ? '<span><button class="bx-b" data-rdgo="fort">방어선 보기</button><small>방어 건물을 짓습니다</small></span>' : ''}${plOn ? `<span><button class="bx-b" data-rdgo="place" ${plOk ? '' : 'disabled title="침공 1주 전부터 세울 수 있습니다"'}>모험가 세우기</button><small class="${plOk ? '' : 'rx-why'}">침공 1주 전부터</small></span>` : ''}</div><!--§E--></div>`;   /* 138절 마-1: 1주 전부터 */
     return h;
   }
   function rxClick(el) {   /* 134절 가: 한 장의 누름 — 드롭다운 · 고르기 · 보내기 */
@@ -810,7 +814,7 @@
   const raidDot = () => raidTabOn() && popup !== 'raid' && rtKey() !== rtSeen;   /* 예고가 처음 뜬 때 · 세울 수 있게 된 때 · 코앞 */
   const RT_ORD = ['첫째', '둘째', '셋째'];
   function rtParts(v) { const h = raidPageHtml(v), cut = (a, b) => h.slice(h.indexOf(a) + a.length, h.indexOf(b)); return { band: cut('<!--§B-->', '<!--§M-->'), rows: cut('<!--§R-->', '<!--§F-->'), foot: cut('<!--§F-->', '<!--§E-->') }; }
-  function rtHead(v, meta) { return `<div class="rx-hd rt-hd"><b>${v.name ? esc(v.name) : '정체 모를 무리'}</b><span class="rx-hr">${meta.map(x => `<span>${x}</span>`).join('')}</span></div>`; }
+  function rtHead(v, meta) { return `<div class="rx-hd rt-hd"><b>${v.name ? esc(v.name) : '정체 모를 적'}</b><span class="rx-hr">${meta.map(x => `<span>${x}</span>`).join('')}</span></div>`; }
   function rtPrep(v) {
     const P = rtParts(v), SDK = [['wolf', 'wolf_alpha'], ['bat', 'batboss'], ['wraith', 'wraithboss']][v.k] || ['wolf', 'wolf_alpha'];
     const img = w => `url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)`;
@@ -880,7 +884,7 @@
   const isTrial = v => !!(v && v.d && /^f_req_trial_/.test(v.d.id));   // 화-29: 승급 시험 리퀘스트 (열쇠는 명세 8장)
   const trialWho = v => isTrial(v) ? s.advs.find(a => a.id === v.r.who) : null;
   function reqHtml() {
-    const V = Gm.reqView(s), R = Gm.reqOf(s), hints = Gm.reqHints(s, 2);
+    const V = Gm.reqView(s).filter(v => !rqHide.has(v.r.id)), R = Gm.reqOf(s), hints = Gm.reqHints(s, 2);   /* 141절 마 */
     if (rqSel === 'dg' && !dgShown()) rqSel = null;
     const isBoss = () => typeof rqSel === 'string' && rqSel[0] === 'b' && (s.boss || {})[rqSel.slice(1)] && s.boss[rqSel.slice(1)].state !== 'done';   // 2026-11-30 보스 자리 (넘김 글 30절 지시 1)
     const RV = Gm.raidView ? Gm.raidView(s) : null, rvOn = !!(RV && (RV.st === 'notice' || RV.st === 'place'));   /* 109절: 배치를 기다리는 동안도 · 107절 5 · 시안 03-2: 예고가 있는 동안 침공 카드가 「큰일」로 */
@@ -1050,45 +1054,45 @@
       <span class="pb"><u style="width:${D.prog}%"></u>${C.set ? `<b style="left:${setAt}%"><i>세트 ${setAt}%</i></b>` : ''}<b style="left:99.6%"><i>정복</i></b></span>
       <span class="t2">정복 <b>${D.prog}%</b> · ${st} · 파티 ${C.party[0]}~${C.party[1]}명 · ${C.weeks}주</span></span></button>`;
   }
-  function dgPageHtml() {
+  function dgPageHtml() {   /* 140절 다 (42-415 · VN-42 · VN-53): 던전 쪽 = 시안 V7_1217_dungeon_after (오른쪽 장) — 방 넷은 그림 · 갈래 「파티 고르기 · 정복 · 보상」 · 표만 굴러감 · 마지막 단추는 큰 단추 */
     const D = s.dg, d = DGI_(), C = s.cfg.dungeon; D.seen = true;
-    const rooms = d.rooms, fk = r => rooms[r] && (rooms[r].risky || rooms[r].safe) ? `<div class="ln"></div><div class="fk"><span class="rk">위험</span><span class="sf">안전</span></div>` : '<div class="ln"></div>';
-    let R = `<div class="rq-head"><img class="dgic" src="assets/icons/dungeon_goblin.png" alt=""><div><b>${esc(d.name)}</b><span>${GR[d.g]}급 던전 · ${D.open}주에 발견${D.clear ? ` · ${D.clear}주에 정복` : ''}</span></div></div>`;
-    R += `<div class="rq-say"><p>방 3개를 지나며 갈림길을 두 번 만납니다. 방 3 뒤에 <b class="kw">계속</b>을 고르면 고블린 대장이 기다립니다. 지면 그 자리에서 돌아옵니다. 갈림길은 원정 중 미니 뷰에서 고르고, 안 고르면 대장 성향대로 갑니다.</p></div>`;
-    R += `<div class="dgmap"><div class="rm"><i>1</i>입구</div>${fk('2')}<div class="ln"></div><div class="rm"><i>2</i>통로</div>${fk('3')}<div class="ln"></div><div class="rm"><i>3</i>소굴</div><div class="ln"></div>${C.cont ? '<span class="cont">계속 / 귀환</span><div class="ln"></div><div class="rm boss"><i>☠</i>대장</div>' : ''}</div>`;
-    const ok = C.progOk;
-    R += `<button class="dg-more" data-dgact="more">정복 · 보상 ${dgMore ? '접기 ▴' : '보기 ▾'}</button><div class="dg-info ${dgMore ? 'open' : ''}">`;   // 2026-11-23 3차 12번 B안: 평소엔 접어 두고 모험가 표를 넓게
-    R += `<div class="rq-sec"><i>정복</i><div><span class="rq-chip">승산 여유 +${ok[0]}% · 팽팽 +${ok[1]}% · 위험 +${ok[2]}%</span><span class="rq-chip">위험한 길 +${C.progRisky}%</span>${C.cont ? `<span class="rq-chip">보스 +${C.progBoss}%</span>` : ''}<span class="rq-chip">실패 +${C.progFail}%</span></div></div>`;
-    const lk = c => c ? 'dglock' : '', nextSet = C.set && !D.setRecipe, gotSet = C.set && D.setRecipe;
-    R += `<div class="rq-sec"><i>보상</i><div><span class="rq-chip">매번: ${esc((MATS.mat_mine_E || {}).name || '광석')} · ${esc((MATS.mat_study_E || {}).name || '마석')}(가끔)</span>${C.set ? `<span class="rq-chip ${gotSet ? 'dgok' : nextSet ? 'dgnext' : ''}">${C.setAt}% 고블린 사냥꾼 세트 조합법${gotSet ? ' ✔' : ''}</span>` : ''}`
-      + `${C.rare ? `<span class="rq-chip ${D.clear ? 'dgok' : lk(nextSet)} ${!nextSet && !D.clear ? 'dgnext' : ''}">100% 왕초의 금이빨 목걸이 (하나뿐)${D.clear ? ' ✔' : ''}</span>` : ''}${C.recipe ? `<span class="rq-chip ${D.clear ? 'dgok' : 'dglock'}">요리 조합법</span>` : ''}${C.title ? `<span class="rq-chip ${D.clear ? 'dgok' : 'dglock'}">칭호 「고블린 소탕꾼」</span>` : ''}${C.royal ? `<span class="rq-chip gold ${D.clear ? 'dgok' : 'dglock'}">왕국 포상 ${fmt(C.clearGold)}G · 명성 +${C.clearFame}</span>` : ''}</div></div>`;
-    R += '</div>';
-    // 파티 · 행동
+    const rooms = d.rooms, fk = r => rooms[r] && (rooms[r].risky || rooms[r].safe) ? '<i class="lnk"></i><span class="fk">위험 / 안전</span><i class="lnk"></i>' : '<i class="lnk"></i>';
+    const RM = (k, nm, boss) => `<div class="nd ${boss ? 'boss' : ''}"><img src="assets/icons/dungeon_goblin_${k}.png" alt="">${nm}</div>`;
+    let R = `<div class="dg-hd"><img src="assets/icons/dungeon_goblin.png" alt=""><h1><span class="pk-tag">던전</span>${esc(d.name)}</h1><div class="meta">${GR[d.g]}급 · ${D.open}주에 발견${D.clear ? ` · ${D.clear}주에 정복` : ''}<br>정복 ${D.prog}% · 원정 ${D.runs.length}번</div></div>`;
+    R += `<div class="pk-box dg-say">방 3개를 지나며 갈림길을 두 번 만납니다. 방 3 뒤에 <b>계속</b>을 고르면 고블린 대장이 기다립니다. 지면 그 자리에서 돌아옵니다. 갈림길은 원정 중 미니 뷰에서 고르고, 안 고르면 대장 성향대로 갑니다.</div>`;
+    R += `<div class="dg-map">${RM('entrance', '입구')}${fk('2')}${RM('tunnel', '통로')}${fk('3')}${RM('den', '소굴')}${C.cont ? `<i class="lnk"></i><span class="fk">계속 / 귀환</span><i class="lnk"></i>${RM('chief', '대장', 1)}` : ''}</div>`;
+    R += `<div class="pk-seg dg-seg"><button class="${dgMore ? '' : 'on'}" data-dgact="tab:party">파티 고르기</button><button class="${dgMore ? 'on' : ''}" data-dgact="tab:info">정복 · 보상</button></div>`;
     const act = s.active.find(x => x.dgRun || x.dgP), plan = D.plan, done = D.clear && !C.keep;
     if (plan) dgSel = plan.party.slice();
     dgSel = dgSel.filter(id => s.advs.some(a => a.id === id && a.alive));
     const party = dgSel.map(id => s.advs.find(a => a.id === id)), [mn, mx] = C.party;
-    const P = party.length >= mn ? Gm.dgOdds(s, party) : null;
-    R += `<div class="rq-party"><span class="pl">파티 ${party.length} / ${mx}</span>${party.map(a => `<span class="pm" style="${faceStyle(a, 34, 178, 17)}" title="${esc(a.name)}"></span>`).join('') || `<em>아래에서 ${mn}~${mx}명을 고르세요 (섭외비 없음 · 길드가 보냄)</em>`}${P != null ? powTag(P).replace('승산 <b>', '승산 <small>(안전한 길로 끝까지)</small> <b>') : ''}</div>`;
-    const lead = party.length ? Gm.reqSorted(party)[0] : null;
-    const why = !plan && !act && !done ? (party.length < mn ? `${mn}명 이상 골라 주세요` : Gm.dgWhy(s, party)) : null;
-    let btn = '';
-    if (done) btn = '<span class="rq-note">이미 정복한 던전입니다.</span>';
-    else if (act) btn = '<span class="rq-note">원정 중 — 미니 뷰에서 갈림길을 고를 수 있습니다.</span>';
-    else if (plan) btn = `<button class="ux-btn" data-dgact="cancel">출발 취소</button><span class="rq-note">${plan.party.some(id => (s.advs.find(a => a.id === id) || {}).state !== 'town') ? '모두 돌아오면' : '다음 주에'} 게시판보다 먼저 출발합니다.</span>`;
-    else btn = `<button class="ux-btn primary ${why ? 'soft-off' : ''}" data-dgact="send" style="white-space:nowrap">보내기 <small>(모두 돌아오면 출발)</small></button>${lead ? `<span class="rq-note">대장: ${esc(lead.name)} (${Gm.RISK[lead.risk]}) — 갈림길을 안 고르면 대장 성향대로</span>` : ''}`;
-    R += `<div class="rq-act">${btn}<span class="rq-msg">${esc(dgMsg)}</span></div>`;
-    if (!act && !done) {
-      R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div>`;
-      const rows = s.advs.filter(a => a.alive).sort((x, y) => (dgSel.includes(y.id) - dgSel.includes(x.id)) || (y.lv - x.lv) || (x.id - y.id));
-      for (const a of rows) {
-        const inP = dgSel.includes(a.id), rq = !inP && Gm.reqReserved(s, a);
-        const stx = inP ? (a.state === 'town' ? '<b class="ok">✔ 함께 감</b>' : `<b class="ok">✔ 예약 (${a.state === 'injured' ? '부상' : '원정 중'})</b>`) : rq ? '<b class="ng">다른 리퀘스트</b>' : a.state === 'quest' ? `원정 중 · 예약 가능` : a.state === 'injured' ? '부상 · 예약 가능' : a.state === 'away' ? '마을 밖' : '길드에 있음';
-        R += `<button class="nr ${inP ? 'in' : ''} ${rq ? 'no' : ''}" data-dgnom="${a.id}"><span class="who"><span class="ux-face" style="${faceStyle(a, 34, 178, 17)}"></span><span><b>${esc(a.name)}</b><em>${esc(a.cls)} Lv ${a.lv}${ctTag(a)}</em></span></span><span class="sv">${Math.round(Gm.finalStat(s, a, a.core))}</span><span>${Math.round(a.attach)}</span><span></span><span></span><span class="stx">${stx}</span></button>`;
-      }
-      R += '</div>';
+    if (dgMore) {   /* 「정복 · 보상」 — 표의 자리에 책의 칸으로 (예전 알약 「정복 · 보상 보기 ▾」의 글 그대로) */
+      const ok = C.progOk, nextSet = C.set && !D.setRecipe, gotSet = C.set && D.setRecipe, mk = (on, nx, tx) => `<li class="${on ? 'pk-ok' : nx ? 'pk-doing' : 'pk-no'}">${tx}${on ? ' ✔' : nx ? ' · 다음' : ''}</li>`;
+      R += `<div class="pk-box dg-info pk-scroll"><div class="pk-gh">정복</div><ul><li>승산 여유 +${ok[0]}% · 팽팽 +${ok[1]}% · 위험 +${ok[2]}%</li><li>위험한 길 +${C.progRisky}%${C.cont ? ` · 보스 +${C.progBoss}%` : ''} · 실패 +${C.progFail}%</li></ul><div class="pk-gh">보상</div><ul><li>매번: ${esc((MATS.mat_mine_E || {}).name || '광석')} · ${esc((MATS.mat_study_E || {}).name || '마석')}(가끔)</li>`
+        + `${C.set ? mk(gotSet, nextSet, `${C.setAt}% 고블린 사냥꾼 세트 조합법`) : ''}${C.rare ? mk(D.clear, !nextSet && !D.clear, '100% 왕초의 금이빨 목걸이 (하나뿐)') : ''}${C.recipe ? mk(D.clear, 0, '요리 조합법') : ''}${C.title ? mk(D.clear, 0, '칭호 「고블린 소탕꾼」') : ''}${C.royal ? mk(D.clear, 0, `왕국 포상 ${fmt(C.clearGold)}G · 명성 +${C.clearFame}`) : ''}</ul></div>`;
+    } else {
+      const P = party.length >= mn ? Gm.dgOdds(s, party) : null, lead = party.length ? Gm.reqSorted(party)[0] : null;
+      R += `<div class="dg-pt"><b>파티 ${party.length} / ${mx}</b>${party.map(a => `<span class="pm" style="${faceStyle(a, 26, 136, 13)}" title="${esc(a.name)}"></span>`).join('')}<span class="pk-mut">${lead ? `대장: ${esc(lead.name)} (${Gm.RISK[lead.risk]}) — 갈림길을 안 고르면 대장 성향대로` : `아래에서 ${mn} ~ ${mx}명을 고르세요 · 섭외비 없음(길드가 보냄)`}</span>${P != null ? powTag(P).replace('승산 <b>', '승산 <b>') : ''}</div>`;
+      if (!act && !done) {
+        R += `<div class="dg-tw pk-scroll ${plan ? 'off' : ''}"><div class="dg-th"><span>모험가</span><span class="n">주력</span><span class="n">애착</span><span class="r">상태</span></div>`;
+        const rows = s.advs.filter(a => a.alive).sort((x, y) => (dgSel.includes(y.id) - dgSel.includes(x.id)) || (y.lv - x.lv) || (x.id - y.id));
+        for (const a of rows) {
+          const inP = dgSel.includes(a.id), rq = !inP && Gm.reqReserved(s, a);
+          const stx = inP ? `<span class="pk-doing">${a.state === 'town' ? '✔ 함께 감' : `✔ 예약 (${a.state === 'injured' ? '부상' : '원정 중'})`}</span>` : rq ? '<span class="pk-why">다른 리퀘스트</span>' : a.state === 'quest' ? '<span class="pk-doing">원정 중 · 예약 가능</span>' : a.state === 'injured' ? '<span class="pk-doing">부상 · 예약 가능</span>' : a.state === 'away' ? '<span class="pk-mut">마을 밖</span>' : '<span>길드에 있음</span>';
+          R += `<button class="dg-tr ${inP ? 'on' : ''} ${rq ? 'no' : ''}" data-dgnom="${a.id}"><span class="who"><span class="face" style="${faceStyle(a, 36, 188, 18)}"></span><span><b>${esc(a.name)}</b><small>${esc(a.cls)} Lv ${a.lv}${ctTag(a)}</small></span></span><span class="n">${Math.round(Gm.finalStat(s, a, a.core))}</span><span class="n">${Math.round(a.attach)}</span><span class="r">${stx}</span></button>`;
+        }
+        R += '</div>';
+      } else R += '<div class="dg-tw"></div>';
     }
-    return R;
+    const why = !plan && !act && !done ? (party.length < mn ? `${mn}명 이상 골라 주세요` : Gm.dgWhy(s, party)) : null, away = party.some(a => a.state !== 'town');
+    let end;
+    if (done) end = '<span class="pk-mut">이미 정복한 던전입니다.</span>';
+    else if (act) end = '<span class="pk-mut">원정 중 — 미니 뷰에서 갈림길을 고를 수 있습니다.</span>';
+    else if (plan) end = `<button class="pk-btn big" data-dgact="cancel">출발 취소</button><span class="pk-mut">${plan.party.some(id => (s.advs.find(a => a.id === id) || {}).state !== 'town') ? '모두 돌아오면' : '다음 주에'} 게시판보다 먼저 출발합니다.</span>`;
+    else end = `${why || dgMsg ? `<span class="pk-why">${esc(dgMsg || why)}</span>` : ''}<button class="pk-btn go big ${why ? 'off' : ''}" data-dgact="send">보내기</button><span class="pk-mut">${party.length && !away ? '다음 주에 게시판보다 먼저 떠납니다' : '원정 중인 사람이 있으면 모두 돌아온 뒤에 떠납니다'}</span>`;   /* 「(모두 돌아오면 출발)」을 단추 밖으로 [임시 글] */
+    if ((done || act) && dgMsg) end = `<span class="pk-why">${esc(dgMsg)}</span>` + end;
+    R += `<div class="dg-end">${end}</div>`;
+    return `<div class="pk pk-R dg-R">${R}</div>`;
   }
   function dgNom(aid) {
     if (s.dg && s.dg.plan) return; const i = dgSel.indexOf(aid), mx = s.cfg.dungeon.party[1], a = s.advs.find(x => x.id === aid); dgMsg = '';
@@ -1097,6 +1101,7 @@
   }
   function dgAct(act) {
     if (act === 'more') { dgMore = !dgMore; renderPopup(); return; }
+    if (act === 'tab:info' || act === 'tab:party') { dgMore = act === 'tab:info'; renderPopup(); return; }   /* 140절 다: 갈래 둘 */
     dgMsg = '';
     if (act === 'send') { const party = dgSel.map(id => s.advs.find(a => a.id === id)), r = party.length < s.cfg.dungeon.party[0] ? { ok: false, why: `${s.cfg.dungeon.party[0]}명 이상 골라 주세요` } : Gm.dgPlan(s, dgSel, false);
       if (!r.ok) { rqShake(r.why); dgMsg = r.why; } else rqStamp('출발', `「${(DGI_() || {}).name || '던전'}」 · 모이면 출발`); }
@@ -1142,7 +1147,7 @@
   }
   // 화면에서 바로 일어난 리퀘스트 기록(완료 · 거절 등)을 로그 · 대사로 흘려보냄 (주 진행 때는 main.js 가 UI.onLogs 로 보냄)
   function rqFlush(top) { const f = []; for (const L of s.log) { if (L === top) break; f.push(L); } if (f.length && f.length < 20) UI.onLogs(f.reverse()); }
-  UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
+  UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew && !rqHide.has(r.id)).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
   const TITLES = { gift: '선물하기', facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
     if (name === 'raid' && !raidTabOn()) name = 'req';   /* 138절 가-0 */
@@ -1180,7 +1185,8 @@
   // 2026-12-07 P-9 가(책 부록 H · S-7): 책을 다시 그리면 쪽의 스크롤이 맨 위로 돌아감 — 「소재 건네기」처럼 쪽 아래에서 누르는 것은 누를 때마다 바뀐 수가 화면 밖으로 밀렸음
   //   → 다시 그리기 전의 스크롤(두 쪽 · 설비 격자)을 적어 두었다가 그린 뒤 되돌림. 같은 장을 다시 그릴 때만 씀(대장간 · 물약 상점의 창에는 해당하는 칸이 없어 아무 일도 하지 않음)
   function keepScroll(draw) { const SEL = '#popBody .bk2 > section, #popBody .fgrid', at = [...document.querySelectorAll(SEL)].map(e => e.scrollTop); draw(); [...document.querySelectorAll(SEL)].forEach((e, i) => { if (at[i]) e.scrollTop = at[i]; }); }
-  function renderPopup() { renderPopup0(); earSync(); gTipHide(); }   /* 134절 다-2 접힌 모서리 · 라-1 (K-29): 쪽을 다시 그리면 설명 팝업을 지움 */
+  function renderPopup() { renderPopup0(); earSync(); gTipHide(); pkMore(); }
+  function pkMore() { document.querySelectorAll('#popBody .pk-scroll').forEach(el => { const f = () => el.classList.toggle('more', el.scrollTop + el.clientHeight < el.scrollHeight - 2); f(); el.onscroll = f; }); }   /* 140절 부품 12: 아래에 더 있으면 옅은 그림자 */   /* 134절 다-2 접힌 모서리 · 라-1 (K-29): 쪽을 다시 그리면 설명 팝업을 지움 */
   /* 134절 다-2 (VN-21 · 25 · 결정 42-390): 뒤로 가기 = 왼쪽 장 왼쪽 위의 접힌 모서리 — 단추로 넘어온 때에만 보임 · 누르면 바로 앞의 쪽(그때의 고른 것)으로
      쪽 안의 표시(.bk-earmk: data-ear · data-to) 또는 다른 장에서 넘어온 기록(earFrom)으로 정함 [출발값 — 그림 파일 없이 그림] */
   let earFrom = null;   /* { pop, to, act } */
@@ -1196,16 +1202,16 @@
     const b = q('#popBody');
     if (popup === 'board') renderBoard(b);
     else if (popup === 'ledger') { b.innerHTML = ledgerHtml(); mgBook(b, 'ledger'); ledgerTipBind(b); { const r = b.querySelector('.bk-r') || b; r.insertAdjacentHTML('beforeend', '<div class="mg-more"><button data-sub="log">🗒 길드 기록</button></div>'); } }   // 2026-11-23 책 단순화 2: 기록은 탭 대신 장부 아래 단추
-    else if (popup === 'advs') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = keep('.av-list'), t2 = keep('.av-main'); b.innerHTML = document.getElementById('pop').classList.contains('book') ? advsBookHtml() : advsHtml(); const d1 = b.querySelector('.av-list'), d2 = b.querySelector('.av-main'); if (d1) d1.scrollTop = t1; if (d2) d2.scrollTop = t2; advTipBind(b); }
+    else if (popup === 'advs') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = keep('.av-list, .rs-list'), t2 = keep('.av-main'); b.innerHTML = document.getElementById('pop').classList.contains('book') ? advsBookHtml() : advsHtml(); const d1 = b.querySelector('.av-list, .rs-list'), d2 = b.querySelector('.av-main'); if (d1) d1.scrollTop = t1; if (d2) d2.scrollTop = t2; advTipBind(b); }
     else if (popup === 'promo') { const l0 = b.querySelector('.pm-list'), m0 = b.querySelector('.pm-main'), y = l0 ? l0.scrollTop : 0, sel0 = b.dataset.psel, my = m0 ? m0.scrollTop : 0; b.innerHTML = document.getElementById('pop').classList.contains('book') ? promoBookHtml() : promoHtml(); const l1 = b.querySelector('.pm-list'), m1 = b.querySelector('.pm-main'); if (l1) l1.scrollTop = y; if (m1 && sel0 === String(promoSel)) m1.scrollTop = my; b.dataset.psel = promoSel; const on = l1 && l1.querySelector('.ux-row.on'); if (on && (on.offsetTop < l1.scrollTop || on.offsetTop + on.offsetHeight > l1.scrollTop + l1.clientHeight)) on.scrollIntoView({ block: 'nearest' }); }   // 목록이 길어도 스크롤 위치 유지, 고른 모험가는 보이게
     else if (popup === 'facw') b.innerHTML = facWinHtml();   // 화-17
     else if (popup === 'tent') b.innerHTML = tentHtml();
     else if (popup === 'train') b.innerHTML = trainHtml();   // 화-27
-    else if (popup === 'gift') { const k = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = k('.bk-l'), t2 = k('.bk-r'); b.innerHTML = giftHtml(); const l = b.querySelector('.bk-l'), r = b.querySelector('.bk-r'); if (l) l.scrollTop = t1; if (r) r.scrollTop = t2; }   // 5-59
+    else if (popup === 'gift') { const k = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = k('.bk-l'), t2 = k('.gw-pl'); b.innerHTML = giftHtml(); const l = b.querySelector('.bk-l'), r = b.querySelector('.gw-pl'); if (l) l.scrollTop = t1; if (r) r.scrollTop = t2; }   // 5-59
     else if (popup === 'picks') b.innerHTML = picksHtml();   // 화-30   // 화-15 · 화-18
     else if (popup === 'fac') b.innerHTML = document.getElementById('pop').classList.contains('book') ? facBookHtml() : facHtml();
     else if (popup === 'meals') { const m0 = b.querySelector('.kmenuwrap'), y = m0 ? m0.scrollTop : 0; b.innerHTML = mealsHtml(); mgBook(b, 'meals'); const m1 = b.querySelector('.kmenuwrap'); if (m1) m1.scrollTop = y; }   // 메뉴판만 스크롤 (위쪽 보관함·조리대는 고정)
-    else if (popup === 'log') { const l0 = b.querySelector('.gl-list'), y = l0 ? l0.scrollTop : 0; b.innerHTML = logHtml(); mgBook(b, 'log'); const l1 = b.querySelector('.gl-list'); if (l1) l1.scrollTop = y; }   // 필터 줄은 고정, 목록만 스크롤 (다시 그려도 위치 유지)
+    else if (popup === 'log') { const l0 = b.querySelector('.gl-past, .gl-list'), y = l0 ? l0.scrollTop : 0; b.innerHTML = logHtml(); mgBook(b, 'log'); const l1 = b.querySelector('.gl-past, .gl-list'); if (l1) l1.scrollTop = y; }   // 필터 줄은 고정, 목록만 스크롤 (다시 그려도 위치 유지)
     else if (popup === 'codex') { b.innerHTML = codexHtml(); mgBook(b, 'codex'); }
     else if (popup === 'sell') { b.innerHTML = sellHtml(); mgBook(b, 'sell'); }
     else if (popup === 'trade') { const k = b.querySelector('.gq-mp'), y = k ? k.scrollTop : 0; b.innerHTML = Gm.gqOn(s) ? matHtml() : tradeHtml(); const k1 = b.querySelector('.gq-mp'); if (k1) k1.scrollTop = y; }   // 2026-11-20 매입 개편: 목록 스크롤 유지
@@ -2228,7 +2234,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const TR_WHY = { nodummy: '허수아비가 없습니다', full: '빈 자리가 없습니다', away: '길드에 없습니다', hurt: '부상 중입니다', busy: '이미 수행 중입니다', cap: '높이에 닿았습니다', gold: '금고가 모자랍니다', off: '수행이 꺼져 있습니다' };   // [임시 글]
   const trWhy = (a, k) => Gm.trainWhy(s, a.id, k);
   const DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레'];
-  function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? T.names[(a.train.lv || 1) - 1] : '수행'} · ${DAYS[d] || d + '일'} 남음`; }
+  function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? T.names[(a.train.lv || 1) - 1] : '수행'} · ${trWk(a)}`; }
+  const trWk = a => { const W = Gm.BPW ? Gm.BPW(s) : 70, k = Math.floor(Math.max(0, (a.train.until || 0) - 1) / W) - s.week; return k <= 0 ? '이번 주에 끝남' : k === 1 ? '다음 주에 끝남' : `${k}주 뒤에 끝남`; };   /* 141절 바-4 (K-52): 「하루 · 이틀 … 남음」 → 끝나는 주 [임시 글] */
   UI.trLeft = a => a && a.train ? trLeft(a) : '';
   let trAid = null;
   function trainHtml() {   // 수행 창 [임시] — 왼쪽: 자리 · 수행 중 · 마친 횟수 / 오른쪽: 보낼 사람 · 수행 다섯
@@ -2364,30 +2371,27 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const G = Gm.GIFTS || [], have = s.gifts || {}, own = G.filter(g => (have[g.id] || 0) > 0);
     if (!own.some(g => g.id === gwSel)) gwSel = own.length ? own[0].id : null;
     const g = G.find(x => x.id === gwSel);
-    let L = `<div class="ux-h">선물 <small>${own.length}종 · ${own.reduce((t, x) => t + have[x.id], 0)}개</small></div>`;
-    if ((s.picks || []).length) L += `<div class="pk-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="ux-btn sm primary" data-pkopen="1">고르기</button></div>`;
-    if (!own.length) L += '<p class="muted gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';
-    L += '<div class="gw-grids">';
+    let L = `<div class="pk-h">선물 <small>${own.length}종 · ${own.reduce((t, x) => t + have[x.id], 0)}개 · 선물을 고르고 → 줄 사람의 「건네기」</small></div>`;   /* 140절 나 (42-413 · VN-40): 시안 V7_1217_gift_after의 값 */
+    if ((s.picks || []).length) L += `<div class="pk-box gw-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="pk-btn go" data-pkopen="1">고르기</button></div>`;
+    if (!own.length) L += '<p class="pk-mut gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';
     for (const k of ['attach', 'stat', 'item']) { const I = own.filter(x => x.kind === k); if (!I.length) continue;
-      L += `<div class="gw-k">${GW_KIND[k]}</div><div class="fgrid">` + I.map(x => `<button class="fc on ${x.id === gwSel ? 'sel' : ''}" data-gwsel="${x.id}"><i class="mk gw-cnt">×${have[x.id]}</i><span class="ux-slot fb-ic"><img src="assets/${x.icon}" alt=""></span><b>${esc(x.name)}</b></button>`).join('') + '</div>'; }
-    L += '</div>';
-    if (g) L += `<div class="fi"><span class="ux-slot fb-ic big"><img src="assets/${g.icon}" alt=""></span><div class="tx"><b>${esc(g.name)} <small>창고 ${have[g.id]}개</small></b><em>${esc(gwDesc(g))} <span class="tmp">[임시 글]</span></em><i>${GW_KIND[g.kind]}${g.kind !== 'item' ? ' · 같은 선물은 줄 때마다 절반 · 좋아하는 선물은 한 번 건네면 알게 됨' : ''}</i></div></div>`;
-    const wrap = R => `<div class="bk2 bk-fac bk-gw"><section class="bk-l">${L}</section><section class="bk-r">${R}</section>${gwPopHtml()}</div>`;
-    if (!g) return wrap('<div class="ux-h fb-top">줄 사람</div>');
-    if (g.kind === 'item' && g.to === 'core') return wrap('<div class="ux-h fb-top">길드에 씀</div>' + itemPanel(gwPeople()[0] || { state: 'town' }, g, have[g.id]));   // 소개장: 사람을 고르지 않음
+      L += `<div class="pk-gh gw-gh">${GW_KIND[k]}</div><div class="gw-gt">` + I.map(x => `<button class="pk-box gw-gf ${x.id === gwSel ? 'on' : ''}" data-gwsel="${x.id}"><img src="assets/${x.icon}" alt=""><b>${esc(x.name)}</b><span>×${have[x.id]}</span></button>`).join('') + '</div>'; }
+    if (g) L += `<div class="pk-box gw-gd"><img src="assets/${g.icon}" alt=""><div><b>${esc(g.name)}</b> <span class="pk-mut">창고 ${have[g.id]}개</span><div class="l">${esc(gwDesc(g))} <span class="tmp">[임시 글]</span></div><div class="m">${GW_KIND[g.kind]}${g.kind !== 'item' ? ' · 같은 선물은 줄 때마다 절반 · 좋아하는 선물은 한 번 건네면 알게 됩니다' : ''}</div></div></div>`;
+    const wrap = R => `<div class="bk2 bk-fac bk-gw"><section class="bk-l"><div class="pk pk-L gw-L">${L}</div></section><section class="bk-r"><div class="pk pk-R gw-R">${R}</div></section>${gwPopHtml()}</div>`;
+    if (!g) return wrap('<div class="pk-h">줄 사람</div>');
+    if (g.kind === 'item' && g.to === 'core') return wrap('<div class="pk-h">길드에 씀</div>' + itemPanel(gwPeople()[0] || { state: 'town' }, g, have[g.id]));   // 소개장: 사람을 고르지 않음
     const P = gwPeople(), whyOf = a => g.kind === 'item' ? (a.state !== 'town' ? ITEM_WHY.away : '') : (Gm.giftWhy(s, a, g.id) || '');
     const rows = P.map((a, i) => ({ a, i, why: whyOf(a) })).sort((x, y) => (y.a.id === gwPin) - (x.a.id === gwPin) || (!!x.why - !!y.why) || x.i - y.i);
-    let R = `<div class="ux-h fb-top">줄 사람 <small>받을 수 있음 ${rows.filter(r => !r.why).length} · 지금 못 받음 ${rows.filter(r => r.why).length}</small></div><div class="gw-rows">`;
+    let R = `<div class="pk-h">줄 사람 <small>받을 수 있음 ${rows.filter(r => !r.why).length} · 지금 못 받음 ${rows.filter(r => r.why).length}</small></div><div class="gw-pl pk-scroll">`;
     for (const { a, why } of rows) {
       const att = Gm.attachTier(a), n = ((a.gifted || {})[g.id]) || 0, like = (G.find(x => x.id === a.like) || {}).name;
-      const cur = g.kind === 'stat' ? `${STAT_NM[g.stat]} <b>${Math.round(a.stats[g.stat] || 0)}</b>` : `애착 <b>${Math.round(a.attach || 0)}</b> <em class="st">${ATT_NAME[att]}</em>`;
-      const lk = g.kind !== 'attach' ? '' : a.likeKnown && like ? (a.like === g.id ? '<em class="gw-lk on">♥ 좋아하는 선물</em>' : `<em class="gw-lk">좋아하는 것: ${esc(like)}</em>`) : '<em class="gw-lk unk">좋아하는지 모름</em>';
+      const cur = g.kind === 'stat' ? `${STAT_NM[g.stat]} <b>${Math.round(a.stats[g.stat] || 0)}</b>` : `애착 <b>${Math.round(a.attach || 0)}</b> · ${ATT_NAME[att]}`;   /* 「방랑자」의 알약 딱지는 글로 */
+      const lk = g.kind !== 'attach' ? '' : a.likeKnown && like ? (a.like === g.id ? '<small class="pk-ok">좋아하는 선물</small>' : `<small>좋아하는 것: ${esc(like)}</small>`) : '<small>좋아하는지 모름</small>';
       const got = !gwPop && gwFlash && gwFlash.aid === a.id && performance.now() < gwFlash.until;   // 42-141: 팝업을 닫은 뒤 그 줄의 테두리가 잠깐 초록 [임시]
       let val = '', act;
-      if (g.kind === 'item') act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn sm ${gwPick === a.id ? 'primary' : ''}" data-gwpick="${a.id}">${gwPick === a.id ? '고름' : '고르기'}</button>`;
-      else { const v = Gm.giftShown(s, a, g.id), gain = g.kind === 'attach' ? v : Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v) - Math.round(a.stats[g.stat] || 0)); val = `<b class="gw-v">+${gain}</b>`; act = why ? `<span class="gw-why">${esc(why)}</span>` : `<button class="ux-btn primary sm" data-gg="${a.id}:${g.id}">건네기</button>`; }
-      R += `<div class="gw-row ${why ? 'off' : ''} ${a.id === gwPin ? 'pin' : ''} ${got ? 'got' : ''}"><span class="face" style="${faceStyle(a, 40, 210, 20)}"></span><div class="gw-nm"><b>${esc(a.name)}</b><small>${STAGE[a.stage]} ${esc(a.cls)} · Lv ${a.lv}</small></div><div class="gw-cur">${cur}${lk ? '<br>' + lk : ''}</div><div class="gw-n">${n ? `받은 ${n}번` : '처음'}</div>${why ? '' : (val || '<span></span>')}${act}`
-        + '</div>';
+      if (g.kind === 'item') act = why ? '' : `<span class="ac"><button class="pk-btn ${gwPick === a.id ? 'val' : ''}" data-gwpick="${a.id}">${gwPick === a.id ? '고름' : '고르기'}</button></span>`;
+      else { const v = Gm.giftShown(s, a, g.id), gain = g.kind === 'attach' ? v : Math.round(Math.min(s.cfg.growth.statCap || 100, (a.stats[g.stat] || 0) + v) - Math.round(a.stats[g.stat] || 0)); val = `<span class="gn">+${gain}</span>`; act = why ? '' : `<span class="ac"><button class="pk-btn go" data-gg="${a.id}:${g.id}">건네기</button></span>`; }
+      R += `<div class="pk-box gw-pr ${why ? 'no' : ''} ${a.id === gwPin ? 'on' : ''} ${got ? 'got' : ''}"><span class="face" style="${faceStyle(a, 42, 220, 21)}"></span><div><b class="nm">${esc(a.name)}</b>${a.id === gwPin ? '<span class="see">보던 사람</span>' : ''}<small>${STAGE[a.stage]} ${esc(a.cls)} · Lv ${a.lv}</small></div><div class="a"><span>${cur}</span>${lk}</div>${why ? `<span class="pk-why why">${esc(why)}</span>` : `<span class="pk-mut">${n ? `받은 ${n}번` : '처음'}</span>${val || '<span></span>'}${act}`}</div>`;   /* 줄 606 × 58 — 받을 수 있는 줄 · 못 받는 줄 모두 같은 높이 · 열 42 · 150 · 150 · 44 · 40 · 나머지 */
       if (g.kind === 'item' && gwPick === a.id && !why) R += `<div class="gw-itp">${itemPanel(a, g, have[g.id])}</div>`;
     }
     return wrap(R + '</div>');
@@ -2514,28 +2518,32 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function rosSortList(list) {
     const by = rosView === 'stat' ? (a => rosStat < 0 ? rosFS(a, a.core) : rosFS(a, rosStat)) : rosView === 'att' ? (a => a.attach) : (a => -rosAvail(a));
     list.sort((x, y) => by(y) - by(x) || y.lv - x.lv || x.id - y.id); }
-  const rosBar = () => `<div class="ros-bar">${ROS_V.map(([k, n]) => `<button class="${rosView === k ? 'on' : ''}" data-rview="${k}">${n}</button>`).join('')}</div>`;
-  function rosCols() {
-    if (rosView === 'stat') return growDirHtml() + `<div class="ros-cols rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▼' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▼' : ''}</button>`).join('')}</div>`;
-    if (rosView === 'att') return `<div class="ros-cols rc-att"><span></span><span>이름</span><span>애착 단계</span><span>애착</span><span>관계</span></div>`;
-    if (rosView === 'sched') return `<div class="ros-cols rc-sched"><span></span><span>이름</span><span>지금</span><span>언제 쓸 수 있나</span></div>`;
-    return ''; }
-  function growDirHtml() {   /* 108절 4 · 시안 05-1: 명부 「능력치」 탭 위의 길드의 발달 방향 — 지난 4주의 길드 성장을 능력 다섯으로 나눈 비율(규칙의 growGuild) [임시 글] */
+  const rosBar = () => `<div class="pk-seg rs-seg">${ROS_V.map(([k, n]) => `<button class="${rosView === k ? 'on' : ''}" data-rview="${k}">${n}</button>`).join('')}</div>`;   /* 140절 라: 폴더 모양의 탭 → 부품 4 갈래(네 갈래 모두) */
+  function rosCols() {   /* 140절 라 (42-417 · VN-43): 표의 머리 — 13 굵게 · 아래 줄 1.5px (넷 모두 같은 머리) */
+    if (rosView === 'stat') return `<div class="rs-h rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▾' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▾' : ''}</button>`).join('')}</div>`;
+    if (rosView === 'att') return `<div class="rs-h rc-att"><span></span><span>이름</span><span>애착 단계</span><span>애착</span><span>관계</span></div>`;
+    if (rosView === 'sched') return `<div class="rs-h rc-sched"><span></span><span>이름</span><span>지금</span><span>언제 쓸 수 있나</span></div>`;
+    return `<div class="rs-h rc-base"><span></span><span>이름</span><span></span><span>레벨</span></div>`; }
+  function growDirHtml() {   /* 108절 4 · 시안 05-1 → 140절 라: 묶음 63 · 막대 12 · 풀이(빛의 점 10 × 10 + 글)를 막대의 아래에 [임시 글] */
     if (!(Gm.GON && Gm.GON(s))) return ''; const p = Gm.growGuild(s), C = ['#c0453a', '#3d8b4a', '#3a6fb0', '#8a5ab0', '#c98a2e'];
-    if (!p) return `<div class="gw-dir" style="margin:4px 0 8px;font-size:13px;color:#7a5c3c"><b>길드의 발달 방향</b> 아직 없음 <small>(지난 4주)</small></div>`;
-    return `<div class="gw-dir" style="margin:4px 0 8px;font-size:13px;color:#4a321c"><b>길드의 발달 방향</b> <small>(지난 4주)</small><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0">${p.map((v, i) => v ? `<i style="width:${v}%;background:${C[i]}"></i>` : '').join('')}</div><span>${p.map((v, i) => `${Gm.STATS[i]} ${v}`).join(' · ')}</span></div>`;
+    if (!p) return `<div class="rs-gd"><div class="pk-sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율 · 아직 없음</small></div></div>`;
+    return `<div class="rs-gd"><div class="pk-sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율</small></div><div class="b5">${p.map((v, i) => v ? `<span style="width:${v}%;background:${C[i]}"></span>` : '').join('')}</div><div class="lg5">${p.map((v, i) => `<span><i style="background:${C[i]}"></i>${Gm.STATS[i]} ${v}</span>`).join('')}</div></div><div class="pk-mut rs-note">굵은 숫자는 주력 능력 · <b class="pk-ok">▲</b>는 지난 4주에 가장 많이 자란 능력</div>`;
   }
-  function rosRow(a, pc, ttl) {
+  function rosSub(a, pq) {   /* 140절 라: 이름 아래 「직업 · Lv · 상태」 — 상태의 점 · 파티의 빛 띠를 글로(「원정 중 · n조」 · 같은 파티는 같은 번호) */
+    const k = stOf(a), st = a.train ? `<span class="pk-doing">${esc(trLeft(a))}</span>` : k === 'quest' ? `<span class="pk-doing">원정 중${pq != null ? ` · ${pq}조` : ''}</span>` : k === 'injured' ? `부상 회복${a.until > s.week ? ' ' + (a.until - s.week) + '주' : ''}` : ST_TXT[k];
+    return `${esc(a.cls)} · Lv ${a.lv} · ${st}`; }
+  function rosRow(a, pq, ttl, promo) {
     const k = stOf(a), w = Math.max(0, a.until - s.week), cap = s.cfg.growth.statCap || 100;
-    const head = `<span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${k}"></i>${buffIco(a, 1)}</span><span><span class="nm">${a.name}${starTag(a)}</span><span class="sub">${a.cls} · Lv ${a.lv}</span></span>`;
+    const head = `<span class="ux-face rs-f${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}">${promo ? '<i class="star" title="전직 제안">★</i>' : ''}${ptsOf(a) ? `<i class="ptb" title="나눌 점수 [임시]">+${ptsOf(a)}</i>` : ''}${buffIco(a, 1)}</span><span class="who"><b>${ttl ? `<em class="ttl">${ttl}</em>` : ''}${a.name}</b>${starTag(a)}${qkOf(a) ? `<i class="qk1">${esc(qkOf(a).name[0])}</i>` : ''}${a.contract ? `<em class="ct-tag" title="계약 모험가 · ${a.contract.end + 1}주까지 (체결 주 ~ 체결 주 + 기간 − 1)">계약</em>` : ''}<small>${rosSub(a, pq)}</small></span>`;
     let body = '';
     if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i)), gt = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a).top : null;   /* 108절 4: 지난 4주에 가장 많이 자란 능력에 ▲ */
-      body = `<span class="rs core">${core[a.core]}<em>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</em></span>` + core.map((v, i) => `<span class="rs ${i === a.core ? 'mine' : ''} ${i === rosStat ? 'srt' : ''}"><b>${v}${i === gt ? '<em style="font-style:normal;color:#3d6b2c;font-size:11px"> ▲</em>' : ''}</b><i class="trk"><i style="width:${Math.min(100, v / cap * 100)}%"></i></i></span>`).join(''); }
-    else if (rosView === 'att') body = `${attMini(a)}<span class="rn"><b>${Math.round(a.attach)}</b><small>/100</small></span><span class="rl">${a.contract ? '<em class="ct-tag">계약</em>' : ''}${relIcons(a) || (a.contract ? '' : '<small class="mu">—</small>')}</span>`;
-    else { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : a.state === 'train' ? '수행 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
-      const when = k === 'town' ? '<b class="ok">지금 바로</b>' : k === 'quest' ? (w ? `<b>${w}주 뒤</b> 귀환` : '<b>이번 주</b> 귀환') : k === 'injured' ? (w ? `<b>${w}주 뒤</b> 회복` : '<b>이번 주</b> 회복') : rosVisitTxt(a);
-      body = `<span class="rt2 ${k}"><i class="dot ${k}"></i>${lab}</span><span class="rw">${when}</span>`; }
-    return `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${pc ? 'pty' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}>${head}${body}</button>`; }
+      body = `<span class="core"><b>${core[a.core]}</b><small>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</small></span>` + core.map((v, i) => `<span class="sv ${i === a.core ? 'm' : ''}">${v}${i === gt ? '<span class="up"> ▲</span>' : ''}<i><u style="width:${Math.min(100, v / cap * 100)}%"></u></i></span>`).join(''); }
+    else if (rosView === 'att') body = `<span class="am">${attMini(a)}</span><span class="rn"><b>${Math.round(a.attach)}</b><small>/100</small></span><span class="rl">${a.contract ? '<em class="ct-tag">계약</em>' : ''}${relIcons(a) || (a.contract ? '' : '<small class="mu">—</small>')}</span>`;
+    else if (rosView === 'sched') { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : a.state === 'train' ? '수행 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
+      const when = k === 'town' ? '<b class="pk-ok">지금 바로</b>' : k === 'quest' ? (w ? `<b>${w}주 뒤</b> 귀환` : '<b>이번 주</b> 귀환') : k === 'injured' ? (w ? `<b>${w}주 뒤</b> 회복` : '<b>이번 주</b> 회복') : rosVisitTxt(a);
+      body = `<span class="tx">${lab}</span><span class="tx">${when}</span>`; }
+    else body = `<span class="ic"><i class="ux-grade av-gr" style="background-image:url(assets/ui/hud/badge_${GR[a.grade]}.png)" title="${GR[a.grade]}급"></i>${condIcons(a)}${attMini(a)}${ptsOf(a) > 0 ? `<em class="pt-tag" title="나눌 점수 [임시 글]">★ 점수 ${ptsOf(a)}</em>` : ''}</span><span class="lv">Lv ${a.lv}</span>`;
+    return `<button class="ux-row rs-r rv-${rosView} ${openAdv === a.id ? 'on' : ''} ${promo ? 'promo' : ''}" data-adv="${a.id}">${head}${body}</button>`; }
   function advsBookHtml() {
     const pty = new Map(); (s.active || []).forEach((x, qi) => x.party.forEach((id, pi) => pty.set(id, { qi, pi, col: root.Director && root.Director.partyColor ? root.Director.partyColor(x.q.id) : null })));
     const list = s.advs.filter(a => a.alive).sort((x, y) => { const px = pty.get(x.id), py = pty.get(y.id);
@@ -2544,13 +2552,12 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (openAdv == null || !list.some(a => a.id === openAdv)) openAdv = list[0] && list[0].id;
     const promo = new Set((s.proposals || []).map(p => p.id));
     if (rosView !== 'base') rosSortList(list);
-    let h = `<div class="bk2 bk-av ros-b ${root.BOOK_ATT || 'att-b'}"><section class="bk-l"><div class="ux-h">모험가 명부 <small>${list.length} / ${Gm.advCap(s)}명</small></div>${rosBar()}<div class="av-list ${root.BOOK_ADV_LIST || 'st-d'} rv-${rosView}">${rosCols()}`;
-    for (const a of list) { const pc = pty.get(a.id) && pty.get(a.id).col, on = sampleOn(a), t = ttlName(on);
-      if (rosView !== 'base') { h += rosRow(a, pc, t); continue; }
-      h += `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${stOf(a) === 'injured' || stOf(a) === 'quest' ? stOf(a) : ''} ${pc ? 'pty' : ''} ${promo.has(a.id) ? 'promo' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}><span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${stOf(a)}"></i>${promo.has(a.id) ? '<i class="star" title="전직 제안">★</i>' : ''}${ptsOf(a) ? `<i class="ptb" title="나눌 점수 [임시]">+${ptsOf(a)}</i>` : ''}${buffIco(a, 1)}</span>
-      <span><span class="nm">${t ? `<em class="ttl">${t}</em>` : ''}${a.name}${starTag(a)}${qkOf(a) ? `<i class="qk1">${esc(qkOf(a).name[0])}</i>` : ''}${a.contract ? `<em class="ct-tag" title="계약 모험가 · ${a.contract.end + 1}주까지 (체결 주 ~ 체결 주 + 기간 − 1)">계약</em>` : ''}</span><span class="sub">${a.contract ? `계약 ${Math.max(0, Math.min(a.contract.weeks, s.week - a.contract.start + 1))}/${a.contract.weeks}주<i class="ct-bar ${a.contract.end - s.week <= 1 ? 'end' : ''}" title="${a.contract.end - s.week <= 1 ? '곧 끝남 — 계약 제안에서 갱신할 수 있어요' : '계약 진행'}"><i style="width:${Math.round(Math.max(0, Math.min(1, (s.week - a.contract.start + 1) / a.contract.weeks)) * 100)}%"></i></i>` : a.train ? `<b class="tr-sub">${esc(trLeft(a))}</b>` : `${a.cls} · ${ST_SHORT[stOf(a)]}${stOf(a) === 'injured' ? (a.until > s.week ? ' ' + (a.until - s.week) + '주' : ' · 이번 주 회복') : ''}`}${relIcons(a)}</span></span><i class="ux-grade av-gr" style="background-image:url(assets/ui/hud/badge_${GR[a.grade]}.png)" title="${GR[a.grade]}급"></i>${condIcons(a)}${attMini(a)}<span class="rt">${ptsOf(a) > 0 ? `<em class="pt-tag" title="나눌 점수 [임시 글]">★ 점수 ${ptsOf(a)}</em>` : ''}<b>Lv ${a.lv}</b></span></button>`; }   // 5-84 나 (결정 42-200 · 유키 19:19 첫째 안): 나눌 점수가 있는 사람은 줄의 오른쪽 끝에 딱지
+    const pq = new Map(); { let n = 0; (s.active || []).forEach(x => { if (x.party && x.party.length) { n++; x.party.forEach(id => pq.set(id, n)); } }); }   /* 140절 라: 「n조」 = 원정 목록의 차례 [설계 1호의 말] */
+    let h = `<div class="bk2 bk-av ros-b ${root.BOOK_ATT || 'att-b'}"><section class="bk-l"><div class="pk pk-L rs-L"><div class="pk-h">모험가 명부 <small>${list.length} / ${Gm.advCap(s)}명</small></div>${rosBar()}${rosView === 'stat' ? growDirHtml() : ''}<div class="rs-t">${rosCols()}<div class="rs-list pk-scroll rv-${rosView}">`;
+    for (const a of list) h += rosRow(a, pq.get(a.id), ttlName(sampleOn(a)), promo.has(a.id));
+    h += '</div></div></div>';
     const a = s.advs.find(x => x.id === openAdv);
-    return h + `</div></section><section class="bk-r av-main">${a ? advDetail(a) : '<div class="ux-empty">모험가가 없습니다.</div>'}</section><div class="qtip avtip" id="avTip"></div></div>`;
+    return h + `</section><section class="bk-r av-main">${a ? advDetail(a) : '<div class="ux-empty">모험가가 없습니다.</div>'}</section><div class="qtip avtip" id="avTip"></div></div>`;
   }
   function advsHtml() {
     // 2026-11-12 파티 색: 의뢰 중인 파티를 의뢰 순서대로 위에 묶고, 로비 발밑 원과 같은 색으로 카드를 물들임 (1인 의뢰 포함)
@@ -2603,7 +2610,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       const r = b.querySelector(`.ux-row[data-adv="${avHover}"]`), tip = b.querySelector('#avTip'), a = s.advs.find(x => x.id === avHover);
       if (!r || !tip || !a) { if (tip) tip.classList.remove('on'); return; }
       tip.innerHTML = advTipHtml(a); tip.classList.remove('sktip'); tip.classList.add('on');
-      const list = b.querySelector('.av-list'), top = r.offsetTop - list.scrollTop + list.offsetTop;
+      const list = b.querySelector('.av-list, .rs-list'), top = r.offsetTop - list.scrollTop + list.offsetTop;
       tip.style.left = (list.offsetLeft + list.offsetWidth + 4) + 'px';
       tip.style.top = Math.max(0, Math.min(top - 4, b.clientHeight - tip.offsetHeight - 8)) + 'px';
     };
@@ -3142,12 +3149,13 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     // 소재 보관함: 음식 소재만
     const food = Object.values(MATS).filter(m => m.line === 'food' && GR.indexOf(m.grade) <= top).sort((a, b) => GR.indexOf(a.grade) - GR.indexOf(b.grade));
     const MOn = !!(Gm.mealOrderOn && Gm.mealOrderOn(s)), unr = id => MOn && Gm.MARTA_G2.includes(id) && Gm.martaLv(s) < 3;   // 화-33: 3단계 전 둘째 묶음 식재료는 흐림
-    const pantry = food.map(m => { const k = !!known[m.id], n = mats[m.id] || 0, used = kSel.filter(x => x === m.id).length, mk = k && n <= 0 && Gm.canMarket(s, m.id), ok = k && !unr(m.id) && (n - used > 0 || (mk && !used));   // 2026-11-20 결정 65: 창고에 없는 상시 재료는 시장에서 삼
-      return `<button class="kmat ${!k ? 'unk' : (!ok && n - used <= 0) || unr(m.id) ? 'zero' : ''}" ${ok ? `data-kmat="${m.id}"` : 'aria-disabled="true"'} data-mt="${m.id}"${unr(m.id) && k ? ' title="아직 다룰 줄 모르는 재료 [임시 글]"' : ''}${mk ? ` title="창고에 없음 — 요리하면 시장에서 ${Gm.shopPrice(s, m.id)}G에 삼"` : ''}><span class="ux-slot${k ? '' : ' unk'}" data-g="${GR.indexOf(m.grade)}">${k || m.icon ? matImg(m) : ''}${k && !mk ? cntBadge(n - used) : ''}</span><em>${k ? esc(m.name) : '???'}${mk ? `<small class="kmk">시장 ${Gm.shopPrice(s, m.id)}G</small>` : ''}</em></button>`; }).join('');
+    const pTile = m => { const k = !!known[m.id], n = mats[m.id] || 0, used = kSel.filter(x => x === m.id).length, mk = k && n <= 0 && Gm.canMarket(s, m.id), ok = k && !unr(m.id) && (n - used > 0 || (mk && !used)), z = k && ((!ok && n - used <= 0) || unr(m.id));   // 2026-11-20 결정 65: 창고에 없는 상시 재료는 시장에서 삼 · 140절 가: 소재의 칸 54 · 이름 12 · 없는 것은 흐리게 + 「없음」
+      return `<button class="fd-ti ${!k ? 'unk u' : z ? 'zero z' : ''}" ${ok ? `data-kmat="${m.id}"` : 'aria-disabled="true"'} data-mt="${m.id}"${unr(m.id) && k ? ' title="아직 다룰 줄 모르는 재료 [임시 글]"' : ''}${mk ? ` title="창고에 없음 — 요리하면 시장에서 ${Gm.shopPrice(s, m.id)}G에 삼"` : ''}><i>${k || m.icon ? matImg(m) : ''}${k && !mk ? cntBadge(n - used) : ''}</i>${k ? esc(m.name) : '???'}${mk ? `<small class="mk">시장 ${Gm.shopPrice(s, m.id)}G</small>` : z ? '<small>없음</small>' : ''}</button>`; };
+    const pantry = GR.map((g, gi) => { const L = food.filter(m => GR.indexOf(m.grade) === gi); return L.length ? `<div class="pk-gh">${g}급</div><div class="fd-tiles">${L.map(pTile).join('')}</div>` : ''; }).join('');   /* 140절 가 (42-412): 등급은 테두리의 빛 대신 묶음 제목으로 */
     // 조리대
     let slots = '';
     const shown = kAnim ? kAnim.sel : kSel;
-    for (let i = 0; i < 3; i++) { const m = MATS[shown[i]]; slots += (i ? `<span class="plus ${kAnim ? 'gone' : ''}">+</span>` : '') + (m ? `<button class="kslot ${kAnim ? 'drop' : ''}" style="--d:${i * 90}ms" ${kAnim ? '' : `data-kslot="${i}"`} data-mt="${m.id}"><span class="ux-slot" data-g="${GR.indexOf(m.grade)}">${matImg(m)}</span><em>${esc(m.name)}</em></button>` : `<span class="kslot ${kAnim ? 'drop' : ''}" style="--d:${i * 90}ms"><span class="ux-slot empty" data-ph=""></span><em>&nbsp;</em></span>`); }   // 조리 중에는 빈 칸까지 3칸 모두 사라짐
+    for (let i = 0; i < 3; i++) { const m = MATS[shown[i]]; slots += (i ? `<span class="plus ${kAnim ? 'gone' : ''}">+</span>` : '') + (m ? `<button class="kslot pk-box ${kAnim ? 'drop' : ''}" style="--d:${i * 90}ms" ${kAnim ? '' : `data-kslot="${i}"`} data-mt="${m.id}">${matImg(m)}<em>${esc(m.name)}</em></button>` : `<span class="kslot pk-emp ${kAnim ? 'drop' : ''}" style="--d:${i * 90}ms">빈 자리</span>`); }   // 조리 중에는 빈 칸까지 3칸 모두 사라짐
     const pot = `<div class="kpot ${kAnim ? 'stir' : kFx} ${kFx && Date.now() - kFxAt > 100 ? 'held' : ''}"><i class="steam s1"></i><i class="steam s2"></i><i class="steam s3"></i><img class="cauldron" src="assets/ui/kitchen/cauldron.png" alt=""><span class="ladlewrap"><img class="ladle" src="assets/ui/kitchen/ladle.png" alt=""></span><i class="burst"></i><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i>${kFx === 'ok' && kDish && kDish.icon ? `<img class="dishup" src="assets/${kDish.icon}" alt="">` : ''}</div>`;
     const msg = '';   // 결과·힌트는 팝업 가운데 토스트로 (kToast)
     // 메뉴판: 등급 줄 태그 = 그 등급에서 발견한 요리 × 2% (식사 효과, 모든 등급 합이 실제 효과). 카드 = 요리별 능력치 효과
@@ -3157,26 +3165,27 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       const hid = d => (kAnim && kAnim.r.dish && kAnim.r.dish.name === d.name) || kHide === d.name;   // 연출 중에는 새 요리를 아직 숨김
       const ds = Gm.DISH.filter(d => d.g === g && (!d.dungeon || s.dishes[d.name]) && ((d.tier || 1) < 3 || MOn)), got = ds.filter(d => s.dishes[d.name] && !hid(d)).length; if (!ds.length) continue;
       const bump = kFlip && ds.some(d => d.name === kFlip);
-      menu += `<div class="kgrade">${badge(g)}<b>${GR[g]}급 요리</b><span class="ux-muted">${got} / ${ds.length} 발견</span>${got && !s.cfg.econ.mealMode ? `<span class="ux-tag town ${bump ? 'bump' : ''}">식사 효과 +${Math.round(perDish * got * 10) / 10}%</span>` : ''}</div><div class="kmenu">`;
+      menu += `<div class="pk-sec fd-gr"><span class="pk-tag">${GR[g]}급</span>요리 <small>${got} / ${ds.length} 발견${got && !s.cfg.econ.mealMode ? ` · <span class="${bump ? 'bump' : ''}">식사 효과 +${Math.round(perDish * got * 10) / 10}%</span>` : ''}</small></div>`;   /* 140절 가: 등급의 딱지(갈색) + 15 굵게 + 옆 13 */
       for (const d of ds) {
         const on = !!s.dishes[d.name] && !hid(d);
         const hs = (s.hints || {})[d.name] || 0, hl = hs ? (s.hintLog || []).find(h => h.dish === d.name && h.stage === hs) : null;   // 2026-11-20 식당 A안: 들은 소문 + 단계 점
         const t3 = (d.tier || 1) === 3, hint = t3 && (s.dishHint || {})[d.name];   // 화-33: 고급 요리는 마르타의 귀띔
-        const back = t3 ? `<div class="kdish off"><span class="pic unk">${d.icon ? `<img src="assets/${d.icon}" alt="">` : ''}</span><div><b>${hint ? esc(d.name) : '???'} <em class="ktier">고급</em></b>${hint ? `<div class="rc" title="마르타의 귀띔 — 조리대에서 그대로 만들어 보면 메뉴에 오릅니다">${d.mats.map(m => `<span class="ux-slot" data-mt="${m}" data-g="${GR.indexOf((MATS[m] || {}).grade)}">${matImg(MATS[m] || {})}</span>`).join('<span class="plus">+</span>')}</div>` : `<div class="rc ux-muted">마르타가 알려 줄 요리 <small>[임시 글]</small></div>`}</div></div>` : `<div class="kdish off"><span class="pic unk">${d.icon ? `<img src="assets/${d.icon}" alt="">` : ''}</span><div><b>???</b>${hl ? `<div class="rc rum" title="모험가들이 수다 중에 흘린 소문 (${hs}/3)"><em>소문</em>${esc(hl.text)} <u>${'●'.repeat(hs)}${'○'.repeat(3 - hs)}</u></div>` : `<div class="rc ux-muted">아직 모르는 요리</div>`}</div></div>`;
+        const back = `<div class="pk-emp fd-uk"><img class="${hint ? '' : 'unk'}" src="assets/${d.icon}" alt=""><div><b>${t3 && hint ? esc(d.name) : '???'}</b>${t3 ? '<span class="pk-tag">고급</span>' : hl ? '<span class="pk-tag">소문</span>' : ''}<div class="fd-u2">${t3 ? (hint ? `<span class="fd-rc" title="마르타의 귀띔 — 조리대에서 그대로 만들어 보면 메뉴에 오릅니다">${d.mats.map(m => matImg(MATS[m] || {})).join(' + ')}</span>` : '마르타가 알려 줄 요리') : hl ? `${esc(hl.text)} · 소문 ${hs} / 3` : '아직 소문이 없습니다'}</div></div></div>`;   /* 140절 가: 모르는 요리 = 같은 높이의 점선 칸 · 소문의 점 셋을 「소문 n / 3」으로 */
         if (on && kFlip === d.name) menu += `<div class="kflip"><div class="kin"><div class="kface">${dishFront(d)}</div><div class="kface bk">${back}</div></div></div>`;   // 뒤집히며 공개
         else menu += on ? dishFront(d) : back;
       }
-      menu += '</div>';
     }
-    function dishFront(d) { return `<div class="kdish" data-dt="${esc(d.name)}"><span class="pic"><img src="assets/${d.icon}" alt=""></span><div><b>${d.name}${(d.tier || 1) === 3 ? ' <em class="ktier" title="고급 요리">고급</em>' : ''}${s.sign && s.sign.dish === d.name && MOn ? ' <em class="ktier sg" title="간판 메뉴">간판</em>' : ''}</b><div class="rc">${d.mats.map(m => `<span class="ux-slot" data-mt="${m}" data-g="${GR.indexOf((MATS[m] || {}).grade)}">${matImg(MATS[m] || {})}</span>`).join('<span class="plus">+</span>')}<span class="kfx">${esc(d.effect)}</span></div>${s.cfg.econ.mealCook && s.dishes[d.name] ? (MOn ? kMenuRowMO(d) : kMenuRow(d)) : ''}</div></div>`; }
+    function dishFront(d) { const fx = String(d.effect || '').replace(/^\(|\)$/g, '').replace(/\s*·\s*/g, ' · ');   /* 140절 가: 요리의 칸 592 × 68 — 그림 52 × 46 · 이름 16 · 조합의 그림 22 · 효과 13 초록 · 오른쪽 값과 까닭 */
+      return `<div class="pk-box fd-dc kdish" data-dt="${esc(d.name)}"><img src="assets/${d.icon}" alt=""><div><b class="nm">${d.name}${(d.tier || 1) === 3 ? ' <span class="pk-tag" title="고급 요리">고급</span>' : ''}${s.sign && s.sign.dish === d.name && MOn ? ' <span class="pk-tag" title="간판 메뉴">간판</span>' : ''}</b><div class="fd-rc">${d.mats.map(m => `<span data-mt="${m}">${matImg(MATS[m] || {})}</span>`).join(' + ')}<span class="pk-ok">${esc(fx)}</span></div></div>${s.cfg.econ.mealCook && s.dishes[d.name] ? `<div class="fd-rt">${MOn ? kMenuRowMO(d) : kMenuRow(d)}</div>` : ''}</div>`; }
     function kMenuRowMO(d) {   // 화-33: 이름 · ◀ 값 ▶ · 「n그릇분」 · 품절이면 까닭 한 낱말 (숫자 · 까닭은 마우스를 올렸을 때) [임시 글]
       const mu = Gm.menuOf(s, d), st = Gm.stockOf(s, d), nm = esc(d.name), lk = st ? null : Gm.lackOf(s, d), SP = Gm.SPICE_IDS || [], sps = d.mats.filter(m => SP.includes(m)), mains = d.mats.filter(m => !SP.includes(m)), sg = s.sign && s.sign.dish === d.name, tier = (d.tier || 1);
       const need = sps.filter(m => !((s.mats || {})[m] > 0)), src = mains.map(m => { const L = Gm.orderSources ? Gm.orderSources(s, m) : []; return `${(MATS[m] || {}).name || m}: ${L.length ? L.slice(0, 2).map(x => x.name).join(' · ') + '의 일에서 나와요' : '모험가가 잡아 오는 재료'}`; }).join(' / ');
-      const out = st ? `<span class="ks-st" title="재료 한 벌 = ${d.serv}그릇 · 양념은 한 그릇에 하나">${st}그릇분</span>` : lk === 'spice' ? `<span class="ks-stw"><span class="ks-st out" title="${esc(need.map(m => (MATS[m] || {}).name).join(' · '))}이(가) 떨어졌습니다 · 위의 「양념 사기」에서 삽니다">${need.length ? esc(need.map(m => (MATS[m] || {}).name).join(' · ')) : '양념'} 없음</span></span>`   /* 139절 9 (VN-39): 카드의 「사기」를 뺌 · 「소금 없음」처럼 이름으로 */ : `<span class="ks-st out" title="${esc(src)}">재료 없음</span>`;
-      const lv = Gm.martaLv(s), sgWhy = tier === 1 && !d.dungeon && lv >= 2 && !sg ? Gm.signWhy(s, d.name) : null, sgBtn = tier === 1 && !d.dungeon && lv >= 2 && !sg ? `<button class="ks-sgn" data-ksign="${nm}" ${sgWhy ? `disabled title="${esc(sgWhy)}"` : 'title="이 요리를 간판 메뉴로 겁니다 · 걸거나 바꾸는 것은 한 달에 한 번"'}>간판 걸기</button>` : '';
-      const tw = s.townOpen && Gm.dishTownSet ? (on => `<button class="ks-twn${on ? ' on' : ''}" data-ktown="${nm}" title="바르톨 촌장이 연 뒤 마을 사람도 식당에서 먹습니다. 모험가가 먼저 먹고 남은 자리 · 그릇만 씁니다.">마을 사람 ${on ? '○' : '✕'}</button>`)(Gm.dishTownOn(s, d)) : '';
-      let h = `<div class="ks-r${st ? '' : ' kdim'}"><span class="lb">값</span><button data-kpr="${nm}:-1" title="누르고 있으면 빨리 바뀝니다">−</button><b class="v" title="여관에서는 ${Gm.innPrice(s)}G">${mu.price}G</b><button data-kpr="${nm}:1" title="누르고 있으면 빨리 바뀝니다">+</button>${out}<span class="ks-end">${tw}${sgBtn}</span></div>`;
-      if (sg) { const p2 = Gm.candPrice(s, { d, sign: true }); h += `<div class="ks-r ks-sign"><span class="lb">간판</span><button data-kps="${nm}:-1">−</button><b class="v">${p2}G</b><button data-kps="${nm}:1">+</button><span class="mut" title="효과 +${d.val + ((s.cfg.meal || {}).signAdd != null ? s.cfg.meal.signAdd : 3)} · 그릇분은 기본 줄과 같이 씁니다">간판 메뉴</span></div>`; }
+      const out = st ? `<span class="pk-mut" title="재료 한 벌 = ${d.serv}그릇 · 양념은 한 그릇에 하나">${st}그릇분</span>` : lk === 'spice' ? `<span class="pk-why" title="${esc(need.map(m => (MATS[m] || {}).name).join(' · '))}이(가) 떨어졌습니다 · 위의 「양념 사기」에서 삽니다">${need.length ? esc(need.map(m => (MATS[m] || {}).name).join(' · ')) : '양념'} 없음</span>`   /* 139절 9 (VN-39): 카드의 「사기」를 뺌 · 「소금 없음」처럼 이름으로 */ : `<span class="pk-why" title="${esc(src)}">재료 없음</span>`;
+      const lv = Gm.martaLv(s), sgWhy = tier === 1 && !d.dungeon && lv >= 2 && !sg ? Gm.signWhy(s, d.name) : null, sgBtn = tier === 1 && !d.dungeon && lv >= 2 && !sg ? `<button class="pk-sq ks-sgn" data-ksign="${nm}" ${sgWhy ? `disabled title="${esc(sgWhy)}"` : 'title="이 요리를 간판 메뉴로 겁니다 · 걸거나 바꾸는 것은 한 달에 한 번"'}>간판 걸기</button>` : '';
+      const tw = s.townOpen && Gm.dishTownSet ? (on => `<button class="pk-sq ks-twn${on ? ' on' : ''}" data-ktown="${nm}" title="바르톨 촌장이 연 뒤 마을 사람도 식당에서 먹습니다. 모험가가 먼저 먹고 남은 자리 · 그릇만 씁니다.">마을 사람 ${on ? '○' : '✕'}</button>`)(Gm.dishTownOn(s, d)) : '';
+      const sgP = sg ? (p2 => ` <span class="fd-sg" title="간판 메뉴 · 효과 +${d.val + ((s.cfg.meal || {}).signAdd != null ? s.cfg.meal.signAdd : 3)} · 그릇분은 기본 줄과 같이 씁니다">간판 <button class="pk-sq q" data-kps="${nm}:-1">−</button><b class="pk-cnt">${p2}G</b><button class="pk-sq q" data-kps="${nm}:1">+</button></span>`)(Gm.candPrice(s, { d, sign: true })) : '';
+      const h = `<span class="fd-pr">값 <button class="pk-sq q" data-kpr="${nm}:-1" title="누르고 있으면 빨리 바뀝니다">−</button><b class="pk-cnt" title="여관에서는 ${Gm.innPrice(s)}G">${mu.price}G</b><button class="pk-sq q" data-kpr="${nm}:1" title="누르고 있으면 빨리 바뀝니다">+</button>${sgP}</span><span class="fd-r2">${tw}${sgBtn}${out}</span>`;   /* 140절 가: 오른쪽 = 「값 − nG +」(세는 단추 20) · 그 아래 까닭 13 · 간판은 값의 옆에 */
+
       return h;
     }
     // 2026-11-19 V4 1단계 (결정 37 · 39): 재고 그릇 · 1그릇 원가 · 가격(1G 단위) · 마진 · 한 주 준비량
@@ -3188,12 +3197,15 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
         + `<div class="ks-r"><span class="lb">준비</span><button data-kpp="${nm}:-1" ${mu.prep <= 0 ? 'disabled' : ''} title="남은 그릇이 이만큼 되도록 매주 출발 전에 만듭니다">−</button><b class="v">${mu.prep}</b><button data-kpp="${nm}:1" ${mu.prep >= 10 ? 'disabled' : ''} title="남은 그릇이 이만큼 되도록 매주 출발 전에 만듭니다">+</button><span class="mut">${KL.sold ? `지난주 팔림 <b class="ux-plus">${sold}</b>${left ? ` · 남음 <b class="ux-minus">${left}</b>` : ''}` : '첫 주'}</span><span class="ks-end">${s.townOpen && Gm.dishTownSet ? `<button class="ks-twn${(s.dishTown || {})[nm] === false ? '' : ' on'}" data-ktown="${nm}" title="바르톨 촌장이 연 뒤 마을 사람도 식당에서 먹습니다. 모험가가 먼저 먹고 남은 자리 · 그릇만 씁니다.">마을 사람 ${(s.dishTown || {})[nm] === false ? '✕' : '○'}</button>` : ''}<button class="ks-more" data-kdet="${nm}">${open ? '접기 ▾' : '자세히 ▸'}</button></span></div>`
         + (open ? `<div class="ks-det"><div><span>재료 1세트 = <b>${d.serv}</b>그릇 · 1그릇 원가 <b>${costV}G</b></span> · <span>손님 ×${(Math.round(k * 100) / 100)}</span>${mu.price !== b ? ` <button class="rs" data-kpr="${nm}:base" title="기준가로">기준가 ${b}G로</button>` : ''}</div>${why ? `<div>${why}</div>` : ''}<div class="kleft">남은 그릇 <button class="${mu.left === 'sale' ? 'on' : ''}" data-kleft="${nm}:sale" title="지난주에 만든 그릇이 남았으면 반값으로 팝니다">마감 할인</button><button class="${mu.left === 'free' ? 'on' : ''}" data-kleft="${nm}:free" title="버릴 그릇을 마을에 남은 모험가에게 무료로 대접합니다 (애착 +${s.cfg.econ.freeAttach != null ? s.cfg.econ.freeAttach : 1})">무료 식사</button>${Gm.oldBowl(s, d) && mu.left === 'sale' ? ` <span class="ksale">지금 마감 할인 ${Gm.salePrice(s, d)}G</span>` : ''}</div></div>` : (!st && none.length ? `<div class="ks-det"><div>${why}</div></div>` : ''));
     }
-    return `<div class="kitchen"><div class="kpan"><div class="ux-h">소재 보관함 <small>음식 소재</small></div><div class="kpantry">${pantry}</div></div>
-      <div class="kpan"><div class="ux-h">조리대</div><div class="kslots">${slots}</div>${pot}<button class="ux-btn kcook" data-kcook="1" ${kSel.length && !kAnim ? '' : `disabled title="${kAnim ? '만드는 중입니다' : '왼쪽 보관함의 소재를 눌러 조리대에 올려 주세요'}"`}>만들어 보기</button>${msg}</div>
-      <div class="kpan wide"><div class="ux-h">메뉴판</div>${lvBar('kitchen')}${MOn ? spiceBar() : ''}<div class="kmenuwrap">${menu}</div></div></div>`;
+    const lvH = (() => { if (!Gm.facLv) return ''; const lv = Gm.facLv(s, 'kitchen'), u = s.kitUsed || 0, N = (s.cfg.fac || {}).lvNeed || [30, 60], nx = N[lv - 1];   /* 140절 가: 「Lv n」 딱지 · 「손님」 · 막대 12 · 숫자를 막대의 옆에 */
+      return `<div class="fd-lv"><span class="pk-tag">Lv ${lv}</span><span class="fd-lvl">손님</span>${nx != null ? `<span class="pk-bar"><u style="width:${Math.min(100, u / nx * 100)}%"></u></span><span class="fd-lvn">${u} / ${nx}</span>` : `<span class="fd-lvn">${u} · 가장 높은 레벨 <small class="tmp">[임시 글]</small></span>`}${lv >= 2 ? `<small class="pk-mut">${lv - 1}G 더 받아도 됩니다 <em class="tmp">[임시 글]</em></small>` : ''}</div>`; })();
+    const ckWhy = kAnim ? '만드는 중입니다' : kSel.length ? '' : '소재를 하나 이상 올려야 합니다';
+    return `<div class="kitchen"><div class="pk pk-L fd-L"><div class="pk-h">메뉴판</div>${lvH}${MOn ? spiceBar() : ''}<div class="fd-list kmenuwrap pk-scroll">${menu}</div></div>
+      <div class="pk pk-R fd-R"><div class="pk-h">소재 보관함 <small>음식 소재 · 눌러서 조리대에 올립니다</small></div>${pantry}
+      <div class="pk-h fd-kh">조리대 <small>소재 셋까지</small></div><div class="kslots fd-ks">${slots}</div><div class="fd-pot">${pot}${ckWhy ? `<span class="pk-why">${ckWhy}</span>` : ''}<button class="pk-btn go big kcook" data-kcook="1" ${ckWhy ? 'disabled' : ''}>만들어 보기</button>${msg}</div></div></div>`;   /* 140절 가 (42-412): 왼쪽 = 메뉴판 / 오른쪽 = 소재 보관함 · 조리대 — 시안 V7_1217_food_after의 값 · 못 누르는 까닭은 단추의 위 */
     function spiceBar() {   // 화-33: 양념 셋의 지금 수와 1 · 5 · 10개 단추
       const p = (s.cfg.meal || {}).spicePrice != null ? s.cfg.meal.spicePrice : 1, ids = (Gm.SPICE_IDS || []).filter(id => MATS[id] && GR.indexOf(MATS[id].grade) <= s.grade);
-      return `<div class="kspice"><span class="lb" title="양념 한 개 ${p}G · 한 그릇에 하나씩 씁니다">양념 사기 <small>1개 ${p}G</small></span>${ids.map(id => `<span class="ksp1"><span class="ux-slot" data-mt="${id}" data-g="${GR.indexOf(MATS[id].grade)}">${matImg(MATS[id])}${cntBadge((s.mats || {})[id] || 0)}</span>${[1, 5, 10].map(k => `<button data-ksp="${id}:${k}" title="${esc(MATS[id].name)} ${k}개 사기 · ${k * p}G">+${k}</button>`).join('')}</span>`).join('')}</div>`;   /* 133절 가: 누르기 전에도 「사기」와 값이 보이게 → 139절 8 (VN-31): 단추는 「+1 +5 +10」만(값은 올리면 · 머리의 「1개 1G」) — 양념 셋이 한 줄에 */
+      return `<div class="pk-sec fd-sph">양념 사기 <small>1개 ${p}G · 값은 단추에 올리면 보입니다</small></div><div class="pk-box fd-sp">${ids.map(id => `<span class="fd-sg1"><span data-mt="${id}">${matImg(MATS[id])}</span><span class="n">${esc(MATS[id].name)} <b>×${(s.mats || {})[id] || 0}</b></span>${[1, 5, 10].map(k => `<button class="pk-sq" data-ksp="${id}:${k}" title="${esc(MATS[id].name)} ${k}개 사기 · ${k * p}G">+${k}</button>`).join('')}</span>`).join('')}</div>`;   /* 140절 가: 제목 줄 + 칸 606 × 44 · 가진 개수 「×n」을 이름 옆에 · 값은 풍선 */
     }
   }
   // 길드 기록: 월 단위 카드(머리 = 그 달 결산) · 종류 아이콘 · 필터. 'sys'(버튼 반응)·'debug'는 기록에서 숨김
@@ -3222,19 +3234,18 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     for (const k in sum) if (!by[k]) { by[k] = []; months.push(+k); }
     months.sort((a, b) => b - a);
     const cnt = f => s.log.filter(e => show(e) && (f === 'all' || (f === 'imp' ? isImp(e) : (LK[e.kind] || LK.info)[2] === f))).length;
-    let h = `<div class="glog"><div class="gl-top">${LF.map(([k, n]) => `<button class="gl-chip ${logFilter === k ? 'on' : ''}" data-lf="${k}">${n}<small>${cnt(k)}</small></button>`).join('')}</div><div class="gl-list">`;
-    let any = false;
+    const seg = `<div class="pk-seg gl-seg">${LF.map(([k, n]) => `<button class="${logFilter === k ? 'on' : ''}" data-lf="${k}">${n} <small>${cnt(k)}</small></button>`).join('')}</div>`;   /* 140절 마 (42-418 · VN-45): 갈래 다섯 · 개수는 12 옅게 */
+    const secs = [];
     for (const k of months) {
-      const rows = by[k].filter(pass), S = sum[k]; if (!rows.length && logFilter !== 'all') continue; any = true;
+      const rows = by[k].filter(pass), S = sum[k]; if (!rows.length && logFilter !== 'all') continue;
       const ml = Gm.dateLabel(k * W).replace(/ \d+주$/, '');
-      const head = S ? `<span class="gl-net ${S.net < 0 ? 'neg' : ''}">순이익 ${S.net >= 0 ? '+' : '−'}${fmt(Math.abs(S.net))}G</span><span class="ux-muted">의뢰 ${S.nq}건 · 성공 ${S.nok}건</span>` : `<span class="ux-tag town">진행 중</span>`;
-      h += `<section class="gl-month"><header><b>${ml}</b>${head}</header>`;
-      h += rows.length ? rows.map(e => { const L = LK[e.kind] || LK.info, wk = (e.week % W) + 1;
-        return `<div class="gl-row k-${e.kind}"><i class="gl-ic" title="${L[1]}">${L[0]}</i><span class="gl-w">${wk}주</span><span class="gl-t">${logText(e)}</span></div>`; }).join('') : '<div class="gl-empty ux-muted">기록 없음</div>';
-      h += '</section>';
+      const head = S ? `<span class="net ${S.net < 0 ? 'neg' : ''}">순이익 ${S.net >= 0 ? '+' : '−'}${fmt(Math.abs(S.net))}G</span><span class="pk-mut">의뢰 ${S.nq}건 · 성공 ${S.nok}건</span>` : '<span class="pk-tag teal">진행 중</span>';
+      secs.push(`<section class="gl-mo"><header><b>${ml}</b>${head}</header><div class="rows">${rows.length ? rows.map(e => { const L = LK[e.kind] || LK.info, wk = (e.week % W) + 1;
+        return `<div class="lr2 k-${e.kind}"><span class="w">${wk}주</span><span class="k ${LIMP[e.kind] ? 'imp' : ''}">${L[1]}</span><span class="t">${logText(e)}</span></div>`; }).join('') : '<div class="lr2 none"><span></span><span></span><span class="pk-mut">기록 없음</span></div>'}</div></section>`);   /* 줄 앞의 동그란 표를 종류의 글로 · 사망 · 부상 · 떠남만 까닭의 빛 */
     }
-    if (!any) h += '<p class="ux-muted gl-none">해당하는 기록이 없습니다.</p>';
-    return h + '</div></div>';
+    const none = '<p class="pk-mut gl-none">해당하는 기록이 없습니다.</p>';
+    return `<div class="glog"><div class="pk pk-L gl-L"><div class="bk-ear-wrap"><i class="bk-earmk" hidden data-ear="sub:ledger" data-to="장부로"></i></div><div class="pk-h">길드 기록 <small>종류를 골라 봅니다</small></div>${seg}${secs[0] ? `<div class="pk-box gl-box gl-cur">${secs[0]}</div>` : none}</div>`
+      + `<div class="pk pk-R gl-R"><div class="pk-h">지난 기록</div><div class="pk-box gl-box gl-past pk-scroll">${secs.slice(1).join('') || none}</div></div></div>`;   /* 오른쪽 칸은 장의 아래까지 · 그 안에서만 굴러감 */
   }
   // ---------- 로비 배치 모드 (2026-11-12 C단계) ----------
   // 고르면 게임을 멈추고 로비에 칸 표시(초록 = 놓을 수 있음, 빨강 = 막힘). 클릭 = 놓기, 우클릭·Esc·취소 = 그만두기
@@ -3367,7 +3378,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (f === '주점') { const M = s.month || {}, meals = Object.values(M.dishes || {}).reduce((a, b) => a + b, 0); return ['출발 전 식사와 술을 팝니다' + (up ? ' · 1개당 +1G 적용 중' : ''), `이번 달 식사 ${meals} · 술 ${M.drinks || 0} · 수입 ${fmt(Math.round((M.meal || 0) + (M.tavern || 0)))}G · 좌석 ${Gm.seatsOf(s)}석`]; }
     if (f === '판매창구') { const n = Object.values(s.mats || {}).reduce((a, b) => a + (b || 0), 0); return ['소재를 팔아 수입을 얻습니다' + (up ? ' · 1개당 +1G 적용 중' : ''), `보관 중인 소재 ${n}개`]; }
     if (f === '관리소') return ['2차 전직을 할 수 있게 됩니다' + (up ? ' · 수락 확률 +10% 적용 중' : ''), `전직 제안 ${(s.proposals || []).length}건`];
-    if (f === '집무실') return ['리퀘스트 · 메인 퀘스트에 모험가를 지명해 보냅니다', `받은 리퀘스트 ${((s.req && s.req.open) || []).length}건`];   // 2026-11-22 야간 작업 3: 옛 문구(준비 중) · 용어 정리
+    if (f === '집무실') return ['리퀘스트 · 메인 퀘스트에 모험가를 지명해 보냅니다', `받은 리퀘스트 ${((s.req && s.req.open) || []).filter(r => !rqHide.has(r.id)).length}건`];   // 2026-11-22 야간 작업 3: 옛 문구(준비 중) · 용어 정리
     return ['', ''];
   }
   function facCard(f, pt) {
@@ -3516,7 +3527,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       document.addEventListener('pointerup', kEnd); document.addEventListener('pointercancel', () => kEnd(null)); }
     document.addEventListener('click', e => {
       if (!popup) return;
-      { const u = popup === 'meals' && !kAnim && e.target.closest('#popBody .kmat.unk'); if (u) { kToast({ text: '아직 모르는 재료예요. 의뢰에서 처음 얻으면 쓸 수 있어요.' }); return; } }   // 2026-11-24 제보: 「???」 재료는 눌러도 반응이 없어 조합이 안 되는 것처럼 보였음
+      { const u = popup === 'meals' && !kAnim && e.target.closest('#popBody .kmat.unk, #popBody .fd-ti.unk'); if (u) { kToast({ text: '아직 모르는 재료예요. 의뢰에서 처음 얻으면 쓸 수 있어요.' }); return; } }   // 2026-11-24 제보: 「???」 재료는 눌러도 반응이 없어 조합이 안 되는 것처럼 보였음
       { const mt = e.target.closest('[data-mtsel], [data-mtf]'); if (mt && popup === 'trade') { if (mt.dataset.mtsel) mtSel = mt.dataset.mtsel; else mtFlt = mt.dataset.mtf; renderPopup(); return; } }
       { const bc = e.target.closest('[data-bchart], [data-bper]'); if (bc && popup === 'trade') { if (bc.dataset.bchart) buyChart = buyChart === bc.dataset.bchart ? null : bc.dataset.bchart; else buyChartW = +bc.dataset.bper; renderPopup(); return; } }
       { const lk = e.target.closest('[data-lgk]'); if (lk && popup === 'ledger') { lgSel = lk.dataset.lgk || null; renderPopup(); return; } }   // 2026-11-20 장부 항목 → 오른쪽 상세
@@ -3554,7 +3565,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (popup === 'req' || popup === 'raid') { const rx = e.target.closest('[data-rx]'); if (rx) { if (!rx.disabled) rxClick(rx); return; } if (rxDD && !e.target.closest('.rx-menu')) { rxDD = null; renderPopup(); } }   /* 134절 가: 한 장의 누름 · 드롭다운 밖을 누르면 닫음 */
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rdgo], [data-rpl], [data-rpbegin], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
-      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'fort') { UI.close(); if (root.Defense && root.Defense.openView && root.Defense.openView(s)) UI.afterFort = () => { rdPlace = false; UI.open('raid'); }; }   /* 133절 라-6 ㉰ (V-14): 「방어선 보기」를 닫으면 책이 리퀘스트의 침공 쪽으로 펼쳐진 채 */ else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else { earFrom = { pop: 'board', to: '침공 준비로', act: 'raid' }; UI.open('board'); } return; }   /* 107절 5 · 109절 6 · 134절 다-2: 게시판 편성으로 가면 「뒤로 가기 · 침공 준비로」 */
+      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'fort') { UI.close(); UI.afterFort = () => { rdPlace = false; UI.open('raid'); }; if (!(root.Defense && root.Defense.openView && root.Defense.openView(s))) UI.afterFort = null;   /* 140절 바: 「← 침공 준비로」를 그리기 전에 돌아갈 곳을 둠 */; }   /* 133절 라-6 ㉰ (V-14): 「방어선 보기」를 닫으면 책이 리퀘스트의 침공 쪽으로 펼쳐진 채 */ else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } return; }   /* 141절 나 (VN-36 · 42-422): 「게시판 편성」 단추와 그 길(접힌 모서리 「침공 준비로」)을 없앰 */
       if (t.dataset.rpl) { const [id, L] = t.dataset.rpl.split(':'), r = Gm.raidPlace(s, +id, L === 'x' ? null : +L); if (!r.ok) toast(r.why, 'warn'); renderPopup(); return; }   /* 109절 6: 사람을 눌러 선에 넣고 뺌 */
       if (t.dataset.rpbegin) { const r = Gm.raidBegin(s); if (!r.ok) { toast(r.why, 'warn'); return; } rdPlace = false; UI.close(); return; }   /* 109절 1: 「시작」 */
       if (t.dataset.rq === 'raid') { UI.open('raid'); return; }   /* 138절 가-0: 침공 카드 → 「침공」 갈피 */
@@ -3578,7 +3589,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (t.dataset.sall) { sellDo([t.dataset.sall], true); renderPopup(); return; }
       if (t.dataset.snf) { sellDo(Object.values(MATS).filter(m => m.line !== 'food').map(m => m.id), true); renderPopup(); return; }
       if (t.dataset.psel) { promoSel = +t.dataset.psel; renderPopup(); return; }
-      if (t.dataset.lf) { logFilter = t.dataset.lf; renderPopup(); const l = q('#popBody .gl-list'); if (l) l.scrollTop = 0; return; }
+      if (t.dataset.lf) { logFilter = t.dataset.lf; renderPopup(); const l = q('#popBody .gl-past, #popBody .gl-list'); if (l) l.scrollTop = 0; return; }
       if (t.dataset.kmat) { if (kSel.length < 3 && !kSel.includes(t.dataset.kmat)) kSel.push(t.dataset.kmat); kMsg = null; renderPopup(); return; }
       if (t.dataset.kslot) { kSel.splice(+t.dataset.kslot, 1); kMsg = null; renderPopup(); return; }
       if (t.dataset.kcook) {   // 큰 솥 연출(약 1.6초) 뒤 결과. 연출 중 식당 아무 곳이나 누르면 바로 결과
@@ -3700,7 +3711,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   // 2026-11-22 시안 6 반영: 책이 열려 있으면 대화를 미뤘다가 책을 닫을 때 보여 줌 (급한 것: 기본 튜토리얼 · 침공 중 · urgent 표시는 바로)
   const dlgLater = [], dlgOnce = new Set();
   const dlgUrgent = () => (root.Tutorial && root.Tutorial.active && root.Tutorial.active() && s.tut && !s.tut.base) || (root.Invasion && root.Invasion.on);
-  const dlgNextUrgent = () => { const L = Dlg.cur || Dlg.lines.find(x => !x.brk && !x.fn); return !!(L && L.urgent); };   // 지금 줄(없으면 다음 줄)이 urgent 인가
+  const dlgNextUrgent = () => { const L = Dlg.cur || Dlg.lines.find(x => !x.brk && !x.fn); return !!(L && L.urgent); };
+  const dlgRt = () => { const L = Dlg.cur || Dlg.lines.find(x => !x.brk && !x.fn); return !!(L && L.rt); };   /* 141절 가: 침공의 튜토리얼의 말은 세우기 · 싸움 위에서도 바로 */   // 지금 줄(없으면 다음 줄)이 urgent 인가
   // 2026-12-08 P-28 · P-26 (결정 42-184 · 넘김 글 10-12 나): 화면을 가로막는 창이 떠 있는가 — 책(popup) 말고 화면 위에 따로 뜨는 창을 한 곳에 모음.
   //   이름 짓기(#nmPop) · 왕국의 편지(#royLay) · 계약 결산과 길드 승급 카드(.gupG) · 모험가 승급 카드(#gupLay) · 리퀘스트 완료 카드(#rqdLay). 새 창을 지으면 여기에 더함
   //   대화의 장면이 시작될 때(첫 줄 대기)와 장면 사이 쉼에서 이것이 참이면 책이 열려 있을 때와 같이 미룸 → 창이 닫힌 뒤에 대화가 뜸(전: 계약 결산 카드 · 이름 창 뒤에서 대화가 함께 떴음)
@@ -3709,16 +3721,19 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   // 112-4 (111-3 · 결정 42-267): 방어선의 작은 침공 — 배치 화면부터 결과 창을 닫을 때까지 대화창을 띄우지 않고 줄을 세워 둠(raid,lines 판만 · 끝 침공 · 107절의 한 곳 싸움은 그대로)
   const raidHold = () => !!(s && s.raid && (s.raid.st === 'place' || (s.raid.st === 'live' && s.raid.run && s.raid.run.lines) || (root.Defense && root.Defense.on)));
   UI.raidHold = raidHold;
-  const dlgHold = () => raidHold() || ((!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent());   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
+  const dlgHold = () => (raidHold() && !dlgRt()) || ((!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent());   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
   UI.dlgFlush = function () { if (popup || raidHold() || !dlgLater.length) return; const L = dlgLater.splice(0); for (const x of L) UI.say(x); };   /* 112-4: 결과 창을 닫으면(defense.js finish) 미뤄 둔 대사를 뜬 순서대로 */
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (lines && lines.length) lines = lines.filter(L => !(L.stale && L.stale()));   /* 139절 5 */
     if (!lines || !lines.length) return;
     if (opt && opt.urgent) lines = lines.map(L => Object.assign({}, L, { urgent: true }));   // 줄마다 표시해 둬야 첫 줄 대기(Dlg.wait)에서 dlgHold 가 알아봄
-    if (raidHold() && !Dlg.open) { dlgLater.push(lines); return; }   /* 112-4: 방어전 동안은 줄에 (글은 그때의 것 그대로) */
+    if (raidHold() && !Dlg.open && !(opt && opt.rt)) { dlgLater.push(lines); return; }   /* 112-4: 방어전 동안은 줄에 (글은 그때의 것 그대로) */
     if (popup && !(opt && opt.urgent) && !dlgUrgent() && !Dlg.open) { dlgLater.push(lines); UI.reqBadge && UI.reqBadge(); return; }
+    if (opt && opt.rt && Dlg.lines.length) {   /* 141절 가: 침공의 튜토리얼의 말은 줄을 선 다른 대화(책 뒤에서 기다리는 것 포함)보다 먼저 — 지금 장면이 끝난 뒤에 */
+      if (Dlg.cur) { let i = Dlg.lines.findIndex(x => x.brk); if (i < 0) i = Dlg.lines.length; Dlg.lines.splice(i, 0, { brk: true }, ...lines); } else Dlg.lines.unshift(...lines, { brk: true });
+    } else {
     if (Dlg.cur || Dlg.lines.length || Dlg.gap > 0) Dlg.lines.push({ brk: true });   // 앞 장면이 아직 있으면 장면 나눔
-    Dlg.lines.push(...lines);
+    Dlg.lines.push(...lines); }
     if (!Dlg.open && !(Dlg.gap > 0)) next();
   };
   // 리나 초상: 눈 뜬 상반신 + 얼굴 조각(뜸·반쯤·감김)을 캔버스에 겹쳐 그린다. 그림이 없으면 예전 lina_face_* 한 장으로 대신한다.
@@ -3822,7 +3837,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (talkEndQ.length && !rH && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !nmQ.length && !(nmEl && nmEl.classList.contains('on')) && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40 · 42-104): 어두운 덮개의 안내가 떠 있는 동안은 대화 뒤에 여는 책(월말 결산 등)도 기다림 — 안내가 끝난 뒤에 */ const f = talkEndQ.shift(); try { f(); } catch (e) { console.error(e); } }   // P-24: 대화가 모두 끝난 뒤에 여는 책 · 창 (한 번에 하나 — 책이 열리면 다음 것은 닫힌 뒤)
     if (carOpenQ && !rH && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40): 상단의 책도 덮개의 안내가 끝난 뒤에 */ carOpenQ = false; if (Gm.carHere(s).length || rareHere()) { UI.autoPop = 'car'; UI.open('car'); } }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;
-    if (raidHold()) { if (Dlg.wait <= 0) { Dlg.wait = DLG_WAIT; q('#dlg').classList.remove('open'); } stage.ui.classList.remove('dlgOn'); root.Lina.chatting = false; return; }   /* 112-4: 이미 떠 있던 대사도 방어전 동안 접어 둠 → 끝나면 첫 줄 대기부터 다시 */
+    if (raidHold() && !dlgRt()) { if (Dlg.wait <= 0) { Dlg.wait = DLG_WAIT; q('#dlg').classList.remove('open'); } stage.ui.classList.remove('dlgOn'); root.Lina.chatting = false; return; }   /* 112-4: 이미 떠 있던 대사도 방어전 동안 접어 둠 → 끝나면 첫 줄 대기부터 다시 */
     blinkTick(dt);
     if (Dlg.wait > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } stage.ui.classList.add('dlgOn'); Dlg.wait -= dt; if (Dlg.wait <= 0) q('#dlg').classList.add('open'); root.Lina.chatting = true; return; }
     root.Lina.chatting = Dlg.shown < Dlg.cur.text.length;

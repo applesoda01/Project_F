@@ -151,7 +151,7 @@
     const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
     const TS = root.TownSeason, fx = !!(TS && TS.fxStep && SEASON !== 'day'), later = [], gbar = fx ? (...a) => later.push(a) : bar;   /* 129절: 계절의 입자가 있으면 게이지 · 이름표는 입자 뒤에 그림 */
     const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
-    const tags = () => { if (st.view) { const D = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
+    const tags = () => { if (st.view) { const D = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); paperTag(p[0] - cx, p[1] - cy + 34, root.GuildGame.LINE_NAME[L], D[L]); }); return; }   /* 117절 나-1 → 140절 바 (42-419): 선의 이름표 = 종이(이름 14 굵게 · 풀이 12.5) [임시 글] */
     BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); }); };
     if (!fx) tags();
     drawForts(cx, cy, 0);   /* 118-3: 그림이 없는 건물의 도형(뒤) */
@@ -201,14 +201,30 @@
     for (const id of G.FT_IDS) { const lv = G.ftLv(st.s, id), [x, y] = ftAt(id, cx, cy), hov = st.view && st.hov === id, sel = st.view && st.selFt === id, pic = dReady(id);
       if (!top) { if (lv && !pic) drawFtShape(id, x, y, hov || sel); continue; }
       const R = st.view ? ftRow(id) : null;   /* 133절 바 ㉮ (VN-27): 평소의 판에서는 자리마다 늘 보이는 표 — 빈 자리 = 윤곽 + 「짓기 ○○G」 · 지은 건물 = 「Lv n · 올리기 ○○G」 · 돈이 모자라면 흐리게 [출발값] */
-      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.75; g.setLineDash([6, 5]); g.lineWidth = 3; g.strokeStyle = '#fff6e0'; g.fillStyle = 'rgba(255,246,224,.16)'; g.beginPath(); g.ellipse(x, y, 54, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.restore(); ftTag(x, y + 34, G.FT_NAME[id], R && R.cost != null ? `짓기 ${R.cost}G` : '', R && R.why); continue; }
-      lbl(id, lv, x, y); if (R) ftTag(x, y + 52, '', R.cost != null ? `Lv ${lv} · 올리기 ${R.cost}G` : `Lv ${lv} · 최고 단계`, R.cost != null && R.why); }
+      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.75; g.setLineDash([6, 5]); g.lineWidth = sel ? 2.5 : 3; g.strokeStyle = sel ? '#2f7f76' : '#fff6e0'; g.fillStyle = sel ? 'rgba(228,243,238,.35)' : 'rgba(255,246,224,.16)'; g.beginPath(); g.ellipse(x, y, 58, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.restore();
+        if (id === 'ft_bar') paperTag(x, y - 16, '', '방책', { sm: 1, gau: [Math.round(st.bar), Math.round(st.barMax || st.bar)] });
+        paperTag(x, y + 34, '', `${G.FT_NAME[id]}${(G.FT_NAME[id].charCodeAt(G.FT_NAME[id].length - 1) - 0xAC00) % 28 ? '을' : '를'} 지을 자리`, { sm: 1, sel }); continue; }   /* 140절 바: 흐린 글 → 작은 이름표 · 고른 자리는 청록(2px · 옅은 청록 바탕 · 점선 고리) */
+      if (st.view) { if (id === 'ft_bar') paperTag(x, y - 16, '', '방책', { sm: 1, gau: [Math.round(st.bar), Math.round(st.barMax || st.bar)] }); paperTag(x, y + 34, '', `${G.FT_NAME[id]} · Lv ${lv}`, { sm: 1, sel }); continue; }
+      lbl(id, lv, x, y); }
   }
   function drawFtShape(id, x, y, glow) {   // 84절의 도형(그림이 없는 판)
       g.save(); if (glow) { g.shadowColor = '#ffe36b'; g.shadowBlur = 18; }
       if (id === 'ft_tower') { g.fillStyle = '#7a5032'; g.fillRect(x - 16, y - 70, 32, 70); g.fillStyle = '#9a3b26'; g.beginPath(); g.moveTo(x - 24, y - 70); g.lineTo(x, y - 100); g.lineTo(x + 24, y - 70); g.closePath(); g.fill(); g.fillStyle = '#2b1d12'; g.fillRect(x - 6, y - 56, 12, 14); }
       else { const w = id === 'ft_bar' ? 150 : 190; g.fillStyle = '#8c8c86'; g.fillRect(x - w / 2, y - 22, w, 24); g.fillStyle = '#6b6b66'; for (let k = 0; k < w; k += 24) g.fillRect(x - w / 2 + k, y - 30, 14, 10); g.strokeStyle = '#4a4a46'; g.lineWidth = 2; g.strokeRect(x - w / 2, y - 22, w, 24); }
       g.restore(); }
+  const PF = '"MaruBuri",serif';
+  function paperTag(x, y, name, sub, o) {   /* 140절 바: 판 위의 종이 이름표 — 시안의 .tg(1.5px #7a5234 · 둥글기 9 · 여백 5 · 10 · 6) · 작은 것(o.sm)은 여백 3 × 9 · 고른 것(o.sel)은 청록 · o.gau = 방책 막대 64 × 7 */
+    o = o || {}; g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const f1 = `700 14px ${PF}`, f2 = `${o.sel ? 600 : 400} 12.5px ${PF}`; g.font = f1; const w1 = name ? g.measureText(name).width : 0; g.font = f2; const w2 = sub ? g.measureText(sub).width : 0;
+    const gw = o.gau ? 6 + 64 + 6 + g.measureText(`${o.gau[0]} / ${o.gau[1]}`).width : 0, cw = Math.max(w1, w2 + gw), px = o.sm ? 9 : 10, h = o.sm ? 23 : (name && sub ? 43 : 26), w = cw + px * 2, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
+    g.globalAlpha = o.dim ? 0.6 : 1; g.shadowColor = 'rgba(30,20,10,.4)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, o.sel ? '#e4f3ee' : '#fdf3dc'); gr.addColorStop(1, o.sel ? '#e4f3ee' : '#f0e0bf'); g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y0, w, h, 9); g.fill();
+    g.shadowColor = 'transparent'; g.lineWidth = o.sel ? 2 : 1.5; g.strokeStyle = o.sel ? '#2f7f76' : '#7a5234'; g.stroke();
+    const col = o.sel ? '#2f7f76' : '#3a2a1b';
+    if (name && sub) { g.font = f1; g.fillStyle = col; g.textAlign = 'center'; g.fillText(name, x0 + w / 2, y0 + 19); g.font = f2; g.fillText(sub, x0 + w / 2, y0 + 36); }
+    else { g.font = name ? f1 : f2; g.fillStyle = col; let tx = x0 + px; g.fillText(name || sub, tx, y0 + h / 2 + 4.5);
+      if (o.gau) { tx += w2 + 6; g.fillStyle = '#d6c6aa'; g.beginPath(); g.roundRect(tx, y0 + h / 2 - 3.5, 64, 7, 4); g.fill(); g.fillStyle = '#7d9a4e'; g.beginPath(); g.roundRect(tx, y0 + h / 2 - 3.5, 64 * Math.max(0, Math.min(1, o.gau[0] / Math.max(1, o.gau[1]))), 7, 4); g.fill(); g.fillStyle = col; g.fillText(`${o.gau[0]} / ${o.gau[1]}`, tx + 70, y0 + h / 2 + 4.5); } }
+    g.restore(); }
   const ftRow = id => { const v = root.GuildGame.ftView(st.s); return v && v.rows.find(r => r.id === id); };
   function ftTag(x, y, name, act, dim) {   /* 133절 바 ㉮: 이름 · 할 일 한 줄(짙은 판 · 누를 수 있음을 보임) */
     const t = name && act ? name + ' · ' + act : name || act; if (!t) return; g.save(); g.globalAlpha = dim ? 0.55 : 1; g.font = '700 15px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const w = g.measureText(t).width + 22;
@@ -218,15 +234,11 @@
       for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + w2 / 2 - 22 + k * 7, y + 18, 3, 0, Math.PI * 2); g.fillStyle = k < lv ? '#ffd45a' : 'rgba(255,255,255,.25)'; g.fill(); } g.restore();
   }
   function ftHit(px, py) { const G = root.GuildGame, [cx, cy] = camXY(cam.t); for (const id of G.FT_IDS) { const [x, y] = ftAt(id, cx, cy); if (Math.abs(px - x) < (id === 'ft_wall' && ftImgOk(id) ? 130 : 80) && py > y - (id === 'ft_tower' ? (ftImgOk(id) ? 360 : 105) : ftImgOk(id) ? 120 : 45) && py < y + 34) return id; } return null; }
-  function ftCard() {   // 누른 자리의 카드: 이름 · 어느 선 · 지금 → 다음 · [짓기 / 올리기] · 모자라면 흐리게와 까닭 [임시 글]
-    ftList();   /* 133절 바 ㉯: 목록도 함께 */
-    const G = root.GuildGame, v = G.ftView(st.s), r = v && v.rows.find(x => x.id === st.selFt), el = ui.querySelector('.df-slot'); if (!r) { el.innerHTML = ''; return; }
-    const btn = r.lv >= 3 ? '' : `<button class="df-go" data-df="ftbuy" data-id="${r.id}" ${r.why ? 'disabled' : ''}>${r.lv ? `Lv ${r.lv + 1}${r.lv + 1 === 3 ? '으로' : '로'} 올리기` : '짓기'} ${r.cost}G</button>`;
-    el.innerHTML = `<div class="df-card"><button class="df-x" data-df="ftx">✕</button><h3>${r.name} <small>${r.lineName}${r.lv ? ` · Lv ${r.lv}` : ' · 아직 없음'}</small></h3><p>지금: <b>${r.now}</b></p>${r.next ? `<p>다음: <b>${r.next}</b></p>` : ''}${btn}${r.why ? `<p class="df-why">${r.why}</p>` : ''}<p><small>금고 ${fmt(v.gold)}G · 지은 건물은 침공에서 져도 남습니다</small></p></div>`;
-  }
-  function viewTop() {   // 평소의 판의 위 띠: 지금의 값
-    const v = root.GuildGame.ftView(st.s); if (!v) return; const t = `<div class="df-g"><b>1차 숲 어귀 · 주는 피해 +${Math.round(v.tower * 100)}%</b></div><div class="df-g"><b>2차 다리 · 방책 ${v.bar}</b></div><div class="df-g"><b>마을 · 내구 ${v.town}</b></div><span class="df-w">금고 ${fmt(v.gold)}G</span>`;
-    const el = ui.querySelector('.df-top'); if (el && el.innerHTML !== t) el.innerHTML = t; }
+  function ftCard() { ftList(); const el = ui && ui.querySelector('.df-slot'); if (el) el.innerHTML = ''; }   /* 140절 바: 건물을 눌렀을 때 뜨던 창(df-card)의 일은 왼쪽 칸이 맡음 */
+  function viewTop() {   // 평소의 판의 위 띠: 지금의 값 — 140절 바: 115절의 띠와 같은 종이 · 왼쪽 아래의 검은 글(다음 침공)을 여기로 [임시 글]
+    const G = root.GuildGame, v = G.ftView(st.s); if (!v) return; const N = G.LINE_NAME, nm = v.notice ? ((G.raidView && (G.raidView(st.s) || {}).name) || '정체 모를 적') : '';
+    const t = `<span><b>${N[0]}</b> · 주는 피해 +${Math.round(v.tower * 100)}%</span><span><b>${N[1]}</b> · 방책 ${v.bar}</span><span><b>${N[2]}</b> · 마을의 내구 ${v.town}</span><span class="sp"></span><span>금고 <b>${fmt(v.gold)}G</b></span>${v.notice ? `<span>다음 침공 <b>${esc(nm)}</b> · ${v.notice.left}주 뒤</span>` : ''}`;
+    const el = ui.querySelector('.df-top'); if (!el) return; el.classList.add('fv-top'); if (el.innerHTML !== t) el.innerHTML = t; }
   function bar(x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, k)), 5); }
   const MS = 288 / BW;   // 미니맵: 판을 줄인 것 (288 × 165)
   function drawMini(cx, cy) {
@@ -289,7 +301,21 @@
 #defUi .dp-pn .fixb{font-size:13px;font-weight:600;height:26px;padding:0 11px;border-radius:8px;line-height:1;box-sizing:border-box}
 #defUi .dp-go,#defUi .dp-go.okb{font-size:15px;height:33px;padding:0 20px;border-radius:9px;line-height:1;box-sizing:border-box}
 #defUi .dp-pn .sb2{height:20px;padding:0 7px;font-size:13px;border-radius:6px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-#defUi .dp-pn .sb2.st{width:20px;padding:0;font-size:14px}#defUi .dp-pn .pb>b{font-size:14px;font-weight:700;min-width:16px;text-align:center}#defUi .dp-res .two b{display:block;font-size:14px;color:#5a4028;margin-bottom:2px}`;
+#defUi .dp-pn .sb2.st{width:20px;padding:0;font-size:14px}#defUi .dp-pn .pb>b{font-size:14px;font-weight:700;min-width:16px;text-align:center}#defUi .dp-res .two b{display:block;font-size:14px;color:#5a4028;margin-bottom:2px}
+/* 140절 바 (42-419 · VN-38): 방어선 보기 — 시안 V7_1217_fortview_after (화면 px) */
+#defUi .df-top.fv-top{left:400px;top:8px;transform:none;width:1120px;height:50px;box-sizing:border-box;gap:0;padding:0 20px;border-radius:12px;background:linear-gradient(#fdf3dc,#f0e0bf);border:2.5px solid #7a5234;box-shadow:0 3px 8px rgba(30,20,10,.45);color:#3a2a1b;font:400 13.5px var(--hf,"MaruBuri",serif);line-height:normal;white-space:nowrap}
+#defUi .fv-top>span{padding:0 16px;border-right:1.5px solid #cdb893}#defUi .fv-top>span:first-child{padding-left:0}#defUi .fv-top>span:last-child{border:0;padding-right:0}#defUi .fv-top b{font-weight:700}#defUi .fv-top .sp{flex:1;border:0;padding:0}
+#defUi .df-close.fv-back{left:20px;top:12px;height:33px;padding:0 20px;font:600 15px var(--hf,"MaruBuri",serif);line-height:1;color:#3a2a1b;border-radius:9px;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 2px 0 #cdb690;box-sizing:border-box}
+#defUi .df-list.fv-side{left:20px;top:62px;width:330px;min-width:0;box-sizing:border-box;padding:14px 14px 12px;gap:10px;border-radius:12px;background:linear-gradient(#fdf3dc,#f0e0bf);border:2.5px solid #7a5234;box-shadow:0 3px 8px rgba(30,20,10,.45);font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b;line-height:normal}
+#defUi .fv-side h3{margin:0;font-size:17px;font-weight:700}
+#defUi .fv-side .fc{box-sizing:border-box;width:298px;min-height:100px;border-radius:9px;background:#fffaf0;border:1.5px solid #b79a6f;padding:9px 11px 10px;cursor:pointer}
+#defUi .fv-side .fc.on{border:2px solid #2f7f76;background:#e4f3ee}
+#defUi .fv-side .t{display:flex;align-items:baseline;gap:8px}#defUi .fv-side .t b{font-size:16px;font-weight:700}#defUi .fv-side .t small{flex:1;font-size:13px;color:#6b5540}
+#defUi .fv-side .dots{display:flex;gap:4px;align-self:center}#defUi .fv-side .dots i{width:6px;height:6px;border-radius:50%;background:#cdbfa6}#defUi .fv-side .dots i.on{background:#c98a2e}
+#defUi .fv-side .fx{font-size:13px;margin-top:4px;line-height:1.45}#defUi .fv-side .fx em{font-style:normal;color:#6b5540}
+#defUi .fv-side .ac{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:7px}#defUi .fv-side .why{font-size:13px;color:#9a5b3a}
+#defUi .fv-side .fvb{height:26px;padding:0 11px;font:600 13px var(--hf,"MaruBuri",serif);line-height:1;color:#3a2a1b;border-radius:8px;border:1.5px solid #a8782f;background:linear-gradient(#fbe7a6,#e8bb5e);box-shadow:0 2px 0 #b98b3c;cursor:pointer;white-space:nowrap}#defUi .fv-side .fvb:disabled{opacity:.45;cursor:default}
+#defUi .fv-side .mut{font-size:13px;color:#7a6550;line-height:1.4}`;
   function build() {
     if (!cv) { const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
       cv = document.createElement('canvas'); cv.id = 'defCv'; cv.width = VW; cv.height = VH; stage.ui.appendChild(cv); g = cv.getContext('2d');
@@ -300,12 +326,13 @@
       cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (!st || !st.view || !d || d.moved > 8) return; const [px, py] = toB(e), id = ftHit(px, py); st.selFt = id; ftCard(); });   /* 117절: 평소의 판 — 누르면 그 자리의 카드 (끌기와 가름) */
       root.addEventListener('keydown', e => { if (e.key === 'Escape' && DF.on && st && st.view) { if (st.selFt) { st.selFt = null; ftCard(); } else closeView(); } }); }
     cv.style.display = 'block'; ui.style.display = 'block';
-    ui.innerHTML = '<div class="df-top"></div><canvas class="df-mini" width="288" height="165"></canvas>' + (st && st.view ? '<button class="df-close" data-df="close">닫기</button><div class="df-note"></div><div class="df-list"></div>' : '<div class="df-sp"><button data-df="sp" data-v="1" class="on">×1</button><button data-df="sp" data-v="2">×2</button><button data-df="sp" data-v="4">×4</button></div>') + '<div class="df-slot"></div>';
+    ui.innerHTML = '<div class="df-top"></div><canvas class="df-mini" width="288" height="165"></canvas>' + (st && st.view ? `<button class="df-close fv-back" data-df="close">← ${root.UI && root.UI.afterFort ? '침공 준비로' : '닫기'}</button><div class="df-list fv-side"></div>` : '<div class="df-sp"><button data-df="sp" data-v="1" class="on">×1</button><button data-df="sp" data-v="2">×2</button><button data-df="sp" data-v="4">×4</button></div>') + '<div class="df-slot"></div>';
     mm = ui.querySelector('.df-mini'); mm.addEventListener('click', e => { if (!st) return; const r = mm.getBoundingClientRect(), k = r.width / 288, x = (e.clientX - r.left) / k / MS, y = (e.clientY - r.top) / k / MS; cam.t = camFor(x, y); st.camGoal = null; cam.hand = st.t; });   // 미니맵을 누르면 그곳으로
   }
-  function ftList() {   /* 133절 바 ㉯: 자리 셋의 목록(이름 · 어느 선 · 지금 단계 · 값) — 누르면 그 자리로 옮겨 가고 카드가 열림 */
+  function ftList() {   /* 133절 바 ㉯ → 140절 바 (42-419 · VN-38): 왼쪽 종이 판 — 건물의 칸(298 × 100) · 짓기 단추 · 까닭은 옆에 · 칸을 누르면 그 자리로(고른 것 = 청록) */
     const el = ui && ui.querySelector('.df-list'), v = st && st.view && root.GuildGame.ftView(st.s); if (!el || !v) return;
-    el.innerHTML = '<b class="df-lh">방어 건물</b>' + v.rows.map(r => `<button class="df-li${r.cost != null && r.why ? ' dim' : ''}${st.selFt === r.id ? ' on' : ''}" data-df="ftgo" data-id="${r.id}"><b>${r.name}</b><small>${r.lineName} · ${r.lv ? 'Lv ' + r.lv : '아직 없음'}${r.cost != null ? ` · ${r.lv ? '올리기' : '짓기'} ${r.cost}G` : ' · 최고 단계'}</small></button>`).join(''); }
+    const whyT = r => r.lv >= 3 ? '다 올렸습니다' : r.why ? (/^\d+G 모자랍니다$/.test(r.why) ? '금고가 ' + r.why : r.why) : '';
+    el.innerHTML = '<h3>방어 건물</h3>' + v.rows.map(r => `<div class="fc${st.selFt === r.id ? ' on' : ''}" data-df="ftgo" data-id="${r.id}"><div class="t"><b>${r.name}</b><small>${r.lineName} · ${r.lv ? 'Lv ' + r.lv : '아직 없음'}</small><span class="dots">${[0, 1, 2].map(k => `<i class="${k < r.lv ? 'on' : ''}"></i>`).join('')}</span></div><div class="fx">${r.lv ? `<em>지금</em> ${esc(r.now)}${r.next ? ` → <em>다음</em> ${esc(r.next)}` : ''}` : `<em>지으면</em> ${esc(r.next || '')}`}</div><div class="ac">${whyT(r) ? `<span class="why">${whyT(r)}</span>` : ''}${r.cost != null ? `<button class="fvb go" data-df="ftbuy" data-id="${r.id}" ${r.why ? 'disabled' : ''}>${r.lv ? '올리기' : '짓기'} ${r.cost}G</button>` : ''}</div></div>`).join('') + '<div class="mut">건물은 세 번까지 올릴 수 있습니다 · 지은 건물은 침공에서 져도 남습니다</div>'; }
   /* ===== 138절 다 · 라 (결정 42-403 ~ 42-406 · 시안 v7_1217/src/V7_1217_raid_prep_popup · raid_result_popup.html): 위의 띠 · 정비 창 · 결과 창 — 화면 px 그대로(판은 1920 × 1080) ===== */
   const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'], esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rvOf = () => { const G = root.GuildGame; return (G.raidView && st && st.s && G.raidView(st.s)) || {}; };
@@ -317,7 +344,7 @@
     const ln = L => { const o = sum(L); return gz(N[L], o.h, o.m, !o.n, st.broken[L] != null); };
     el.classList.add('dh');
     el.innerHTML = ln(0) + ln(1) + gz('방책', st.bar, st.barMax || st.bar, false, false) + ln(2) + gz('마을', st.town, st.townMax, false, false)
-      + `<div class="wvn">무리 ${Math.min(st.wave + 1, st.total)} / ${st.total}<small>${esc(rvOf().name || '정체 모를 무리')}</small></div>`;
+      + `<div class="wvn">무리 ${Math.min(st.wave + 1, st.total)} / ${st.total}<small>${esc(rvOf().name || '정체 모를 적')}</small></div>`;
     // 게이지 = 그 선에 선 사람의 체력의 합 (규칙이 준 기록을 재생한 값)
   }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
@@ -325,7 +352,7 @@
     const G = root.GuildGame, v = G.mainLiveView(st.s); if (!v) return; st.bar = v.bar; st.town = v.town; st.wave = v.wave;
     const RV = rvOf(), wk = (RV.waves || [])[v.wave] || {}, nx = v.next, gold = st.s.gold, pr = v.price;
     const way = nx ? (nx.sky == null ? '' : nx.sky ? ' · 하늘로 옵니다(1 · 2차를 건너뜀)' : ' · 땅으로 옵니다') : '';
-    const nxT = nx ? `${wk.name ? esc(wk.name) : '정체 모를 무리'}${nx.boss ? (wk.name ? ' (우두머리)' : '') : wk.n != null ? ' ×' + wk.n : ''}${way}` : '';
+    const nxT = nx ? `${wk.name ? esc(wk.name) : '정체 모를 적'}${nx.boss ? (wk.name ? ' (우두머리)' : '') : wk.n != null ? ' ×' + wk.n : ''}${way}` : '';
     const tipAdd = `물약 1개 · ${pr}G|금고 ${fmt(gold)}G → ${fmt(gold - pr)}G\n체력이 낮아지면 스스로 마십니다 · 최대 체력의 ${potHeal()}% 회복 · 한 사람 3개까지`;
     const unit = u => { const k = u.hp / Math.max(1, u.maxHp), poor = gold < pr, full = u.pots >= 3, addWhy = full ? '한 사람 3개까지' : poor ? '금고가 모자랍니다' : null;
       const add = (lab, cls) => `<button class="sb2${cls || ''}${lab === '+' ? ' st' : ''}" data-df="pot" data-id="${u.id}" data-n="1" ${addWhy ? `disabled title="${addWhy}"` : `title="${esc(tipAdd)}"`}>${lab}</button>`;
@@ -385,7 +412,7 @@
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI && root.UI.close) root.UI.close(); if (root.Town && root.Town.active) root.Town.close();
     seasonPick(s); build(); document.body.classList.add('invOn'); cam.t = 0; camTo(1, true); cam.t = st.camGoal; st.camGoal = null;
-    const v = G.ftView(s), nt = ui.querySelector('.df-note'); if (nt) { nt.textContent = v.notice ? `다음 침공: ${(G.raidView && (G.raidView(s) || {}).name) || '정체 모를 무리'} · ${v.notice.left}주 뒤` : '';   /* 133절 라-7: 정찰로 알기 전에는 책과 같이 「정체 모를 무리」 */ nt.style.display = v.notice ? '' : 'none'; }   // [임시 글]
+    /* 140절 바: 다음 침공의 글은 위의 띠로(viewTop) */
     ftList(); { const T = s.tut || (s.tut = { seen: {} }), S = T.seen || (T.seen = {}); if (!S.dfView) { S.dfView = s.week + 1; banner('여기서 방어 건물을 짓습니다', '자리를 누르거나 왼쪽 목록에서 고르세요', 2.8); } }   /* 133절 바 ㉯ ㉰ [임시 글] — 처음 한 번 */
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
   }
