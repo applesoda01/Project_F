@@ -1,0 +1,183 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:MB;src:url(MaruBuri-Regular.woff2);font-weight:400}
+@font-face{font-family:MB;src:url(MaruBuri-SemiBold.woff2);font-weight:600}
+@font-face{font-family:MB;src:url(MaruBuri-Bold.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;background:linear-gradient(#efe2c6,#e6d5b4);font-family:MB,serif;color:#3a2a1b;position:relative;overflow:hidden}
+.pg{position:absolute;left:1064px;top:172px;width:606px;height:748px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.hd h1{font-size:27px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bdg{font-size:13px;font-weight:700;color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px}
+.hd .meta{font-size:14px;color:#6b5540;text-align:right;line-height:1.45}
+.sec{font-size:15px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:400;color:#8a745c;font-size:13px}
+.card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.btn{font-family:MB;font-size:15px;font-weight:600;color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690;white-space:nowrap}
+.btn.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.btn.off{opacity:.45}
+.why{font-size:13px;color:#9a5b3a}
+.mut{font-size:13px;color:#7a6550}
+.wave{display:flex;gap:10px}
+.wv{width:96px;height:84px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.wv img{height:62px;opacity:.88}
+.wv b{position:absolute;left:8px;top:5px;font-size:14px;color:#5a4028}
+.wv i{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:24px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.bar{height:12px;border-radius:6px;background:#d6c6aa}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.row+.row{border-top:1px solid #e3d3b6}
+.num{width:26px;height:26px;border-radius:50%;background:#5a4028;color:#fbf3e0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.num.dn{background:#cdb893}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px;font-weight:700}
+.rt div{font-size:13px;color:#6b5540;margin-top:1px}
+.pick{font-family:MB;font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;padding:6px 10px;white-space:nowrap}
+.list{flex:1;min-height:0;overflow:hidden;position:relative;padding-right:14px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e3d3b6;font-size:15px}
+.li b{font-weight:700;font-size:16px}
+.li span small{color:#6b5540;font-size:13px}
+.sb{position:absolute;right:2px;top:2px;bottom:2px;width:6px;border-radius:3px;background:#e0d0b2}
+.sb:after{content:"";position:absolute;left:0;right:0;top:0;height:55%;border-radius:3px;background:#8a6f4f}
+.good{color:#3d6b2c;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl{padding:9px 10px;display:flex;gap:9px;align-items:center;min-height:58px}
+.tl .ic{width:36px;height:36px;border-radius:50%;border:1.5px dashed #b79a6f;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a745c}
+.tl b{font-size:15px;font-weight:700;display:block}
+.tl small{font-size:12px;color:#7a6550}
+.tl.on{border:2px solid #2f7f76;background:rgba(228,243,238,.9)}
+.tl.lk{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;padding:5px 10px;background:#fffaf0}
+.chip.on{border:2px solid #2f7f76;background:#e4f3ee;font-weight:600}
+.chip.no{opacity:.5}
+.tlw{position:relative;height:74px;margin:2px 6px 0}
+.tln{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.tlf{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26;width:2%}
+.tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap}
+.tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px}
+.tk.now:before{background:#9a3b26;border-color:#9a3b26}
+.tk b{display:block;color:#3a2a1b;font-size:14px}
+.cap{position:absolute;left:34px;top:38px;font:700 34px MB;color:#fff;background:#2b1e14;border:3px solid #f1c75a;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+
+.row.s{padding:8px 14px}.row.s .rt b{font-size:15px}
+.off b{color:#bdb2a2!important}.off .rt div{color:#c9bfb0}
+
+.pg>*{flex:none}
+.wv .nm{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;font-weight:600;color:#3a2a1b;background:rgba(255,251,242,.85)}
+.wv img.c{height:58px;opacity:1;margin-bottom:14px}
+.r{padding:7px 14px}
+.r+.r{border-top:1px solid #e3d3b6}
+.r .l1{display:flex;align-items:center;gap:10px;min-height:32px}
+.r .l1 b{font-size:15px;font-weight:700;flex:1}
+.r .l2{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#6b5540;margin-top:1px}
+.r.off b{color:#bdb2a2}.r.off .l2{color:#c9bfb0}
+.seg{display:flex;gap:4px}
+.seg span{font-size:12.5px;border:1.5px solid #b79a6f;border-radius:8px;padding:2px 8px;background:#fffaf0;color:#3a2a1b;white-space:nowrap}
+.seg span.val{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.out{color:#2f7f76}.st.ok{color:#3d6b2c}
+.btn{padding:5px 12px;font-size:14px}.pick{padding:5px 9px;font-size:13.5px}
+.fill{height:12px;border-radius:6px;background:#7d9a4e;width:62%}
+
+.tlw{height:74px}
+.r{padding:8px 16px}
+.r .l1{gap:12px;min-height:32px}
+.r .l2{margin-top:4px;justify-content:flex-start;gap:14px}
+.seg{gap:8px}
+.seg span{padding:3px 11px;font-size:13px}
+.btn{padding:6px 14px}
+
+.dd{position:absolute;top:40px;width:330px;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;box-shadow:0 6px 14px rgba(60,40,20,.25);z-index:5;overflow:hidden}
+.dd div{display:flex;justify-content:space-between;white-space:nowrap;padding:7px 12px;font-size:14px;border-bottom:1px solid #eadcc2}
+.dd div.on{background:#e4f3ee;font-weight:600}
+.dd small{color:#7a6550;font-size:12.5px}
+
+body{padding:20px 34px}
+h1.T{font-size:30px;font-weight:700;display:flex;align-items:baseline;gap:14px}
+h1.T small{font-size:15px;font-weight:400;color:#6b5540}
+.G{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.g{background:rgba(255,251,242,.82);border:1px solid #d9c5a2;border-radius:12px;padding:13px 16px 11px;height:310px;display:flex;flex-direction:column;gap:10px;position:relative}
+.g h2{font-size:18px;font-weight:700;display:flex;align-items:center;gap:9px}
+.g h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#f1c75a;border:2px solid #2b1e14;display:flex;align-items:center;justify-content:center;font-size:16px}
+.g h2 em{font-style:normal;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-left:auto}
+.g h2 em.o{background:#e3d3b6;color:#5a4028}.g h2 em.n{background:#2f7f76;color:#fff}
+.g .cp{margin-top:auto;font-size:12.5px;color:#6b5540;line-height:1.45;border-top:1px dashed #d9c5a2;padding-top:7px}
+.g .cp b{color:#9a3b26;font-weight:600}
+.rowx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bx{border-radius:9px;padding:7px 10px;font-size:14px;line-height:1.3}
+.bx small{display:block;font-size:12px;color:#6b5540}
+.bx.b{background:#fffaf0;border:1.5px solid #b79a6f}
+.bx.s{background:#e4f3ee;border:2px solid #2f7f76}
+.bx.e{border:1.5px dashed #c9a46a;color:#a08a6c}
+.bx.x{background:#fffaf0;border:1.5px solid #b79a6f}.bx.x b{color:#b9ad9c;font-weight:400}.bx.x small{color:#9a5b3a}
+.lab{font-size:12px;color:#8a745c;text-align:center;margin-top:3px}
+.col{display:flex;flex-direction:column;align-items:center}
+.tag{font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:2px 8px}
+.tag.r{background:#9a3b26}.tag.t{background:#2f7f76}.tag.k{background:#6b4a2e}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{font-size:13px;font-weight:700;color:#5a4028;text-align:left;padding:3px 6px;border-bottom:1.5px solid #b79a6f}
+.tb td{padding:5px 6px;border-bottom:1px solid #e3d3b6}
+.tb .n{text-align:right}
+.tb tr.on td{background:#e4f3ee;box-shadow:inset 0 2px 0 #2f7f76, inset 0 -2px 0 #2f7f76}
+.mb{height:12px;border-radius:6px;background:#d6c6aa;overflow:hidden;flex:1}
+.mb u{display:block;height:100%}
+.tipx{background:#fffaf0;border:1.5px solid #7a5234;border-radius:9px;box-shadow:0 5px 12px rgba(40,25,10,.3);padding:8px 12px;font-size:13.5px;line-height:1.5;display:inline-block}
+.tipx b{font-size:15px}.tipx small{display:block;font-size:12.5px;color:#6b5540}
+.lk{color:#6b4a2e;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.no{position:relative;opacity:.9}
+.bad{font-size:12px;color:#9a3b26;font-weight:700}
+.sb2{font-family:MB;font-size:13px;font-weight:600;border:1.5px solid #b79a6f;border-radius:7px;background:linear-gradient(#fffaf0,#f1e3c8);padding:1px 9px;box-shadow:0 1.5px 0 #cdb690;color:#3a2a1b}
+.g .btn,.g .pick,.g .chip,.g .seg span,.g .sb2{height:26px;display:inline-flex;align-items:center;padding:0 11px;font-size:13px;border-radius:8px}
+.g .sb2{height:20px;padding:0 7px;border-radius:6px;font-size:13px}
+.g .sb2.q{width:20px;padding:0;justify-content:center;font-size:14px;line-height:1}
+.g b.cnt{font-size:14px;min-width:16px;text-align:center}
+.g .seg{gap:5px}
+.g .btn.big{height:33px;font-size:15px;padding:0 20px;border-radius:9px}
+.g .ddx{font-size:13px;width:214px}.g .ddx div{padding:0 11px;height:26px;align-items:center}.g .ddx div.on{font-weight:400}.g .ddx small{font-size:13px;color:#8a745c}
+.hl{position:relative}
+.hl:before,.hl:after{content:"";position:absolute;left:-6px;right:-6px;border-top:1px dashed #2f7f76}
+.hl:before{top:0}.hl:after{top:26px}
+.g .bx.sm{padding:0 9px;font-size:13px;height:26px;display:inline-flex;align-items:center;gap:5px;line-height:1}
+.scr{height:112px;border:1px solid #d9c5a2;border-radius:10px;background:rgba(255,251,242,.8);position:relative;overflow:hidden;padding:4px 18px 4px 10px;font-size:14px}
+.scr div{padding:5px 2px;border-bottom:1px solid #e3d3b6}
+.scr:after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;background:linear-gradient(rgba(243,232,210,0),rgba(243,232,210,.95))}
+.ddx{width:230px;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;box-shadow:0 6px 14px rgba(60,40,20,.25);overflow:hidden;font-size:14px}
+.ddx div{display:flex;justify-content:space-between;padding:6px 11px;border-bottom:1px solid #eadcc2}
+.ddx div.on{background:#e4f3ee;font-weight:600}
+.ddx small{color:#7a6550;font-size:12.5px}
+</style><body><h1 class="T">책의 부품표 <small>모든 쪽이 이 열두 가지만 씁니다 · 번호로 고칠 곳을 말씀해 주십시오 · 글자 크기는 따로 여쭙니다</small></h1><div class="G"><div class="g"><h2><i>1</i>칸 — 넷뿐<em class="o">정해짐</em></h2><div class="rowx" style="align-items:flex-start">
+<div class="col"><div class="bx b"><b>약초 수프</b><small>체력 +10%</small></div><div class="lab">칸</div></div>
+<div class="col"><div class="bx s"><b>약초 수프</b><small>체력 +10%</small></div><div class="lab">고른 것</div></div>
+<div class="col"><div class="bx e" style="padding:15px 16px">빈 자리</div><div class="lab">빈 자리</div></div>
+<div class="col"><div class="bx x"><b>약초 수프</b><small>소금 없음</small></div><div class="lab">못 하는 것</div></div></div><div class="cp">12-16에 정하신 것. <b>없앨 것:</b> 주황 테두리(선물) · 베이지 바탕과 붉은 띠(명부) · 흰 칸에 굵은 테두리와 그림자(음식 · 길드 기록) · 꺾쇠 테두리(선물) · 빗금(음식)</div></div><div class="g"><h2><i>2</i>단추 — 넷뿐 · 크기는 셋뿐<em class="o">정해짐</em></h2><div class="rowx hl" style="align-items:flex-start;gap:9px;flex-wrap:nowrap">
+<div class="col"><button class="btn">방어선 보기</button><div class="lab">보통</div></div>
+<div class="col"><button class="btn go">보내기 30G</button><div class="lab">실행</div></div>
+<div class="col"><span class="seg"><span>10%</span><span class="val">20%</span></span><div class="lab">고른 값</div></div>
+<div class="col"><button class="btn off">보내기</button><div class="lab">못 누름</div></div></div>
+<div class="mut" style="white-space:nowrap"><b style="color:#3a2a1b">보통 — 글자 13 · 높이 26.</b> 한 줄에 놓이는 것은 모두 이 크기</div>
+<div class="rowx" style="gap:7px;flex-wrap:nowrap"><span class="pick">보통 80G ▾</span><span class="chip on">능력치</span><span class="mut" style="white-space:nowrap">드롭다운 · 갈래도</span></div>
+<div class="rowx" style="gap:6px;flex-wrap:nowrap"><button class="sb2 q">−</button><b class="cnt">1</b><button class="sb2 q">+</button><button class="sb2">+ 물약</button><button class="sb2">+5</button><span class="mut" style="white-space:nowrap"><b style="color:#3a2a1b">작은 — 높이 20.</b> 칸 안에서 세고 더하는 단추</span></div>
+<div class="rowx" style="gap:9px;flex-wrap:nowrap"><button class="btn go big">맞서기</button><span class="mut" style="white-space:nowrap"><b style="color:#3a2a1b">큰 — 글자 15 · 높이 33.</b> 쪽 · 창의 마지막 단추 하나</span></div><div class="cp">12-16에 정하신 것 + <b>「고른 값」의 글자 크기에 맞춰 작게(12-17).</b> <b>없앨 것:</b> 회색 네모 · 알약 모양 · 고딕 글씨</div></div><div class="g"><h2><i>3</i>고르는 것 — 드롭다운<em class="o">정해짐</em></h2><div class="rowx" style="align-items:flex-start;gap:14px"><div class="col"><span class="pick">보통 80G ▾</span><div class="lab">닫힘</div><span class="pick" style="margin-top:10px">신입 ▾</span></div>
+<div class="ddx"><div><span>작게 40G</span><small>체력 −5%</small></div><div class="on"><span>보통 80G</span><small>체력 −10%</small></div><div style="border:0"><span>크게 140G</span><small>체력 −18%</small></div></div></div><div class="cp">닫힘과 연 목록의 글자가 같음(13 · 같은 굵기 · 줄 높이 26). 고른 줄은 청록 바탕으로만 · 오른쪽 덧글은 빛만 옅게. <b>고칠 곳:</b> 모험가 카드 위의 드롭다운(잘림 · V-16)</div></div><div class="g"><h2><i>4</i>갈래 — 한 쪽 안에서 보는 것을 바꿈<em class="n">새로 정함</em></h2><div class="chips"><span class="chip on">능력치</span><span class="chip">장비</span><span class="chip">스킬</span><span class="chip">경력</span></div>
+<div class="chips" style="margin-top:4px"><span class="chip on">모두</span><span class="chip">의뢰</span><span class="chip">원정</span><span class="chip">침공</span><span class="chip">시설</span></div>
+<div class="mut">고른 갈래는 「고른 것」의 청록 · 한 줄 · 바깥 테두리 없음</div><div class="cp"><b>하나로 모을 것:</b> 명부의 폴더 모양 탭 넷 · 길드 기록의 알약 거르개 다섯 · 던전의 「정복 · 보상 보기 ▾」</div></div><div class="g"><h2><i>5</i>딱지 — 종류를 알리는 작은 표<em class="n">새로 정함</em></h2><div class="rowx"><span class="tag r">침공</span><span class="tag r">새 부탁</span><span class="mut">급함 · 지금 봐야 함</span></div>
+<div class="rowx"><span class="tag t">진행 중</span><span class="tag t">원정 중</span><span class="mut">지금 하고 있음</span></div>
+<div class="rowx"><span class="tag k">던전</span><span class="tag k">마을 사람</span><span class="tag k">싸움</span><span class="mut">종류</span></div>
+<div class="mut">네모(둥글기 6) · 흰 글 13px 굵게 · 빛은 이 셋뿐</div><div class="cp"><b>하나로 모을 것:</b> 초록 「진행 중」(길드 기록) · 던전 길의 제각각인 딱지 · 붉은 알약 「새 부탁」 · 청록 「마을 사람」</div></div><div class="g"><h2><i>6</i>글의 빛 — 뜻마다 하나<em class="n">새로 정함</em></h2><div style="display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px;align-items:baseline">
+<span class="st ok">✓ 해냄 · 버팀 · 유리</span><span class="mut">잘됨 — 초록 굵게</span>
+<span class="st out">나가 있음</span><span class="mut">하는 중 — 청록 굵게</span>
+<span class="why">정찰 3단계 뒤</span><span class="mut">못 하는 까닭 — 붉은 갈색 보통</span>
+<span class="mut" style="font-size:14px">창고의 가지 11개</span><span class="mut">덧붙이는 설명 — 옅은 갈색</span>
+<span class="lk">다른 리퀘스트</span><span class="mut">누르면 넘어가는 글 — 갈색 밑줄</span></div><div class="cp"><b>없앨 것:</b> 분홍 글(음식 · 선물) · 주황 글(선물) · 굵은 빨강(던전) · 파란 글씨(길드 기록) · 굵은 검정의 까닭(정비 창) · 기울인 글</div></div><div class="g"><h2><i>7</i>수량<em class="n">새로 정함</em></h2><div class="rowx" style="gap:18px"><span style="font-size:15px"><b>약초</b> ×3</span><span class="mut">개수는 글로</span></div>
+<div class="rowx" style="gap:18px"><span class="rowx" style="gap:6px"><button class="sb2 q">−</button><b class="cnt">1</b><button class="sb2 q">+</button></span><span class="mut">세는 단추 — 20 × 20 · 숫자 14</span></div>
+<div class="rowx" style="gap:18px"><button class="sb2">+ 물약</button><span class="mut">0일 때는 「+」 하나만 — 흐린 「−」를 두지 않음</span></div>
+<div class="rowx" style="gap:8px"><button class="sb2">+1</button><button class="sb2">+5</button><button class="sb2">+10</button><span class="mut">값은 올리면 뜨는 풍선으로</span></div><div class="cp">칸 안의 단추는 모두 높이 20(글자보다 커 보이지 않게 · 12-17). <b>없앨 것:</b> 회색 알약의 수량 · 까닭 없이 흐린 「−」 · 단추 안의 「1G」</div></div><div class="g"><h2><i>8</i>표<em class="n">새로 정함</em></h2><table class="tb"><tr><th>층</th><th>나오는 것</th><th class="n">정복</th></tr>
+<tr><td>1층</td><td>고블린 · 슬라임</td><td class="n">50%</td></tr><tr class="on"><td>2층</td><td>고블린 궁수</td><td class="n">0%</td></tr><tr><td>3층</td><td class="mut">아직 모름</td><td class="n">—</td></tr></table>
+<div class="mut">머리 줄은 굵은 글과 아래 줄뿐(띠 없음) · 숫자는 오른쪽 맞춤 · 고른 줄은 청록</div><div class="cp"><b>고칠 곳:</b> 던전의 표 머리 띠 · 길드 기록의 줄 앞 동그란 표(뜻을 글로)</div></div><div class="g"><h2><i>9</i>막대<em class="n">새로 정함</em></h2><div class="rowx"><span style="font-size:13.5px;font-weight:600;width:44px">체력</span><div class="mb"><u style="width:100%;background:#7d9a4e"></u></div><span style="font-size:12.5px">236 / 236</span></div>
+<div class="rowx"><span style="font-size:13.5px;font-weight:600;width:44px">체력</span><div class="mb"><u style="width:64%;background:#d8b04a"></u></div><span style="font-size:12.5px">104 / 162</span></div>
+<div class="rowx"><span style="font-size:13.5px;font-weight:600;width:44px">방책</span><div class="mb"><u style="width:22%;background:#9a3b26"></u></div><span style="font-size:12.5px">22 / 100</span></div>
+<div class="mut">숫자를 늘 옆에 · 빛은 초록 → 노랑(75% 아래) → 붉은 갈색(30% 아래)<br>여러 빛을 한 막대에 쓰면 아래에 풀이(빛의 점 + 글)</div><div class="cp"><b>고칠 곳:</b> 숫자 없는 체력 막대(정비 창) · 「길드의 발달 방향」의 다섯 빛(명부 — 풀이가 없음)</div></div><div class="g"><h2><i>10</i>빛만으로 알리지 않음<em class="n">새로 정함</em></h2><div class="rowx" style="gap:10px"><span class="bad">✗</span><div class="bx b sm" style="box-shadow:inset 5px 0 0 #b0503c;padding-left:14px;overflow:hidden"><b>테오</b></div><div class="bx b sm" style="box-shadow:inset 5px 0 0 #4a78a8;padding-left:14px;overflow:hidden"><b>웨스</b></div><span class="mut">줄 왼쪽의 빛 띠</span></div>
+<div class="rowx" style="gap:10px"><span class="st ok">✓</span><div class="bx b sm"><b>테오</b> <span class="mut" style="font-size:12px">전사 Lv 3</span></div><div class="bx b sm"><b>웨스</b> <span class="mut" style="font-size:12px">마법사 Lv 2</span></div></div>
+<div class="mut">빛에는 늘 글이나 표를 함께 둡니다. 뜻이 없는 빛은 뺍니다.</div><div class="cp"><b>고칠 곳:</b> 명부의 빛 띠 · 직업마다 다른 글씨의 빛 · 초상 옆의 점 / 음식의 초록 테두리 소재 — 뜻을 코드에서 확인해 글로</div></div><div class="g"><h2><i>11</i>설명 풍선<em class="n">새로 정함</em></h2><div><button class="sb2" style="border-color:#2f7f76;box-shadow:0 0 0 2px rgba(47,127,118,.35)">+ 물약</button></div>
+<div class="tipx"><b>물약 1개 · 2G</b> <span style="margin-left:6px">금고 90G → 88G</span><small>체력이 낮아지면 스스로 마십니다 · 최대 체력의 30%</small></div>
+<div class="mut">첫 줄 굵게(무엇 · 얼마) · 둘째 줄 작게(풀이)</div><div class="cp">값 · 효과 · 못 하는 까닭을 올리면 알림. <b>없앨 것:</b> 선물 쪽 아래의 흰 띠 설명 → 풍선이나 칸 안의 둘째 줄로</div></div><div class="g"><h2><i>12</i>굴리기 — 장은 그대로, 목록만<em class="o">정해짐</em></h2><div class="scr"><div>테오 <span class="mut">전사 Lv 3</span></div><div>오웬 <span class="mut">전사 Lv 1</span></div><div>웨스 <span class="mut">마법사 Lv 2</span></div><div>토빈 <span class="mut">도적 Lv 2</span></div><span class="sb"></span></div>
+<div class="mut">굴림 막대는 목록의 안쪽 · 너비 6 · 아래에 더 있으면 옅은 그림자</div><div class="cp">12-16에 정하신 것. <b>고칠 곳:</b> 모험가 카드의 장이 굴러감(V-17) · 명부의 굴림 막대가 제목 옆부터 · 길드 기록의 굴림 막대가 카드 밖</div></div></div></body>
