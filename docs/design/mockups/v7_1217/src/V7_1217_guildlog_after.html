@@ -1,0 +1,182 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:MB;src:url(MaruBuri-Regular.woff2);font-weight:400}
+@font-face{font-family:MB;src:url(MaruBuri-SemiBold.woff2);font-weight:600}
+@font-face{font-family:MB;src:url(MaruBuri-Bold.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;background:url(base2.png) 0 0/1920px 1080px no-repeat;font-family:MB,serif;color:#3a2a1b;position:relative;overflow:hidden}
+.pg{position:absolute;left:1064px;top:172px;width:606px;height:748px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.hd h1{font-size:27px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bdg{font-size:13px;font-weight:700;color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px}
+.hd .meta{font-size:14px;color:#6b5540;text-align:right;line-height:1.45}
+.sec{font-size:15px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:400;color:#8a745c;font-size:13px}
+.card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.btn{font-family:MB;font-size:15px;font-weight:600;color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690;white-space:nowrap}
+.btn.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.btn.off{opacity:.45}
+.why{font-size:13px;color:#9a5b3a}
+.mut{font-size:13px;color:#7a6550}
+.wave{display:flex;gap:10px}
+.wv{width:96px;height:84px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.wv img{height:62px;opacity:.88}
+.wv b{position:absolute;left:8px;top:5px;font-size:14px;color:#5a4028}
+.wv i{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:24px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.bar{height:12px;border-radius:6px;background:#d6c6aa}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.row+.row{border-top:1px solid #e3d3b6}
+.num{width:26px;height:26px;border-radius:50%;background:#5a4028;color:#fbf3e0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.num.dn{background:#cdb893}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px;font-weight:700}
+.rt div{font-size:13px;color:#6b5540;margin-top:1px}
+.pick{font-family:MB;font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;padding:6px 10px;white-space:nowrap}
+.list{flex:1;min-height:0;overflow:hidden;position:relative;padding-right:14px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e3d3b6;font-size:15px}
+.li b{font-weight:700;font-size:16px}
+.li span small{color:#6b5540;font-size:13px}
+.sb{position:absolute;right:2px;top:2px;bottom:2px;width:6px;border-radius:3px;background:#e0d0b2}
+.sb:after{content:"";position:absolute;left:0;right:0;top:0;height:55%;border-radius:3px;background:#8a6f4f}
+.good{color:#3d6b2c;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl{padding:9px 10px;display:flex;gap:9px;align-items:center;min-height:58px}
+.tl .ic{width:36px;height:36px;border-radius:50%;border:1.5px dashed #b79a6f;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a745c}
+.tl b{font-size:15px;font-weight:700;display:block}
+.tl small{font-size:12px;color:#7a6550}
+.tl.on{border:2px solid #2f7f76;background:rgba(228,243,238,.9)}
+.tl.lk{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;padding:5px 10px;background:#fffaf0}
+.chip.on{border:2px solid #2f7f76;background:#e4f3ee;font-weight:600}
+.chip.no{opacity:.5}
+.tlw{position:relative;height:74px;margin:2px 6px 0}
+.tln{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.tlf{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26;width:2%}
+.tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap}
+.tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px}
+.tk.now:before{background:#9a3b26;border-color:#9a3b26}
+.tk b{display:block;color:#3a2a1b;font-size:14px}
+.cap{position:absolute;left:34px;top:38px;font:700 34px MB;color:#fff;background:#2b1e14;border:3px solid #f1c75a;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+
+.row.s{padding:8px 14px}.row.s .rt b{font-size:15px}
+.off b{color:#bdb2a2!important}.off .rt div{color:#c9bfb0}
+
+.pg>*{flex:none}
+.wv .nm{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;font-weight:600;color:#3a2a1b;background:rgba(255,251,242,.85)}
+.wv img.c{height:58px;opacity:1;margin-bottom:14px}
+.r{padding:7px 14px}
+.r+.r{border-top:1px solid #e3d3b6}
+.r .l1{display:flex;align-items:center;gap:10px;min-height:32px}
+.r .l1 b{font-size:15px;font-weight:700;flex:1}
+.r .l2{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#6b5540;margin-top:1px}
+.r.off b{color:#bdb2a2}.r.off .l2{color:#c9bfb0}
+.seg{display:flex;gap:4px}
+.seg span{font-size:12.5px;border:1.5px solid #b79a6f;border-radius:8px;padding:2px 8px;background:#fffaf0;color:#3a2a1b;white-space:nowrap}
+.seg span.val{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.out{color:#2f7f76}.st.ok{color:#3d6b2c}
+.btn{padding:5px 12px;font-size:14px}.pick{padding:5px 9px;font-size:13.5px}
+.fill{height:12px;border-radius:6px;background:#7d9a4e;width:62%}
+
+.tlw{height:74px}
+.r{padding:8px 16px}
+.r .l1{gap:12px;min-height:32px}
+.r .l2{margin-top:4px;justify-content:flex-start;gap:14px}
+.seg{gap:8px}
+.seg span{padding:3px 11px;font-size:13px}
+.btn{padding:6px 14px}
+
+.dd{position:absolute;top:40px;width:330px;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;box-shadow:0 6px 14px rgba(60,40,20,.25);z-index:5;overflow:hidden}
+.dd div{display:flex;justify-content:space-between;white-space:nowrap;padding:7px 12px;font-size:14px;border-bottom:1px solid #eadcc2}
+.dd div.on{background:#e4f3ee;font-weight:600}
+.dd small{color:#7a6550;font-size:12.5px}
+
+.ttl{position:absolute;left:310px;top:128px;width:606px;text-align:center;font-size:35px;font-weight:700;color:#3a2a1b;display:flex;align-items:center;justify-content:center;gap:22px}
+.ttl:before,.ttl:after{content:"";width:74px;height:2px;background:linear-gradient(90deg,transparent,#8a6f4f)}
+.ttl:after{transform:scaleX(-1)}
+.pgL{position:absolute;left:310px;top:204px;width:606px;height:716px;display:flex;flex-direction:column;gap:12px}
+.pgL>*,.pg>*{flex:none}
+.pg{gap:14px;top:204px;height:716px}
+.btn,.pick{height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 11px;font-size:13px;border-radius:8px}
+.btn.big{height:33px;font-size:15px;padding:0 20px;border-radius:9px}
+.sq{font-family:MB;font-weight:600;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 1.5px 0 #cdb690;color:#3a2a1b;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 7px;font-size:13px;border-radius:6px}
+.sq.q{width:20px;padding:0;font-size:14px;line-height:1}
+.cnt{font-size:14px;font-weight:700;min-width:30px;text-align:center}
+.tag{font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;background:#6b4a2e}
+.box{background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px}
+.emp{border:1.5px dashed #c9a46a;border-radius:9px}
+.lv{display:flex;align-items:center;gap:10px}
+.mbar{flex:1;height:12px;border-radius:6px;background:#d6c6aa;overflow:hidden}
+.mbar u{display:block;height:100%;background:#7d9a4e}
+.sp{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.sp .h{font-size:15px;font-weight:700;margin-right:2px}
+.sp .grp{display:flex;align-items:center;gap:4px}
+.sp img{width:24px;height:24px;border-radius:6px}
+.sp .n{font-size:13px;margin-right:3px}
+.list{flex:1!important;min-height:0;display:flex;flex-direction:column;gap:9px;padding-right:14px;position:relative;overflow:hidden}
+.dc{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:0 14px;height:68px}
+.dc>img{width:52px;height:46px;object-fit:contain}
+.dc b.nm{font-size:16px;font-weight:700}
+.dc .rc{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:13px;color:#6b5540}
+.dc .rc img{width:22px;height:22px;border-radius:5px}
+.dc .rt2{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.dc .pr{display:flex;align-items:center;gap:5px;font-size:13px;color:#7a6550}
+.uk{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:0 14px;height:68px}
+.uk>img{width:52px;height:46px;object-fit:contain;opacity:.55}
+.uk b{font-size:16px;font-weight:700;color:#8a745c;margin-right:6px}
+.uk div div{font-size:13px;color:#6b5540;margin-top:5px;height:22px;display:flex;align-items:center}
+.gh{font-size:13px;font-weight:700;color:#5a4028;margin-bottom:-4px}
+.tiles2{display:grid;grid-template-columns:repeat(9,1fr);gap:10px 6px}
+.ti{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#3a2a1b;text-align:center;line-height:1.2}
+.ti i{display:block;width:54px;height:54px;border-radius:9px;background:#fffaf0;border:1.5px solid #b79a6f;overflow:hidden}
+.ti i img{width:100%;height:100%;object-fit:cover}
+.ti.z{color:#b9ad9c}.ti.z i img{opacity:.45}.ti.z small{color:#9a5b3a;font-size:11.5px}
+.ti.u{color:#8a745c}
+.ks{display:flex;align-items:center;justify-content:center;gap:14px}
+.ks .emp{width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#a08a6c}
+.ks span.p{font-size:20px;color:#8a745c}
+.pot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pot img{height:128px}
+
+.chip{height:26px;display:inline-flex;align-items:center;gap:5px;padding:0 11px;font-size:13px;border-radius:8px}
+.chip small{font-size:12px;color:#8a745c}
+.mo{display:flex;flex-direction:column;padding:0}
+.mo header{display:flex;align-items:baseline;gap:12px;padding:10px 14px 8px;border-bottom:1.5px solid #cdb893}
+.mo header b{font-size:16px;font-weight:700;flex:1}
+.mo header .net{font-size:14px;font-weight:700;color:#3d6b2c}
+.mo header .mut{font-size:13px}
+.mo .rows{padding:2px 14px 6px;position:relative}
+.lr2{display:grid;grid-template-columns:30px 62px 1fr;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #e3d3b6;font-size:14px;line-height:1.45}
+.lr2:last-child{border-bottom:0}
+.lr2 .w{font-size:13px;color:#6b5540}
+.lr2 .k{font-size:12.5px;color:#6b5540}
+.lr2 .k.imp{color:#9a5b3a}
+.lr2 b{font-weight:700}
+.lk{color:#6b4a2e;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.fil2{flex:1!important;min-height:0;overflow:hidden;position:relative}
+.fil2 .rows{padding-right:22px}
+.fil2:after{content:"";position:absolute;left:2px;right:2px;bottom:1px;height:26px;border-radius:0 0 8px 8px;background:linear-gradient(rgba(255,250,240,0),rgba(255,250,240,.96))}
+.fil2 .sb{right:7px;top:52px;bottom:8px}
+</style><body><div class="ttl">경영</div><div class="pgL"><div class="sec" style="font-size:17px">길드 기록 <small>종류를 골라 봅니다</small></div>
+<div class="chips"><span class="chip on">전체 <small>307</small></span><span class="chip">의뢰 <small>148</small></span><span class="chip">모험가 <small>84</small></span><span class="chip">길드 <small>75</small></span><span class="chip">중요 <small>0</small></span></div>
+<div class="box mo"><header><b>1년차 5월</b><span class="tag" style="background:#2f7f76">진행 중</span></header><div class="rows">
+<div class="lr2"><span class="w">1주</span><span class="k">기록</span><span>마을에 새 집이 1채 생겼습니다. (인구 320명 · 집 8채)</span></div>
+<div class="lr2"><span class="w">1주</span><span class="k">기록</span><span>마을에 집이 부족해 인구가 320명에서 더 늘지 않습니다. 집이 고쳐 지어지거나 마을 단계가 오르면 다시 늘어납니다.</span></div>
+<div class="lr2"><span class="w">1주</span><span class="k">길드</span><span>유지비: 통나무 훈련대 20G</span></div></div></div></div><div class="pg"><div class="sec" style="font-size:17px">지난 기록</div>
+<div class="box mo fil2"><header><b>1년차 4월</b><span class="net">순이익 +120G</span><span class="mut">의뢰 21건 · 성공 21건</span></header><div class="rows">
+<div class="lr2"><span class="w">4주</span><span class="k">의뢰 성공</span><span><b>브루노</b>가 F급 <span class="lk">펄떡이는 생선</span> 의뢰에 성공했습니다. 길드 수입 6G.</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">성장</span><span><b>브루노</b> — 탐사에서 기교 +1</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">성장</span><span><b>브루노</b>의 레벨이 올랐습니다. (Lv 1 → 2)</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">의뢰 성공</span><span><b>헤라</b>가 F급 <span class="lk">오늘 저녁 삼겹살</span> 의뢰에 성공했습니다. 길드 수입 6G.</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">성장</span><span><b>헤라</b> — 토벌에서 힘 +1</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">기록</span><span>농산 상단이 떠났습니다.</span></div>
+<div class="lr2"><span class="w">4주</span><span class="k">성장</span><span><b>웨스</b>가 길드의 계약 모험가가 되었습니다. (12주 · 길드 몫 20% · 월 3G · 지원 1G)</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">의뢰 성공</span><span><b>다넬</b>이 F급 <span class="lk">이거 마석 맞냐</span> 의뢰에 성공했습니다. 길드 수입 6G.</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">성장</span><span><b>다넬</b> — 조사 3번째 — 지력 +1</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">성장</span><span><b>다넬</b> — 조사에서 지력 +1</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">건설</span><span>테이블 세트를 놓았습니다. (60G)</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">의뢰 성공</span><span><b>오웬</b>이 F급 <span class="lk">광견병 물리치료</span> 의뢰에 성공했습니다. 길드 수입 9G.</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k">성장</span><span><b>오웬</b> — 토벌에서 힘 +1</span></div>
+<div class="lr2"><span class="w">3주</span><span class="k imp">부상</span><span><b>엘런</b>이 다쳤습니다. 2주 동안 쉽니다.</span></div>
+<div class="lr2"><span class="w">2주</span><span class="k">의뢰 성공</span><span><b>테오</b>가 F급 <span class="lk">밤마다 짖는 들개 떼</span> 의뢰에 성공했습니다. 길드 수입 8G.</span></div>
+</div><span class="sb"></span></div></div></body>
