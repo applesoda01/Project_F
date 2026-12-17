@@ -55,7 +55,7 @@
     cam.t = 0; camTo(0, true); cam.t = st.camGoal;
     const mid = v.wave > 0;   /* 112-2 (M-17): 물결을 하나 이상 지난 판을 불러옴 = 정비 창에서 저장한 판 → 정비 창을 다시 띄움(「맞서기」 전에는 물결이 돌지 않음) */
     if (mid) { st.phase = 'prep'; st.wave = v.wave; for (const a of st.actors.values()) if (a.down) a.downT = null; }
-    banner(mid ? `${v.title} — 정비 중` : `${v.title}!`, mid ? `${v.wave}번째 물결을 지났습니다` : `방어선 셋에 ${v.units.length}명이 섭니다`, mid ? 1.6 : 2.4);   // [임시 글]
+    banner(mid ? `${v.title} — 정비 중` : `${v.title}!`, mid ? `${['첫째', '둘째', '셋째', '넷째'][v.wave - 1] || v.wave + '번째'} 무리를 막았습니다` : `방어선 셋에 ${v.units.length}명이 섭니다`, mid ? 1.6 : 2.4);   // [임시 글]
     setTimeout(() => { if (DF.on && st && st.s === s) { if (mid) showPrep(); else nextWave(); } }, mid ? 600 : 1400);
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
@@ -67,7 +67,7 @@
   function nextWave() {
     const G = root.GuildGame, s = st.s, v = G.mainLiveView(s); if (!v) { st.phase = 'result'; showResult(); return; }
     st.wave = v.wave; for (const u of v.units) { const a = st.actors.get(u.id); if (a) { a.hp = u.hp; a.maxHp = u.maxHp; a.down = u.down; a.downT = null; } }
-    const nx = v.next; banner(nx && nx.boss ? '우두머리가 옵니다!' : `${v.wave + 1}번째 물결`, nx ? `${nx.name}${nx.boss ? '' : ' ×' + nx.n}${nx.sky ? ' · 하늘로' : ''}` : '', 2.0);
+    const nx = v.next; banner(nx && nx.boss ? '우두머리가 옵니다!' : `${['첫째', '둘째', '셋째', '넷째', '다섯째'][v.wave] || v.wave + 1 + '번째'} 무리`, nx ? `${nx.name}${nx.boss ? '' : ' ×' + nx.n}${nx.sky ? ' · 하늘로' : ''}` : '', 2.0);
     const r = G.mainNextWave(s); if (!r) { st.phase = 'result'; showResult(); return; }
     st.res = r; st.q = r.segs.slice(); st.foes = []; st.phase = 'play'; setTimeout(() => { if (DF.on) seg(); }, 900);
   }
@@ -252,7 +252,39 @@
 #defUi .df-card{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:520px;padding:14px 18px;border-radius:14px;background:linear-gradient(#fff6e6,#f3e2c2);border:3px solid #7a5032;color:#3b2a1e;pointer-events:auto;font-size:16px}#defUi .df-card h3{margin:0 0 6px;font-size:22px}#defUi .df-card p{margin:4px 0}#defUi .df-card .df-why{color:#9a3b26;font-weight:700}#defUi .df-card button{font:inherit;padding:4px 10px;border-radius:8px;border:2px solid #7a5032;background:#fffaf0;cursor:pointer}#defUi .df-card button:disabled{opacity:.4;cursor:default}#defUi .df-x{position:absolute;right:10px;top:8px}
 #defUi .df-close{position:absolute;left:18px;top:12px;pointer-events:auto;font:inherit;font-size:17px;font-weight:700;padding:6px 16px;border-radius:10px;border:2px solid #7a5032;background:#fff6e6;cursor:pointer}#defUi .df-note{position:absolute;left:18px;bottom:22px;padding:6px 12px;border-radius:10px;background:rgba(34,22,13,.85);color:#fbe3c4;font-size:15px;pointer-events:none}
 #defUi .df-panel button{font:inherit;padding:4px 10px;border-radius:8px;border:2px solid #7a5032;background:#fffaf0;cursor:pointer}#defUi .df-panel button:disabled{opacity:.4;cursor:default}#defUi .df-go{font-size:18px!important;font-weight:700;background:linear-gradient(#f6d27a,#e3a93c)!important;margin-top:10px}
-#defUi .df-list{position:absolute;left:18px;top:64px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;min-width:230px;padding:10px;border-radius:12px;background:rgba(34,22,13,.82)}#defUi .df-lh{color:#e8cfa0;font-size:15px}#defUi .df-li{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;text-align:left;padding:7px 10px;border-radius:9px;border:2px solid #7a5032;background:#fff6e6;cursor:pointer}#defUi .df-li b{font-size:16px;color:#3a2410}#defUi .df-li small{font-size:13px;color:#6b4a2e}#defUi .df-li.on{border-color:#e8b44a;box-shadow:0 0 0 2px #e8b44a}#defUi .df-li.dim{opacity:.6}   /* 133절 바 ㉯ */`;
+#defUi .df-list{position:absolute;left:18px;top:64px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;min-width:230px;padding:10px;border-radius:12px;background:rgba(34,22,13,.82)}#defUi .df-lh{color:#e8cfa0;font-size:15px}#defUi .df-li{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;text-align:left;padding:7px 10px;border-radius:9px;border:2px solid #7a5032;background:#fff6e6;cursor:pointer}#defUi .df-li b{font-size:16px;color:#3a2410}#defUi .df-li small{font-size:13px;color:#6b4a2e}#defUi .df-li.on{border-color:#e8b44a;box-shadow:0 0 0 2px #e8b44a}#defUi .df-li.dim{opacity:.6}   /* 133절 바 ㉯ */
+/* 138절 다 · 라: 위의 띠 · 정비 창 · 결과 창 — 시안의 화면 px · 글꼴은 책과 같음(MaruBuri) */
+#defUi .df-top.dh{left:470px;top:10px;transform:none;width:980px;height:62px;box-sizing:border-box;gap:18px;padding:0 20px;border-radius:12px;background:linear-gradient(#fdf3dc,#f0e0bf);border:2.5px solid #7a5234;box-shadow:0 3px 8px rgba(30,20,10,.45);color:#3a2a1b;font-family:var(--hf,"MaruBuri",serif)}
+#defUi .dh .gz{flex:1;min-width:0}#defUi .dh .gz span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;white-space:nowrap}#defUi .dh .gz span small{font-size:11px;font-weight:400;color:#6b5540}
+#defUi .dh .gz i{display:block;height:8px;border-radius:4px;background:#d6c6aa;margin-top:5px;overflow:hidden}#defUi .dh .gz i u{display:block;height:100%;background:#7d9a4e}
+#defUi .dh .gz.em span{color:#a08a6c;font-weight:400}#defUi .dh .gz.brk span small{color:#9a3b26;font-weight:700}
+#defUi .dh .wvn{font-size:17px;font-weight:700;white-space:nowrap;padding-left:18px;border-left:1.5px solid #cdb893}#defUi .dh .wvn small{display:block;font-size:12.5px;font-weight:400;color:#6b5540}
+#defUi .df-sp{left:140px;bottom:22px}#defUi .df-sp button{font:600 14px var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:5px 12px;border-radius:9px;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 2px 0 #cdb690}#defUi .df-sp button.on{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f}
+#defUi .dp-pq{position:absolute;left:700px;top:92px;width:520px;height:117px;background:url(assets/ui/pop/title.png) 0 0/100% 100% no-repeat;z-index:3;display:flex;align-items:center;justify-content:center;font:700 27px var(--hf,"MaruBuri",serif);color:#3a2a1b;filter:drop-shadow(0 3px 4px rgba(20,12,6,.4));pointer-events:none}
+#defUi .dp-pn,#defUi .dp-pq,#defUi .df-top.dh{line-height:normal}#defUi .dp-pn{position:absolute;left:510px;top:150px;width:900px;box-sizing:border-box;background:url(assets/ui/pop/panel_paper.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 8px 14px rgba(20,12,6,.5));display:flex;flex-direction:column;gap:13px;padding:84px 52px 46px;pointer-events:auto;font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b;font-size:15px}
+#defUi .dp-pn .card,#defUi .dp-pn .ln{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+#defUi .dp-pn .nx{text-align:center;font-size:15px}#defUi .dp-pn .nx b{font-weight:700}
+#defUi .dp-pn .ln{padding:9px 12px 11px}#defUi .dp-pn .ln .t{display:flex;align-items:baseline;gap:8px}#defUi .dp-pn .ln .t b{font-size:16px;font-weight:700}#defUi .dp-pn .ln .t small{flex:1;font-size:13px;color:#6b5540}
+#defUi .dp-pn .ok{color:#3d6b2c;font-weight:700;font-size:13px;white-space:nowrap}#defUi .dp-pn .bad{color:#9a3b26;font-weight:700;font-size:13px;white-space:nowrap}#defUi .dp-pn .why{font-size:13px;color:#9a5b3a;font-weight:400}
+#defUi .dp-pn .fixb{font:400 13.5px var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:4px 12px;border:1.5px solid #b79a6f;border-radius:9px;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 2px 0 #cdb690;cursor:pointer;align-self:center}#defUi .dp-pn .fixb:disabled{opacity:.45;cursor:default}
+#defUi .dp-pn .us{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:9px}
+#defUi .dp-pn .u{position:relative;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;padding:7px 9px 8px}#defUi .dp-pn .u.dn{opacity:.55}
+#defUi .dp-pn .u .n{display:flex;align-items:baseline;gap:5px;white-space:nowrap}#defUi .dp-pn .u .n b{font-size:15px;font-weight:700}#defUi .dp-pn .u .n small{font-size:12px;color:#6b5540}
+#defUi .dp-pn .fv{color:#3d6b2c;font-weight:700;font-size:12px}#defUi .dp-pn .dnx{color:#9a3b26;font-weight:700;font-size:12px}
+#defUi .dp-pn .u .h{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;white-space:nowrap}#defUi .dp-pn .u .h i{flex:1;height:8px;border-radius:4px;background:#d6c6aa;overflow:hidden}#defUi .dp-pn .u .h i u{display:block;height:100%;background:#7d9a4e}#defUi .dp-pn .u .h i u.lo{background:#d8b04a}
+#defUi .dp-pn .u .p{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px;height:22px}#defUi .dp-pn .mut{font-size:13px;color:#7a6550}
+#defUi .dp-pn .pb{display:flex;gap:6px;align-items:center}
+#defUi .dp-pn .sb2{font:600 13px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;border:1.5px solid #b79a6f;border-radius:7px;background:linear-gradient(#fffaf0,#f1e3c8);padding:1px 9px;box-shadow:0 1.5px 0 #cdb690;cursor:pointer;height:22px;box-sizing:border-box}#defUi .dp-pn .sb2:hover:not(:disabled){border-color:#2f7f76;box-shadow:0 0 0 2px rgba(47,127,118,.35)}#defUi .dp-pn .sb2:disabled{opacity:.45;cursor:default}
+#defUi .dp-pn .brk{margin-top:6px;font-size:13px;color:#9a5b3a}
+#defUi .dp-pn .em3{border:1.5px dashed #c9a46a;border-radius:10px;padding:10px 14px;font-size:14px;color:#8a745c}#defUi .dp-pn .em3 b{color:#5a4028;font-size:16px;margin-right:8px}
+#defUi .dp-pn .ft{display:flex;align-items:center;gap:16px;margin-top:6px}#defUi .dp-pn .ft.c{justify-content:center}#defUi .dp-pn .ft .tx{flex:1;font-size:13.5px;color:#6b5540;line-height:1.5}#defUi .dp-pn .ft .tx b{color:#3a2a1b}
+#defUi .dp-go{font:600 17px var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:10px 30px;border-radius:9px;border:1.5px solid #a8782f;background:linear-gradient(#fbe7a6,#e8bb5e);box-shadow:0 2px 0 #b98b3c;cursor:pointer;white-space:nowrap}#defUi .dp-go.okb{padding:10px 64px}#defUi .dp-res .lrs{padding:0}#defUi .dp-pn,#defUi .df-top.dh{user-select:none}
+#defUi .dp-res .win{display:flex;align-items:center;justify-content:center;gap:18px}#defUi .dp-res .seal{width:74px;height:74px;box-sizing:border-box;border-radius:50%;border:3.5px double #9a3b26;color:#9a3b26;font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;transform:rotate(-9deg);background:rgba(154,59,38,.06)}
+#defUi .dp-res .win div b{display:block;font-size:20px;font-weight:700}#defUi .dp-res .win div span{font-size:14px;color:#6b5540}
+#defUi .dp-res .rw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#defUi .dp-res .rw div{text-align:center;padding:9px 6px}#defUi .dp-res .rw small{display:block;font-size:13px;color:#6b5540}#defUi .dp-res .rw b{font-size:21px;font-weight:700}
+#defUi .dp-res .lr{display:grid;grid-template-columns:140px 1fr 70px 90px;align-items:center;gap:10px;padding:9px 16px;font-size:14.5px}#defUi .dp-res .lr+.lr{border-top:1px solid #e3d3b6}#defUi .dp-res .lr b{font-size:15.5px;font-weight:700}#defUi .dp-res .lr .k{text-align:right}#defUi .dp-res .lr .mut{font-size:13px}
+#defUi .dp-res .dp-g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}#defUi .dp-res .dp-g2 span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}#defUi .dp-res .dp-g2 span small{font-weight:400;font-size:12px;color:#6b5540}#defUi .dp-res .dp-g2 i{display:block;height:9px;border-radius:5px;background:#d6c6aa;margin-top:5px;overflow:hidden}#defUi .dp-res .dp-g2 i u{display:block;height:100%;background:#7d9a4e}
+#defUi .dp-res .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#defUi .dp-res .two div{padding:10px 14px;font-size:14px;line-height:1.5}#defUi .dp-res .two b{display:block;font-size:14px;color:#5a4028;margin-bottom:2px}`;
   function build() {
     if (!cv) { const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
       cv = document.createElement('canvas'); cv.id = 'defCv'; cv.width = VW; cv.height = VH; stage.ui.appendChild(cv); g = cv.getContext('2d');
@@ -269,33 +301,65 @@
   function ftList() {   /* 133절 바 ㉯: 자리 셋의 목록(이름 · 어느 선 · 지금 단계 · 값) — 누르면 그 자리로 옮겨 가고 카드가 열림 */
     const el = ui && ui.querySelector('.df-list'), v = st && st.view && root.GuildGame.ftView(st.s); if (!el || !v) return;
     el.innerHTML = '<b class="df-lh">방어 건물</b>' + v.rows.map(r => `<button class="df-li${r.cost != null && r.why ? ' dim' : ''}${st.selFt === r.id ? ' on' : ''}" data-df="ftgo" data-id="${r.id}"><b>${r.name}</b><small>${r.lineName} · ${r.lv ? 'Lv ' + r.lv : '아직 없음'}${r.cost != null ? ` · ${r.lv ? '올리기' : '짓기'} ${r.cost}G` : ' · 최고 단계'}</small></button>`).join(''); }
+  /* ===== 138절 다 · 라 (결정 42-403 ~ 42-406 · 시안 v7_1217/src/V7_1217_raid_prep_popup · raid_result_popup.html): 위의 띠 · 정비 창 · 결과 창 — 화면 px 그대로(판은 1920 × 1080) ===== */
+  const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'], esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const rvOf = () => { const G = root.GuildGame; return (G.raidView && st && st.s && G.raidView(st.s)) || {}; };
+  const potHeal = () => { const B = ((root.GAME_DATA || {}).balance || {}).combat || {}, c = ((st && st.s && st.s.cfg && st.s.cfg.combat) || {}).potionHeal || B.potionHeal; return Math.round(((Array.isArray(c) ? c[0] : c) || 0.3) * 100); };
   function hud() {
     const el = ui && ui.querySelector('.df-top'); if (!el || !st) return; if (st.view) return viewTop(); const N = root.GuildGame.LINE_NAME;
     const sum = L => { let h = 0, m = 0, n = 0; for (const a of st.actors.values()) if (a.L === L) { n++; m += a.maxHp; h += a.down ? 0 : Math.max(0, a.hp); } return { h, m, n }; };
-    el.innerHTML = [0, 1, 2].map(L => { const o = sum(L), brk = st.broken[L] != null, emp = !o.n; return `<div class="df-g ${brk ? 'brk' : emp ? 'emp' : ''}"><b>${N[L]} ${brk ? '· 뚫림' : emp ? '· 비어 있음' : `${Math.round(o.h)} / ${Math.round(o.m)}`}${L === 1 ? ` · 방책 ${Math.round(st.bar)}` : ''}</b><i><u style="width:${brk || emp ? 0 : Math.round(o.h / Math.max(1, o.m) * 100)}%"></u></i></div>`; }).join('')
-      + `<div class="df-g"><b>마을 ${Math.round(st.town)} / ${st.townMax}</b><i><u style="width:${Math.round(st.town / st.townMax * 100)}%;background:#c98a2e"></u></i></div><span class="df-w">${Math.min(st.wave + 1, st.total)} / ${st.total} 물결</span>`;
+    const gz = (name, h, m, em, brk) => `<div class="gz${em ? ' em' : ''}${brk ? ' brk' : ''}"><span>${name}<small>${em ? '비어 있음' : brk ? '뚫림' : `${fmt(h)} / ${fmt(m)}`}</small></span><i>${em || brk ? '' : `<u style="width:${Math.round(Math.max(0, Math.min(1, h / Math.max(1, m))) * 100)}%"></u>`}</i></div>`;
+    const ln = L => { const o = sum(L); return gz(N[L], o.h, o.m, !o.n, st.broken[L] != null); };
+    el.classList.add('dh');
+    el.innerHTML = ln(0) + ln(1) + gz('방책', st.bar, st.barMax || st.bar, false, false) + ln(2) + gz('마을', st.town, st.townMax, false, false)
+      + `<div class="wvn">무리 ${Math.min(st.wave + 1, st.total)} / ${st.total}<small>${esc(rvOf().name || '정체 모를 무리')}</small></div>`;
     // 게이지 = 그 선에 선 사람의 체력의 합 (규칙이 준 기록을 재생한 값)
   }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
-  function showPrep() {   // 정비 창 — 방어선별로 묶음 · 2차에 방책 고치기 · 다음 물결의 길
+  function showPrep() {   // 정비 창 — 방어선별로 묶음 · 2차에 방책 고치기 · 다음 무리의 길
     const G = root.GuildGame, v = G.mainLiveView(st.s); if (!v) return; st.bar = v.bar; st.town = v.town; st.wave = v.wave;
-    const nx = v.next, way = nx ? (nx.sky == null ? '?' : nx.sky ? '하늘로 옵니다(1 · 2차를 건너뜀)' : '땅으로 옵니다') : '';
-    const row = u => `<div class="df-row"><span><b>${u.name}</b> <small>${u.cls} Lv ${u.lv}${u.fav ? ' · 유리' : ''}${u.down ? ' · 다시 일어남' : ''}</small></span><span class="df-hp"><u style="width:${Math.round(u.hp / u.maxHp * 100)}%"></u></span><span>물약 <b>${u.pots}</b> <button data-df="pot" data-id="${u.id}" data-n="1" ${u.pots >= 3 || st.s.gold < v.price ? 'disabled' : ''}>+</button><button data-df="pot" data-id="${u.id}" data-n="-1" ${u.pots <= 0 ? 'disabled' : ''}>−</button></span></div>`;
-    const fixWhy = v.fixNo ? v.fixNo : v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다 (지금 ${v.fixGot}개)` : null;
-    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>정비 — ${v.wave}번째 물결을 지났습니다</h3><p>다음: <b>${nx ? `${nx.name}${nx.boss ? ' (우두머리)' : ' ×' + nx.n}` : ''}</b> · 오는 길 <b>${way}</b> · 마을 ${v.town} / ${v.townMax}</p>`
-      + v.byLine.map(l => `<div class="df-ln"><h4>${l.name}${l.broke != null ? ` — ${l.broke + 1}번째 물결에 뚫림 (이번 침공에 다시 서지 않음)` : !l.units.length ? ' — 비어 있음' : ''}${l.L === 1 ? ` · 방책 ${Math.round(v.bar)} / ${v.barMax} <button data-df="fix" ${fixWhy ? `disabled title="${fixWhy}"` : ''}>방책 고치기 (가지 ${v.fixNeed} → +${v.fixAdd})</button>${fixWhy ? ` <small>${fixWhy}</small>` : ''}` : ''}</h4>${l.broke == null ? l.units.map(row).join('') : ''}</div>`).join('')
-      + `<p><small>물약 1개 ${v.price}G (금고 ${fmt(st.s.gold)}G) · 선을 옮기거나 싸우는 동안 손을 쓸 수는 없습니다</small></p><button class="df-go" data-df="go">${v.wave + 1}번째 물결 맞서기</button></div>`;
+    const RV = rvOf(), wk = (RV.waves || [])[v.wave] || {}, nx = v.next, gold = st.s.gold, pr = v.price;
+    const way = nx ? (nx.sky == null ? '' : nx.sky ? ' · 하늘로 옵니다(1 · 2차를 건너뜀)' : ' · 땅으로 옵니다') : '';
+    const nxT = nx ? `${wk.name ? esc(wk.name) : '정체 모를 무리'}${nx.boss ? (wk.name ? ' (우두머리)' : '') : wk.n != null ? ' ×' + wk.n : ''}${way}` : '';
+    const tipAdd = `물약 1개 · ${pr}G|금고 ${fmt(gold)}G → ${fmt(gold - pr)}G\n체력이 낮아지면 스스로 마십니다 · 최대 체력의 ${potHeal()}% 회복 · 한 사람 3개까지`;
+    const unit = u => { const k = u.hp / Math.max(1, u.maxHp), poor = gold < pr, full = u.pots >= 3, addWhy = full ? '한 사람 3개까지' : poor ? '금고가 모자랍니다' : null;
+      const add = (lab, cls) => `<button class="sb2${cls || ''}" data-df="pot" data-id="${u.id}" data-n="1" ${addWhy ? `disabled title="${addWhy}"` : `title="${esc(tipAdd)}"`}>${lab}</button>`;
+      return `<div class="u${u.down ? ' dn' : ''}"><div class="n"><b>${esc(u.name)}</b><small>${esc(u.cls)} Lv ${u.lv}</small>${u.fav ? '<span class="fv">유리</span>' : ''}${u.down ? '<span class="dnx">쓰러짐</span>' : ''}</div>
+        <div class="h"><i><u class="${k < 0.75 ? 'lo' : ''}" style="width:${Math.round(Math.max(0, Math.min(1, k)) * 100)}%"></u></i>${fmt(u.hp)} / ${fmt(u.maxHp)}</div>
+        <div class="p"><span class="mut">물약${u.pots ? '' : ' 0'}</span><span class="pb">${u.pots ? `<button class="sb2" data-df="pot" data-id="${u.id}" data-n="-1" title="물약 1개를 되돌립니다 · ${pr}G를 돌려받습니다">−</button><b>${u.pots}</b>${add('+')}` : add('+ 물약')}</span></div></div>`; };
+    const fixWhy = v.fixNo ? v.fixNo : v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다` : null;
+    const DESC = ['무리마다 각자의 첫 공격 ×2', null, '마지막 선 — 넘은 적은 마을을 칩니다'];
+    const line = l => { if (!l.units.length && l.broke == null) return `<div class="em3"><b>${esc(l.name)}</b>아무도 세우지 않았습니다 — 여기까지 온 적은 마을을 칩니다</div>`;
+      const right = l.L === 1 && l.broke == null ? `${fixWhy ? `<span class="why">${fixWhy}</span>` : ''}<button class="fixb" data-df="fix" ${fixWhy ? `disabled title="${fixWhy}"` : ''}>방책 고치기 · 가지 ${v.fixNeed}개</button>` : l.broke != null ? '<span class="bad">뚫림</span>' : `<span class="ok">버팀 · 잡은 수 ${l.kills}</span>`;
+      return `<div class="ln"><div class="t"><b>${esc(l.name)}</b><small>${l.L === 1 ? `방책 ${fmt(v.bar)} / ${fmt(v.barMax)}` : DESC[l.L]}</small>${right}</div>${l.broke == null ? `<div class="us">${l.units.map(unit).join('')}</div>` : `<div class="brk">${ORD[l.broke] || l.broke + 1 + '번째'} 무리에 뚫렸습니다 — 이번 침공에 다시 서지 않습니다</div>`}</div>`; };
+    ui.querySelector('.df-slot').innerHTML = `<div class="dp-pq">정비 — ${ORD[v.wave - 1] || v.wave + '번째'} 무리를 막았습니다</div><div class="dp-pn">${nx ? `<div class="nx">다음은 <b>${ORD[v.wave] || v.wave + 1 + '번째'} 무리</b> — ${nxT}</div>` : ''}${v.byLine.map(line).join('')}
+      <div class="ft"><div class="tx">물약 1개 <b>${pr}G</b> · 금고 <b>${fmt(gold)}G</b><br>싸움이 시작되면 손을 쓸 수 없습니다. 물약과 방책은 지금 챙깁니다.</div><button class="dp-go" data-df="go">${ORD[v.wave] || v.wave + 1 + '번째'} 무리 맞서기</button></div></div>`;   /* [임시 글] */
   }
-  function showResult() {   // 결과 창 — 세 단계 · 받은 것 · 선마다 한 줄 · 잘된 것과 모자랐던 것
-    const R = (st.s.raid && st.s.raid.result) || {}, L = (R.lines && R.lines.lines) || [], H = { full: '완승!', narrow: '신승', lose: '피해' }[R.kind] || '';
-    const got = R.kind === 'full' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}` : R.kind === 'narrow' ? `왕궁의 보상 <b>${fmt(R.gold)}G</b>` : `마을이 피해를 입었습니다 · 인구 −${R.pop}명`;
-    const held = L.filter(l => l.who.length && l.broke == null), best = L.slice().sort((a, b) => b.kills - a.kills)[0], worst = L.filter(l => l.broke != null).sort((a, b) => a.broke - b.broke)[0];
-    const note = `${R.ops && R.ops.length ? `잘된 것: ${R.ops.map(x => root.UI && UI.opName ? UI.opName(x) : x).join(' · ')}를 해냈습니다. ` : ''}${best && best.kills ? `${R.ops && R.ops.length ? '' : '잘된 것: '}${best.name}에서 ${best.kills}마리를 잡았습니다.` : ''} ${worst ? `모자랐던 것: ${worst.name}가 ${worst.broke + 1}번째 물결에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.` : held.length ? '모자랐던 것: 없음 — 세 선이 모두 버텼습니다.' : ''}`;   // [임시 글]
-    const F = R.lines && R.lines.fort, fl = [];   /* 117절 나-2: 건물이 한 일 — 셀 수 있는 것만 [임시 글] */
-    if (F) { if (F.tower) fl.push(`망루(Lv ${F.tower})가 1차 선의 피해를 +${Math.round(F.towerAdd * 100)}% 올렸습니다${F.kills0 ? ` — 1차에서 ${F.kills0}마리` : ''}`);
-      if (F.barAdd) { const used = Math.max(0, F.barStart - R.lines.bar - (R.lines.barCrush || 0)); fl.push(`돌 방책이 내구 +${F.barAdd}을 더했습니다${used ? ` — 방책이 ${Math.round(used)}을 맞았습니다${used > F.barBase ? '(돌 방책이 없었다면 무너졌습니다)' : ''}` : ''}${R.lines.barCrush ? ' · 2차가 뚫린 뒤 적이 방책을 부쉈습니다' : ''}`); }   /* 122절 나-5: 맞은 양은 뚫리기 바로 앞까지 [임시 글] */
-      if (F.wallAdd) fl.push(`마을 방벽이 내구 +${F.wallAdd}을 더했습니다${F.townHit ? ` — 마을이 ${F.townHit}을 맞았습니다${F.townHit >= F.townBase && R.lines.town > 0 ? '(방벽이 없었다면 졌습니다)' : ''}` : ''}`); }
-    ui.querySelector('.df-slot').innerHTML = `<div class="df-panel"><h3>${R.name || ''} — ${H}</h3><p>${got}</p>${L.map(l => `<div class="df-ln"><b>${l.name}</b> · ${l.who.length ? l.who.join(', ') : '비어 있음'} · ${!l.who.length ? '지나감' : l.broke == null ? '<b style="color:#3d6b2c">버팀</b>' : `<b style="color:#9a3b26">${l.broke + 1}번째 물결에 뚫림</b>`} · 잡은 수 ${l.kills}</div>`).join('')}<p>방책 ${R.lines ? Math.round(R.lines.bar) : '-'} · 마을 ${R.lines ? `${R.lines.town} / ${R.lines.townMax}` : '-'}${R.down ? ` · 쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다` : ''}</p><p><small>${note}</small></p>${fl.length ? `<p><small>건물: ${fl.join(' · ')}</small></p>` : ''}<button class="df-go" data-df="end">확인</button></div>`;
+  function showResult() {   // 결과 창 — 도장 · 받은 것 셋 · 선의 표 · 방책과 마을 · 잘된 것과 모자랐던 것
+    const G = root.GuildGame, R = (st.s.raid && st.s.raid.result) || {}, L = (R.lines && R.lines.lines) || [], nm = R.name || rvOf().name || '침공';
+    const SEAL = { full: '완승', narrow: '신승', lose: '피해' }[R.kind] || '';
+    const SAY = { full: ['세 무리를 모두 막았습니다', '마을은 다치지 않았습니다'], narrow: ['막아 냈지만 마을이 다쳤습니다', R.lines ? `마을 ${fmt(R.lines.town)} / ${fmt(R.lines.townMax)}` : ''], lose: ['막지 못했습니다', `마을이 피해를 입었습니다${R.pop ? ` · 인구 −${R.pop}명` : ''}`] }[R.kind] || ['', ''];   /* [출발값] */
+    const jo = (w, a, b) => { const c = (w || '').charCodeAt((w || '').length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+    const title = R.kind === 'lose' ? `${esc(nm)}에 뚫렸습니다` : `${esc(jo(nm, '을', '를'))} 막았습니다`;
+    const rw = (k, v) => `<div class="card"><small>${k}</small><b>${v}</b></div>`;
+    const gave = R.kind !== 'lose' && R.gold;
+    const row = l => `<div class="lr"><b>${esc(l.name)}</b>${l.who.length ? `<span>${l.who.map(esc).join(' · ')}</span>` : '<span class="mut">아무도 세우지 않음</span>'}${!l.who.length ? '<span class="mut">—</span><span class="k mut">—</span>' : `${l.broke == null ? '<span class="ok">버팀</span>' : '<span class="bad">뚫림</span>'}<span class="k">잡은 수 <b>${l.kills}</b></span>`}</div>`;
+    const bm = G.barMaxOf ? G.barMaxOf(st.s) : 100, bar = R.lines ? R.lines.bar : 0, town = R.lines ? R.lines.town : 0, tm = R.lines ? R.lines.townMax : 100;
+    const g2 = (k, a, m) => `<div><span>${k}<small>${fmt(a)} / ${fmt(m)}</small></span><i><u style="width:${Math.round(Math.max(0, Math.min(1, a / Math.max(1, m))) * 100)}%"></u></i></div>`;
+    const best = L.slice().sort((a, b) => b.kills - a.kills)[0], worst = L.filter(l => l.broke != null).sort((a, b) => a.broke - b.broke)[0], held = L.filter(l => l.who.length && l.broke == null);
+    const good = (R.ops || []).map(x => `${root.UI && UI.opName ? UI.opName(x) : x}${jo(root.UI && UI.opName ? UI.opName(x) : x, '을', '를').slice(-1)} 해냈습니다.`);
+    if (best && best.kills) good.push(`${best.name}에서 ${best.kills}마리를 잡았습니다.`);
+    const F = R.lines && R.lines.fort;   /* 117절 나-2: 건물이 한 일 — 셀 수 있는 것만 [임시 글] */
+    if (F) { if (F.tower) good.push(`망루(Lv ${F.tower})가 1차 선의 피해를 +${Math.round(F.towerAdd * 100)}% 올렸습니다${F.kills0 ? ` — 1차에서 ${F.kills0}마리` : ''}.`);
+      if (F.barAdd) { const used = Math.max(0, F.barStart - R.lines.bar - (R.lines.barCrush || 0)); good.push(`돌 방책이 내구 +${F.barAdd}을 더했습니다${used ? ` — 방책이 ${Math.round(used)}을 맞았습니다${used > F.barBase ? '(돌 방책이 없었다면 무너졌습니다)' : ''}` : ''}.`); }
+      if (F.wallAdd) good.push(`마을 방벽이 내구 +${F.wallAdd}을 더했습니다${F.townHit ? ` — 마을이 ${F.townHit}을 맞았습니다${F.townHit >= F.townBase && R.lines.town > 0 ? '(방벽이 없었다면 졌습니다)' : ''}` : ''}.`); }
+    const bad = []; if (worst) bad.push(`${worst.name}${jo(worst.name, '이', '가').slice(-1)} ${ORD[worst.broke] || worst.broke + 1 + '번째'} 무리에 뚫렸습니다${worst.who.length <= 1 ? ' — 사람이 적었습니다' : ''}.`); else if (held.length) bad.push('없음 — 세 선이 모두 버텼습니다.');
+    if (R.lines && R.lines.barCrush) bad.push('2차가 뚫린 뒤 적이 방책을 부쉈습니다.'); if (R.down) bad.push(`쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다.`);   /* [임시 글] */
+    ui.querySelector('.df-slot').innerHTML = `<div class="dp-pq">${title}</div><div class="dp-pn dp-res"><div class="win"><div class="seal">${SEAL}</div><div><b>${SAY[0]}</b><span>${SAY[1]}</span></div></div>
+      <div class="rw">${rw('왕궁의 보상', gave ? fmt(R.gold) + 'G' : '—')}${rw('명성', R.kind === 'full' && R.fame ? '+' + R.fame : '—')}${rw('신뢰', R.kind === 'full' && R.trust ? '+' + R.trust : '—')}</div>
+      <div class="card lrs">${L.map(row).join('')}</div><div class="dp-g2">${g2('방책', bar, bm)}${g2('마을', town, tm)}</div>
+      <div class="two"><div class="card"><b>잘된 것</b>${good.length ? good.map(esc).join('<br>') : '—'}</div><div class="card"><b>모자랐던 것</b>${bad.length ? bad.map(esc).join('<br>') : '—'}</div></div>
+      <div class="ft c"><button class="dp-go okb" data-df="end">확인</button></div></div>`;
   }
   function onClick(e) {
     const b = e.target.closest('[data-df]'); if (!b || !st || b.disabled) return; const k = b.dataset.df, G = root.GuildGame;

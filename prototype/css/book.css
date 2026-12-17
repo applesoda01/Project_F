@@ -1872,3 +1872,59 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .bk-gq .no-lp .od-card .n b,.bk-gq .no-lp .od-card .sub{line-height:normal}
 .no-hd>b{line-height:normal}
 .bk-gq .no-lp .od-card .n{font-size:16px;line-height:normal}
+/* ===== 138절 (결정 42-403 ~ 42-406): 「침공」 갈피 · 두 장 — 시안 v7_1217/src/V7_1217_raidtab_prep · place.html의 값 (zoom 1/1.12 — 136절과 같은 셈) ===== */
+#bookSub button.rt-tab{--bm:#9a3b26;position:relative}
+#bookSub button.rt-tab .rt-dot{position:absolute;right:4px;top:5px;width:11.6px;height:11.6px;border-radius:50%;background:#e2553a;border:1.8px solid #fff3e2;box-shadow:0 1px 2px rgba(0,0,0,.4);box-sizing:content-box}
+.bk-rt>.bk-l,.bk-rt>.bk-r{overflow:visible}
+.rt-L{height:716px;gap:12px}.rt-R{gap:14px}
+.rt-L>*,.rt-R>*{flex:none}
+.rt-sp{flex:1 1 auto!important}
+.rt-hd{gap:10px}.rt-hd>b{margin-right:auto}
+.rt-sec{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#5a4028;line-height:20px}.rt-sec>b{font-weight:700}.rt-sec>small{font-size:13px;font-weight:400;color:#8a745c}
+.rt-mut{font-size:13px;color:#7a6550}
+/* 가: 무리의 칸 셋 */
+.rt-wvs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rt-w{position:relative;height:148px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:30px;box-sizing:border-box;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.rt-w>b{position:absolute;left:10px;top:7px;font-size:14px;font-weight:700;color:#5a4028}
+.rt-w .nm{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:14px;font-weight:600;color:#3a2a1b}.rt-w .nm.un{color:#8a745c;font-weight:400}
+.rt-mon{display:block;width:106px;height:92px;background-repeat:no-repeat;background-size:1600% 400%;background-position:-53.5px -78px}
+.rt-sil{position:relative;display:block;width:107px;height:92px;overflow:hidden}.rt-sil>i{position:absolute;inset:0;background-repeat:no-repeat;background-size:1600% 400%;background-position:-53.7px -78.5px;filter:brightness(0) sepia(1) saturate(3) hue-rotate(-12deg) brightness(.42);opacity:.85}
+.rt-w>em{position:absolute;left:50%;top:52px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:30px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.rt-od .rt-bar{display:block;height:12px;border-radius:6px;background:#d6c6aa;margin-top:9px;overflow:hidden}.rt-od .rt-bar u{display:block;height:100%;border-radius:6px}
+.rt-od .rt-mut{margin-top:8px}
+.rt-L .rx-foot>span{gap:4px}
+/* 오른쪽: 침공 대비 의뢰 — 줄 87 */
+.rt-R .rx-h,.rt-R .rx-h b{font-size:17px;line-height:22px}.rt-R .rx-h small{font-size:13px}
+.rt-R .rx-row{padding:13px 18px 14px}.rt-R .rx-r1{min-height:36px}.rt-R .rx-r2{margin-top:6px}
+/* 나: 세우기 — 왼쪽 모험가의 줄 */
+.rt-ros{display:flex;flex-direction:column;gap:12px;flex:0 1 auto!important;min-height:0;overflow-y:auto}
+.rt-pp{flex:none;display:flex;align-items:center;gap:9px;height:50px;padding:0 12px;box-sizing:border-box;border-radius:9px;background:#fffaf0;border:1.5px solid #b79a6f;white-space:nowrap;font:inherit;color:#3a2a1b;text-align:left;cursor:pointer}
+.rt-pp b{font-size:16px;font-weight:700}.rt-pp small{font-size:13.5px;color:#6b5540}.rt-pp .sp{flex:1}
+.rt-pp .fv,.rt-R .fv{color:#3d6b2c;font-weight:700;font-size:12px}
+.rt-pp .rt-sk,.rt-pp .rt-ske{width:22px;height:22px;border-radius:5px;display:inline-block;box-sizing:border-box}.rt-pp .rt-sk img{width:22px;height:22px;display:block;border-radius:5px}.rt-pp .rt-ske{border:1.5px dashed #c9b08a}
+.rt-pp .at{font-size:12px;font-weight:700;color:#fff6dc;background:#6b4a2e;border-radius:6px;padding:2px 7px}
+.rt-pp.put{background:rgba(255,251,242,.55);border-color:#d9c5a2}
+.rt-pp.on{border:2px solid #2f7f76;background:#e4f3ee}
+.rt-pp.no{opacity:.5;cursor:default}.rt-pp .rt-why{font-size:13px;color:#9a5b3a}
+/* 나: 오른쪽 선의 칸 셋 */
+.rt-h17{font-size:17px;line-height:22px}.rt-h17>small{font-size:13px}.rt-note{font-size:14px;font-weight:600;color:#9a3b26}
+.rt-lns{display:flex;flex-direction:column;gap:14px}
+.rt-ln{padding:12px 14px 14px;background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.rt-ln .t{display:flex;align-items:baseline;gap:8px}.rt-ln .t b{font-size:16px;font-weight:700}.rt-ln .t small{flex:1;font-size:13px;color:#6b5540}
+.rt-ln .pc{font-size:13px;font-weight:700;white-space:nowrap}.rt-ln .pc.hi{color:#9a3b26}.rt-ln .pc.mid{color:#8a6a1c}.rt-ln .pc.lo{color:#3d6b2c}
+.rt-ln .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.rt-ln .sl{height:54px;box-sizing:border-box;border-radius:9px;display:flex;flex-direction:column;justify-content:center;padding:0 9px;line-height:1.25;white-space:nowrap;overflow:hidden;font:inherit;text-align:left;color:#3a2a1b}
+.rt-ln .sl b{font-size:15.5px;font-weight:700}.rt-ln .sl small{font-size:13px;color:#6b5540}
+.rt-ln .sl.in{background:#fffaf0;border:1.5px solid #b79a6f;cursor:pointer}
+.rt-ln .sl.em{border:1.5px dashed #c9a46a;color:#a08a6c;font-size:12.5px;align-items:center}
+.rt-ln .sl.tg{border:2px dashed #2f7f76;background:rgba(228,243,238,.7);color:#2f7f76;font-size:12.5px;font-weight:600;align-items:center;cursor:pointer}
+.rt-od2 .od{display:flex;align-items:center;gap:12px}.rt-od2 .od>b{font-size:15px;font-weight:700;color:#5a4028;white-space:nowrap}
+.rt-od2 .bar3{flex:1;height:14px;border-radius:7px;overflow:hidden;display:flex;background:#d6c6aa}.rt-od2 .bar3 u{display:block;height:100%}
+.rt-od2 .lg{display:flex;gap:14px;font-size:13px;color:#3a2a1b;margin-top:5px}.rt-od2 .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.rt-od2 .lg.rt-mut{color:#7a6550}
+.rt-bt{display:flex;align-items:center;gap:12px}.rt-bt .rt-mut{flex:1}
+.rt-pg .bx-b,.rt-L .bx-b,.rt-R .bx-b{font:600 14px/1.4 var(--hf,"MaruBuri",serif);color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690}
+.rt-R .bx-b.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.rt-R .rt-go{padding:8px 34px;font-size:16px}
+.rt-R .bx-b:disabled{opacity:.45}
+.rt-L{margin-top:-34px}   /* 시안의 왼쪽 칸은 위 204에서 시작(책의 왼쪽 장 238보다 34 위 · 제목 아래) */
+.rt-R .rx-r2{min-height:18px}

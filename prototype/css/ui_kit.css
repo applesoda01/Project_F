@@ -782,3 +782,5 @@ span.kslot{cursor:default}
 #gTip.on{display:block}
 .kspice .lb small{font-weight:600;color:#8a6a3a;margin-left:2px}
 .kspice button b{font-weight:700;color:#7a4a12;margin-left:1px}
+/* 138절 다 (VN-51): 두 줄 설명(물약) — 첫 줄 굵게 15 · 옆 13.5 · 둘째 줄 12.5 */
+#gTip.ml{max-width:none;white-space:nowrap;font-weight:400;font-size:13.5px;line-height:1.5;padding:8px 12px}#gTip.ml b{font-size:15px;font-weight:700}#gTip.ml span{margin-left:6px}#gTip.ml small{display:block;font-size:12.5px;color:#6b5540}

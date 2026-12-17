@@ -529,14 +529,14 @@
   // 왼쪽 큰 책갈피 6장 = 장, 쪽 위 작은 탭 = 장 안의 팝업. 허브 버튼은 그대로 UI.open(이름) → 해당 장이 펼쳐진 채 열림
   const BOOK = [
     { id: 'quest', name: '의뢰', col: '#8e2f3a', pops: ['board'] },
-    { id: 'req', name: '리퀘스트', col: '#2f7f7a', pops: ['req', 'order'] },   // order: 길드 발주 (2026-11-18 V2 6단계, 시안 사용자 확인)
+    { id: 'req', name: '리퀘스트', col: '#2f7f7a', pops: ['req', 'order', 'raid'] },   // raid: 138절 가-0 — 침공 예고부터 끝날 때까지만 갈피   // order: 길드 발주 (2026-11-18 V2 6단계, 시안 사용자 확인)
     { id: 'adv', name: '모험가', col: '#b38a26', pops: ['advs', 'gift', 'promo'] },   // gift: 5-59 선물하기
     { id: 'fac', name: '시설', col: '#566d84', pops: ['fac'] },
     { id: 'food', name: '음식', col: '#b0612e', pops: ['meals'] },   // 2026-11-13: 경영 장에서 분리 (사용자 결정)
     { id: 'mgmt', name: '경영', col: '#66763a', pops: ['ledger', 'sell', 'trade', 'car', 'tent', 'codex', 'log'] },   // tent: 화-18 미라의 천막 (마을 지도의 그림이 없어 경영 장 책갈피로 [임시])   // car: 떠돌이 상단 (2026-11-20 결정 57~62, carOn일 때만 책갈피)   // trade: 매입 · 위탁 (2026-11-18 V2 E4-4)
     // 2026-11-23 책 단순화 3: 설정 장은 책갈피에서 뺌 (아래 메뉴 톱니 → 설정으로만). UI.open('opts')는 그대로 열림
   ];
-  const SUB_NAME = { board: '게시판', req: '리퀘스트', advs: '명부', gift: '선물하기', 'advs:career': '경력', 'advs:contract': '계약 제안', promo: '전직 제안', fac: '시설', ledger: '장부', meals: '음식 설정', sell: '소재 판매', trade: '매입 위탁', car: '상단', order: '길드 의뢰', codex: '도감', log: '기록', opts: '설정' };
+  const SUB_NAME = { raid: '침공', board: '게시판', req: '리퀘스트', advs: '명부', gift: '선물하기', 'advs:career': '경력', 'advs:contract': '계약 제안', promo: '전직 제안', fac: '시설', ledger: '장부', meals: '음식 설정', sell: '소재 판매', trade: '매입 위탁', car: '상단', order: '길드 의뢰', codex: '도감', log: '기록', opts: '설정' };
   const GQ_NAME = { order: '길드 의뢰', trade: '소재 관리' };   // 2026-11-20: 소재 판매 + 매입 = 소재 관리   // 2026-11-20 길드 의뢰 · 매입 개편이 켜지면 책갈피 이름
   const subName = p => (Gm.gqOn(s) && GQ_NAME[p]) || SUB_NAME[p] || TITLES[p];
   const popTitle = p => (Gm.gqOn(s) && GQ_NAME[p]) || TITLES[p] || '';
@@ -557,17 +557,17 @@
       E.onclick = e => { e.stopPropagation(); const a = E.dataset.act || ''; gTipHide();
         if (a.startsWith('sub:')) { subGo(a.slice(4)); return; }
         if (a === 'rdplace') { rdPlace = false; renderPopup(); return; }
-        if (a === 'raid') { earFrom = null; rqSel = 'raid'; rdPlace = false; UI.open('req'); return; } }; }
+        if (a === 'raid') { earFrom = null; rdPlace = false; UI.open('raid'); return; } }; }   /* 138절: 침공 갈피로 */
   }
   function bookSync(name) {
     bookInit(); lkSync(); const c = chapterOf(name);
     q('#bookMarks').querySelectorAll('[data-ch]').forEach(b => b.classList.toggle('on', !!c && b.dataset.ch === c.id));
-    q('#bookTitle').textContent = c ? c.name : popTitle(name);
+    q('#bookTitle').textContent = name === 'raid' ? '침공' : c ? c.name : popTitle(name);   /* 138절: 침공 장의 제목 */
     { const on = q('#bookMarks [data-ch].on'); q('#bookSub').style.setProperty('--bm', on ? getComputedStyle(on).getPropertyValue('--bm') : '#8a6a46'); }   // 오른쪽 책갈피 색 = 지금 장 색
     // 2026-11-23 책 단순화 1 · 2 (사용자 확정): 모험가 = 명부 + (보는 중인) 경력 · 계약 제안 + 전직 제안(제안이 있을 때만) / 경영 = 장부 · 소재 관리 · 도감 + 상단(와 있을 때만), 기록은 장부 아래 단추
     const hasPromo = (s.proposals || []).length > 0 || name === 'promo', carNow = p => (Gm.carOn(s) && (Gm.carHere(s).length > 0 || name === 'car')) || rareHere();
-    const subs = c ? (c.id === 'adv' ? [['advs', name === 'advs']].concat(Gm.giftGive ? [['gift', name === 'gift']] : []).concat(hasPromo ? [['promo', name === 'promo']] : []) : c.pops.filter(p => (p !== 'car' || carNow(p)) && (p !== 'tent' || (s.townUnlock || {}).tent) && (p !== 'sell' || !Gm.gqOn(s)) && p !== 'log').map(p => [p, p === name || (p === 'ledger' && name === 'log')])) : [];   // 모험가 장: 명부 · 경력 · 전직 제안
-    q('#bookSub').innerHTML = subs.length > 1 ? subs.map(([p, on]) => `<button data-sub="${p}" class="${on ? 'on' : ''}">${subName(p).replace(/ /g, '')}</button>`).join('') : '';
+    const subs = c ? (c.id === 'adv' ? [['advs', name === 'advs']].concat(Gm.giftGive ? [['gift', name === 'gift']] : []).concat(hasPromo ? [['promo', name === 'promo']] : []) : c.pops.filter(p => (p !== 'car' || carNow(p)) && (p !== 'tent' || (s.townUnlock || {}).tent) && (p !== 'sell' || !Gm.gqOn(s)) && p !== 'log' && (p !== 'raid' || raidTabOn())).map(p => [p, p === name || (p === 'ledger' && name === 'log')])) : [];   // 모험가 장: 명부 · 경력 · 전직 제안
+    q('#bookSub').innerHTML = subs.length > 1 ? subs.map(([p, on]) => `<button data-sub="${p}" class="${on ? 'on' : ''}${p === 'raid' ? ' rt-tab' : ''}">${subName(p).replace(/ /g, '')}${p === 'raid' && raidDot() ? '<i class="rt-dot"></i>' : ''}</button>`).join('') : '';   /* 138절 가-0: 「침공」 갈피 — 같은 그림 · 붉은 갈색 · 봐야 할 것이 있으면 붉은 점 */
   }
   // ---------- 책: 경영 장 정렬 (2026-11-13) — 기존 화면을 그대로 그린 뒤 왼쪽 / 오른쪽 쪽으로 나눠 담음 (쪽마다 원래 바깥 상자 class를 붙여 스타일 유지) ----------
   function mgBook(b, kind) {
@@ -647,7 +647,7 @@
     const html = `<div class="goal-d warn goal-w" data-gw="${go[0]}" data-gwq="${go[1]}" title="눌러서 ${go[2]} 열기"><i></i><span>${esc(t0)}${rows.length > 1 ? `<small> 외 ${rows.length - 1}</small>` : ''}</span><em>${go[2]}</em></div>`;
     const gd = gb.querySelector('.goal-d'); if (gd) gd.outerHTML = html; else gb.insertAdjacentHTML('beforeend', html);
   }
-  UI.goalWarnGo = el => { const k = el.dataset.gw; if (k === 'raid') { rqSel = 'raid'; UI.open('req'); return; } if (k === 'm') UI.open('meals'); else if (k === 'f') UI.open('fac'); else { if (el.dataset.gwq) qSel = +el.dataset.gwq; UI.open('board'); } };   // 5-64 ② · 42-147: 목표 칸의 경고 줄 → 그곳
+  UI.goalWarnGo = el => { const k = el.dataset.gw; if (k === 'raid') { UI.open('raid'); return; } if (k === 'm') UI.open('meals'); else if (k === 'f') UI.open('fac'); else { if (el.dataset.gwq) qSel = +el.dataset.gwq; UI.open('board'); } };   // 5-64 ② · 42-147: 목표 칸의 경고 줄 → 그곳
   // 목표 안내판 (2026-11-16 동료 피드백 "초반에 뭘 해야 할지 모르겠음" → 가안: 늘 보이는 작은 판). 누르면 리퀘스트 장
   function goalShow() {
     setTimeout(blockShow, 0);   // 2026-11-27 바닥 6: 목표 판 아래 「지금 막힌 곳」
@@ -706,7 +706,7 @@
   const OPNM_OLD = { '선발대 치기': '선발대 보내기', '함정 깔기': '함정 설치', '방책 세우기': '방책 보강하기' }, OPJ = { 을: '를', 이: '가', 은: '는', 과: '와' };
   const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : '')).replace(/다리에 방책을 세웠습니다/g, '다리의 방책을 보강했습니다');   /* 135절 나 (K-43): 방책 보강의 기록 글 · 방어 건물 「돌 방책」의 「다리 앞에 … 세웠습니다」는 그대로 */   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
   UI.opName = opNameFix;
-  const opFxTxt = f => String(f).replace('1차에 닿은', '1차 방어선에 닿은');
+  const opFxTxt = f => String(f).replace('1차에 닿은', '1차 방어선에 닿은').replace(/물결/g, '무리');   /* 138절 마-3 (VN-41): 이 화면의 글은 「무리」 */
   let rxSz = {}, rxWho = {}, rxDD = null;   /* 고른 규모 · 사람(줄마다) · 열린 드롭다운 {k, t: 'sz' | 'who'} */
   const rcfg = k => { const B = (root.GAME_DATA && root.GAME_DATA.balance && root.GAME_DATA.balance.raid) || {}, C = (s.cfg && s.cfg.raid) || {}; return C[k] != null ? C[k] : B[k]; };
   const rxNo = id => { const a = s.advs.find(x => x.id === id); if (!a || !a.alive) return '없음'; if (a.state === 'injured') return '부상'; if (a.train && a.train.k === 'scout') return a.train.op ? '작전 중' : '정찰 중'; if (a.train || a.state !== 'town' || a.sub === 'prep') return '의뢰 중'; return null; };   /* 134절 가: 사람 자체의 까닭(의뢰 중 · 부상 · 작전 중) */
@@ -717,15 +717,18 @@
     let h = `<div class="rx-pg"><div class="rx-hd"><i class="rx-tag">침공</i><b>${v.name ? esc(v.name) : '정체 모를 무리'}</b><span class="rx-hr"><span>${v.left}주 뒤 · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}</span><span>정찰 <i class="rx-dots">${[0, 1, 2].map(i => i < v.scout ? '●' : '○').join('')}</i> ${v.scout} / 3</span></span></div>`;
     /* 2. 때의 띠 — 왼쪽 끝 = 예고가 온 때 · 점 = 대비 의뢰가 열림(opLead주 전) · 모험가를 세움(placeLead 박자 전) · 침공 */
     { const t0 = (R.nw != null ? R.nw : s.week) * BPW, t1 = (R.at != null ? R.at : s.week + 1) * BPW, span = Math.max(1, t1 - t0), f = x => Math.max(0, Math.min(1, (x - t0) / span)) * 100, now = f(s.tick), pOp = f(t1 - lead * BPW), pPl = f(t1 - pLead);
-      const left = Math.max(0, Math.ceil((t1 - s.tick) / BPW)), dl = Math.round(pLead / ((s.cfg.time && s.cfg.time.beatsPerDay) || 10));
+      const left = Math.max(0, Math.ceil((t1 - s.tick) / BPW)), dl = pLead >= BPW ? Math.round(pLead / BPW) + '주' : Math.round(pLead / ((s.cfg.time && s.cfg.time.beatsPerDay) || 10)) + '일';   /* 138절 (V-20): 「1주 전」 — 보이는 글에 「일」을 쓰지 않음(42-401) */
       const pPlD = Math.min(pPl, 88);   /* 136절: 「모험가를 세움」 점은 시안처럼 88%를 넘지 않게(침공의 글과 겹치지 않게 — 3일 전은 띠의 95%쯤) */
-      h += `<div class="rx-band"><i class="rx-line"></i><i class="rx-fill" style="width:${now.toFixed(1)}%"></i><span class="rx-tk" style="left:${pOp.toFixed(1)}%"><b>대비 의뢰가 열림</b>${lead}주 전</span><span class="rx-tk" style="left:${pPlD.toFixed(1)}%"><b>모험가를 세움</b>${dl}일 전</span><span class="rx-tk" style="left:100%"><b>침공</b></span><i class="rx-nd" style="left:${now.toFixed(1)}%"></i><span class="rx-nl${now < 12 ? ' l' : now > 88 ? ' r' : ''}" style="left:${now.toFixed(1)}%">지금 · ${left}주 전</span></div>`; }   /* 136절 (42-397): 시안 V7_1216_raid_onepage.html의 .tlw · .tk 그대로 · 135절 다: 끝에 가까우면 「지금」 글을 안쪽으로 */
+      h += '<!--§B-->';
+      h += `<div class="rx-band"><i class="rx-line"></i><i class="rx-fill" style="width:${now.toFixed(1)}%"></i><span class="rx-tk" style="left:${pOp.toFixed(1)}%"><b>대비 의뢰가 열림</b>${lead}주 전</span><span class="rx-tk" style="left:${pPlD.toFixed(1)}%"><b>모험가를 세움</b>${dl} 전</span><span class="rx-tk" style="left:100%"><b>침공</b></span><i class="rx-nd" style="left:${now.toFixed(1)}%"></i><span class="rx-nl${now < 12 ? ' l' : now > 88 ? ' r' : ''}" style="left:${now.toFixed(1)}%">지금 · ${left}주 전</span></div>`; }   /* 136절 (42-397): 시안 V7_1216_raid_onepage.html의 .tlw · .tk 그대로 · 135절 다: 끝에 가까우면 「지금」 글을 안쪽으로 */
     /* 3. 차례 셋 + 대비도(지금 화면이 보이던 것 그대로) */
     const sil = w => `<i class="rq-sil"><i style="background-image:url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)"></i><b>?</b></i>`, col = w => `<i class="rx-mon" style="background-image:url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)"></i>`;
+    h += '<!--§M-->';
     h += `<div class="rx-mid"><div class="rx-wvs">${v.waves.map((w, i) => `<div class="rx-wv"><em>${['①', '②', '③'][i]}</em>${w.name ? col(w) : sil(w)}<small>${w.name ? `${esc(w.name)}${w.n != null && !w.boss ? ' ×' + w.n : ''}` : '&nbsp;'}</small></div>`).join('')}</div>
       <div class="rx-odds"><b>대비도${v.odds != null ? ` <small>${v.odds}</small>` : ''}</b><i class="rx-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${v.odds == null ? 'transparent' : v.odds >= 60 ? '#7aa35a' : v.odds >= 40 ? '#d9a441' : '#c0453a'}"></u></i><small>${v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))}${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 보입니다'}${v.scout >= 1 && v.scout < 3 ? '<br>우두머리는 정찰 3단계에서 알아냅니다.' : ''}</small></div></div>`;
     /* 4. 침공 대비 의뢰 여섯 줄 */
     const nOut = (v.prep || []).length;
+    h += '<!--§R-->';
     h += `<div class="rx-h"><b>침공 대비 의뢰</b> <small>${nOut} / ${v.slots}건 · 보상은 금고에서 냅니다 · 못 해내도 돌려받지 못합니다</small></div><div class="rx-list">`;
     const dd = (k, kind, label, items, dim) => { const on = rxDD && rxDD.k === k && rxDD.t === kind; return `<span class="rx-dd${on ? ' on' : ''}"><button class="bx-b" data-rx="dd:${k}:${kind}" ${dim ? 'disabled' : ''}>${label} ▾</button>${on ? `<span class="rx-menu${OPK6.indexOf(k) >= 4 ? ' up' : ''}">${items}</span>` : ''}</span>`; };   /* 아래 두 줄은 위로 펼침(장 밖으로 잘리지 않게) */
     const row = (k, i, st, right, sub) => `<div class="rx-row ${st}" data-rxrow="${k}"><div class="rx-r1"><b>${OPNUM[i]} ${OPNM[k]}</b><span class="rx-ctl">${right}</span></div><div class="rx-r2">${sub}</div></div>`;
@@ -762,7 +765,8 @@
     h += '</div>';
     /* 5. 아래 단추 셋 */
     const fortOn = Gm.FTON && Gm.FTON(s), plOn = !!v.lines, plOk = plOn && v.lines.open;
-    h += `<div class="rx-foot">${fortOn ? '<span><button class="bx-b" data-rdgo="fort">방어선 보기</button><small>방어 건물을 짓습니다</small></span>' : ''}<span><button class="bx-b" data-rdgo="board">게시판 편성</button><small>게시판의 칸을 침공에 맞게</small></span>${plOn ? `<span><button class="bx-b" data-rdgo="place" ${plOk ? '' : 'disabled title="침공 3일 전부터 세울 수 있습니다"'}>모험가 세우기</button><small class="${plOk ? '' : 'rx-why'}">침공 3일 전부터</small></span>` : ''}</div></div>`;
+    h += '<!--§F-->';
+    h += `<div class="rx-foot">${fortOn ? '<span><button class="bx-b" data-rdgo="fort">방어선 보기</button><small>방어 건물을 짓습니다</small></span>' : ''}<span><button class="bx-b" data-rdgo="board">게시판 편성</button><small>게시판의 칸을 침공에 맞게</small></span>${plOn ? `<span><button class="bx-b" data-rdgo="place" ${plOk ? '' : 'disabled title="침공 1주 전부터 세울 수 있습니다"'}>모험가 세우기</button><small class="${plOk ? '' : 'rx-why'}">침공 1주 전부터</small></span>` : ''}</div><!--§E--></div>`;   /* 138절 마-1: 1주 전부터 */
     return h;
   }
   function rxClick(el) {   /* 134절 가: 한 장의 누름 — 드롭다운 · 고르기 · 보내기 */
@@ -791,7 +795,71 @@
       <div style="display:flex;gap:8px;margin:6px 0">${X.wait ? (none ? '<button class="ux-btn primary" data-rpbegin="1">막을 사람이 없습니다 — 그대로 맞음</button>' : `<button class="ux-btn primary" data-rpbegin="1" ${n ? '' : 'disabled title="한 명 이상 세워야 시작할 수 있습니다"'}>시작</button>`) : '<i class="bk-earmk" hidden data-ear="rdplace" data-to="침공 준비로"></i>'}</div>
       <div class="ux-h">모험가 <small>유리한 사람부터 · 세운 ${n}명${v.roster.length > 4 ? ` · 모두 ${v.roster.length}명 — 굴려서 봅니다` : ''}</small></div><div class="rp-roster" style="max-height:150px;overflow-y:auto;position:relative">${v.roster.map(row).join('')}${v.roster.length > 4 ? '<div style="position:sticky;bottom:0;height:22px;margin-top:-22px;pointer-events:none;background:linear-gradient(rgba(243,232,210,0),rgba(243,232,210,.95))"></div>' : ''}</div>`;   /* 112-3: 표가 굴러감 · 아래에 더 있으면 옅은 띠 [임시] */
   }
-  UI.raidPlaceOpen = () => { rqSel = 'raid'; rdPlace = true; UI.open('req'); };   /* 109절 1: 안 세운 채 침공의 박자 — 배치 화면을 엶 (defense.js가 부름) */
+  UI.raidPlaceOpen = () => { rdPlace = true; UI.open('raid'); };   /* 138절 가-0: 코앞이면 「침공」 갈피의 세우기 */   /* 109절 1: 안 세운 채 침공의 박자 — 배치 화면을 엶 (defense.js가 부름) */
+  /* ===== 138절 (결정 42-403 ~ 42-406 · 시안 v7_1217 raidtab_prep · raidtab_place): 「침공」 갈피 — 예고가 뜬 때부터 그 침공이 끝날 때까지 =====
+     가 준비(예고 ~ 세우기 전) · 나 세우기(1주 전 ~ 코앞). 줄 · 단추의 모양은 136 · 137절 그대로, 자리와 간격만 시안대로 */
+  const raidTabOn = () => { const v = Gm.raidView ? Gm.raidView(s) : null; return !!(v && (v.st === 'notice' || v.st === 'place' || v.st === 'live')); };
+  let rtSeen = null, rtSel = null;   /* rtSeen: 붉은 점을 지운 때의 꼴 · rtSel: 세우기에서 고른 사람 */
+  const rtKey = () => { const v = Gm.raidView(s); return v ? `${v.k}:${v.st === 'place' ? 'w' : v.lines && v.lines.open ? 'o' : 'n'}` : ''; };
+  const raidDot = () => raidTabOn() && popup !== 'raid' && rtKey() !== rtSeen;   /* 예고가 처음 뜬 때 · 세울 수 있게 된 때 · 코앞 */
+  const RT_ORD = ['첫째', '둘째', '셋째'];
+  function rtParts(v) { const h = raidPageHtml(v), cut = (a, b) => h.slice(h.indexOf(a) + a.length, h.indexOf(b)); return { band: cut('<!--§B-->', '<!--§M-->'), rows: cut('<!--§R-->', '<!--§F-->'), foot: cut('<!--§F-->', '<!--§E-->') }; }
+  function rtHead(v, meta) { return `<div class="rx-hd rt-hd"><b>${v.name ? esc(v.name) : '정체 모를 무리'}</b><span class="rx-hr">${meta.map(x => `<span>${x}</span>`).join('')}</span></div>`; }
+  function rtPrep(v) {
+    const P = rtParts(v), SDK = [['wolf', 'wolf_alpha'], ['bat', 'batboss'], ['wraith', 'wraithboss']][v.k] || ['wolf', 'wolf_alpha'];
+    const img = w => `url(assets/expedition_sd/mon_${SDK[w.boss ? 1 : 0]}_idle.webp)`;
+    const wv = (w, i) => w.name ? `<div class="rt-w"><b>${RT_ORD[i]} 무리</b><i class="rt-mon" style="background-image:${img(w)}"></i><span class="nm">${esc(w.name)}${w.n != null && !w.boss ? ' ×' + w.n : ''}</span></div>`
+      : `<div class="rt-w"><b>${RT_ORD[i]} 무리</b><i class="rt-sil"><i style="background-image:${img(w)}"></i></i><em>?</em><span class="nm un">정찰 ${w.boss ? 3 : 1}단계에서</span></div>`;
+    const favx = rcfg('favor') != null ? rcfg('favor') : 1.5, oc = v.odds == null ? 'transparent' : v.odds >= 60 ? '#7d9a4e' : v.odds >= 40 ? '#d8b04a' : '#9a3b26';
+    const L = `<div class="rx-pg rt-L">${rtHead(v, [`${v.left}주 뒤 · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}`, `정찰 <i class="rx-dots">${[0, 1, 2].map(i => i < v.scout ? '●' : '○').join('')}</i> ${v.scout} / 3`])}${P.band}
+      <div class="rt-sec"><b>몰려오는 무리</b><small>정찰하면 하나씩 알아냅니다</small></div><div class="rt-wvs">${v.waves.map(wv).join('')}</div>
+      <div class="rt-od"><div class="rt-sec"><b>대비도</b><small>${v.odds != null ? `${v.odds} · 지금의 길드로 맞았을 때` : '정찰하면 보입니다'}</small></div><i class="rt-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${oc}"></u></i><div class="rt-mut">${v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))} — 이 침공에서 주는 피해가 ${favx}배입니다${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 유리한 직업이 보입니다'}</div></div>
+      <span class="rt-sp"></span>${P.foot}</div>`;   /* [임시 글] 정찰 전의 두 줄 */
+    const R = `<div class="rx-pg rt-R">${P.rows}</div>`;
+    return { L, R };
+  }
+  function rtPlace(v) {
+    const X = v.lines, wait = !!X.wait, skyOn = !!(Gm.SKY2ON && Gm.SKY2ON(s)), skyW = skyOn && (v.waves || []).some(w => w.sky);
+    const desc = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
+    const ro = v.roster, nP = ro.filter(r => r.line != null).length, nOk = ro.filter(r => r.ready).length, none = !nOk;
+    if (rtSel != null && !ro.some(r => r.id === rtSel && r.ready)) rtSel = null;
+    const why = id => Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음';
+    const sk = r => { if (!SK2ON_()) return ''; const a = s.advs.find(x => x.id === r.id); if (!a) return ''; Gm.sk2Ensure(s, a); const N = Gm.SK2C(s).slots || 2, K = a.sk2 || [];
+      return Array.from({ length: N }, (_, i) => { const k = K[i]; if (!k) return '<i class="rt-ske"></i>'; const D = Gm.SK2D[k.id]; return `<span class="rt-sk" title="${esc(D.n)} — ${Gm.SK2_TN[D.t]} · ${esc(D.e)}">${sk2Img(k.id)}</span>`; }).join(''); };
+    const fv = r => r.fav ? '<span class="fv">유리</span>' : '';
+    const row = r => { const no = !r.ready, put = r.line != null; return `<button class="rt-pp${put ? ' put' : ''}${rtSel === r.id ? ' on' : ''}${no ? ' no' : ''}" data-rtp="${r.id}" ${no ? 'disabled' : ''}><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv}</small>${fv(r)}<span class="sp"></span>${no ? `<small class="rt-why">${esc(why(r.id) || '그날 없음')}</small>` : sk(r) + (put ? `<span class="at">${r.line + 1}차</span>` : '')}</button>`; };
+    const L = `<div class="rx-pg rt-L rt-pl">${rtHead(v, [`${wait ? '지금 옵니다' : v.left + '주 뒤'} · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}`, v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))}` : '정찰하면 유리한 직업이 보입니다'])}
+      <div class="rt-sec"><b>모험가</b><small>유리한 사람부터 · 세운 ${nP}명 · 모두 ${ro.length}명</small></div><div class="rt-ros">${ro.map(row).join('')}</div><span class="rt-sp"></span>
+      <div class="rt-mut">${none ? '그날 설 수 있는 모험가가 없습니다' : '사람을 누르고 → 세울 칸을 누릅니다 · 선에 선 사람을 누르면 빠집니다'}</div>${wait ? '' : '<i class="bk-earmk" hidden data-ear="rdplace" data-to="침공 준비로"></i>'}</div>`;
+    const showN = !!X.brk && nP > 0, sel = rtSel != null ? ro.find(r => r.id === rtSel) : null;
+    const reach = r => { if (!skyOn || r.line !== 2 || !Gm.sky2Reach) return ''; const a = s.advs.find(x => x.id === r.id), k = a ? Gm.sky2Reach(s, a) : null, T = { ok: ['닿음', '#3d6b2c'], skill: ['스킬로만', '#9a6a1c'], half: ['일반은 일부', '#9a6a1c'], none: ['닿지 않음', '#9a3b26'] }[k]; return T ? ` <span style="color:${T[1]}">· ${T[0]}</span>` : ''; };
+    const ln = L2 => { const on = ro.filter(r => r.line === L2); let tg = !!(sel && sel.line !== L2 && on.length < X.max);
+      const slots = Array.from({ length: X.max }, (_, k) => { const r = on[k]; if (r) return `<button class="sl in" data-rtx="${r.id}" title="누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv} ${fv(r)}${reach(r)}</small></button>`; if (tg) { tg = false; return `<button class="sl tg" data-rtl="${L2}">여기에 세움</button>`; } return '<span class="sl em">빈 칸</span>'; }).join('');
+      const b = showN ? X.brk[L2] : null, pc = b == null ? '' : `<span class="pc ${b >= 60 ? 'hi' : b >= 30 ? 'mid' : 'lo'}">뚫릴 확률 ${b}%</span>`;
+      return `<div class="rt-ln"><div class="t"><b>${esc(X.names[L2])}</b><small>${desc[L2]}</small>${pc}</div><div class="slots">${slots}</div></div>`; };
+    const D = X.dist, od = showN && D ? `<div class="rt-od2"><div class="od"><b>대비도</b><span class="bar3"><u style="width:${D.full}%;background:#7d9a4e"></u><u style="width:${D.narrow}%;background:#d8b04a"></u><u style="width:${D.lose}%;background:#9a3b26"></u></span></div><div class="lg"><span><i style="background:#7d9a4e"></i>마을이 안 다치고 이김 ${D.full}%</span><span><i style="background:#d8b04a"></i>마을이 다치고 이김 ${D.narrow}%</span><span><i style="background:#9a3b26"></i>짐 ${D.lose}%</span></div></div>`
+      : `<div class="rt-od2"><div class="od"><b>대비도</b><span class="bar3"></span></div><div class="lg rt-mut">${!X.brk ? '정찰하면 선마다 뚫릴 확률이 보입니다' : '아직 아무도 세우지 않았습니다'}</div></div>`;   /* 138절 나-3 (V-23): 0명이면 숫자를 감춤 [임시 글] */
+    const bw = wait && !none && !nP ? '한 명 이상 세워야 시작할 수 있습니다' : null;
+    const R = `<div class="rx-pg rt-R rt-pl"><div class="rt-sec rt-h17"><b>방어선에 세우기</b><small>선마다 ${X.max}명까지 · 한 사람은 한 선에만</small><span class="rt-sp"></span>${wait ? '<span class="rt-note">몬스터가 코앞입니다</span>' : ''}</div>
+      <div class="rt-lns">${[0, 1, 2].map(ln).join('')}</div>${od}<span class="rt-sp"></span>
+      <div class="rt-bt"><button class="bx-b" data-rtauto="1" ${none || !X.open ? 'disabled' : ''}>알아서 세우기</button><span class="rt-mut">세운 ${nP}명 · 남은 ${Math.max(0, nOk - nP)}명</span>${wait ? `${bw ? `<span class="rx-why">${bw}</span>` : ''}<button class="bx-b go rt-go" data-rpbegin="1" ${bw ? `disabled title="${bw}"` : ''}>${none ? '그대로 맞음' : '시작'}</button>` : ''}</div></div>`;
+    return { L, R };
+  }
+  function raidTabHtml() {
+    const v = Gm.raidView ? Gm.raidView(s) : null; if (!raidTabOn()) return '<div class="bk2"><section class="bk-l"></section><section class="bk-r"><div class="rq-none big">지금은 다가오는 침공이 없습니다.</div></section></div>';
+    rtSeen = rtKey(); const pl = !!(v.lines && (v.lines.wait || (rdPlace && v.lines.open))); if (!pl) rdPlace = false;
+    const P = pl ? rtPlace(v) : rtPrep(v);
+    return `<div class="bk2 bk-rt"><section class="bk-l">${P.L}</section><section class="bk-r">${P.R}</section></div>`;
+  }
+  function rtClick(e) {
+    const b = e.target.closest('[data-rtp], [data-rtl], [data-rtx], [data-rtauto]'); if (!b || b.disabled) return false; const d = b.dataset;
+    if (d.rtp) { const id = +d.rtp; rtSel = rtSel === id ? null : id; }
+    else if (d.rtl != null && rtSel != null) { const r = Gm.raidPlace(s, rtSel, +d.rtl); if (r.ok) rtSel = null; else toast(r.why, 'warn'); }
+    else if (d.rtx) { const r = Gm.raidPlace(s, +d.rtx, null); if (!r.ok) toast(r.why, 'warn'); }
+    else if (d.rtauto) { const P0 = (s.raid && s.raid.place) || {}; for (const id of Object.keys(P0)) Gm.raidPlace(s, +id, null);
+      const P = Gm.raidAutoPlace(s, Gm.raidDefsT(s, true), Gm.raidCfg(s)); let bad = null; for (const id in P) { const r = Gm.raidPlace(s, +id, P[id]); if (!r.ok) bad = r.why; } if (bad) toast(bad, 'warn'); rtSel = null; }   /* 138절 나-2: 화면이 없는 판의 꼴을 실제로 세움 */
+    renderPopup(); return true;
+  }
   function mainCardHtml() {   // 메인 퀘스트(침공) 카드: 리퀘스트 장 맨 위 (2026-11-16)
     if (!Gm.mainView) return ''; const m = Gm.mainView(s); if (m.state === 'none' || m.state === 'done') return '';
     const waves = m.waves.map(w => `${esc(w.name)} ${w.boss ? '(보스)' : '×' + w.n}`).join(' → ');
@@ -811,7 +879,8 @@
     const isBoss = () => typeof rqSel === 'string' && rqSel[0] === 'b' && (s.boss || {})[rqSel.slice(1)] && s.boss[rqSel.slice(1)].state !== 'done';   // 2026-11-30 보스 자리 (넘김 글 30절 지시 1)
     const RV = Gm.raidView ? Gm.raidView(s) : null, rvOn = !!(RV && (RV.st === 'notice' || RV.st === 'place'));   /* 109절: 배치를 기다리는 동안도 · 107절 5 · 시안 03-2: 예고가 있는 동안 침공 카드가 「큰일」로 */
     if (rqSel === 'raid' && !rvOn) rqSel = null;
-    if (!isBoss() && rqSel !== 'dg' && rqSel !== 'raid' && !V.some(v => v.r.id === rqSel)) { rqSel = (rvOn ? 'raid' : null) || bossFirst() || (V[0] ? V[0].r.id : dgShown() ? 'dg' : null); rqMsg = ''; }
+    if (rqSel === 'raid') rqSel = null;   /* 138절 가-0: 침공은 갈피로 옮김 — 리퀘스트 쪽은 카드만 */
+    if (!isBoss() && rqSel !== 'dg' && !V.some(v => v.r.id === rqSel)) { rqSel = bossFirst() || (V[0] ? V[0].r.id : dgShown() ? 'dg' : null); rqMsg = ''; }
     const bossOk = isBoss();   // 화-25: 처음 열 때 고른 보스의 쪽이 바로 보이게
     for (const v of V) if (v.r.id === rqSel) v.r.isNew = false;
     const stTxt = v => v.lock ? `<i class="st lock">${v.d.season.length && !v.d.season.includes(Gm.seasonOf(s.week)) ? v.d.season.map(x => Gm.SEASON_NAME[x]).join(' · ') + '에 진행' : '집무실 필요'}</i>` : RQ_STATE[v.r.state] ? `<i class="st go">${v.r.state === 'queued' && RQN() && rqHold(v.r) ? '다음 주에 출발' : v.r.state === 'queued' && Gm.reqWaitOf(s, v.r).length ? '모이면 출발' : v.r.state === 'queued' && RQN() ? '출발 준비 중' : RQ_STATE[v.r.state]}</i>` : v.r.isNew ? '<i class="st new">새 부탁</i>' : (v.nominated ? `<i class="st">${v.r.party.length ? '지명 중' : '지명 기다림'}</i>` : v.d.type === 'install' ? '<i class="st">설치 기다림</i>' : `<i class="st ${v.canPay ? 'ok' : ''}">${v.canPay ? '낼 수 있음' : '준비 부족'}</i>`);
@@ -1070,6 +1139,7 @@
   UI.reqBadge = function () { goalShow(); const n = (s.req ? s.req.open : []).filter(r => r.isNew).length + (s.main && s.main.state === 'offer' ? 1 : 0) + (dgShown() && !s.dg.seen ? 1 : 0), b = q('#bookMarks [data-ch="req"]'); if (b) b.classList.toggle('alert', n > 0); const c = q('#bReq'); if (c) { c.textContent = n; c.hidden = !n; } return n; };
   const TITLES = { gift: '선물하기', facw: '시설', tent: '천막', train: '수행', picks: '보상 고르기', req: '리퀘스트', order: '길드 의뢰', trade: '매입 · 위탁', car: '떠돌이 상단', sell: '소재 판매 창구', promo: '전직 제안', board: '의뢰 게시판', ledger: '장부', advs: '모험가', fac: '건설', meals: '식당', log: '길드 기록', codex: '도감', verify: '관문 1 검증', opts: '설정' };
   UI.open = function (name) {
+    if (name === 'raid' && !raidTabOn()) name = 'req';   /* 138절 가-0 */
     if (advAc) pmMenuClose();   /* 114-8: 창이 열리면 닫힘 → 그 사람은 하던 일로 */
     if (name === 'sell' && Gm.gqOn(s)) name = 'trade';
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
@@ -1136,6 +1206,7 @@
     else if (popup === 'car') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-car .bk-l'), y2 = keep('.bk-car .bk-r'); b.innerHTML = carHtml(); const l1 = b.querySelector('.bk-car .bk-l'), r1 = b.querySelector('.bk-car .bk-r'); if (l1) l1.scrollTop = y1; if (r1) r1.scrollTop = y2; }   // 2026-11-20 떠돌이 상단
     else if (popup === 'order') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-gq .bk-l'), y2 = keep('.bk-gq .no-list') || keep('.bk-gq .bk-r'); b.innerHTML = Gm.gqOn(s) ? gqHtml() : orderHtml(); const l1 = b.querySelector('.bk-gq .bk-l'), r1 = b.querySelector('.bk-gq .no-list') || b.querySelector('.bk-gq .bk-r'); if (l1) l1.scrollTop = y1; if (r1) r1.scrollTop = y2; }   // 2026-11-20 길드 의뢰
     else if (popup === 'opts') b.innerHTML = optsHtml();
+    else if (popup === 'raid') { const k0 = b.querySelector('.rt-ros'), y = k0 ? k0.scrollTop : 0; b.innerHTML = raidTabHtml(); const k1 = b.querySelector('.rt-ros'); if (k1) k1.scrollTop = y; }   /* 138절 */
     else if (popup === 'req') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-rq .bk-r'), y2 = keep('.rq-list'), sel0 = b.dataset.rsel; b.innerHTML = reqHtml(); const r1 = b.querySelector('.bk-rq .bk-r'), l1 = b.querySelector('.rq-list'); if (r1 && sel0 === String(rqSel)) r1.scrollTop = y1; if (l1) l1.scrollTop = y2; b.dataset.rsel = rqSel; UI.reqBadge(); }
   }
 
@@ -3405,10 +3476,14 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   let gTip = null, gTipEl = null;
   function gTipFind(t) { for (let e = t; e && e.nodeType === 1; e = e.parentElement) { const tt = e.getAttribute('title'); if (tt) { e.setAttribute('data-tt', tt); e.removeAttribute('title'); } if (e.getAttribute('data-tt')) return e; if (e === document.body) break; } return null; }
   function gTipHide() { if (gTip) gTip.classList.remove('on'); gTipEl = null; }
+  function gTipSet(raw) {   /* 138절 다 (VN-51): 「첫 줄|첫 줄의 보통 글\n둘째 줄」 꼴이면 첫 줄을 굵게 · 둘째 줄을 작게(물약의 설명) — 그 밖의 설명은 지금 그대로 */
+    const e = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    if (raw.indexOf('\n') < 0) { gTip.classList.remove('ml'); gTip.textContent = raw; return; }
+    const [l1, ...rest] = raw.split('\n'), [bb, nn] = l1.split('|'); gTip.classList.add('ml'); gTip.innerHTML = `<b>${e(bb)}</b>${nn ? `<span>${e(nn)}</span>` : ''}${rest.map(x => `<small>${e(x)}</small>`).join('')}`; }
   function gTipInit() {
     gTip = document.createElement('div'); gTip.id = 'gTip'; stage.ui.appendChild(gTip);
     const move = e => { const t = document.elementFromPoint(e.clientX, e.clientY), h = t ? gTipFind(t) : null; if (!h) { gTipHide(); return; }
-      const ur = stage.ui.getBoundingClientRect(), k = ur.width / 1920 || 1; if (h !== gTipEl || gTip.textContent !== h.getAttribute('data-tt')) { gTipEl = h; gTip.textContent = h.getAttribute('data-tt'); gTip.classList.add('on'); }
+      const ur = stage.ui.getBoundingClientRect(), k = ur.width / 1920 || 1; if (h !== gTipEl || gTip.dataset.raw !== h.getAttribute('data-tt')) { gTipEl = h; const raw = h.getAttribute('data-tt'); gTip.dataset.raw = raw; gTipSet(raw); gTip.classList.add('on'); }
       const x = (e.clientX - ur.left) / k, y = (e.clientY - ur.top) / k, w = gTip.offsetWidth, hh = gTip.offsetHeight; let L = x + 16, T = y + 22; if (L + w > 1912) L = Math.max(8, x - w - 12); if (T + hh > 1072) T = Math.max(8, y - hh - 12); gTip.style.left = Math.round(L) + 'px'; gTip.style.top = Math.round(T) + 'px'; };
     root.addEventListener('mousemove', move, true); document.addEventListener('mouseleave', gTipHide); root.addEventListener('mousedown', gTipHide, true);   /* 누르면 닫음(누른 뒤 화면이 바뀌어도 옛 설명이 남지 않게) — 다시 움직이면 뜸 */ root.addEventListener('wheel', gTipHide, true);
   }
@@ -3465,12 +3540,14 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       if (popup === 'advs' && (advView === 'dismiss' || advView === 'guest') && nwClick(e)) return;   // 화-31
       if (popup === 'advs' && advView === 'gift') { const a = s.advs.find(x => x.id === openAdv); if (a && itemClick(e, a)) return; if (e.target.closest('[data-pkopen]')) { UI.open('picks'); return; } }   // 화-30
       if (popup === 'picks') { const k = e.target.closest('[data-pk]'); if (k) { const [i, v] = k.dataset.pk.split(':'), p = (s.picks || [])[+i], val = p && (p.kind === 'rareA' ? +v : v), r = Gm.pickTake(s, +i, val); toast(r.ok ? `${pickName(p, val)}을(를) 받았습니다.${p.kind !== 'item' ? ' 대장간의 선물에서 건넬 수 있습니다.' : ' 명부의 선물에서 쓸 수 있습니다.'}` : '고르지 못했습니다.', r.ok ? 'unlock' : 'warn'); hooks.changed(); if (!(s.picks || []).length) UI.close(); else renderPopup(); return; } if (e.target.closest('[data-pklater]')) { UI.close(); return; } }   // 화-30
-      if (popup === 'req') { const rx = e.target.closest('[data-rx]'); if (rx) { if (!rx.disabled) rxClick(rx); return; } if (rxDD && !e.target.closest('.rx-menu')) { rxDD = null; renderPopup(); } }   /* 134절 가: 한 장의 누름 · 드롭다운 밖을 누르면 닫음 */
+      if (popup === 'raid' && rtClick(e)) return;   /* 138절 */
+      if (popup === 'req' || popup === 'raid') { const rx = e.target.closest('[data-rx]'); if (rx) { if (!rx.disabled) rxClick(rx); return; } if (rxDD && !e.target.closest('.rx-menu')) { rxDD = null; renderPopup(); } }   /* 134절 가: 한 장의 누름 · 드롭다운 밖을 누르면 닫음 */
       if (popup === 'advs') { const gs = e.target.closest('[data-gsel]'); if (gs) { gfSel = gs.dataset.gsel; renderPopup(); return; } const gg = e.target.closest('[data-gg]'); if (gg) { if (!gg.disabled) giftClick(gg.dataset.gg); return; } }   // 화-4
       const t = e.target.closest('[data-rview], [data-rsort], [data-dgnom], [data-dgact], [data-psel], [data-lf], [data-build], [data-upg], [data-adv], [data-promo], [data-hold], [data-ctab], [data-atab], [data-kmat], [data-kslot], [data-kcook], [data-opensell], [data-ssel], [data-sone], [data-sall], [data-snf], [data-ftab], [data-place], [data-pmove], [data-tsel], [data-tpick], [data-fbs], [data-rdgo], [data-rpl], [data-rpbegin], [data-rq], [data-rqact], [data-rqnom], [data-rqmore], [data-bnom], [data-bact]'); if (!t) { const o = document.querySelector('.av-ttl.open'); if (o && !e.target.closest('.av-ttl')) o.classList.remove('open'); return; }
-      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'fort') { UI.close(); if (root.Defense && root.Defense.openView && root.Defense.openView(s)) UI.afterFort = () => { rqSel = 'raid'; rdPlace = false; UI.open('req'); }; }   /* 133절 라-6 ㉰ (V-14): 「방어선 보기」를 닫으면 책이 리퀘스트의 침공 쪽으로 펼쳐진 채 */ else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else { earFrom = { pop: 'board', to: '침공 준비로', act: 'raid' }; UI.open('board'); } return; }   /* 107절 5 · 109절 6 · 134절 다-2: 게시판 편성으로 가면 「뒤로 가기 · 침공 준비로」 */
+      if (t.dataset.rdgo) { const k = t.dataset.rdgo; if (k === 'fort') { UI.close(); if (root.Defense && root.Defense.openView && root.Defense.openView(s)) UI.afterFort = () => { rdPlace = false; UI.open('raid'); }; }   /* 133절 라-6 ㉰ (V-14): 「방어선 보기」를 닫으면 책이 리퀘스트의 침공 쪽으로 펼쳐진 채 */ else if (k === 'place') { rdPlace = true; renderPopup(); } else if (k === 'back') { rdPlace = false; renderPopup(); } else { earFrom = { pop: 'board', to: '침공 준비로', act: 'raid' }; UI.open('board'); } return; }   /* 107절 5 · 109절 6 · 134절 다-2: 게시판 편성으로 가면 「뒤로 가기 · 침공 준비로」 */
       if (t.dataset.rpl) { const [id, L] = t.dataset.rpl.split(':'), r = Gm.raidPlace(s, +id, L === 'x' ? null : +L); if (!r.ok) toast(r.why, 'warn'); renderPopup(); return; }   /* 109절 6: 사람을 눌러 선에 넣고 뺌 */
       if (t.dataset.rpbegin) { const r = Gm.raidBegin(s); if (!r.ok) { toast(r.why, 'warn'); return; } rdPlace = false; UI.close(); return; }   /* 109절 1: 「시작」 */
+      if (t.dataset.rq === 'raid') { UI.open('raid'); return; }   /* 138절 가-0: 침공 카드 → 「침공」 갈피 */
       if (t.dataset.rq) { if (rqSel !== t.dataset.rq) { bossSel = []; bossMsg = ''; } rqSel = t.dataset.rq; rqMsg = ''; rqNomMore = false; renderPopup(); return; }
       if (t.dataset.rqmore) { rqNomMore = !rqNomMore; renderPopup(); return; }
       if (t.dataset.rqact) { rqAct(t.dataset.rqact); return; }
