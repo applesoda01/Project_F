@@ -1866,3 +1866,9 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .no-pg .no-sum .bx-b.go:disabled{opacity:.45}
 .rx-pg,.no-pg{width:606px}
 .no-hd>b{line-height:35.5px}.no-pg .no-sum .bx-b.go{line-height:21px}
+/* ===== 137절 (결정 42-399 · K-49): ±2px을 넘던 다섯 — 시안 원본처럼 줄 높이를 글꼴의 기본(normal)으로 · 띠의 점은 바깥 지름 20 ===== */
+.rx-tk:before{box-sizing:content-box}
+.rx-r2,.rx-odds>small{line-height:normal}
+.bk-gq .no-lp .od-card .n b,.bk-gq .no-lp .od-card .sub{line-height:normal}
+.no-hd>b{line-height:normal}
+.bk-gq .no-lp .od-card .n{font-size:16px;line-height:normal}
