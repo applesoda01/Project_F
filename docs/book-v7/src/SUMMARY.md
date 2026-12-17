@@ -5,6 +5,7 @@
 [V7 진행판](progress.md)
 [V7 버그 리포트](bugs-v7.md)
 [V7 글자 규칙](type-rules-v7.md)
+[V7 첫 침공 전에 열리는 것](raid-before-v7.md)
 [석 달마다 침공 (V7 · 앞 버전)](raid/README.md)
 [새 설계 한눈에 (V6)](v6-overview.md)
 [버전 이력](versions.md)
