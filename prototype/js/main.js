@@ -49,7 +49,8 @@
   function setSpeed(v) { speed = v; if (v > 0) lastSp = v; UI.setSpeed(v); }
   // 2026-12-08 5-65 (P-18): 사람이 누른 배속(1 · 2 · 3 키 · 스페이스 · 화면의 배속 단추) — 튜토리얼이 걸음을 열어 시간을 세운 동안(t.pause)에는 기억만 하고(t.sp · 원정이 나가면 그 배속으로) 시간은 흘리지 않음.
   //   전에는 키마다 setSpeed → 다음 프레임에 튜토리얼이 0으로 되돌려 한 프레임씩 샜음(3 키 80번에 한 주). 원정 중 · 튜토리얼이 끝난 뒤(t.base) · 옛 저장(t 없음)은 그대로. 튜토리얼 · 책 · 창이 부르는 setSpeed는 그대로
-  function userSpeed(v) { const t = s && s.tut; if (v > 0 && t && t.pause && !t.base) { t.sp = v; lastSp = v; UI.setSpeed(0); return; } setSpeed(v); }
+  function userSpeed(v) { const t = s && s.tut; if (UI.speedNote) setTimeout(() => UI.speedNote(speed), 0);   /* 139절 6: 사람이 바꾼 배속을 알림(튜토리얼이 세운 동안은 「일시정지」) */
+    if (v > 0 && t && t.pause && !t.base) { t.sp = v; lastSp = v; UI.setSpeed(0); return; } setSpeed(v); }
   // 2026-12-01 넘김 글 42절 [임시 글]: 돈의 눈금을 바꾸기 전(저장 판 6)의 저장은 열지 않고 까닭을 한 줄로 알림
   const OLD_MONEY_MSG = '돈의 값이 바뀌기 전의 저장이라 이 판에서는 열 수 없습니다.';
   const oldSaveMsg = e => e && e.oldSave ? (e.saveVer === 6 ? OLD_MONEY_MSG : '옛 판의 저장이라 이 판에서는 열 수 없습니다.') : '저장 데이터를 불러오지 못했습니다.';
@@ -252,7 +253,7 @@
   const TRIP_PEEK = /[?&]trip=1/.test(location.search);   // 5-78: 원정의 시계를 미리 보기 — 주소에 ?trip=1을 붙인 판만 trip,door 1 (사람의 새 게임 · 저장에는 켜지 않음 — 켜는 때는 사용자가 정함)
   let tenEl = null;   // 5-80 ①: 켠 판(원정의 시계 + 나눌 점수)이면 왼쪽 아래 구석에 「10분 판」 [임시 글] — 저장에 함께 남으므로 주소 없이 이어 해도 보임
   function tenTag() { const on = !!(s && s.cfg && s.cfg.trip && s.cfg.trip.door && s.cfg.hand && s.cfg.hand.on);
-    if (!tenEl) { if (!on) return; tenEl = document.createElement('div'); tenEl.id = 'tenTag'; tenEl.textContent = '10분 판 [임시 글]'; tenEl.style.cssText = 'position:absolute;left:12px;bottom:6px;z-index:30;font:700 13px var(--hf,sans-serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid #ffd75e;border-radius:9px;padding:2px 9px;pointer-events:none'; }
+    if (!tenEl) { if (!on) return; tenEl = document.createElement('div'); tenEl.id = 'tenTag'; tenEl.textContent = '10분 판 [임시 글]'; tenEl.style.cssText = 'position:absolute;left:112px;bottom:6px;z-index:30;font:700 13px var(--hf,sans-serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid #ffd75e;border-radius:9px;padding:2px 9px;pointer-events:none'; }
     if (!tenEl.isConnected) stage.ui.appendChild(tenEl); tenEl.style.display = on ? '' : 'none'; }
   function frame(now) {
     tenTag();

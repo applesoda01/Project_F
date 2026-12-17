@@ -2225,13 +2225,14 @@
   // ---------- 106절 V7 의뢰 편성 (docs/book-v7/src/improve/01-quest-plan.md · 결정 42-216 ~ 42-219) — 스위치 plan,on [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 ----------
   //   값은 s.cfg.plan이 있으면 그것을, 없으면 balance.csv의 plan 줄을 그대로 읽음(HC의 꼴 · sim_engine.js의 기본값에는 넣지 않음). 사람의 새 게임은 ?v7=1이 c.plan = { on: 1 }만 넣음
   const PLC = s => Object.assign({}, (GD.balance || {}).plan || {}, s.cfg.plan || {});
+  const planSlots = s => { const C = PLC(s); return (C.slots != null ? C.slots : 10) + (upg(s, '게시판') ? (C.upSlots != null ? C.upSlots : 0) : 0); };   /* 139절 15 (VN-32 · 42-400): 의뢰 게시판 업그레이드 = 게시판 편성의 전체 칸 +upSlots */
   const PLON = s => !!PLC(s).on && NWQ(s);
   const plQ = q => !!(q && q.nw && q.gq == null && q.rq == null && q.boss == null && q.giver >= 0 && q.giver < 5);   // 편성의 종이 = 틀의 종이(길드 의뢰 · 리퀘스트 · 보스 밖)
   function planOf(s) { const C = PLC(s), n0 = C.start != null ? C.start : 2; if (!s.plan) s.plan = { n: [n0, n0, n0, n0, n0], fee: [null, null, null, null, null] }; return s.plan; }   // 옛 저장에 없으면 처음의 편성으로
   const planCap = (s, t) => { const C = PLC(s); return s.set2 && s.set2[t] != null ? (C.capBoss != null ? C.capBoss : 5) : (C.cap != null ? C.cap : 3); };   // [임시] 한도: 처음 3 · 그 의뢰인의 첫 보스 뒤 5
   function planWhy(s, t, n) {   // 칸 수를 n으로 할 수 있는가 — 까닭의 글은 규칙이 줌 [임시 글]
     if (!PLON(s)) return '의뢰 편성이 꺼져 있습니다'; if (!(t >= 0 && t < 5) || !Number.isInteger(n)) return '없는 유형입니다';
-    const C = PLC(s), P = planOf(s), mx = C.typeMax != null ? C.typeMax : 5, sl = C.slots != null ? C.slots : 10, cap = planCap(s, t);
+    const C = PLC(s), P = planOf(s), mx = C.typeMax != null ? C.typeMax : 5, sl = planSlots(s), cap = planCap(s, t);
     if (n < 0) return '0칸 아래로는 줄일 수 없습니다';
     if (n <= P.n[t]) return null;   // 줄이는 것은 언제나 됨
     if (n > mx) return `한 유형은 ${mx}칸까지입니다`;
@@ -2257,7 +2258,7 @@
     }
   }
   function planView(s) {   // 106절 4: 「의뢰」 장이 읽는 문 하나 — 화면은 셈하지 않음
-    if (!PLON(s)) return null; const C = PLC(s), P = planOf(s), sl = C.slots != null ? C.slots : 10, mx = C.typeMax != null ? C.typeMax : 5, L = QLV(s), sum = P.n.reduce((a, b) => a + b, 0);
+    if (!PLON(s)) return null; const C = PLC(s), P = planOf(s), sl = planSlots(s), mx = C.typeMax != null ? C.typeMax : 5, L = QLV(s), sum = P.n.reduce((a, b) => a + b, 0);
     const rows = [0, 1, 2, 3, 4].map(t => {
       const fr = FRD.frames.filter(f => f.giver === t && !(f.set === 2 && !(s.set2 && s.set2[f.giver] != null)));
       const avgLv = fr.length ? fr.reduce((a, f) => a + (1 + Math.max(1, Math.min(qlvOf(s, f.id).lv || 1, (L && L.max) || 3))) / 2, 0) / fr.length : 1;
@@ -4516,7 +4517,7 @@
       (R.slog = R.slog || []).push({ w: s.week, aid: a.id, ok, p: Math.round(P * 100), to: R.scout }); }
   }
   // ---------- 110절 V7 4단계: 사전 작전 다섯 (docs/book-v7/src/improve/03-invasion-prep.md 4장 · 결정 42-227 · 42-260 · 42-263) — 스위치 raid,ops [임시 이름] ----------
-  const OPS = { opVan: { name: '선발대 치기', stat: 0, fx: '첫 물결의 적', unit: '−%' }, opNest: { name: '둥지 불태우기', stat: 1, fx: '모든 물결의 적', unit: '−%' }, opWeak: { name: '약점 캐기', stat: 2, fx: '우두머리의 체력', unit: '−%' }, opTrap: { name: '함정 깔기', stat: 4, fx: '1차에 닿은 적의 체력', unit: '−%' }, opBar: { name: '방책 세우기', stat: null, fx: '방책의 처음 내구', unit: '+' } };
+  const OPS = { opVan: { name: '선발대 치기', stat: 0, fx: '첫째 무리의 적', unit: '−%' }, opNest: { name: '둥지 불태우기', stat: 1, fx: '모든 무리의 적', unit: '−%' }, opWeak: { name: '약점 캐기', stat: 2, fx: '우두머리의 체력', unit: '−%' }, opTrap: { name: '함정 깔기', stat: 4, fx: '1차에 닿은 적의 체력', unit: '−%' }, opBar: { name: '방책 세우기', stat: null, fx: '방책의 처음 내구', unit: '+' } };
   const OPS_K = ['opVan', 'opNest', 'opWeak', 'opTrap', 'opBar'];
   const ROPS = s => !!RC(s).ops && RON(s);
   const opArr = (s, key, d) => { const v = RC(s)[key]; return Array.isArray(v) ? v : d; };

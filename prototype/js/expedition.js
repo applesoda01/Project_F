@@ -127,7 +127,7 @@
     ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length + TRs.length})`;
     panel.style.display = E.length || TRs.length ? '' : 'none';
     const tipWas = tipId; tipId = null; list.innerHTML = '';   // 5-67 P-20: 줄을 통째로 새로 만들므로, 풍선을 띄운 줄(tipId)이 다시 그려지면 그 줄에 붙여 그대로 두고 · 없으면(원정이 끝나 사라짐 · 목록이 빔) 아래에서 끔
-    E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || a.x.back - b.x.back).forEach(e => {
+    E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || backTk(a) - backTk(b) || a.x.back - b.x.back).forEach(e => {   /* 139절 12: 먼저 돌아오는 사람이 위 */
       const x = e.x, q = x.q, party = x.party.map(id => advOf(s, id)).filter(Boolean), lead = party[0];
       const nm = (lead ? lead.name : '?') + (party.length > 1 ? ` 외 ${party.length - 1}` : '');
       const rate = x.rate != null ? x.rate : Math.round((x.p || 0) * 100), [rc, rt] = x.q && x.q.tutorial ? ['r-safe', '✎ 연습'] : risk(rate);   // 2026-11-22 시안 5 반영: 튜토리얼 첫 의뢰는 「연습」
@@ -162,7 +162,9 @@
     if (tipId == null) tip.style.display = 'none';   // 5-67 P-20: 올려 둔 줄이 사라졌거나 목록이 비면 풍선도 끔
   }
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
-  const leftText = e => e.done ? '귀환' : e.x.nw ? Math.max(0, Math.ceil((e.x.deadT - getS().tick) / DAYB(getS()))) + '일 남음' : e.left <= 1 ? '곧 귀환' : e.left + '주 남음';
+  const backTk = e => { const s = getS(), W = Gm.BPW ? Gm.BPW(s) : 70; return e.x.nw && e.x.deadT != null ? e.x.deadT : e.x.backT != null ? e.x.backT : (e.x.back || 0) * W; };
+  const wkWord = n => n <= 0 ? '이번 주 귀환' : n === 1 ? '다음 주 귀환' : `${n}주 뒤 귀환`;
+  const leftText = e => { if (e.done) return '귀환'; const s = getS(), W = Gm.BPW ? Gm.BPW(s) : 70; return e.x.nw ? wkWord(Math.floor(backTk(e) / W) - s.week) : e.left <= 1 ? '곧 귀환' : e.left + '주 남음'; };   /* 139절 12 (VN-46): 「n일 남음」 → 「이번 주 귀환 · 다음 주 귀환 · n주 뒤 귀환」(기한의 주로 셈) */
   // 칸 진행 점: 지난 곳 ● · 지금 곳 ◐(밝게) · 남은 곳 ○
   // 2026-12-01 화-14: 떠날 때 준비한 것 (x.prep · 55 · 56절) — 줄에는 작은 그림, 오버 창에는 사람마다 한 줄
   const PREP_WHY = { pricey: '여관보다 비싸서', nodish: '맞는 요리가 없어서', soldout: '그릇이 떨어져서', full: '앉을 자리가 없어서', nomat: '재료가 없어서', lowpay: '벌이가 적어서', thrift: '아끼느라', nomoney: '돈이 없어서', easy: '없어도 되는 일이라', kitno: '필요 없다고 여겨서' };   // kitno [임시 글] (57절 0-3 · 5-5의 표에 없음)   // 5-5의 글 (saving은 아래 whyOf가 물건 이름을 넣음)

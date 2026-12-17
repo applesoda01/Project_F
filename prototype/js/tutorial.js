@@ -417,7 +417,7 @@
       if (!ok) continue;
       t.seen[id] = s.week; t.cur = who ? who(s) : null;
       if (fx) { fx(s); root.UI.hud(); }
-      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) t.guide = { k: sel.slice(2), id: who_ }; else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
+      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) { t.guide = { k: sel.slice(2), id: who_ }; if (sel === 'g:upgDesk' && root.UI && root.UI.open) setTimeout(() => { if (t.guide && t.guide.k === 'upgDesk' && !root.UI.popupName()) root.UI.open('fac'); }, 150); }   /* 139절 10 (VN-34): 대사가 끝나면 책을 바로 「시설」로 — 「업그레이드」만 가리킴(첫 걸음 「시설」을 없앰 · 말풍선이 책에 가리지 않게 대사 뒤에 엶) */ else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
       return true;
     }
     return false;
@@ -713,7 +713,7 @@
       { const pa = ptsTutWant(s, t); if (pa) { ask(s, 'pts'); ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (planSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'plan')) { planSay = false; if (!(t.seen && t.seen.planTut != null)) { (t.seen = t.seen || {}).planTut = s.week; if (!t.guide) t.guide = { k: 'plan' }; } }   /* 132절: 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */   // 대사가 사라졌는데(불러오기) 안내가 서지 않았으면 다시 걸 수 있게
       if (raidSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'raid')) { raidSay = false; if (!(t.seen && t.seen.raidTut != null)) { (t.seen = t.seen || {}).raidTut = s.week; if (!t.guide) t.guide = { k: 'raid' }; } }   /* 132절 (V-15): 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */
-      if (raidTutWant(s, t)) { ask(s, 'raid'); raidSay = true; root.UI.say(lines('RAID', 1).concat([{ fn: () => { raidSay = false; (t.seen = t.seen || {}).raidTut = s.week; t.guide = { k: 'raid' }; } }])); return; }   /* 107절 5: 첫 침공의 예고(한 번) */
+      if (raidTutWant(s, t)) { ask(s, 'raid'); raidSay = true; root.UI.say(lines('RAID', 1).map(L => Object.assign({}, L, { once: 'RAID' })).concat([{ fn: () => { raidSay = false; (t.seen = t.seen || {}).raidTut = s.week; t.guide = { k: 'raid' }; } }])); return; }   /* 107절 5: 첫 침공의 예고(한 번) */
       if (planTutWant(s, t)) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
       if (T.tapTick) T.tapTick();
       if (t.guide && !root.UI.dlgBusy()) {

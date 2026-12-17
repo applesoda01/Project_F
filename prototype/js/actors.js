@@ -499,7 +499,11 @@
     if (root.Town && root.Town.active) return false;
     for (const ac of D.actors.values()) { const R = ac.gbR; if (R && ac.gb > D.t && !ac.off && p.x >= R.x - 4 && p.x <= R.x + R.w + 4 && p.y >= R.y - 4 && p.y <= R.y + R.h + 4) { ac.gb = 0; if (root.UI.openGift) root.UI.openGift(ac.id); return true; } }   // 5-59: 머리 위 「선물」 단추 → 선물하기 창(그 사람이 맨 위)
     for (const ac of D.actors.values()) if (ptHit(ac, p)) { if (root.UI && root.UI.openPts) root.UI.openPts(ac.id); return true; }   // 살리기 화-2 ①: 「★+N」을 누르면 그 사람의 「점수 나누기」 쪽이 바로
-    const best = D.hitAt(p); if (!best) return false;
+    const best = D.hitAt(p);
+    if (!best) {   /* 139절 7 (VN-30): 리나에게 응대받는 중 · 나가는 중인 사람을 누르면 메뉴가 뜨지 않는 까닭을 머리 위에 한 줄(1초) [임시 글 · 출발값] */
+      let nb = null, bd2 = 1e9; for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive) continue; if (Math.abs(p.x - ac.x) > 40 || p.y < headY(ac) - 14 || p.y > ac.y + 8) continue; const d = Math.abs(p.x - ac.x) + Math.abs(p.y - (ac.y - 70)) * 0.5; if (d < bd2) { bd2 = d; nb = ac; } }
+      if (!nb) return false; const lina = (nb.tasks || []).some(k => k.k === 'lina'), out = (nb.tasks || []).some(k => k.k === 'leave') || nb.a.state !== 'town';
+      if (!lina && !out) return false; say(nb, lina ? '리나와 이야기하는 중이에요' : '나가는 길이에요', 1.0, null, null); return true; }
     if (root.UI && root.UI.advMenu && root.UI.advMenu(best)) return true;   /* 114-8: fac2 판은 머리 위의 아이콘 */
     const a = best.a; let text, emo;
     const G = root.GuildGame;

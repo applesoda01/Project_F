@@ -784,3 +784,8 @@ span.kslot{cursor:default}
 .kspice button b{font-weight:700;color:#7a4a12;margin-left:1px}
 /* 138절 다 (VN-51): 두 줄 설명(물약) — 첫 줄 굵게 15 · 옆 13.5 · 둘째 줄 12.5 */
 #gTip.ml{max-width:none;white-space:nowrap;font-weight:400;font-size:13.5px;line-height:1.5;padding:8px 12px}#gTip.ml b{font-size:15px;font-weight:700}#gTip.ml span{margin-left:6px}#gTip.ml small{display:block;font-size:12.5px;color:#6b5540}
+/* 139절 6 (VN-29): 배속 알림 [출발값] */
+#spdNote{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:40;pointer-events:none;opacity:0;padding:10px 26px;border-radius:12px;background:rgba(34,22,13,.78);color:#fbe9c8;font:700 30px/1.2 var(--hf,"MaruBuri",serif);letter-spacing:1px;transition:opacity .18s,transform .18s}
+#spdNote.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#spdState{position:absolute;left:12px;bottom:6px;z-index:30;min-width:86px;text-align:center;pointer-events:none;font:700 13px var(--hf,"MaruBuri",serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid rgba(255,236,190,.35);border-radius:6px;padding:2px 8px}
+body.invOn #spdState{display:none}

@@ -1928,3 +1928,20 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rt-R .bx-b:disabled{opacity:.45}
 .rt-L{margin-top:-34px}   /* 시안의 왼쪽 칸은 위 204에서 시작(책의 왼쪽 장 238보다 34 위 · 제목 아래) */
 .rt-R .rx-r2{min-height:18px}
+/* ===== 139절 16 (VN-52 · 결정 42-408): 침공 쪽의 단추를 작게 — 보통 13 · 높이 26 · 여백 11 · 둥글기 8 / 큰 15 · 33 · 20 · 9 · 드롭다운은 닫힘과 연 목록이 같은 글자 ===== */
+.rt-L .bx-b,.rt-R .bx-b{font-size:13px;height:26px;padding:0 11px;border-radius:8px;line-height:1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+.rt-L .rx-foot .bx-b{display:flex;width:100%}
+.rt-R .rx-dd>.bx-b{font-size:13px;font-weight:400;height:26px;padding:0 10px;border-radius:8px}
+.rt-R .rx-dd.on>.bx-b{padding:0 9.5px}
+.rt-R .rt-go,.rt-R .bx-b.rt-go{font-size:15px;height:33px;padding:0 20px;border-radius:9px}
+.rt-R .rx-menu{min-width:0;width:max-content;max-width:none}
+.rt-R .rx-mi{font-size:13px;font-weight:400;height:26px;padding:0 11px;align-items:center;box-sizing:border-box}
+.rt-R .rx-mi.on{font-weight:400;background:#e4f3ee}.rt-R .rx-mi b{font-size:13px;font-weight:400}.rt-R .rx-mi small{font-size:13px;color:#8a745c}.rt-R .rx-mi em{font-size:13px;font-weight:400}
+/* 139절 16 (42-412): 오른쪽 장의 시작을 왼쪽 장에 맞춰 32 내림 — 칸 748 → 716 */
+.rt-R{margin-top:32px;height:716px}
+/* 139절 1 · 2 (V-16 · V-17): 명부 오른쪽 장(모험가 카드)은 굴러가지 않음(42-390 규칙 3) — 굴림을 없애 맨 위 칭호 드롭다운이 잘리지 않고 오른쪽 끝 글자를 스크롤바가 가리지 않게 */
+.bk-av .av-main{overflow:visible;padding-right:0}
+.gw-row.pin{border:2px solid #2f7f76;background:#e4f3ee}   /* 139절 4: 보던 사람의 표시 = 「고른 것」(청록 · 42-390) */
+/* 139절 8 (VN-31 · 42-408): 양념의 「+1 +5 +10」 — 칸 안의 세는 단추(높이 20 · 글자 13) · 셋이 한 줄에 */
+.kspice{flex-wrap:nowrap;gap:8px}.kspice button{height:20px;min-width:0;padding:0 6px;font:600 13px/1 var(--hf,"MaruBuri",serif);color:#3a2a1b;border:1.5px solid #b79a6f;border-radius:6px;background:linear-gradient(#fffaf0,#f1e3c8);display:inline-flex;align-items:center}
+.kspice .lb{white-space:nowrap}.kspice .ksp1{gap:3px;white-space:nowrap}

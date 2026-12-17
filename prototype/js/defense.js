@@ -151,7 +151,7 @@
     const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
     const TS = root.TownSeason, fx = !!(TS && TS.fxStep && SEASON !== 'day'), later = [], gbar = fx ? (...a) => later.push(a) : bar;   /* 129절: 계절의 입자가 있으면 게이지 · 이름표는 입자 뒤에 그림 */
     const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
-    const tags = () => { if (st.view) { const D = ['물결마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
+    const tags = () => { if (st.view) { const D = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 64, D[L], '#e8d6b4'); }); }   /* 117절 나-1: 평소의 판 — 선 옆에 지형의 한 줄 [임시 글] */
     BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); }); };
     if (!fx) tags();
     drawForts(cx, cy, 0);   /* 118-3: 그림이 없는 건물의 도형(뒤) */
@@ -259,7 +259,7 @@
 #defUi .dh .gz i{display:block;height:8px;border-radius:4px;background:#d6c6aa;margin-top:5px;overflow:hidden}#defUi .dh .gz i u{display:block;height:100%;background:#7d9a4e}
 #defUi .dh .gz.em span{color:#a08a6c;font-weight:400}#defUi .dh .gz.brk span small{color:#9a3b26;font-weight:700}
 #defUi .dh .wvn{font-size:17px;font-weight:700;white-space:nowrap;padding-left:18px;border-left:1.5px solid #cdb893}#defUi .dh .wvn small{display:block;font-size:12.5px;font-weight:400;color:#6b5540}
-#defUi .df-sp{left:140px;bottom:22px}#defUi .df-sp button{font:600 14px var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:5px 12px;border-radius:9px;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 2px 0 #cdb690}#defUi .df-sp button.on{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f}
+#defUi .df-sp{left:240px;bottom:14px}#defUi .df-sp button{font:600 14px var(--hf,"MaruBuri",serif);color:#3a2a1b;padding:5px 12px;border-radius:9px;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 2px 0 #cdb690}#defUi .df-sp button.on{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f}
 #defUi .dp-pq{position:absolute;left:700px;top:92px;width:520px;height:117px;background:url(assets/ui/pop/title.png) 0 0/100% 100% no-repeat;z-index:3;display:flex;align-items:center;justify-content:center;font:700 27px var(--hf,"MaruBuri",serif);color:#3a2a1b;filter:drop-shadow(0 3px 4px rgba(20,12,6,.4));pointer-events:none}
 #defUi .dp-pn,#defUi .dp-pq,#defUi .df-top.dh{line-height:normal}#defUi .dp-pn{position:absolute;left:510px;top:150px;width:900px;box-sizing:border-box;background:url(assets/ui/pop/panel_paper.png) 0 0/100% 100% no-repeat;filter:drop-shadow(0 8px 14px rgba(20,12,6,.5));display:flex;flex-direction:column;gap:13px;padding:84px 52px 46px;pointer-events:auto;font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b;font-size:15px}
 #defUi .dp-pn .card,#defUi .dp-pn .ln{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
@@ -284,7 +284,12 @@
 #defUi .dp-res .rw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#defUi .dp-res .rw div{text-align:center;padding:9px 6px}#defUi .dp-res .rw small{display:block;font-size:13px;color:#6b5540}#defUi .dp-res .rw b{font-size:21px;font-weight:700}
 #defUi .dp-res .lr{display:grid;grid-template-columns:140px 1fr 70px 90px;align-items:center;gap:10px;padding:9px 16px;font-size:14.5px}#defUi .dp-res .lr+.lr{border-top:1px solid #e3d3b6}#defUi .dp-res .lr b{font-size:15.5px;font-weight:700}#defUi .dp-res .lr .k{text-align:right}#defUi .dp-res .lr .mut{font-size:13px}
 #defUi .dp-res .dp-g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}#defUi .dp-res .dp-g2 span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}#defUi .dp-res .dp-g2 span small{font-weight:400;font-size:12px;color:#6b5540}#defUi .dp-res .dp-g2 i{display:block;height:9px;border-radius:5px;background:#d6c6aa;margin-top:5px;overflow:hidden}#defUi .dp-res .dp-g2 i u{display:block;height:100%;background:#7d9a4e}
-#defUi .dp-res .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#defUi .dp-res .two div{padding:10px 14px;font-size:14px;line-height:1.5}#defUi .dp-res .two b{display:block;font-size:14px;color:#5a4028;margin-bottom:2px}`;
+#defUi .dp-res .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#defUi .dp-res .two div{padding:10px 14px;font-size:14px;line-height:1.5}
+/* 139절 16 (42-408): 단추 크기 셋 — 보통(방책 고치기) 13 · 26 / 큰(맞서기 · 확인) 15 · 33 / 칸 안의 세는 단추 20 */
+#defUi .dp-pn .fixb{font-size:13px;font-weight:600;height:26px;padding:0 11px;border-radius:8px;line-height:1;box-sizing:border-box}
+#defUi .dp-go,#defUi .dp-go.okb{font-size:15px;height:33px;padding:0 20px;border-radius:9px;line-height:1;box-sizing:border-box}
+#defUi .dp-pn .sb2{height:20px;padding:0 7px;font-size:13px;border-radius:6px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#defUi .dp-pn .sb2.st{width:20px;padding:0;font-size:14px}#defUi .dp-pn .pb>b{font-size:14px;font-weight:700;min-width:16px;text-align:center}#defUi .dp-res .two b{display:block;font-size:14px;color:#5a4028;margin-bottom:2px}`;
   function build() {
     if (!cv) { const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
       cv = document.createElement('canvas'); cv.id = 'defCv'; cv.width = VW; cv.height = VH; stage.ui.appendChild(cv); g = cv.getContext('2d');
@@ -323,10 +328,10 @@
     const nxT = nx ? `${wk.name ? esc(wk.name) : '정체 모를 무리'}${nx.boss ? (wk.name ? ' (우두머리)' : '') : wk.n != null ? ' ×' + wk.n : ''}${way}` : '';
     const tipAdd = `물약 1개 · ${pr}G|금고 ${fmt(gold)}G → ${fmt(gold - pr)}G\n체력이 낮아지면 스스로 마십니다 · 최대 체력의 ${potHeal()}% 회복 · 한 사람 3개까지`;
     const unit = u => { const k = u.hp / Math.max(1, u.maxHp), poor = gold < pr, full = u.pots >= 3, addWhy = full ? '한 사람 3개까지' : poor ? '금고가 모자랍니다' : null;
-      const add = (lab, cls) => `<button class="sb2${cls || ''}" data-df="pot" data-id="${u.id}" data-n="1" ${addWhy ? `disabled title="${addWhy}"` : `title="${esc(tipAdd)}"`}>${lab}</button>`;
+      const add = (lab, cls) => `<button class="sb2${cls || ''}${lab === '+' ? ' st' : ''}" data-df="pot" data-id="${u.id}" data-n="1" ${addWhy ? `disabled title="${addWhy}"` : `title="${esc(tipAdd)}"`}>${lab}</button>`;
       return `<div class="u${u.down ? ' dn' : ''}"><div class="n"><b>${esc(u.name)}</b><small>${esc(u.cls)} Lv ${u.lv}</small>${u.fav ? '<span class="fv">유리</span>' : ''}${u.down ? '<span class="dnx">쓰러짐</span>' : ''}</div>
         <div class="h"><i><u class="${k < 0.75 ? 'lo' : ''}" style="width:${Math.round(Math.max(0, Math.min(1, k)) * 100)}%"></u></i>${fmt(u.hp)} / ${fmt(u.maxHp)}</div>
-        <div class="p"><span class="mut">물약${u.pots ? '' : ' 0'}</span><span class="pb">${u.pots ? `<button class="sb2" data-df="pot" data-id="${u.id}" data-n="-1" title="물약 1개를 되돌립니다 · ${pr}G를 돌려받습니다">−</button><b>${u.pots}</b>${add('+')}` : add('+ 물약')}</span></div></div>`; };
+        <div class="p"><span class="mut">물약${u.pots ? '' : ' 0'}</span><span class="pb">${u.pots ? `<button class="sb2 st" data-df="pot" data-id="${u.id}" data-n="-1" title="물약 1개를 되돌립니다 · ${pr}G를 돌려받습니다">−</button><b>${u.pots}</b>${add('+')}` : add('+ 물약')}</span></div></div>`; };
     const fixWhy = v.fixNo ? v.fixNo : v.bar >= v.barMax ? '방책이 멀쩡합니다' : v.fixGot < v.fixNeed ? `참나무 가지가 ${v.fixNeed}개 있어야 합니다` : null;
     const DESC = ['무리마다 각자의 첫 공격 ×2', null, '마지막 선 — 넘은 적은 마을을 칩니다'];
     const line = l => { if (!l.units.length && l.broke == null) return `<div class="em3"><b>${esc(l.name)}</b>아무도 세우지 않았습니다 — 여기까지 온 적은 마을을 칩니다</div>`;
