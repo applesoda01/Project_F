@@ -2240,3 +2240,173 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 /* 사. 계약 상자 — 맨 아래 46 */
 .acd>.ct-box{position:absolute;left:0;right:0;top:658px;height:46px;margin:0;padding:4px 10px;border:1.5px solid #b79a6f;border-radius:8px;background:rgba(255,250,240,.7);font-size:13px;line-height:18px;color:#5a4028;overflow:hidden;z-index:1}
 .acd>.ct-box b{color:#3a2a1b}
+
+/* ===== 144절 가 (결정 42-437 ~ 42-445): 옛 쪽 일곱의 글자를 「V7 글자 규칙」의 단계로 — 개발 2호 10-50의 「고친 뒤」 그대로
+   값의 원본: docs/design/mockups/monkey_1208/V7_1050_type_override.css (쪽마다 #popBody:has(…) → 여기서는 쪽의 클래스에 직접 · 특정도는 같음 #popBody + 클래스 하나) · 앞 → 뒤 표는 V7_1050_check.md
+   길드 의뢰(주문 · .bk-od)는 넣지 않음(42-440 「이건 지금이 낫다」) · 단추는 높이를 그대로 두고 글자만 · 값은 css px = 보이는 크기 ÷ (zoom × 책의 배율 1.12) ===== */
+/* 의뢰 게시판 (.bk-bd) */
+#popBody .bk-bd div.ux-h { font-size: 15.179px !important; }
+#popBody .bk-bd div.ux-h > small { font-size: 13.393px !important; }
+#popBody .bk-bd div.pl-row > b { font-size: 13.393px !important; }
+#popBody .bk-bd div.pl-row > small { font-size: 12.5px !important; }
+#popBody .bk-bd button.bx-b { font-size: 11.607px !important; }
+#popBody .bk-bd span.pl-n > b { font-size: 14.286px !important; }
+#popBody .bk-bd button.bx-b.is-no { font-size: 11.607px !important; }
+#popBody .bk-bd small.pl-cap { font-size: 12.5px !important; }
+#popBody .bk-bd button.bx-b.pick { font-size: 11.607px !important; }
+#popBody .bk-bd div.ux-h.qb-h { font-size: 15.179px !important; }
+#popBody .bk-bd div.ux-h.qb-h > small { font-size: 13.393px !important; }
+#popBody .bk-bd div.r1 > b { font-size: 14.286px !important; }
+#popBody .bk-bd span.ql-b.l3 { font-size: 12.5px !important; }
+#popBody .bk-bd span.nq-n { font-size: 12.5px !important; }
+#popBody .bk-bd div.r2 > span.gold { font-size: 13.393px !important; }
+#popBody .bk-bd span.ql-b.l2 { font-size: 12.5px !important; }
+#popBody .bk-bd span.ql-b.l1 { font-size: 12.5px !important; }
+#popBody .bk-bd span.act-tag { font-size: 11.607px !important; }
+#popBody .bk-bd span.act-w { font-size: 13.393px !important; }
+#popBody .bk-bd span.ap-tip { font-size: 12.5px !important; }
+#popBody .bk-bd span.ap-tip > b { font-size: 12.5px !important; }
+#popBody .bk-bd div.bkq-none > b { font-size: 24.107px !important; }
+#popBody .bk-bd div.bkq-none > span.gold { font-size: 24.107px !important; }
+#popBody .bk-bd div.bkq-none > small { font-size: 13.393px !important; }
+#popBody .bk-bd span { font-size: 13.393px !important; }
+/* 리퀘스트 (.bk-rq) */
+#popBody .bk-rq i.gv { font-size: 11.607px !important; }
+#popBody .bk-rq span.t1 { font-size: 15.179px !important; }
+#popBody .bk-rq span.t1 > small { font-size: 13.393px !important; }
+#popBody .bk-rq span.tx > small { font-size: 14.286px !important; }
+#popBody .bk-rq b > i { font-size: 11.607px !important; }
+#popBody .bk-rq span.t2 { font-size: 13.393px !important; }
+#popBody .bk-rq span.t2 > b { font-size: 13.393px !important; }
+#popBody .bk-rq div.ux-h { font-size: 15.179px !important; }
+#popBody .bk-rq div.ux-h > small { font-size: 13.393px !important; }
+#popBody .bk-rq span.tx > b { font-size: 15.179px !important; }
+#popBody .bk-rq em { font-size: 12.5px !important; }
+#popBody .bk-rq i.st.ok { font-size: 12.5px !important; }
+#popBody .bk-rq i.st.new { font-size: 12.5px !important; }
+#popBody .bk-rq div.ux-h.rq-hh { font-size: 13.393px !important; }
+#popBody .bk-rq div.ux-h.rq-hh > small { font-size: 13.393px !important; }
+#popBody .bk-rq div.rq-hint > b { font-size: 13.393px !important; }
+#popBody .bk-rq div.rq-hint { font-size: 13.393px !important; }
+#popBody .bk-rq div > b { font-size: 24.107px !important; }
+#popBody .bk-rq span { font-size: 13.393px !important; }
+#popBody .bk-rq p > b { font-size: 13.393px !important; }
+#popBody .bk-rq p { font-size: 13.393px !important; }
+#popBody .bk-rq div.rq-sec > i { font-size: 13.393px !important; }
+#popBody .bk-rq span.rq-chip.gold.need.ok { font-size: 13.393px !important; }
+#popBody .bk-rq span.rq-chip.gold.need.ok > small { font-size: 11.607px !important; }
+#popBody .bk-rq span.rq-chip { font-size: 13.393px !important; }
+#popBody .bk-rq button.ux-btn.primary { font-size: 13.393px !important; }
+#popBody .bk-rq button.ux-btn.primary > b { font-size: 13.393px !important; }
+/* 소재 관리 (.bk-mt) */
+#popBody .bk-mt div.ux-h { font-size: 15.179px !important; }
+#popBody .bk-mt div.ux-h > small { font-size: 13.393px !important; }
+#popBody .bk-mt details.tr-help > summary { font-size: 12.5px !important; }
+#popBody .bk-mt div.tr-help-b > b { font-size: 12.5px !important; }
+#popBody .bk-mt div.tr-help-b { font-size: 12.5px !important; }
+#popBody .bk-mt button.on { font-size: 11.607px !important; }
+#popBody .bk-mt button { font-size: 11.607px !important; }
+#popBody .bk-mt span.mt-ic > b { font-size: 11.607px !important; }
+#popBody .bk-mt span.mt-nm > b { font-size: 14.286px !important; }
+#popBody .bk-mt span.mt-nm > small { font-size: 11.607px !important; }
+#popBody .bk-mt span.mt-bp.auto { font-size: 11.607px !important; }
+#popBody .bk-mt span.mt-bp.auto > b { font-size: 14.286px !important; }
+#popBody .bk-mt i.up { font-size: 9.821px !important; }
+#popBody .bk-mt i.dn { font-size: 9.821px !important; }
+#popBody .bk-mt span.mt-ic.zero > b { font-size: 11.607px !important; }
+#popBody .bk-mt span { font-size: 13.393px !important; }
+#popBody .bk-mt span > b { font-size: 13.393px !important; }
+#popBody .bk-mt div.mt-bar > button.ux-btn.primary { font-size: 13.393px !important; }
+#popBody .bk-mt div.mt-tn > b { font-size: 15.179px !important; }
+#popBody .bk-mt span.tg.st { font-size: 12.5px !important; }
+#popBody .bk-mt p { font-size: 12.5px !important; }
+#popBody .bk-mt span.mt-pl { font-size: 11.607px !important; }
+#popBody .bk-mt em { font-size: 11.607px !important; }
+#popBody .bk-mt text.pc-t { font-size: 10.714px !important; }
+#popBody .bk-mt text.pc-v { font-size: 11.607px !important; }
+#popBody .bk-mt div.mt-stock { font-size: 12.5px !important; }
+#popBody .bk-mt div.mt-stock > b { font-size: 12.5px !important; }
+#popBody .bk-mt div.mt-stock > small { font-size: 10.714px !important; }
+#popBody .bk-mt h4 { font-size: 15.179px !important; }
+#popBody .bk-mt details.tr-help.mt-q > summary { font-size: 10.714px !important; }
+#popBody .bk-mt h4 > small { font-size: 11.607px !important; }
+#popBody .bk-mt div.mt-kv > b { font-size: 13.393px !important; }
+#popBody .bk-mt button.ux-btn { font-size: 11.607px !important; }
+#popBody .bk-mt div.mt-btns > button.ux-btn.primary { font-size: 11.607px !important; }
+#popBody .bk-mt div.mt-step > b { font-size: 15.179px !important; }
+/* 천막 (.bk-tent) */
+#popBody .bk-tent div > b { font-size: 15.179px !important; }
+#popBody .bk-tent div > small { font-size: 14.286px !important; }
+#popBody .bk-tent div.car-say > b { font-size: 12.5px !important; }
+#popBody .bk-tent div.car-say { font-size: 13.393px !important; }
+#popBody .bk-tent div.ag-h { font-size: 15.179px !important; }
+#popBody .bk-tent em.mt-dots { font-size: 14.286px !important; }
+#popBody .bk-tent div.ag-h > small { font-size: 14.286px !important; }
+#popBody .bk-tent div.ag-done { font-size: 14.286px !important; }
+#popBody .bk-tent button.ux-btn.sm.primary { font-size: 11.607px !important; }
+#popBody .bk-tent div.ag-h.ag-h2 { font-size: 15.179px !important; }
+#popBody .bk-tent div.ag-h.ag-h2 > small { font-size: 14.286px !important; }
+#popBody .bk-tent em.tmp { font-size: 10.714px !important; }
+#popBody .bk-tent div.ag-bar > b { font-size: 13.393px !important; }
+#popBody .bk-tent span.nm > b { font-size: 14.286px !important; }
+#popBody .bk-tent span.nm > small { font-size: 12.5px !important; }
+#popBody .bk-tent button.ux-btn.sm { font-size: 11.607px !important; }
+#popBody .bk-tent small.ag-why { font-size: 11.607px !important; }
+/* 도감 (.mg-codex) */
+#popBody .mg-codex button.on { font-size: 11.607px !important; }
+#popBody .mg-codex button { font-size: 11.607px !important; }
+#popBody .mg-codex div.cdx-head > b { font-size: 15.179px !important; }
+#popBody .mg-codex span.ux-muted { font-size: 15.179px !important; }
+#popBody .mg-codex div.cdx-c.off > em { font-size: 12.5px !important; }
+#popBody .mg-codex div.ux-h { font-size: 15.179px !important; }
+#popBody .mg-codex small { font-size: 13.393px !important; }
+#popBody .mg-codex button.cs-row.on > b { font-size: 14.286px !important; }
+#popBody .mg-codex button.cs-row.on > em { font-size: 13.393px !important; }
+#popBody .mg-codex button.cs-row > b { font-size: 14.286px !important; }
+#popBody .mg-codex button.cs-row > em { font-size: 13.393px !important; }
+#popBody .mg-codex p.cs-note { font-size: 12.5px !important; }
+/* 장부 (.mg-ledger) */
+#popBody .mg-ledger button.lg-sum-btn.on { font-size: 11.607px !important; }
+#popBody .mg-ledger button.lg-sum-btn { font-size: 11.607px !important; }
+#popBody .mg-ledger th.n { font-size: 12.5px !important; }
+#popBody .mg-ledger th { font-size: 13.393px !important; }
+#popBody .mg-ledger tr.lg-k > td { font-size: 14.286px !important; }
+#popBody .mg-ledger td.n { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.lg-inn > td { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.sum.in > td { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.lg-k > td.n.neg { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.sum.out > td { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.sum.out > td.n.neg { font-size: 14.286px !important; }
+#popBody .mg-ledger tr.tot > td { font-size: 15.179px !important; }
+#popBody .mg-ledger tr.tot > td.n.neg { font-size: 15.179px !important; }
+#popBody .mg-ledger td.n.pos { font-size: 15.179px !important; }
+#popBody .mg-ledger div.ux-h { font-size: 15.179px !important; }
+#popBody .mg-ledger small { font-size: 13.393px !important; }
+#popBody .mg-ledger em.neg { font-size: 11.607px !important; }
+#popBody .mg-ledger b.bd { font-size: 13.393px !important; }
+#popBody .mg-ledger span.mo { font-size: 11.607px !important; }
+#popBody .mg-ledger em { font-size: 11.607px !important; }
+#popBody .mg-ledger i { font-size: 12.5px !important; }
+#popBody .mg-ledger span { font-size: 13.393px !important; }
+#popBody .mg-ledger b { font-size: 13.393px !important; }
+#popBody .mg-ledger em.gd-st { font-size: 12.5px !important; }
+#popBody .mg-ledger p.gd-rw { font-size: 12.5px !important; }
+#popBody .mg-ledger button { font-size: 11.607px !important; }
+/* 보상 고르기 (.bk-pk) */
+#popBody .bk-pk div.ux-h { font-size: 15.179px !important; }
+#popBody .bk-pk small { font-size: 13.393px !important; }
+#popBody .bk-pk div.pk-box > p.muted { font-size: 15.179px !important; }
+#popBody .bk-pk p { font-size: 13.393px !important; }
+#popBody .bk-pk em.tmp { font-size: 10.714px !important; }
+#popBody .bk-pk div.pk-side > p.muted { font-size: 13.393px !important; }
+#popBody .bk-pk button.ux-btn { font-size: 13.393px !important; }
+
+/* ===== 144절 나 (결정 42-438 · 시안 v7_1218/V7_1218_board_type_v3): 의뢰 게시판 — 편성 칸 아래 → 「게시된 의뢰 n건」 글자의 위 39(1920) · 목록만 굴러감 ===== */
+.bk-bd.bk2>.bk-l{display:flex;flex-direction:column;overflow:hidden}   /* 왼쪽 장 전체는 굴러가지 않음 */
+.bk-bd.bk2>.bk-l>*{flex-shrink:0}
+.bk-bd.bk2>.bk-l>.bd-scr{flex:1 1 0;min-height:0}   /* 부품 12: 막대 안쪽 6 · 아래에 더 있으면 끝을 옅게(pkMore) */
+.bk-bd.bk2>.bk-l>.pl-box{margin-bottom:var(--bd-gap,27.2px)}   /* 편성 칸 ↔ 제목: 10-50의 「고친 뒤」(상자 사이 9 · 글자의 위 약 13) + 26 = 글자의 위 39 */
+
+/* ===== 144절 다 (결정 42-443 · 42-444 · 42-412 · 시안 v7_1218/V7_1218_codex_type_v2 · ledger_type_v2): 오른쪽 장의 첫 줄을 왼쪽의 첫 줄과 같은 가운데 높이로 — 가의 글자를 넣은 뒤 잰 값(1920 화면 66.1 · 65.6 = css 59 · 58.6) ===== */
+#popBody .mg-codex.bk2>.bk-r>:first-child{margin-top:59px}    /* 「도감 진행」 ↔ 갈래 단추 줄 */
+#popBody .mg-ledger.bk2>.bk-r>:first-child{margin-top:58.6px} /* 「최근 6개월 순이익」 ↔ 「요약 보기 · 모험가 보기」 */

@@ -1458,7 +1458,7 @@
     L += NWB ? `<div class="ux-h qb-h">게시된 의뢰 ${NB}건 <small>${EMPTY ? `빈 자리 ${EMPTY} · ` : ''}다음 주에 의뢰인들이 채워 주실 거예요.</small></div>` : `<div class="ux-h qb-h">게시된 의뢰 <small>${s.board.length} / ${cap}칸</small></div>`;
     if (false && (s.gq || []).length) L += `<div class="od-strip gq-strip"><b>길드 의뢰</b>${s.gq.map(o => `<span>${o.kind === 'mat' ? `${esc((MATS[o.m] || { name: o.m }).name)} ${o.got}/${o.n}` : `${GQ_NUM[o.kind] || ''} ${esc(((Gm.GQ_KIND || {})[o.kind] || { name: '' }).name)}`}</span>`).join('')}<small>리퀘스트 장에서 관리</small></div>`;   // 2026-11-20 길드 의뢰: 모은 수 / 약속한 수
     if ((s.orders || []).length) L += `<div class="od-strip"><b>길드 의뢰 소재</b>${s.orders.map(o => `<span class="${Gm.orderLive(s, o) ? '' : 'off'}">${esc((MATS[o.m] || { name: o.m }).name)} ${(s.mats || {})[o.m] || 0}/${o.target}</span>`).join('')}<small>리퀘스트 장에서 관리</small></div>`;   // 2026-11-19 결정 41: 창고 / 목표 (흐린 것 = 멈춤)
-    L += `<div class="bkq-list ${root.BOOK_CARD_STYLE || 'st-d'}">`;
+    L += `<div class="bd-scr pk-scroll"><div class="bkq-list ${root.BOOK_CARD_STYLE || 'st-d'}">`;   /* 144절 나 (42-438): 「게시된 의뢰」의 목록과 「진행 중인 의뢰」만 굴러감(부품 12) — 편성 칸과 「게시된 의뢰 n건」 제목은 서 있음 */
     for (const q of PND) L += nqCard(q, q.id === qSel);   // 준비 중인 의뢰서도 목록에
     for (const q of s.board) {
       if (q.nw) { L += nqCard(q, q.id === qSel); continue; }
@@ -1480,6 +1480,7 @@
         <div class="r2"><span class="act-p">${P.map(a => `<span class="ux-face" style="${faceStyle(a, 26, 178, 13)}" title="${esc(a.name)}"></span>`).join('')}</span><span class="act-w">${left ? left + '주 뒤 귀환' : '이번 주 귀환'}</span></div><div class="qdl ap"><i data-ap="${x.uid}" style="width:${apW(x.uid)}%"></i></div><span class="ap-tip">원정 진행 <b data-apt="${x.uid}">${apW(x.uid, 0)}%</b></span></div>`; }
       L += '</div>';
     }
+    L += '</div>';   /* 144절 나: .bd-scr 끝 */
     let R;
     const q = s.board.find(x => x.id === qSel) || PND.find(x => x.id === qSel), xa = ACT.find(x => 'a' + x.uid === qSel);
     let A = '';   // 의뢰 취소 버튼: 오른쪽 쪽 안이 아니라 책 그림 좌표에 고정 (--bkc-x, --bkc-y)
@@ -1489,7 +1490,9 @@
     else if (PV) { const mx = Math.max(...PV.grow, 0.01);   /* 106절 4 · 시안 01-1 오른쪽: 예상 수수료 · 자라는 쪽(칸 수의 비율) — 규칙이 준 숫자 [임시 글] */
       R = `<div class="bkq-none" style="justify-content:flex-start;padding-top:40px"><b>이대로 한 주</b><span class="gold" style="font-size:26px"><i></i>${fmt(PV.est)}G</span><small style="font-size:14px">이 편성대로 한 주에 다 해냈을 때 길드의 몫 (어림)</small><b style="margin-top:18px">자라는 쪽</b><div style="width:78%">${PV.rows.map((r, i) => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:15px"><span style="min-width:40px">${r.stat}</span><span style="flex:1;height:10px;background:#e8dcc4;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:${(PV.grow[i] / mx * 100).toFixed(0)}%;background:#7aa35a"></i></span><span style="min-width:44px;text-align:right">${Math.round(PV.grow[i] * 100)}%</span></div>`).join('')}</div><small style="font-size:14px">같은 유형을 3번 해낼 때마다 그 능력 +1</small></div>`; }
     else R = '<div class="bkq-none"><b>게시된 의뢰가 없습니다</b>의뢰는 매주 게시판에 들어옵니다.</div>';
-    b.innerHTML = `<div class="bk2"><section class="bk-l">${L}</section><section class="bk-r">${R}</section>${A}</div>`;
+    const y0 = (b.querySelector('.bd-scr') || {}).scrollTop || 0;   /* 144절 나: 다시 그려도 목록의 굴린 자리를 지킴 */
+    b.innerHTML = `<div class="bk2 bk-bd"><section class="bk-l">${L}</section><section class="bk-r">${R}</section>${A}</div>`;   /* 144절 가: .bk-bd = 의뢰 게시판의 쪽(글자 단계의 범위) */
+    { const sc = b.querySelector('.bd-scr'); if (sc && y0) sc.scrollTop = y0; } pkMore();
     b.onclick = e => {
       const wd = e.target.closest('[data-wd]'); if (wd) { const G = gqOf(s.board.find(x => x.id === +wd.dataset.wd)), back = G ? G.hold : 0; if (Gm.withdrawQuest(s, +wd.dataset.wd) && G) toast(`길드 의뢰를 거뒀습니다. ${fmt(back)}G를 돌려받았습니다.`, 'grow'); hooks.changed(); return; }
       const pn = e.target.closest('[data-pln]'); if (pn) { const [t, d] = pn.dataset.pln.split(':').map(Number), v = Gm.planView(s), r = Gm.planSet(s, t, v.rows[t].n + d); if (r.ok) hooks.changed(); else toast(r.why, 'warn'); return; }   /* 106절 4: 막힌 − + 는 규칙이 준 까닭 */
@@ -2337,7 +2340,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     let L = `<div class="pk-box"><div class="ux-h">고를 보상 <small>${P.length}개</small></div>`;
     if (!P.length) L += '<p class="muted">고를 보상이 없습니다.</p>';
     P.forEach((p, i) => { L += `<div class="pk-row"><b>${esc(PICK_FROM[p.from] || '보스')}</b><div class="pk-opts">${p.opts.map(v => `<button class="pk-opt" data-pk="${i}:${v}"><b>${esc(pickName(p, v))}</b><small>${esc(pickDesc(p, v))}</small></button>`).join('')}</div></div>`; });
-    const R = `<div class="pk-side"><p>보스가 고마움의 뜻으로 보상을 고르라고 합니다. <em class="tmp">[임시 글]</em></p><p class="muted">고른 물건은 창고에 들어옵니다. 레어 장비는 대장간의 「선물」에서, 바꾸는 물건은 명부의 「선물」에서 건넵니다. 고르지 않고 두어도 사라지지 않습니다.</p><div class="pk-go"><button class="ux-btn" data-pklater="1">나중에</button></div></div>`;
+    const R = `<div class="pk-side"><p>보스를 물리쳐 준 답례로, 의뢰인이 보상을 하나 고르라고 합니다.</p><p class="muted">고른 물건은 창고에 들어옵니다. 레어 장비는 대장간의 「선물」에서, 바꾸는 물건은 명부의 「선물」에서 건넵니다. 고르지 않고 두어도 사라지지 않습니다.</p><div class="pk-go"><button class="ux-btn" data-pklater="1">나중에</button></div></div>`;
     return `<div class="bk2 bk-pk"><section class="bk-l">${L}</div></section><section class="bk-r">${R}</section></div>`;
   }
   UI.openPicks = () => UI.open('picks');
@@ -2471,7 +2474,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   // ---------- 화-15 · 화-18: 천막 창 (미라) ----------
   function tentHtml() {
     const L = `<div class="fw-who"><img src="assets/npc/npc_seer_stand.webp" alt=""><div><b>미라의 천막</b><small>눈을 가린 점술가</small></div></div><div class="car-say"><b>미라</b> “점은 떠나는 이에게만 봅니다. 여기서는 받기만 합니다.”</div>`;
-    return `<div class="bk2 bk-fw"><section class="bk-l">${L}</section><section class="bk-r">${UI.agHtml(s, 'mira')}</section></div>`;
+    return `<div class="bk2 bk-fw bk-tent"><section class="bk-l">${L}</section><section class="bk-r">${UI.agHtml(s, 'mira')}</section></div>`;   /* 144절 가: .bk-tent = 천막의 쪽(수행 · 시설 창도 .bk-fw라 따로 이름) */
   }
   function contractPage(a) {
     const C = s.cfg.contract, D = Gm.contractDefault(s);
