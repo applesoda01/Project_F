@@ -3,7 +3,8 @@
 <title>이세계 모험가 길드 · 2차 프로토타입</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#1b1410;color:#2b1e15;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#1b1410;color:#2b1e15;font-family:"MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}   /* 145절 가 (42-446): 고딕 → 마루부리 */
+button:not(.nm-re),input,select,textarea{font-family:inherit}   /* 145절 가: 단추 · 입력칸도 바탕 글꼴을 이어받음(브라우저 기본 Arial을 거둠 · 🎲 단추는 그림 글자라 뺌) */
 #game{position:fixed;inset:0}
 .stage-host{position:relative;overflow:hidden;overflow:clip}   /* 2026-11-23: clip = 프로그램으로도 굴려지지 않음 (안 되는 브라우저는 hidden + stage.js 굴림 되돌리기) */
 .stage-box{position:absolute}
@@ -114,24 +115,24 @@ html,body{margin:0;height:100%;background:#1b1410;color:#2b1e15;font-family:"Mal
 #logBox .lr:hover::after,#logBox.size .lr::after{background:rgba(34,22,13,.92);box-shadow:0 0 0 1px #e9d9b8}
 #logBox.show .lr,#logBox.size .lr{display:block}
 #logBox.size{cursor:ns-resize}
-#goalBox{position:absolute;left:30px;top:142px;z-index:3;min-width:300px;max-width:430px;padding:10px 16px 11px;border-radius:10px;background:rgba(255,250,240,.94);border:1px solid rgba(110,72,36,.45);box-shadow:0 3px 8px rgba(60,36,16,.22);color:#4a2e17;font:700 15px/1.45 "Malgun Gothic",sans-serif;cursor:pointer;transition:transform .35s,opacity .35s;word-break:keep-all}
+#goalBox{position:absolute;left:30px;top:142px;z-index:3;min-width:300px;max-width:430px;padding:10px 16px 11px;border-radius:10px;background:rgba(255,250,240,.94);border:1px solid rgba(110,72,36,.45);box-shadow:0 3px 8px rgba(60,36,16,.22);color:#4a2e17;font:700 15px/1.45 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;cursor:pointer;transition:transform .35s,opacity .35s;word-break:keep-all}
 #goalBox:hover{background:#fffaf0;border-color:rgba(110,72,36,.75)}
 #goalBox[hidden]{display:none}
 /* 2026-11-27 바닥 6 (19-1 · ④-E): 「지금 막힌 곳」 — 지금은 「아무도 못 가는 의뢰서」 줄만 (다른 줄 · 「✔ 해결」은 막힘 알림 단위에서) */
 #blockBox{position:absolute;left:30px;z-index:3;min-width:300px;max-width:430px;padding:8px 14px 9px;border-radius:10px;background:rgba(255,250,240,.94);border:1px solid rgba(110,72,36,.45);box-shadow:0 3px 8px rgba(60,36,16,.22);color:#4a2e17;cursor:pointer}
 #blockBox[hidden]{display:none}
-#blockBox .blk-k{font:800 13px/1 "Malgun Gothic",sans-serif;color:#9a6a3a;margin-bottom:5px}
+#blockBox .blk-k{font:800 13px/1 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#9a6a3a;margin-bottom:5px}
 #blockBox .blk-r{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:2px 0}#blockBox .blk-r i{width:7px;height:7px;border-radius:50%;background:#c0563f;flex:none;align-self:center}#blockBox .blk-r em{font-style:normal;margin-left:auto;color:#9a6a3a;font-size:13px;white-space:nowrap}
 #blockBox .blk-more{font-size:12px;color:#9a6a3a}
-#goalBox .goal-k{font:800 13px/1 "Malgun Gothic",sans-serif;color:#9a6a3a;letter-spacing:.04em;margin-bottom:5px}
+#goalBox .goal-k{font:800 13px/1 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#9a6a3a;letter-spacing:.04em;margin-bottom:5px}
 #goalBox .goal-t{font:800 18px/1.35 "MaruBuri","Malgun Gothic",serif;color:#4a2e17}
 #goalBox .goal-t b{color:#b06a1c}
 #goalBox .goal-b{position:relative;height:8px;margin:7px 0 6px;border-radius:4px;background:rgba(110,72,36,.16);overflow:hidden}
 #goalBox .goal-b i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#d9a441,#e9c062)}
-#goalBox .goal-d{font:600 14px/1.45 "Malgun Gothic",sans-serif;color:#6b4a2c}
+#goalBox .goal-d{font:600 14px/1.45 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#6b4a2c}
 #goalBox.tut{width:400px;min-width:0;max-width:none;box-sizing:border-box}#goalBox.tut .goal-d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 2026-11-23 2차 7: 튜토리얼 목표 칸 크기 고정 (글이 길어도 늘어나지 않음) */
 #goalBox .goal-d.warn{color:#b3361f;font-weight:800}
-#goalBox .goal-d.goal-w{display:flex;align-items:baseline;gap:8px;cursor:pointer;word-break:keep-all}#goalBox .goal-w i{width:8px;height:8px;border-radius:50%;background:#d33a2a;flex:none;align-self:center}#goalBox .goal-w span{flex:1;min-width:0}#goalBox .goal-w small{font-weight:600;color:#9a6a3a;white-space:nowrap}#goalBox .goal-w em{font-style:normal;font:700 12px/1.5 "Malgun Gothic",sans-serif;color:#7a4a14;border:1px solid rgba(122,74,20,.4);border-radius:8px;padding:0 6px;white-space:nowrap;background:#fff6e2}#goalBox .goal-w:hover span{text-decoration:underline}   /* 2026-12-08 5-64 ②: 경고는 목표 칸의 아랫줄 — 빨간 점 · 가장 급한 하나 · 「외 n」 · 오른쪽에 열리는 곳의 낱말 [임시] */
+#goalBox .goal-d.goal-w{display:flex;align-items:baseline;gap:8px;cursor:pointer;word-break:keep-all}#goalBox .goal-w i{width:8px;height:8px;border-radius:50%;background:#d33a2a;flex:none;align-self:center}#goalBox .goal-w span{flex:1;min-width:0}#goalBox .goal-w small{font-weight:600;color:#9a6a3a;white-space:nowrap}#goalBox .goal-w em{font-style:normal;font:700 12px/1.5 "MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#7a4a14;border:1px solid rgba(122,74,20,.4);border-radius:8px;padding:0 6px;white-space:nowrap;background:#fff6e2}#goalBox .goal-w:hover span{text-decoration:underline}   /* 2026-12-08 5-64 ②: 경고는 목표 칸의 아랫줄 — 빨간 점 · 가장 급한 하나 · 「외 n」 · 오른쪽에 열리는 곳의 낱말 [임시] */
 #goalBox .goal-d.new{color:#2f7f7a;font-weight:800}
 #goalBox.main{border-color:rgba(176,52,30,.6)}
 #goalBox.main .gk{color:#b3361f}
@@ -160,6 +161,28 @@ body:has(#townUi.on) #goalBox{display:none}
 #nmPop .nm-lim{font-size:12px;color:#8a7a68}#nmPop .nm-err{color:#b0321f;font-weight:700;font-size:13px;min-height:18px;margin-top:2px}
 #nmPop .nm-ok{margin-top:6px;padding:8px 34px;font:inherit;font-size:16px;font-weight:700;border-radius:10px;border:0;background:#2f7f7a;color:#fff;cursor:pointer}#nmPop .nm-ok:hover{background:#276d68}
 #nmPop .dup input{border-color:#b0321f;background:#fff4f2}#nmPop .shake{animation:nmShake .35s}
+/* ===== 145절 나 (결정 42-450 · 42-451 · 시안 docs/design/mockups/v7_1218/V7_1218_newcard_mock_v2.png · src/V7_1218_newcard_after.html): 신입 카드를 부품표대로 =====
+   카드 384 × 382(자리 그대로 · 화면 가운데) · 제목 · 성향 · 스킬 묶음 · 이름 칸 · 「이대로」의 가운데 = 카드의 가운데 · 🎲은 이름 칸 오른쪽 7(가운데 줄 밖) */
+#nmPop .nm-box{box-sizing:border-box;width:384px;min-height:382px;padding:0;display:flex;flex-direction:column;align-items:center;background:#fbf3e2;border:2px solid #c9a978;border-radius:14px;box-shadow:0 6px 18px rgba(40,25,10,.35);color:#3a2a1b;font-size:13px}
+#nmPop .nm-box>*{flex:none}   /* 든 것이 많아도(버릇 줄) 단추가 눌리지 않게 — 그때는 카드가 382보다 길어짐(122절 「적어 둘 것」) */
+#nmPop .nm-face{flex:none;margin:18px 0 0}
+#nmPop h3{margin:10px 0 0;font-size:17px;font-weight:700;line-height:24px;color:#3a2a1b}
+#nmPop .nm-sub{margin-top:2px;font-size:13px;line-height:18px;color:#7a6550}
+#nmPop .nm-tr{display:flex;gap:6px;margin-top:8px}
+#nmPop .nm-tr>span{box-sizing:border-box;height:20px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:6px;font-size:13px;line-height:1;border:1px solid #c9b48f;background:#f4e8cf;color:#6b5540;white-space:nowrap}
+#nmPop .nm-tr b{color:#3a2a1b;font-weight:700}
+#nmPop .nm-qk{max-width:340px;margin-top:6px;font-size:12px;line-height:17px;color:#6b4a2e}
+#nmPop .nm-sk{display:flex;gap:10px;align-items:center;margin-top:10px;max-width:340px;text-align:left}   /* 묶음의 너비 = 든 것(가운데에 섬) */
+#nmPop .nm-sk .skslot{flex:none;width:44px;height:44px}
+#nmPop .nm-sk .t{font-size:13px;line-height:18px;color:#5a3c22}#nmPop .nm-sk .t b{color:#3a2a1b;font-weight:700}#nmPop .nm-sk .t i{font-style:normal;font-size:12px;color:#8a745c;margin-left:4px}
+#nmPop .nm-in{position:relative;display:block;margin:12px 0 0;width:210px;height:33px}
+#nmPop input{box-sizing:border-box;display:block;width:210px;height:33px;padding:0 6px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;font-size:16px;font-weight:600;line-height:30px;color:#3a2a1b;text-align:center}
+#nmPop .nm-re{position:absolute;left:calc(100% + 7px);top:0;box-sizing:border-box;width:33px;height:33px;padding:0;font-size:16px;border-radius:8px;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;box-shadow:0 2px 0 #cdb690}   /* 보통 단추 꼴(부품표 · 옛 #nmPop .nm-re의 빛을 덮음) */
+#nmPop .nm-lim{margin-top:5px;font-size:12px;line-height:17px;color:#8a745c}
+#nmPop .nm-err{min-height:0;margin:0;font-size:13px;line-height:18px}#nmPop .nm-err:empty{display:none}
+#nmPop .nm-ok{box-sizing:border-box;margin:auto 0 18px;width:150px;height:33px;padding:0;font-size:15px;font-weight:600;line-height:1;color:#3a2a1b;background:linear-gradient(#fbe7a6,#e8bb5e);border:1.5px solid #a8782f;border-radius:9px;box-shadow:0 2px 0 #b98b3c}   /* 금빛 큰 단추(부품표 .pk-btn.big.go · 옛 청록을 거둠) */
+#nmPop .nm-ok:hover{background:linear-gradient(#fbe7a6,#e8bb5e)}
+#nmPop .dup input{border-color:#b0321f;background:#fff4f2}
 @keyframes nmShake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 #growStack{position:absolute;right:24px;bottom:118px;display:flex;flex-direction:column-reverse;gap:10px;pointer-events:none;z-index:4}   /* 2026-11-23 모험가 개선작업 ②: 원정 뒤 성장 카드 */
 .gcard{width:300px;padding:10px 14px 9px;border-radius:12px;background:#fffaf0;border:2px solid #e9d7b0;box-shadow:0 4px 12px rgba(40,24,10,.3);color:#4a321c;font-size:13px;animation:gcIn .3s ease-out both}

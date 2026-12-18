@@ -419,8 +419,8 @@
     if (nmSp == null) { nmSp = curSp; hooks.setSpeed && hooks.setSpeed(0); }
     if (!nmEl) { nmEl = document.createElement('div'); nmEl.id = 'nmPop'; stage.ui.appendChild(nmEl); }
     const q = qkOf(a), RS = Gm.RISK || ['신중', '보통', '무모'], SP = Gm.SPEND || ['절약', '보통', '낭비'], SO = Gm.SOCIAL || ['독불장군', '보통', '사교적'];
-    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr">모험심 ${RS[a.risk]} · 소비 ${SP[a.spend]} · 사교 ${SO[a.social]}</div>${q ? `<div class="nm-qk"><em>버릇 「${esc(q.name)}」</em> ${esc(q.desc || '')}</div>` : ''}${SK2ON_() && a.sk2 && a.sk2[0] ? `<div class="nm-qk">${sk2One(a.sk2[0].id)}</div>` : ''}`   /* 115절 나-1: 올 때의 스킬 */
-      + `<div class="nm-in"><input maxlength="${NM_MAX}" value="${esc(a.name)}" aria-label="모험가 이름"><button class="nm-re" title="다른 이름 추천">🎲</button></div><div class="nm-lim">이름을 지어 주세요 · 최대 ${NM_MAX}글자</div><div class="nm-err"></div><button class="nm-ok">이대로</button></div>`;
+    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr"><span>모험심 <b>${RS[a.risk]}</b></span><span>소비 <b>${SP[a.spend]}</b></span><span>사교 <b>${SO[a.social]}</b></span></div>${q ? `<div class="nm-qk"><em>버릇 「${esc(q.name)}」</em> ${esc(q.desc || '')}</div>` : ''}${SK2ON_() && a.sk2 && a.sk2[0] ? (D => `<div class="nm-sk"><span class="ux-slot skslot">${sk2Img(a.sk2[0].id)}</span><div class="t"><b>${esc(D.n)}</b><i>${Gm.SK2_TN[D.t]}</i><br>${esc(D.e)}</div></div>`)(Gm.SK2D[a.sk2[0].id]) : ''}`   /* 115절 나-1: 올 때의 스킬 · 145절 나 (42-450 · 42-451): 성향은 꼬리표 셋 · 스킬은 그림 칸 44 + 글을 한 묶음으로(글은 그대로) */
+      + `<div class="nm-in"><input maxlength="${NM_MAX}" value="${esc(a.name)}" aria-label="모험가 이름"><button class="nm-re pk-btn" title="다른 이름 추천">🎲</button></div><div class="nm-lim">이름을 지어 주세요 · 최대 ${NM_MAX}글자</div><div class="nm-err"></div><button class="nm-ok pk-btn big go">이대로</button></div>`;   /* 145절 나: 🎲은 보통 단추 · 「이대로」는 금빛 큰 단추(부품표) */
     nmEl.classList.add('on'); const box = nmEl.querySelector('.nm-box'), inp = nmEl.querySelector('input'), err = nmEl.querySelector('.nm-err');
     const shake = m => { err.textContent = m; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); };
     nmEl.querySelector('.nm-re').onclick = () => { const used = new Set(s.advs.map(x => x.name)), L = ((root.GAME_DATA || {}).names || []).filter(x => !used.has(x)); if (L.length) inp.value = L[Math.floor(Math.random() * L.length)]; err.textContent = ''; box.classList.remove('dup'); };
@@ -686,7 +686,7 @@
   function raidGoalHtml() {   /* 107절 5 · 시안 03-1: 예고가 있는 동안 「다음 목표」 카드에 붉은 점 줄 + [준비] → 리퀘스트 장의 침공 카드 [임시 글] */
     const v = Gm.raidView ? Gm.raidView(s) : null; if (!v || v.st !== 'notice') return '';
     const t = v.blocked ? `다음 주 침공 — 모든 출발이 막혔습니다` : `${v.left}주 뒤 침공 — ${v.name ? esc(v.name) + '가 옵니다' : '무엇이 오는지 모릅니다'}`;
-    return `<div class="goal-w goal-r" data-gw="raid" style="display:flex;align-items:center;gap:8px;margin-top:7px;padding:5px 8px;border:1px dashed #c9a46a;border-radius:6px;color:#9a3b26;font:700 14px/1.3 'Malgun Gothic',sans-serif;cursor:pointer"><i style="width:8px;height:8px;border-radius:4px;background:#c0453a;flex:none"></i><span style="flex:1">${t}</span><em style="font-style:normal;font-size:12px;padding:1px 7px;border:1px solid #9a6a3a;border-radius:5px;color:#6b4a2e">준비</em></div>`;
+    return `<div class="goal-w goal-r" data-gw="raid" style="display:flex;align-items:center;gap:8px;margin-top:7px;padding:5px 8px;border:1px dashed #c9a46a;border-radius:6px;color:#9a3b26;font:700 14px/1.3 'MaruBuri','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;cursor:pointer"><i style="width:8px;height:8px;border-radius:4px;background:#c0453a;flex:none"></i><span style="flex:1">${t}</span><em style="font-style:normal;font-size:12px;padding:1px 7px;border:1px solid #9a6a3a;border-radius:5px;color:#6b4a2e">준비</em></div>`;
   }
   function goldShow() {
     const el = q('#hGold'), to = Math.round(s.gold); el.classList.toggle('neg', s.gold < 0); { const lb = el.closest('.stat') && el.closest('.stat').querySelector('.lb'); if (lb) { lb.textContent = s.gold < 0 ? '금고 적자' : '금고'; lb.classList.toggle('neg', s.gold < 0); } }   // 2026-11-17 경제 개편 V2 결정 7: 마이너스인 동안 지출 행동이 막혔음을 알림
@@ -1415,9 +1415,13 @@
     const nm = B ? `${esc(m.name)}${cnt > 1 ? ' ×' + cnt : ''} · ${esc(B.name)}` : `${esc(m.name)}${cnt > 1 ? ' ×' + cnt : ''}`;
     return `<div class="nq-cell${c.done ? ' done' : ''}"><img src="assets/expedition/mon/${(B || m).img || 'mon_unknown'}.png" alt=""><div><b>${n} ${nm}</b><small>싸움 · 소재 1개</small></div></div>`;   // [임시 글] 「싸움 · 소재 1개」 (시안)
   }
+  /* 145절 라 (42-449 · 144절 사): 리퀘스트 상세의 기한 — 기한이 있는 것은 길드 의뢰 카드뿐(gqWeekly: 주가 바뀔 때 s.week ≥ end면 내림 → 남은 주 end − week가 1이면 이번 주가 마지막) · 새 종이 · 보스는 기한이 없어 적지 않음 · 꼴은 141절 바 ⑤ */
+  /* 145절 마 (42-455): 선물이 없을 때의 글 — V7 판(plan,on 1 · ?v7=1의 새 게임만 켬)은 상단을 끄므로 리퀘스트만 말함 · 그 밖의 판은 지금 글 그대로 */
+  const gfNoneTxt = () => s.cfg.plan && s.cfg.plan.on ? '건넬 선물이 없습니다. 선물은 리퀘스트의 보상으로 받습니다.' : '건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.';
+  const nqDlTxt = (q, opt) => { const G = (opt || {}).boss ? null : gqOf(q); if (!G) return ''; const k = G.end - s.week - 1; return `<span>기한: ${k <= 0 ? '이번 주' : k === 1 ? '다음 주' : k + '주 뒤'}</span>`; };
   function nqDetailHtml(q, opt) {
     const T = QT[q.tid] || {}, F = frOf(q), V = Gm.qlvOf(s, q.tid), open = V.lv || 1, BO = opt && opt.boss;   // BO: 보스 의뢰 — 틀의 사연 · 레벨 줄을 뺌 (2026-11-30)
-    let h = `<div class="nq-det"><div class="nq-title">${gradeImg(q.g, 'sm')}<b>${esc(cleanName(q))}</b><span class="nq-meta">${qlvBadge(q)}<span>기한 이레</span></span></div>`;   // [임시 글] 「기한 이레」 (시안)
+    let h = `<div class="nq-det"><div class="nq-title">${gradeImg(q.g, 'sm')}<b>${esc(cleanName(q))}</b><span class="nq-meta">${qlvBadge(q)}${nqDlTxt(q, opt)}</span></div>`;   // 145절 라 (42-449): 「기한 이레」(모든 리퀘스트가 같은 글) → 그 리퀘스트의 실제 기한
     if (BO) h += `<div class="nq-tip">이번 일은 한 번뿐이에요. 해내면 다시는 오지 않아요.</div>`;   // [임시 글]
     else if (T.tip) h += `<div class="nq-tip">${esc(T.tip)}</div>`;
     if (!BO) h += `<div class="nq-lvs">${[1, 2, 3].map(l => l <= open ? `<span class="l${l}${l === q.lv ? ' on' : ''}">Lv${l}${l < open ? ' ✓' : ''}</span>` : `<span class="lk">Lv${l} 🔒</span>`).join('')}${q.lv === open && open < 3 ? '<small>해내면 더 큰 일도 맡겨 주실 거예요.</small>' : ''}</div>`;
@@ -2245,7 +2249,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const C = trC(), town = s.advs.filter(a => a.alive && (a.state === 'town' || a.train));
     if (!town.some(a => a.id === trAid)) trAid = (town.find(a => !a.train) || town[0] || {}).id;
     const F2 = Gm.F2ON && Gm.F2ON(s);   /* 113절 가-6: 수행은 마스터가 지명 · 문으로 나가 이레 뒤 돌아옴 · 허수아비와 상관없음 */
-    let L = `<div class="fw-who"><div class="fw-tmp">${F2 ? '수행' : '허수아비'}<br><small>그림 [임시]</small></div><div><b>${F2 ? '수행' : '훈련 허수아비'}</b><small>${F2 ? '모험가를 지명해 이레 동안 내보내 원하는 능력치 하나를 올립니다. 문으로 나가 이레 뒤 돌아옵니다.' : '모험가를 이레 동안 보내 능력치 하나를 올립니다.'} <em class="tmp">[임시 글]</em></small><div class="fw-mon">자리 <b>${trBusy()} / ${trSeats()}</b></div></div></div>`;
+    let L = `<div class="fw-who"><div class="fw-tmp">${F2 ? '수행' : '허수아비'}<br><small>그림 [임시]</small></div><div><b>${F2 ? '수행' : '훈련 허수아비'}</b><small>${F2 ? '모험가를 지명해 한 주 동안 내보내 원하는 능력치 하나를 올립니다. 문으로 나가 다음 주에 돌아옵니다.' : '모험가를 이레 동안 보내 능력치 하나를 올립니다.'} <em class="tmp">[임시 글]</em></small><div class="fw-mon">자리 <b>${trBusy()} / ${trSeats()}</b></div></div></div>`;
     const on = s.advs.filter(a => a.alive && a.train);
     L += `<div class="tr-h">수행 중</div>` + (on.length ? on.map(a => `<div class="tr-on"><span class="face" style="${faceStyle(a, 36, 200, 18)}"></span><b>${esc(a.name)}</b><span>${esc(trLeft(a))}</span></div>`).join('') : '<p class="muted small">아무도 없습니다.</p>');
     L += `<div class="tr-h">마친 횟수</div>` + trList().map(T => { const n = trN(T.k), lv = trLv(T.k), full = n >= C.upN && lv < C.maxLv;
@@ -2254,7 +2258,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     let R = `<div class="ux-h">보낼 사람 <small>길드에 있는 사람</small></div><div class="tr-who">${town.map(x => `<button class="tr-p ${x.id === trAid ? 'on' : ''} ${x.train ? 'busy' : ''}" data-trp="${x.id}"><span class="face" style="${faceStyle(x, 36, 200, 18)}"></span>${esc(x.name)}</button>`).join('') || '<p class="muted small">길드에 있는 사람이 없습니다.</p>'}</div>`;
     if (a) { R += `<div class="ux-h">수행 <small>${esc(a.name)}</small></div>`;
       for (const T of trList()) { const lv = trLv(T.k), cap = C.cap[lv - 1], v = Math.floor(a.stats[T.stat] || 0), why = trWhy(a, T.k);
-        R += `<div class="tr-row ${T.stat === a.core ? 'core' : ''}"><div class="tr-n"><b>${esc(T.names[lv - 1])} <em class="tmp">[임시]</em></b><small>${lv}단계 · ${STAT_NM[T.stat]} +${C.gain[lv - 1]} · ${C.price[lv - 1]}G · 이레</small></div>
+        R += `<div class="tr-row ${T.stat === a.core ? 'core' : ''}"><div class="tr-n"><b>${esc(T.names[lv - 1])} <em class="tmp">[임시]</em></b><small>${lv}단계 · ${STAT_NM[T.stat]} +${C.gain[lv - 1]} · ${C.price[lv - 1]}G · 한 주</small></div>
           <span class="fl-bar"><i style="width:${Math.min(100, v / cap * 100)}%"></i><em>${STAT_NM[T.stat]} ${v} / ${cap}</em></span>
           ${why ? `<span class="tr-why">${esc(TR_WHY[why] || why)}</span>` : `<button class="ux-btn sm primary" data-trs="${a.id}:${T.k}">보내기</button>`}</div>`; }
       { const late = Gm.F2ON && Gm.F2ON(s) && Gm.raidLate ? Gm.raidLate(s, [a.id], 1, (s.cfg.train && s.cfg.train.beats) || 70) : null; if (late) R += `<p class="rq-note" style="color:#9a3b26">${esc(late)}</p>`; } }   /* 113절 가-6: 111-2의 한 줄 [임시 글 · 규칙이 줌] */
@@ -2281,7 +2285,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (gfLast && gfLast.aid === a.id) h += `<div class="gf-res"><span class="say">“${esc(gfLast.say)}”</span><span>${esc(gfLast.name)} — ${gfLast.kind === 'attach' ? '애착' : STAT_NM[gfLast.stat]} <b>+${gfLast.amt}</b>${gfLast.liked ? ` <em class="lk">좋아하는 선물: ${esc(gfLast.name)}</em>` : ''}</span></div>`;   // 건넨 뒤 한 줄과 반응
     if ((s.picks || []).length) h += `<div class="pk-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="ux-btn sm primary" data-pkopen="1">고르기</button></div>`;   // 화-30
     h += '<div class="gf-two"><div class="gf-list">';
-    if (!own.length) h += '<p class="muted gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';   // 14:57 정해진 글
+    if (!own.length) h += '<p class="muted gf-none">' + gfNoneTxt() + '</p>';   // 14:57 정해진 글
     for (const [k, nm] of [['attach', '애착 선물'], ['stat', '능력치 선물'], ['item', '바꾸는 물건']]) { const L = own.filter(g => g.kind === k); if (!L.length) continue;   // 화-30: 물건 여덟
       h += `<div class="gf-h">${nm}</div>` + L.map(g => `<button class="gf-it ${g.id === gfSel ? 'on' : ''}" data-gsel="${g.id}"><img src="assets/${g.icon}" alt=""><span>${esc(g.name)}</span><em>${have[g.id]}</em></button>`).join(''); }
     h += '</div>';
@@ -2376,7 +2380,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const g = G.find(x => x.id === gwSel);
     let L = `<div class="pk-h">선물 <small>${own.length}종 · ${own.reduce((t, x) => t + have[x.id], 0)}개 · 선물을 고르고 → 줄 사람의 「건네기」</small></div>`;   /* 140절 나 (42-413 · VN-40): 시안 V7_1217_gift_after의 값 */
     if ((s.picks || []).length) L += `<div class="pk-box gw-note">고를 보상이 ${s.picks.length}개 있습니다 <button class="pk-btn go" data-pkopen="1">고르기</button></div>`;
-    if (!own.length) L += '<p class="pk-mut gf-none">건넬 선물이 없습니다. 선물은 떠돌이 상단에서 사거나 리퀘스트의 보상으로 받습니다.</p>';
+    if (!own.length) L += '<p class="pk-mut gf-none">' + gfNoneTxt() + '</p>';
     for (const k of ['attach', 'stat', 'item']) { const I = own.filter(x => x.kind === k); if (!I.length) continue;
       L += `<div class="pk-gh gw-gh">${GW_KIND[k]}</div><div class="gw-gt">` + I.map(x => `<button class="pk-box gw-gf ${x.id === gwSel ? 'on' : ''}" data-gwsel="${x.id}"><img src="assets/${x.icon}" alt=""><b>${esc(x.name)}</b><span>×${have[x.id]}</span></button>`).join('') + '</div>'; }
     if (g) L += `<div class="pk-box gw-gd"><img src="assets/${g.icon}" alt=""><div><b>${esc(g.name)}</b> <span class="pk-mut">창고 ${have[g.id]}개</span><div class="l">${esc(gwDesc(g))} <span class="tmp">[임시 글]</span></div><div class="m">${GW_KIND[g.kind]}${g.kind !== 'item' ? ' · 같은 선물은 줄 때마다 절반 · 좋아하는 선물은 한 번 건네면 알게 됩니다' : ''}</div></div></div>`;
@@ -2744,13 +2748,12 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     eq += '</div></div>';
     const anim = advAnimFor !== a.id; advAnimFor = a.id;
     const GW = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a) : null;
-    const plusAny = [0, 1, 2, 3, 4].some(i => Math.min(100, Gm.finalStat(s, a, i)) - Math.min(s.cfg.growth.statCap, a.stats[i]) > 0);
-    let st = `<div class="av-st acd-st${anim ? ' anim' : ''}${plusAny ? ' pl' : ''}"><div class="pk-sec">능력치${a.st0 ? ` <small class="acd-s0">처음 왔을 때 (${Math.max(0, s.week - (a.joined || 0))}주 전)</small>` : ''}</div>`;
+    let st = `<div class="av-st acd-st${anim ? ' anim' : ''}"><div class="pk-sec">능력치${a.st0 ? ` <small class="acd-s0">처음 왔을 때 (${Math.max(0, s.week - (a.joined || 0))}주 전)</small>` : ''}</div>`;
     for (let i = 0; i < 5; i++) {
       const base = Math.min(s.cfg.growth.statCap, a.stats[i]), fin = Math.min(100, Gm.finalStat(s, a, i)), plus = fin - base, core = (a.line || [a.core]).includes(i);
       const bar = `<span class="ibar"><i class="f" style="width:${base}%;--w:${Math.max(1, base)}"></i>${plus > 0 ? `<i class="p" style="left:${base}%;width:${plus}%"></i>` : ''}${a.st0 && a.st0[i] < base - 0.5 ? `<i class="s0" style="left:${a.st0[i]}%"></i>` : ''}</span>`;
-      const gw = GW && GW.sum[i] > 0 ? `<b>${GW.sum[i] >= 3 ? '▲▲' : '▲'} +${GW.sum[i]}</b> ${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}` : '';   /* 108절 4: ▲ = +1 이상 · ▲▲ = +3 이상 · 자라지 않으면 아랫줄이 빈 채로(줄 높이는 같음) */
-      st += `<div class="acd-sr${core ? ' c' : ''}"><span class="k">${Gm.STATS[i]}</span>${bar}<span class="v">${Math.round(base)}${plus > 0 ? `<span class="ux-plus"> +${Math.round(plus)}</span>` : ''}</span><span class="gw">${gw}</span></div>`;
+      const gw = [plus > 0 ? `<b class="eq">장비 +${Math.round(plus)}</b>` : '', GW && GW.sum[i] > 0 ? `<b>${GW.sum[i] >= 3 ? '▲▲' : '▲'} +${GW.sum[i]}</b> ${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}` : ''].filter(Boolean).join(' · ');   /* 145절 다 (42-448): 장비의 덤은 아랫줄 맨 앞 「장비 +n」 · 「 · 」 뒤에 자란 표시 · 108절 4: ▲ = +1 이상 · ▲▲ = +3 이상 · 자라지 않으면 아랫줄이 빈 채로(줄 높이는 같음) */
+      st += `<div class="acd-sr${core ? ' c' : ''}"><span class="k">${Gm.STATS[i]}</span>${bar}<span class="v">${Math.round(base)}</span><span class="gw">${gw}</span></div>`;
     }
     if (U) { const more = `치명타 ${Math.round(U.crit * 1000) / 10}% · 공격 속도 +${Math.round((U.speed - 1) * 1000) / 10}% · 방어 ${Math.round(U.def)} · ${['앞줄', '가운데', '뒷줄'][U.row]}`;
       st += `<div class="acd-cb" title="${more}"><span>공격<b>${Math.round(U.atk)}</b></span><span>방어<b>${Math.round(U.def)}</b></span></div>`; }
