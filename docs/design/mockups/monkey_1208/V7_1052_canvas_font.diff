@@ -1,0 +1,272 @@
+diff -u a/actors.js b/actors.js
+--- a/actors.js	2026-12-18 06:58:41.441660424 +0000
++++ b/actors.js	2026-12-18 06:58:41.441817807 +0000
+@@ -633,7 +633,7 @@
+         }
+         const yy = ac.y, H = STAND_H;
+         if (emblem) { g.save(); g.fillStyle = a.stage >= 3 ? '#b03a8a' : '#d89a1e'; g.strokeStyle = '#fff8e8'; g.lineWidth = 3; g.beginPath(); g.arc(ac.x + 30, yy - H + 22, 13, 0, 7); g.fill(); g.stroke();
+-          g.fillStyle = '#fff8e8'; g.font = '700 15px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.cls[0], ac.x + 30, yy - H + 23); g.restore(); }
++          g.fillStyle = '#fff8e8'; g.font = '700 15px "MaruBuri", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.cls[0], ac.x + 30, yy - H + 23); g.restore(); }
+         if (ac.fx && D.t < ac.fx) { const k = 1 - (ac.fx - D.t) / 2.4; g.save(); g.globalAlpha = Math.min(1, (ac.fx - D.t) * 1.5);
+           for (let i = 0; i < 10; i++) { const an = i / 10 * 6.283 + D.t * 2.5, r = 55 + Math.sin(D.t * 6 + i) * 10; const x = ac.x + Math.cos(an) * r, y = yy - H * 0.5 + Math.sin(an) * r * 0.9 - k * 30;
+             g.fillStyle = i % 2 ? '#ffe28a' : '#fff8e8'; g.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? 4 : 11, aa = j / 8 * 6.283; g.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } g.fill(); } g.restore(); }
+@@ -685,7 +685,7 @@
+       g.fillStyle = c; g.fillRect(x, yy, W * v, hh);
+     };
+     g.save(); one(b.hp, '#5fd16b', y, 5);   /* 2026-12-03 사용자: 모험가의 체력은 녹색 (미니뷰와 같은 색) */ if (b.mp != null) one(b.mp, '#3f8be0', y + 7, 4);
+-    if (b.up) { g.font = '700 14px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
++    if (b.up) { g.font = '700 14px "MaruBuri",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
+     g.restore();
+   }
+   function plate(g, ac) {
+@@ -786,14 +786,14 @@
+     }
+     if (Lina.bubble) bubble(g, Lina.x, Lina.feet - 150, Lina.bubble.text, true, Lina.t - (Lina.bubble.t0 == null ? Lina.t - 1 : Lina.bubble.t0), Lina.bubble.until - Lina.t);
+   };
+-  function bubbleRect(g, x, y, text) { g.save(); g.font = `700 26px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; const w = Math.max(72, Math.ceil(g.measureText(text).width) + 48), h = 54; g.restore(); return { bx: Math.max(12, Math.min(1908 - w, x - 34)), by: y - 22 - h, w, h }; }   // bubble()와 같은 크기 (S.fs 26 · px 24 · h 54 · tx 34 · th 22)
++  function bubbleRect(g, x, y, text) { g.save(); g.font = `700 26px "MaruBuri", "Apple SD Gothic Neo", sans-serif`; const w = Math.max(72, Math.ceil(g.measureText(text).width) + 48), h = 54; g.restore(); return { bx: Math.max(12, Math.min(1908 - w, x - 34)), by: y - 22 - h, w, h }; }   // bubble()와 같은 크기 (S.fs 26 · px 24 · h 54 · tx 34 · th 22)
+   // 말풍선 (2026.11 개편 · B안): 왼쪽 아래 꼬리가 달린 사각 말풍선. 갈색 테두리 + 밝은 종이색 바탕 + 굵은 글씨.
+   // (x, y) = 꼬리 끝(캐릭터 머리 위). age: 뜬 지 몇 초(커지며 등장), remain: 사라질 때까지 남은 초(끝 0.25초는 투명해짐), left: 사용 안 함
+   // 예전 모양(꼬리 없는 둥근 상자 + 금색 안쪽 선)은 bubbleOld 로 보관
+   function bubble(g, x, y, text, left, age, remain) {
+     const S = { fs: 26, px: 24, h: 54, r: 12, lw: 3, tw: 26, th: 22, tx: 34, line: '#6b4527', fill: '#fffaf0', ink: '#3a2616' };
+     g.save();
+-    g.font = `700 ${S.fs}px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
++    g.font = `700 ${S.fs}px "MaruBuri", "Apple SD Gothic Neo", sans-serif`;
+     const w = Math.max(72, Math.ceil(g.measureText(text).width) + S.px * 2), h = S.h;
+     const bx = Math.max(12, Math.min(1908 - w, x - S.tx)), by = y - S.th - h;
+     const tx = Math.max(S.r + 4, Math.min(w - S.r - S.tw - 4, x - bx));   // 화면 가장자리에서도 꼬리가 상자 안쪽에 붙음
+@@ -816,7 +816,7 @@
+   // [보관] 예전 말풍선 (되돌릴 때 주석 해제)
+   // function bubbleOld(g, x, y, text, left, age, remain) {
+   //   g.save();
+-  //   g.font = '600 24px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
++  //   g.font = '600 24px "MaruBuri", "Apple SD Gothic Neo", sans-serif';
+   //   const padX = 22, w = Math.max(64, Math.ceil(g.measureText(text).width) + padX * 2), h = 50, r = 20;
+   //   const bx = Math.max(12, Math.min(1908 - w, x - w / 2)), by = y - h - 6;
+   //   const tipx = bx + w / 2, tipy = by + h; // 등장할 때 크기 변화의 기준점(상자 아래 가운데)
+diff -u a/assets.js b/assets.js
+--- a/assets.js	2026-12-18 06:58:41.445397293 +0000
++++ b/assets.js	2026-12-18 06:58:41.445420435 +0000
+@@ -15,7 +15,7 @@
+     g.globalAlpha = 1; g.strokeStyle = 'rgba(40,25,10,.7)'; g.lineWidth = 2; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]);
+     if (it.w >= 40 && it.h >= 24) { // 이름표
+       const fs = Math.max(9, Math.min(18, it.w / 9));
+-      g.font = `600 ${fs}px "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
++      g.font = `600 ${fs}px "MaruBuri", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+       g.fillStyle = 'rgba(30,18,8,.85)';
+       const label = key.replace(/_/g, ' ');
+       const words = label.split(' '), lines = []; let cur = '';
+diff -u a/defense.js b/defense.js
+--- a/defense.js	2026-12-18 06:58:41.437247905 +0000
++++ b/defense.js	2026-12-18 06:58:41.437367117 +0000
+@@ -150,7 +150,7 @@
+   function draw() {
+     const [cx, cy] = camXY(cam.t); g.clearRect(0, 0, VW, VH); drawBoard(cx, cy);
+     const TS = root.TownSeason, fx = !!(TS && TS.fxStep && SEASON !== 'day'), later = [], gbar = fx ? (...a) => later.push(a) : bar;   /* 129절: 계절의 입자가 있으면 게이지 · 이름표는 입자 뒤에 그림 */
+-    const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
++    const tag = (x, y, t, col) => { g.save(); g.font = '700 15px "MaruBuri",sans-serif'; const w = g.measureText(t).width + 14; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w / 2, y - 16, w, 22); g.fillStyle = col || '#fbf1dc'; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); };
+     const tags = () => { if (st.view) { const D = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다']; BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); paperTag(p[0] - cx, p[1] - cy + 34, root.GuildGame.LINE_NAME[L], D[L]); }); return; }   /* 117절 나-1 → 140절 바 (42-419): 선의 이름표 = 종이(이름 14 굵게 · 풀이 12.5) [임시 글] */
+     BOARD.line.forEach((gy, L) => { const p = B(10, gy + 1.2); tag(p[0] - cx, p[1] - cy + 40, root.GuildGame.LINE_NAME[L] + (st.broken[L] != null ? ' · 뚫림' : ''), st.broken[L] != null ? '#ff9a8a' : '#fbe3c4'); }); };
+     if (!fx) tags();
+@@ -170,12 +170,12 @@
+     }
+     if (fx) { const key = TS.fxStep(st.s, st.fxDt || 0); if (key === 'rain') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(230,230,230)'; g.fillRect(0, 0, VW, VH); g.restore(); }   /* 129절: 비 = 마을과 같은 어두운 색(×0.9) + 빗줄기 */
+       TS.drawFx(g, { dt: st.fxDt || 0, lum: 1, noRip: true }); tags(); for (const a of later) bar(...a); }   /* 입자 → 선의 이름표 · 게이지 (아래의 방책 · 문 · 숫자 · 알림도 입자 위) */
+-    if (!dReady('bar_ok')) { const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
+-    else {  const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
+-    { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
++    if (!dReady('bar_ok')) { const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = k > 0 ? '#7a5032' : 'rgba(80,60,40,.35)'; g.fillRect(x - 60, y, 120, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16); }   // 임시 표시: 방책
++    else {  const p = B(BOARD.ft.ft_bar[0], BOARD.ft.ft_bar[1]); const x = p[0] - cx, y = p[1] - cy - 30, k = st.bar / Math.max(1, st.barMax); g.fillStyle = 'rgba(34,22,13,.75)'; g.fillRect(x - 40, y, 80, 22); g.fillStyle = '#2b1d12'; g.fillRect(x - 56, y + 26, 112, 7); g.fillStyle = '#e8b44a'; g.fillRect(x - 56, y + 26, 112 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText(k > 0 ? '방책' : '방책(부서짐)', x, y + 16);  }   /* 118-3: 그림이 있으면 이름 · 게이지만 그림 위에 */
++    { const p = B(10, BOARD.gate); const x = p[0] - cx, y = p[1] - cy - 30, k = st.town / Math.max(1, st.townMax); g.fillStyle = k > 0 ? '#5a4a6a' : 'rgba(60,50,70,.35)'; g.fillRect(x - 70, y, 140, 24); g.fillStyle = '#2b1d12'; g.fillRect(x - 66, y + 28, 132, 7); g.fillStyle = k > 0.5 ? '#7aa35a' : k > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(x - 66, y + 28, 132 * k, 7); g.fillStyle = '#fbf1dc'; g.font = '700 13px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText('마을의 문', x, y + 17); }   // 임시 표시: 마을의 문
+     drawForts(cx, cy, 1);   /* 118-3: 이름 · 점 · 빈 터는 위에 */
+-    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = '800 20px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x - cx, n.y - cy - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x - cx, n.y - cy - k * 30); g.restore(); }
+-    if (st.banner && now() < st.banner.t1) { const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4); g.save(); g.globalAlpha = Math.max(0, k); const le = st.view && ui ? ui.querySelector('.df-list') : null, x0 = le && le.offsetWidth ? le.offsetLeft + le.offsetWidth + 14 : 0, cx = (x0 + VW) / 2;   /* 134절 라-6 (K-32): 방어선 보기에서는 왼쪽 목록 오른쪽부터 띠를 그림 */ g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(x0, 190, VW - x0, b.sub ? 104 : 74); g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, cx, 242); if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, cx, 278); } g.restore(); }
++    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = '800 20px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x - cx, n.y - cy - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x - cx, n.y - cy - k * 30); g.restore(); }
++    if (st.banner && now() < st.banner.t1) { const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4); g.save(); g.globalAlpha = Math.max(0, k); const le = st.view && ui ? ui.querySelector('.df-list') : null, x0 = le && le.offsetWidth ? le.offsetLeft + le.offsetWidth + 14 : 0, cx = (x0 + VW) / 2;   /* 134절 라-6 (K-32): 방어선 보기에서는 왼쪽 목록 오른쪽부터 띠를 그림 */ g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(x0, 190, VW - x0, b.sub ? 104 : 74); g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "MaruBuri",sans-serif'; g.fillText(b.text, cx, 242); if (b.sub) { g.font = '600 22px "MaruBuri",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, cx, 278); } g.restore(); }
+     drawMini(cx, cy);
+   }
+   // ---------- 117절 나: 방어 건물 셋 — 지은 것 = 그림(없으면 도형) + 이름 · 레벨의 점 셋 · 평소의 판에서만 빈 터(옅은 테두리 + 「+」) [임시] ----------
+@@ -201,7 +201,7 @@
+     for (const id of G.FT_IDS) { const lv = G.ftLv(st.s, id), [x, y] = ftAt(id, cx, cy), hov = st.view && st.hov === id, sel = st.view && st.selFt === id, pic = dReady(id);
+       if (!top) { if (lv && !pic) drawFtShape(id, x, y, hov || sel); continue; }
+       const R = st.view ? ftRow(id) : null;   /* 133절 바 ㉮ (VN-27): 평소의 판에서는 자리마다 늘 보이는 표 — 빈 자리 = 윤곽 + 「짓기 ○○G」 · 지은 건물 = 「Lv n · 올리기 ○○G」 · 돈이 모자라면 흐리게 [출발값] */
+-      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.75; g.setLineDash([6, 5]); g.lineWidth = sel ? 2.5 : 3; g.strokeStyle = sel ? '#2f7f76' : '#fff6e0'; g.fillStyle = sel ? 'rgba(228,243,238,.35)' : 'rgba(255,246,224,.16)'; g.beginPath(); g.ellipse(x, y, 58, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.restore();
++      if (!lv) { if (!st.view) continue; g.save(); g.globalAlpha = hov || sel ? 0.95 : 0.75; g.setLineDash([6, 5]); g.lineWidth = sel ? 2.5 : 3; g.strokeStyle = sel ? '#2f7f76' : '#fff6e0'; g.fillStyle = sel ? 'rgba(228,243,238,.35)' : 'rgba(255,246,224,.16)'; g.beginPath(); g.ellipse(x, y, 58, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e0'; g.font = '800 30px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText('+', x, y + 10); g.restore();
+         if (id === 'ft_bar') paperTag(x, y - 16, '', '방책', { sm: 1, gau: [Math.round(st.bar), Math.round(st.barMax || st.bar)] });
+         paperTag(x, y + 34, '', `${G.FT_NAME[id]}${(G.FT_NAME[id].charCodeAt(G.FT_NAME[id].length - 1) - 0xAC00) % 28 ? '을' : '를'} 지을 자리`, { sm: 1, sel }); continue; }   /* 140절 바: 흐린 글 → 작은 이름표 · 고른 자리는 청록(2px · 옅은 청록 바탕 · 점선 고리) */
+       if (st.view) { if (id === 'ft_bar') paperTag(x, y - 16, '', '방책', { sm: 1, gau: [Math.round(st.bar), Math.round(st.barMax || st.bar)] }); paperTag(x, y + 34, '', `${G.FT_NAME[id]} · Lv ${lv}`, { sm: 1, sel }); continue; }
+@@ -227,10 +227,10 @@
+     g.restore(); }
+   const ftRow = id => { const v = root.GuildGame.ftView(st.s); return v && v.rows.find(r => r.id === id); };
+   function ftTag(x, y, name, act, dim) {   /* 133절 바 ㉮: 이름 · 할 일 한 줄(짙은 판 · 누를 수 있음을 보임) */
+-    const t = name && act ? name + ' · ' + act : name || act; if (!t) return; g.save(); g.globalAlpha = dim ? 0.55 : 1; g.font = '700 15px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const w = g.measureText(t).width + 22;
++    const t = name && act ? name + ' · ' + act : name || act; if (!t) return; g.save(); g.globalAlpha = dim ? 0.55 : 1; g.font = '700 15px "MaruBuri",sans-serif'; g.textAlign = 'center'; const w = g.measureText(t).width + 22;
+     g.fillStyle = 'rgba(34,22,13,.88)'; g.strokeStyle = dim ? 'rgba(255,246,224,.35)' : '#e8b44a'; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y - 15, w, 26, 8); g.fill(); g.stroke(); g.fillStyle = dim ? '#cdbfa8' : '#ffe9b8'; g.fillText(t, x, y + 3); g.restore(); }
+   function lbl(id, lv, x, y) {
+-      const G = root.GuildGame; g.save(); g.font = '700 13px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; const t = G.FT_NAME[id], w2 = g.measureText(t).width + 40; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w2 / 2, y + 8, w2, 20); g.fillStyle = '#fbf1dc'; g.fillText(t, x - 10, y + 23);
++      const G = root.GuildGame; g.save(); g.font = '700 13px "MaruBuri",sans-serif'; g.textAlign = 'center'; const t = G.FT_NAME[id], w2 = g.measureText(t).width + 40; g.fillStyle = 'rgba(34,22,13,.82)'; g.fillRect(x - w2 / 2, y + 8, w2, 20); g.fillStyle = '#fbf1dc'; g.fillText(t, x - 10, y + 23);
+       for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + w2 / 2 - 22 + k * 7, y + 18, 3, 0, Math.PI * 2); g.fillStyle = k < lv ? '#ffd45a' : 'rgba(255,255,255,.25)'; g.fill(); } g.restore();
+   }
+   function ftHit(px, py) { const G = root.GuildGame, [cx, cy] = camXY(cam.t); for (const id of G.FT_IDS) { const [x, y] = ftAt(id, cx, cy); if (Math.abs(px - x) < (id === 'ft_wall' && ftImgOk(id) ? 130 : 80) && py > y - (id === 'ft_tower' ? (ftImgOk(id) ? 360 : 105) : ftImgOk(id) ? 120 : 45) && py < y + 34) return id; } return null; }
+diff -u a/expedition.js b/expedition.js
+--- a/expedition.js	2026-12-18 06:58:41.444958067 +0000
++++ b/expedition.js	2026-12-18 06:58:41.445195613 +0000
+@@ -273,8 +273,8 @@
+     drawActor(A, 230);
+     // ⑥ 막대: 줄지 않고 하루마다 참
+     { const bw = 96, bx = tx - bw / 2, by = SURF - 118; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(bx - 1, by - 1, bw + 2, 9); g.fillStyle = '#2a2010'; g.fillRect(bx, by, bw, 7); g.fillStyle = '#e8b44a'; g.fillRect(bx, by, bw * d / 7, 7);
+-      g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; /* 141절 바-3: 막대 위의 「d / 7일」을 뺌 */ }
+-    if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
++      g.font = '700 12px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; /* 141절 바-3: 막대 위의 「d / 7일」을 뺌 */ }
++    if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
+     if (a && a.train) v.got = can;
+   }
+   function close() { sel = null; view = null; if (!ev) return; ev.classList.remove('vis'); setTimeout(() => { if (!view) ev.classList.remove('nw'); }, 200); setTimeout(() => { if (!view) ev.classList.remove('on'); }, 200); ui.querySelector('#hudExp').classList.remove('small'); render(); }
+diff -u a/invasion.js b/invasion.js
+--- a/invasion.js	2026-12-18 06:58:41.438137575 +0000
++++ b/invasion.js	2026-12-18 06:58:41.438216862 +0000
+@@ -343,26 +343,26 @@
+     if (st.castleShown) {   // 영주의 성 체력 게이지
+       const c = P(CASTLE[0], CASTLE[1]), cx = c[0] + 300, y = c[1] - 150;   // 성 오른쪽 빈 들판 (위는 상단 정보판에 가림)
+       g.save(); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(cx - 130, y - 30, 260, 52, 10); g.fill();
+-      g.fillStyle = '#fbf1dc'; g.font = '700 16px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText(`영주의 성 ${Math.round(Math.max(0, st.castle) * 100)}%`, cx, y - 10);
++      g.fillStyle = '#fbf1dc'; g.font = '700 16px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText(`영주의 성 ${Math.round(Math.max(0, st.castle) * 100)}%`, cx, y - 10);
+       g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(cx - 115, y, 230, 12); g.fillStyle = st.castle > 0.5 ? '#e8b44a' : st.castle > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(cx - 115, y, 230 * Math.max(0, st.castle), 12);
+       g.strokeStyle = 'rgba(232,180,74,.55)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(cx - 130, y); g.lineTo(c[0] + 120, c[1] - 120); g.stroke(); g.restore();
+       if (st.smokeOn && now() >= st.smokeOn) smoke(g, c[0], c[1] - 120, now() - st.smokeOn);
+     }
+-    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = `800 ${n.big ? 26 : 20}px "Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x, n.y - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x, n.y - k * 30); g.restore(); }
++    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = `800 ${n.big ? 26 : 20}px "MaruBuri",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x, n.y - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x, n.y - k * 30); g.restore(); }
+     if (st.says && root.Director && root.Director.drawBubble) for (const b of st.says) {   // 침공 대사 말풍선 (머리 위)
+       if (now() < b.t0) continue; const x = b.lina ? b.x : b.a.x, y = b.lina ? b.y : b.a.y - 62 - 12; if (!b.lina && b.a.down && !b.any) continue;
+       g.save(); root.Director.drawBubble(g, x, y, b.text, 0, now() - b.t0, b.t1 - now());
+-      if (b.lina) { g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText('리나').width + 16; g.globalAlpha = Math.min(1, (b.t1 - now()) / 0.25); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(x - 34, y - 22 - 54 - 26, w, 22, 8); g.fill(); g.fillStyle = '#fbf1dc'; g.textBaseline = 'middle'; g.fillText('리나', x - 34 + 8, y - 22 - 54 - 15); }
++      if (b.lina) { g.font = '700 15px "MaruBuri",sans-serif'; const w = g.measureText('리나').width + 16; g.globalAlpha = Math.min(1, (b.t1 - now()) / 0.25); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(x - 34, y - 22 - 54 - 26, w, 22, 8); g.fill(); g.fillStyle = '#fbf1dc'; g.textBaseline = 'middle'; g.fillText('리나', x - 34 + 8, y - 22 - 54 - 15); }
+       g.restore(); }
+     if (st.banner && now() < st.banner.t1) {
+       const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4);
+       g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(0, 190, 1920, b.sub ? 104 : 74);
+-      g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, 960, 242);
+-      if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore();
++      g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "MaruBuri",sans-serif'; g.fillText(b.text, 960, 242);
++      if (b.sub) { g.font = '600 22px "MaruBuri",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore();
+     }
+   };
+   function bar(g, x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, k), 5); }
+-  function label(g, x, y, t, col) { g.save(); g.font = '700 14px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
++  function label(g, x, y, t, col) { g.save(); g.font = '700 14px "MaruBuri",sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
+   function smoke(g, x, y, t) { g.save(); for (let i = 0; i < 9; i++) { const k = ((t * 0.5 + i / 9) % 1), r = 20 + k * 60; g.globalAlpha = 0.45 * (1 - k); g.fillStyle = '#3a3330'; g.beginPath(); g.arc(x + Math.sin(i * 2.3) * 70 + k * 20, y - k * 160, r, 0, Math.PI * 2); g.fill(); } g.restore(); }
+ 
+   IV.check = function (s) { if (!IV.on && s && ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live' && !(s.raid.run && s.raid.run.lines))) &&  root.Town) begin(s); };   /* 109절: 방어선 판은 defense.js가 */   /* 107절: 작은 침공도 같은 화면 */
+diff -u a/lobby.js b/lobby.js
+--- a/lobby.js	2026-12-18 06:58:41.439043611 +0000
++++ b/lobby.js	2026-12-18 06:58:41.439109067 +0000
+@@ -185,7 +185,7 @@
+     if (it.id === 'dummy') return [dummyBlock(g, it.gx, it.gy)];   // 2026-12-01 화-27: 훈련 허수아비 — 그림이 없어 말뚝과 이름표 [임시] · 수행 중인 사람의 이름을 그 옆에
+     return [floorImg(g, pairImg || d.img, it.gx, it.gy)];   // 5-15: 짝이 된 장식은 짝의 그림
+   }
+-  function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
++  function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px "MaruBuri",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
+   const f2On = () => { const G = root.GuildGame, S = root.Director && root.Director.s; return !!(G && G.F2ON && S && G.F2ON(S)); };
+   function f2Block(g, it, d) {
+     const key = A.items[it.id] && A.items[it.id].img ? it.id : 'deco_dummy', o = (A.items[key] || {}).img ? floorImg(g, key, it.gx, it.gy) : dummyBlock(g, it.gx, it.gy), f0 = o.f, bx = o.box;   // 그림을 못 읽은 판은 지금의 말뚝 그림   // assets/deco/tr_str.png 따위가 들어오면 그것을 씀(manifest에 이름이 있을 때)
+@@ -208,7 +208,7 @@
+       g.fillStyle = '#d9b860'; g.strokeStyle = '#7a5a20'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - H + 16, 14, 0, Math.PI * 2); g.fill(); g.stroke();
+       g.fillStyle = '#b8483a'; g.fillRect(x - 13, y - H + 44, 26, 22);
+       const S = root.Director && root.Director.s, who = S ? S.advs.filter(a => a.alive && a.train).map(a => a.name) : [], txt = who.length ? `수행 중: ${who.join(' · ')} [임시]` : '훈련 허수아비 [임시]';
+-      g.font = '700 14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14;
++      g.font = '700 14px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14;
+       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - H - 20, w, 22, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y - H - 9);
+       g.restore(); } };
+   }
+@@ -224,7 +224,7 @@
+       g.fillStyle = c[0]; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0], P[1][1] - H); g.lineTo(P[2][0], P[2][1] - H); g.lineTo(P[3][0], P[3][1] - H); g.closePath(); g.fill();
+       g.fillStyle = c[1]; g.strokeStyle = 'rgba(40,24,10,.6)'; g.lineWidth = 2; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] - H) : g.moveTo(p[0], p[1] - H)); g.closePath(); g.fill(); g.stroke();
+       const Gm = root.GuildGame, S = root.Director && root.Director.s, lv = Gm && Gm.facLv && S ? Gm.facLv(S, d.id) : 1, cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2 - H - 4, txt = `${d.name} Lv ${lv} [임시]`;   // 화-20: 그림은 그대로 · 이름표에 레벨
+-      g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
++      g.font = '700 16px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
+       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, cx, cy);
+       g.restore(); } };
+   }
+@@ -282,7 +282,7 @@
+   }
+   function floatText(g, txt, x, y, e, dur) {   // 위로 떠오르며 사라지는 한글 글자
+     const p = e / dur, a = p < .15 ? p / .15 : p > .7 ? (1 - p) / .3 : 1;
+-    g.save(); g.globalAlpha = Math.max(0, a); g.font = '800 34px "Pretendard", "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
++    g.save(); g.globalAlpha = Math.max(0, a); g.font = '800 34px "MaruBuri", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+     const yy = y - 60 * ease(p); g.lineWidth = 7; g.strokeStyle = '#4a2a10'; g.strokeText(txt, x, yy); g.fillStyle = '#ffe17a'; g.fillText(txt, x, yy);
+     g.restore();
+   }
+@@ -469,9 +469,9 @@
+     if (shk) g.restore();
+   };
+   function debug(g) { // 슬롯·자리·좌표 확인용
+-    g.save(); g.fillStyle = 'rgba(255,0,120,.9)'; g.font = '11px sans-serif'; g.textAlign = 'center';
++    g.save(); g.fillStyle = 'rgba(255,0,120,.9)'; g.font = '11px "MaruBuri",sans-serif'; g.textAlign = 'center';
+     SLOTS.forEach((sl, i) => { g.beginPath(); g.arc(sl.x, sl.y, 2, 0, 7); g.fill(); g.fillText(FILL.indexOf(i) + 1, sl.x, sl.y - 6); });
+-    g.strokeStyle = 'rgba(0,160,255,.8)'; g.fillStyle = 'rgba(0,160,255,.9)'; g.font = '16px sans-serif';
++    g.strokeStyle = 'rgba(0,160,255,.8)'; g.fillStyle = 'rgba(0,160,255,.9)'; g.font = '16px "MaruBuri",sans-serif';
+     g.fillText('리나 자리', I.LINA_AT[0], I.LINA_AT[1] + 16); g.beginPath(); g.arc(I.CUST_AT[0], I.CUST_AT[1], 6, 0, 7); g.fill(); g.fillText('손님 자리', I.CUST_AT[0], I.CUST_AT[1] + 22);
+     for (const st of root.Director.seats) { g.strokeStyle = st.by ? 'rgba(255,120,0,.9)' : 'rgba(0,200,120,.9)'; g.strokeRect(st.ap.x - 8, st.ap.y - 8, 16, 16); }
+     g.restore();
+diff -u a/town.js b/town.js
+--- a/town.js	2026-12-18 06:58:41.435309642 +0000
++++ b/town.js	2026-12-18 06:58:41.435450461 +0000
+@@ -462,7 +462,7 @@
+         const im2 = t2Of(b, s);
+         if (im2) { const dw = im2.naturalWidth * 0.5, dh = im2.naturalHeight * 0.5; shade2(wg, b); wg.drawImage(im2, ax - dw / 2, ay - dh, dw, dh); }   /* 120절 나: 새 그림 — 아래 가운데 = 앞 꼭짓점 · 0.5배 */
+         else if (A.items[k] && A.items[k].img) { const [dw, dh] = sizeOf(b, s); A.draw(wg, k, ax, ay, { w: dw, h: dh }); }
+-        else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "Malgun Gothic",sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
++        else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "MaruBuri",sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
+       } else if (it.hd) drawHouse(wg, it.hd); else drawRes(wg, it.r, T);
+       if (fa < 1) wg.restore();
+     }
+@@ -471,13 +471,13 @@
+     if (s.housingFull) {   // 주거지 부족 표시 (2026-11-17 사용자 '나'안: 왼쪽 위 HUD 아래 붉은 표시 + 처음 부족해질 때 기록창 한 줄 — game_core houses)
+       const t1 = '집 부족', t2 = `인구 ${Math.round(s.pop).toLocaleString()}명에서 멈춤 · 집이 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요`;
+       g.save(); g.textBaseline = 'middle';
+-      g.font = '700 18px "Malgun Gothic",sans-serif'; const w1 = g.measureText(t1).width; g.font = '500 15px "Malgun Gothic",sans-serif'; const w2 = g.measureText(t2).width;
++      g.font = '700 18px "MaruBuri",sans-serif'; const w1 = g.measureText(t1).width; g.font = '500 15px "MaruBuri",sans-serif'; const w2 = g.measureText(t2).width;
+       const x0 = 30, y0 = 140, h = 36, w = 14 + 22 + w1 + 14 + w2 + 16;
+       g.shadowColor = 'rgba(30,18,8,.3)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = 'rgba(255,248,236,.95)'; g.beginPath(); g.roundRect(x0, y0, w, h, 10); g.fill();
+       g.shadowColor = 'transparent'; g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.stroke();
+-      g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(x0 + 12, y0 + 9, 18, 18, 4); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText('!', x0 + 21, y0 + 19);
+-      g.textAlign = 'left'; g.font = '700 18px "Malgun Gothic",sans-serif'; g.fillStyle = '#a3261b'; g.fillText(t1, x0 + 36, y0 + h / 2 + 1);
+-      g.font = '500 15px "Malgun Gothic",sans-serif'; g.fillStyle = '#4a3322'; g.fillText(t2, x0 + 36 + w1 + 14, y0 + h / 2 + 1); g.restore();
++      g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(x0 + 12, y0 + 9, 18, 18, 4); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px "MaruBuri",sans-serif'; g.textAlign = 'center'; g.fillText('!', x0 + 21, y0 + 19);
++      g.textAlign = 'left'; g.font = '700 18px "MaruBuri",sans-serif'; g.fillStyle = '#a3261b'; g.fillText(t1, x0 + 36, y0 + h / 2 + 1);
++      g.font = '500 15px "MaruBuri",sans-serif'; g.fillStyle = '#4a3322'; g.fillText(t2, x0 + 36 + w1 + 14, y0 + h / 2 + 1); g.restore();
+     }
+     if (ON2 && QGRID) gridOver(g, s);   /* 120절 라: &grid=1 — 차지한 칸(노랑) · 칸의 양 끝(빨강) */
+     if (root.Invasion && root.Invasion.on) { root.Invasion.draw(g); return; }   // 침공 중: 모험가 · 몬스터 · 성 게이지만 (이름표 · 말풍선 생략)
+@@ -485,7 +485,7 @@
+     const tag = hover || sel;
+     if (tag) {
+       const [ax, ay] = anchor(tag), [, h] = sizeOf(tag, s), st = status(tag, s), txt = tag.name;
+-      g.font = '700 22px "Malgun Gothic",sans-serif'; const w = g.measureText(txt).width + 28, y = ay - h - 14;
++      g.font = '700 22px "MaruBuri",sans-serif'; const w = g.measureText(txt).width + 28, y = ay - h - 14;
+       g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(ax - w / 2, y - 18, w, 36, 10); g.fill();
+       g.fillStyle = st.on ? '#fbf1dc' : '#ee9a8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ax, y + 1); g.textBaseline = 'alphabetic';
+     }
+@@ -494,9 +494,9 @@
+       if (bub.who && bub.who.a) {   // 이름 리본 (2026-11-17 반영, 사용자 D안 11-16): 말풍선 오른쪽 위 모서리에 걸친 갈색 리본 — 이름 굵게 + 직업 작게
+         const A2 = bub.who.a, x = bub.x, y = bub.y + 36, al = Math.min(1, (4 - bub.t) / .2, bub.t / .25);
+         g.save(); g.globalAlpha = Math.max(0, al);
+-        g.font = '700 26px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';   // 말풍선 상자 크기 (actors.js bubble과 같은 계산)
++        g.font = '700 26px "MaruBuri", "Apple SD Gothic Neo", sans-serif';   // 말풍선 상자 크기 (actors.js bubble과 같은 계산)
+         const bw = Math.max(72, Math.ceil(g.measureText(bub.text).width) + 48), bx = Math.max(12, Math.min(1908 - bw, x - 34)), by = y - 22 - 54;
+-        const F1 = '700 18px "MaruBuri", "Malgun Gothic", sans-serif', F2 = '600 13px "Malgun Gothic", sans-serif';
++        const F1 = '700 18px "MaruBuri", sans-serif', F2 = '600 13px "MaruBuri", sans-serif';
+         g.font = F1; const w1 = g.measureText(A2.name).width; g.font = F2; const w2 = g.measureText(A2.cls).width;
+         const rw = Math.ceil(w1 + w2 + 34), rh = 30, rx = Math.max(12, Math.min(1908 - rw, bx + bw - rw + 12)), ry = by - rh / 2 - 2;
+         g.shadowColor = 'rgba(30,18,8,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+@@ -506,7 +506,7 @@
+         g.font = F2; g.fillStyle = '#e2c79a'; g.fillText(A2.cls, rx + 13 + w1 + 8, ry + rh / 2 + 2); g.restore();
+       }
+       /* [보관] 예전 마을 말풍선
+-      g.font = '600 20px "Malgun Gothic",sans-serif'; const w = g.measureText(bub.text).width + 30, a = Math.min(1, bub.t * 2);
++      g.font = '600 20px "MaruBuri",sans-serif'; const w = g.measureText(bub.text).width + 30, a = Math.min(1, bub.t * 2);
+       g.globalAlpha = a; g.fillStyle = '#fff8e8'; g.strokeStyle = '#5a3a22'; g.lineWidth = 3;
+       g.beginPath(); g.roundRect(bub.x - w / 2, bub.y - 22, w, 44, 14); g.fill(); g.stroke();
+       g.beginPath(); g.moveTo(bub.x - 8, bub.y + 22); g.lineTo(bub.x, bub.y + 36); g.lineTo(bub.x + 8, bub.y + 22); g.fillStyle = '#fff8e8'; g.fill();
