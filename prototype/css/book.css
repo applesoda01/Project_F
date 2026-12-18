@@ -2445,3 +2445,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .bk-rq .rq-party .pmw{display:inline-flex;align-items:center;gap:4px;flex:none;height:21px;margin-right:4px}
 .bk-rq .rq-party .pm{flex:0 0 21px;width:21px;height:21px;border-width:1.5px}
 #popBody .bk-rq .rq-party .pmw>b{font-size:13px!important;font-weight:700;line-height:21px;color:var(--ux-ink);white-space:nowrap}
+/* ===== 149절 라 (결정 42-472 · 시안 v7_1218/V7_1219_req_note_1_3.png의 「1」): 「침공의 날까지 돌아오지 못합니다」는 「보내기」 단추 오른쪽 같은 줄 — 사이 12 · 13 · #9a5b3a · 세로 가운데 ·
+   줄의 높이(34) · 표 머리줄 · 목록은 글이 있든 없든 그대로. 같은 줄의 다른 알림 글(.rq-note · .rq-msg)도 이 자리(단추 오른쪽) ===== */
+#popBody .bk-rq .rq-r>.rq-act{gap:12px}
+#popBody .bk-rq .rq-act .rq-late{flex:none;font-size:13px!important;font-weight:400;line-height:18px;color:#9a5b3a;white-space:nowrap}

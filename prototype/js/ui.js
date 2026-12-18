@@ -938,7 +938,7 @@
       const pTxt = P == null ? '' : RQN() ? rqEstTag(r, party) : Gm.reqIsCombat(s, r.id) ? powTag(P) : `<span class="rq-p ${P >= 0.7 ? 'ok' : P >= 0.4 ? 'mid' : 'bad'}">예상 성공률 <b>${Math.round(P * 100)}%</b></span>`;   // 전투 = 승산 칩, 비전투 = 확률
       /* 148절 가 (42-467 · ㉢): 파티 줄의 얼굴 34 → 21 + 옆에 이름(13 굵게) — 사람을 골라도 줄은 늘 21 */
       Rr += `<div class="rq-party"><span class="pl">파티 ${party.length} / ${(Gm.reqPartyRange(s, r.id) || d.party)[1]}</span>${party.map(a => `<span class="pmw" title="${esc(a.name)}"><span class="pm" style="${faceStyle(a, 21, 110, 10.5)}"></span><b>${esc(a.name)}</b></span>`).join('') || '<em>아래에서 모험가를 눌러 부탁하세요 (부탁할 때마다 섭외비가 나갑니다)</em>'}${pTxt}</div>`;
-      Rr += `<div class="rq-act">${r.state === 'open' ? `<button class="ux-btn primary ${why ? 'no-go' : ''}" data-rqact="send">보내기 <small>(${Gm.reqWaitOf(s, r).length ? '모두 돌아오면 출발' : RQN() ? '바로 출발' : '다음 주 출발'})</small></button>` : r.state === 'queued' ? `<button class="ux-btn" data-rqact="unsend">출발 취소</button>${Gm.reqWaitOf(s, r).length ? `<span class="rq-note">예약: ${esc(josa(Gm.reqWaitOf(s, r).map(a => a.name).join(' · '), '이', '가'))} ${RQN() ? '돌아오는 대로' : '돌아오는 주에'} 바로 출발해요. 그동안 파티원은 게시판 의뢰를 받지 않아요.</span>` : ''}` : '<span class="rq-note">원정 중입니다. 돌아오면 결과가 나옵니다.</span>'}${(m => `<span class="rq-msg" title="${esc(m)}">${esc(m)}</span>`)(rqMsg || (r.state === 'open' && party.length ? why || '' : ''))}</div>${(L => L ? `<div class="rq-note" style="color:#9a3b26">${esc(L)}</div>` : '')((r.state === 'open' || r.state === 'queued') && party.length && !why && Gm.raidLate ? Gm.raidLate(s, party.map(a => a.id), (Gm.reqWeeks ? Gm.reqWeeks(r) : r.weeks) || 1) : null)}`;   /* 111-2 ①: 리퀘스트도 같은 규칙 */
+      Rr += `<div class="rq-act">${r.state === 'open' ? `<button class="ux-btn primary ${why ? 'no-go' : ''}" data-rqact="send">보내기 <small>(${Gm.reqWaitOf(s, r).length ? '모두 돌아오면 출발' : RQN() ? '바로 출발' : '다음 주 출발'})</small></button>` : r.state === 'queued' ? `<button class="ux-btn" data-rqact="unsend">출발 취소</button>${Gm.reqWaitOf(s, r).length ? `<span class="rq-note">예약: ${esc(josa(Gm.reqWaitOf(s, r).map(a => a.name).join(' · '), '이', '가'))} ${RQN() ? '돌아오는 대로' : '돌아오는 주에'} 바로 출발해요. 그동안 파티원은 게시판 의뢰를 받지 않아요.</span>` : ''}` : '<span class="rq-note">원정 중입니다. 돌아오면 결과가 나옵니다.</span>'}${(L => L ? `<span class="rq-note rq-late">${esc(L)}</span>` : '')((r.state === 'open' || r.state === 'queued') && party.length && !why && Gm.raidLate ? Gm.raidLate(s, party.map(a => a.id), (Gm.reqWeeks ? Gm.reqWeeks(r) : r.weeks) || 1) : null)}${(m => `<span class="rq-msg" title="${esc(m)}">${esc(m)}</span>`)(rqMsg || (r.state === 'open' && party.length ? why || '' : ''))}</div>`;   /* 111-2 ①: 리퀘스트도 같은 규칙 · 149절 라 (42-472): 알림 글은 단추 오른쪽 같은 줄 */
       if (r.state !== 'active') {
         Rr += `<div class="rq-nom ${r.state !== 'open' ? 'off' : ''} ${v.lock ? 'lk' : ''}"><div class="nh"><span>모험가</span><span>${d.req && d.req[0] >= 0 ? Gm.STATS[d.req[0]] : rows[0] && rows[0].stat != null ? '주력' : ''}</span><span>애착</span><span>수락</span><span>섭외비</span><span>상태</span></div>`;
         // 2026-11-24 개선 4 (사용자 18:12 「1명 퀘스트인데 조건에 맞는 모험가만 보여 주는 게 맞는 것 같아」 · 안 A): 남은 자리가 하나이고 파티에 조건을 채운 사람이 없으면(1명짜리 · 2명 이상에서 앞사람이 조건 미달 — 사용자 23:25) 맞는 사람만 보이고 나머지는 접어 둠
@@ -1025,7 +1025,7 @@
     else if (plan) btn = `<button class="ux-btn" data-bact="cancel">출발 취소</button><span class="rq-note">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>`;   // [임시 글] 33절 지시 1 — 던전과 같은 모양
     else btn = `<button class="ux-btn primary ${party.length ? '' : 'soft-off'}" data-bact="send">보내기 <small>(${away ? '모두 돌아오면 출발' : '준비를 마치면 출발'})</small></button>`;   // [임시 글]
     { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1) : null;   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
-      R += `<div class="rq-act">${btn}<span class="rq-msg">${esc(bossMsg)}</span></div>${late ? `<div class="rq-note" style="color:#9a3b26">${esc(late)}</div>` : ''}`; }
+      R += `<div class="rq-act">${btn}${late ? `<span class="rq-note rq-late">${esc(late)}</span>` : ''}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 149절 라 (42-472): 「침공의 날까지 돌아오지 못합니다」는 단추 오른쪽 같은 줄(아래 줄이면 목록이 27 내려갔음) */
     if (!act) {
       R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div><div class="rq-nl pk-scroll">`;   /* 146절 나: 모험가 줄만 굴림 */
       const rows = s.advs.filter(a => a.alive).sort((x, y) => (bossSel.includes(y.id) - bossSel.includes(x.id)) || (y.lv - x.lv) || (x.id - y.id));
@@ -1179,6 +1179,7 @@
   UI.popupName = () => popup;   // 2026-11-18 튜토리얼: 지금 펼친 장
   UI.repop = () => { if (popup) renderPopup(); };   // 지금 장을 다시 그림 (튜토리얼이 재료를 준 뒤 등)
   UI.dlgBusy = () => !!(Dlg.cur || Dlg.lines.length || Dlg.gap > 0);
+  UI.dlgSince = () => (performance.now() - (Dlg.closedAt || 0)) / 1000;   /* 149절 다: 대화 창이 닫힌 뒤 지난 초 — 아래 HUD가 제자리로 돌아오는 데 1.2초(index.html #hudBR · #hudTR transition .3s + .9s) */
   UI.closeFx = function () { if (root.BookFX && popup) root.BookFX.closeCover(() => UI.close()); else UI.close(); };   // 책끈 · Esc · 바깥 누르기 = 표지 덮으며 닫기
   let bookHold = false, bookSp = 1;   // 책이 펼쳐진 동안 시간 정지: 닫으면 펼치기 전 속도로
   UI.autoPop = null;   /* 105절 덧붙임 (P-40): 게임이 저절로 연 책(월말 결산 · 상단) — 열린 동안 튜토리얼의 어두운 덮개를 띄우지 않음 · 닫으면 지움 */
@@ -3801,7 +3802,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   // 112-4 (111-3 · 결정 42-267): 방어선의 작은 침공 — 배치 화면부터 결과 창을 닫을 때까지 대화창을 띄우지 않고 줄을 세워 둠(raid,lines 판만 · 끝 침공 · 107절의 한 곳 싸움은 그대로)
   const raidHold = () => !!(s && s.raid && (s.raid.st === 'place' || (s.raid.st === 'live' && s.raid.run && s.raid.run.lines) || (root.Defense && root.Defense.on)));
   UI.raidHold = raidHold;
-  const dlgHold = () => (raidHold() && !dlgRt()) || ((!!popup || winUp()) && !dlgUrgent() && !dlgNextUrgent());   // 장면 사이 쉼 · 첫 줄 대기에서 책이 열려 있으면 미룸 (urgent 줄은 안 멈춤 — 2026-11-23 버그 12)
+  /* 149절 가 (42-469 · 개발 2호 10-55): 전에는 첫 줄 대기(Dlg.wait) · 장면 사이 쉼에서 책(popup)이 열려 있으면 urgent가 아닌 줄을 미뤘음(2026-11-22 시안 6) — 그동안 지금 줄(Dlg.cur)이 있어 dlgBusy가 참이라
+       시계가 대화를 기다리며 멈추고(42-425) 대화 창은 닫혀 있어 「멈춘 것처럼」 보였음(판마다 7 ~ 8번). urgent 줄(침공 튜토리얼의 rt 줄 · 기본 튜토리얼 동안)만 책 위에 바로 떴음(p3의 「왔어요!」).
+       → 책은 더 막지 않음: 대기열에 든 대사는 책이 열려 있어도 책 위에 뜸(책은 닫지 않음). 책이 열린 동안 새로 시작되는 대화(UI.say → dlgLater)는 그대로 닫을 때 보임.
+     149절 다 (42-471): 가로막는 창(이름 창 · 편지 · 승급 · 완료 카드 — WIN_UP)은 urgent 줄도 기다림 → 그 창을 닫은 뒤에 대사가 뜸 */
+  const dlgHold = () => (raidHold() && !dlgRt()) || winUp();
   UI.dlgFlush = function () { if (popup || raidHold() || !dlgLater.length) return; const L = dlgLater.splice(0); for (const x of L) UI.say(x); };   /* 112-4: 결과 창을 닫으면(defense.js finish) 미뤄 둔 대사를 뜬 순서대로 */
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (lines && lines.length) lines = lines.filter(L => !(L.stale && L.stale()));   /* 139절 5 */
@@ -3876,7 +3881,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     let L = Dlg.lines.shift();
     while (L && (L.fn || (L.brk && !Dlg.cur) || (L.stale && L.stale()) || (L.once && dlgOnce.has(L.once + '|' + L.text)))) { if (L.fn) { try { L.fn(); } catch (e) { console.error(e); } } L = Dlg.lines.shift(); }   // 2026-11-18 튜토리얼: {fn} 줄 = 대사 사이에서 실행할 일 (대사창에는 안 나옴) · 장면 첫머리의 {brk}는 건너뜀
     if (L && L.brk) { Dlg.gap = DLG_GAP; L = null; }   // 장면 끝: 대화창을 닫고 HUD가 돌아올 때까지 쉼 (남은 줄은 그대로)
-    if (!L) { Dlg.open = false; Dlg.cur = null; Dlg.wait = 0; q('#dlg').classList.remove('open'); q('#logBox').classList.remove('hide'); stage.ui.classList.remove('dlgOn'); root.Lina.chatting = false; return; }
+    if (!L) { Dlg.open = false; Dlg.cur = null; Dlg.wait = 0; Dlg.closedAt = performance.now(); q('#dlg').classList.remove('open'); q('#logBox').classList.remove('hide'); stage.ui.classList.remove('dlgOn'); root.Lina.chatting = false; return; }
     if (L.once) dlgOnce.add(L.once + '|' + L.text);   /* 139절 3 (V-18): 「한 번만」 표시가 붙은 대사는 이 판에서 한 번만 보임(밀렸다가 다시 들어와도) */
     Dlg.open = true; Dlg.cur = L; Dlg.shown = 0; Dlg.t = 0; Dlg.hold = 0;
     const first = !stage.ui.classList.contains('dlgOn');

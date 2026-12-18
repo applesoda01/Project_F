@@ -84,7 +84,7 @@
   }
   let sitNoT = 0;   // 105절 덧붙임의 답 2: 덮개의 빛나는 곳이 없던 시간(초)
   const apOpen = () => !!(root.UI.autoPop && pop() === root.UI.autoPop);   // 105절 덧붙임: 게임이 저절로 연 책(월말 결산 · 상단)이 열려 있음 — 그 위에는 덮개를 띄우지 않음(「닫기」 · Esc)
-  T.sitHold = () => { const s = getS(), t = s && s.tut; return !!(t && t.base && t.sitSel && sitNoT < 0.6 && !apOpen()); };   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207): 어두운 덮개(한 곳만 빛남)가 떠 있으면 게임 시간이 섬 — main.js가 읽는 한 줄(상황 안내 · 여러 단계 안내 · 2명 리퀘스트 안내 모두 t.sitSel을 탐) */
+  T.sitHold = () => { const s = getS(), t = s && s.tut; return !!(t && t.base && t.sitSel && sitNoT < 0.6 && !apOpen() && !raidNow()); };   /* 149절 나: 침공 동안은 덮개가 시간을 세우지 않음 */   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207): 어두운 덮개(한 곳만 빛남)가 떠 있으면 게임 시간이 섬 — main.js가 읽는 한 줄(상황 안내 · 여러 단계 안내 · 2명 리퀘스트 안내 모두 t.sitSel을 탐) */
   function paintGlow() {
     const want = new Set(glowSel ? document.querySelectorAll(bookSel(glowSel)) : []);
     for (const el of document.querySelectorAll('.tutGlow')) if (!want.has(el)) el.classList.remove('tutGlow');
@@ -334,7 +334,8 @@
     'PLN:2': [{ name: '리나', face: 'smile', text: '유형마다 칸 수와 수수료를 정하면 다음 주부터 그대로 붙어요. 같은 유형을 자주 다녀온 모험가는 그 능력이 자라요.' }]
   };
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
-  const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on'));   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
+  const raidNow = () => !!(root.UI.raidHold && root.UI.raidHold());   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
+  const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
   const planOn = s => !!(Gm.PLON && Gm.PLON(s));   /* 106절 4 (V7 · plan,on · 결정 42-218): 리나가 「의뢰」 장을 한 번 짚음 */
   const REQ2L = [{ name: '리나', face: 'smile', text: '마스터, 새 리퀘스트가 왔어요. 이번 일은 혼자서는 버거워서, 두 명이 함께 가야 해요.' }, { name: '리나', face: 'serious', text: '리퀘스트 장에서 두 명을 지명해 보내 주세요.' }];   /* 133절 나-2 [임시 글] */
   const ASKED = new WeakMap(), asked = (s, k) => !!(ASKED.get(s) || {})[k], ask = (s, k) => { const o = ASKED.get(s) || {}; o[k] = 1; ASKED.set(s, o); };   /* 132절 (V-15 · 42-384): 한 판(불러온 state 하나)에서 한 번 걸었으면 다시 걸지 않음 — 저장에 남지 않으므로 대사 중에 저장 → 불러오면(새 state) 다시 걸림(P-39 그대로) */
@@ -613,7 +614,7 @@
     if (V.walk != null) { if (glowSel) unglow(); hint(advName(V.walk) ? `${advName(V.walk)} 씨가 들어오고 있어요` : '누군가 들어오고 있어요'); return; }   // 5-83 나: 걷는 몇 초 [임시 글]
     if (later && bookOpen() && !root.UI.dlgBusy() && vFx()) { hint(null); if (glowSel) unglow(); return; }   // 요리 완성 · 수락 도장 연출 뒤에 닫기 안내
     if (later && bookOpen() && !root.UI.dlgBusy()) { hint('책을 닫으면 이어서 진행돼요'); const cs = '#bookRibbon, #popClose'; if (glowSel !== cs) glow(cs); else paintGlow(); return; }
-    if (root.UI.dlgBusy()) { hint(null); if (glowSel) unglow(); return; }
+    if (root.UI.dlgBusy() || (root.UI.winUp && root.UI.winUp())) { hint(null); if (glowSel) unglow(); return; }   /* 149절 다 (42-471): 가로막는 창(WIN_UP)이 떠 있는 동안은 튜토리얼의 가리킴도 기다림 */
     if (t.guide) {   // 여러 단계 안내: 장부(T4 · 첫 적자) · 수수료(T5) · 두 명(T7)
       const G = GUIDE[t.guide.k];
       if (!G || G.done(t.guide)) { const gk = t.guide.k; t.guide = null; t.ph = null; unglow(); hint(null); if (gk === 'ledger' && R.cur === 'T4') Gm.tutDone(s, 'T4'); else if (gk === 'board' && R.cur === 'T5') Gm.tutDone(s, 'T5'); else if (gk === 'req2' && R.cur === 'T7' && isSeq(s)) awaySeq(); return; }   // 83절: 두 명을 보낸 뒤 — 원정 동안 시간이 흐름
@@ -741,6 +742,7 @@
     if (!rt) return;
     if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) rtEnd(); return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
     if (rt.wait) return;
+    if (T.winOn || (root.UI.winUp && root.UI.winUp()) || (root.UI.dlgSince && root.UI.dlgSince() < 1.2)) { if (glowSel) unglow(); hint(null); return; }   /* 149절 다 · 대화가 막 닫혔으면 HUD가 제자리로 돌아올 때까지(1.2초 — 움직이는 단추를 밝히면 첫 누름이 빗나감: 사람처럼 두 판의 9주 「리퀘스트」) · 149절 다 (42-471 · 10-55의 9주): 이름 창 · 편지 · 승급 · 완료 카드가 떠 있으면 가리킴(반짝임 · 한 줄)을 거두고 기다림 — 닫으면 같은 걸음을 다시 밝힘(첫 누름이 먹게) */
     const S = rt.steps[rt.i]; if (!S) { if (rt.key === 'D1') (t.seen = t.seen || {}).rtD1ok = s.week; rtEnd(); return; }
     const nextStep = () => { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt.i++; rt.pt = null; rtClick = false; unglow(); hint(null); if (t.sitSel) t.sitSel = null; };
     if (S.say) { let n = 0; while (rt.steps[rt.i + n] && rt.steps[rt.i + n].say) n++; const L = rt.steps.slice(rt.i, rt.i + n).map(x => Object.assign({ once: 'RT:' + rt.key, rt: true, urgent: true }, x.say)); rt.wait = true; root.UI.say(L.concat([{ fn: () => { if (rt) { rt.wait = false; rt.i += n - 1; nextStep(); } } }]), { urgent: true, rt: true }); return; }   // 이어진 말은 한 장면으로(다른 대화가 사이에 끼지 않게)
@@ -804,6 +806,8 @@
       /* (141절 가: raidTutWant는 쓰지 않음) */
       if (planTutWant(s, t)) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
       if (T.tapTick) T.tapTick();
+      if (root.UI.winUp && root.UI.winUp()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 다 (42-471): 가로막는 창이 떠 있는 동안은 여러 단계 안내 · 덮개의 가리킴도 거두고 기다림 */
+      if (raidNow()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 나 (42-470 · 10-55 p3): 침공 동안은 상황 안내(계약 등 t.guide · t.sitSel)를 거두고 침공이 끝난 뒤에 이어 보임 — 전에는 침공 튜토리얼(㉱)이 끝나자 그 사이 걸린 계약 안내의 덮개가 「시작」을 막고 시간을 세웠음 */
       if (t.guide && !root.UI.dlgBusy()) {
         const G = GUIDE[t.guide.k];
         if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림
