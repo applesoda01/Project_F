@@ -485,9 +485,10 @@
     const tag = hover || sel;
     if (tag) {
       const [ax, ay] = anchor(tag), [, h] = sizeOf(tag, s), st = status(tag, s), txt = tag.name;
-      g.font = '700 22px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText(txt).width + 28, y = ay - h - 14;
-      g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(ax - w / 2, y - 18, w, 36, 10); g.fill();
-      g.fillStyle = st.on ? '#fbf1dc' : '#ee9a8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ax, y + 1); g.textBaseline = 'alphabetic';
+      const LK = 17 / 22;   /* 147절 나 (42-465 · 안 1): 이름표 글 22 → 17 · 판의 여백 · 높이 · 둥글기도 같은 비율(가운데 자리 그대로) */
+      g.font = '700 17px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText(txt).width + 28 * LK, y = ay - h - 14;
+      g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(ax - w / 2, y - 18 * LK, w, 36 * LK, 10 * LK); g.fill();
+      g.fillStyle = st.on ? '#fbf1dc' : '#ee9a8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ax, y + LK); g.textBaseline = 'alphabetic';
     }
     if (bub) {
       if (root.Director && root.Director.drawBubble) root.Director.drawBubble(g, bub.x, bub.y + 36, bub.text, 4 - bub.t, bub.t);   // 길드와 같은 말풍선

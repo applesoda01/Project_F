@@ -2433,3 +2433,11 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .bk-rq .rq-r .nq-rw{height:45px}
 .bk-rq .rq-r .nq-mat img{width:30px;height:30px}
 #popBody .bk-rq .rq-r .nq-mat small{font-size:12px!important;line-height:13px}
+/* ===== 147절 라 (결정 42-460 · 42-397 · 123절 「적어 둘 것」 2): 리퀘스트 오른쪽 장 — 덩어리의 위를 시안(src/V7_1218_req_right_a2.html · 화면 px ÷ 1.12)에 맞춰 처음 보이는 모험가를 4줄로 =====
+   시안의 위(CSS): 차례 칸 126 · 알맞은 인원 258 · 보상 290 · 보상 줄 315 · 한 줄 글 362 · 파티 388 · 보내기 417 · 표 머리줄 460 · 목록 488. 글자 크기는 그대로 — 사이와 줄의 높이만 */
+#popBody .bk-rq .rq-r .nq-h:has(+ .nq-cells){margin-bottom:4px}
+#popBody .bk-rq .rq-r .nq-row + .nq-h{margin-top:11px}
+#popBody .bk-rq .rq-r .nq-h:has(+ .nq-rw){margin-bottom:5px}
+#popBody .bk-rq .rq-r .nq-note{margin-top:2px}
+#popBody .bk-rq .rq-r>.rq-party{min-height:21px}   /* 장의 덩어리 사이(gap 8)는 그대로 — 파티 줄 38 → 21 · 보내기 줄 38 → 34(단추 34 그대로) */
+#popBody .bk-rq .rq-r>.rq-act{min-height:34px}
