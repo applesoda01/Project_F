@@ -307,10 +307,11 @@
   const mgStep = (p, sub) => pop() === p ? null : pop() ? (root.UI.chapterOf && root.UI.chapterOf(pop()) === 'mgmt' ? `#bookSub [data-sub="${p}"]` : `#bookSub [data-sub="${p}"], #bookMarks [data-ch="mgmt"]`) : mgOpen() ? `#mgUp [data-pop="${p}"]` : '#mgBtn';   // 경영 → 하위 메뉴 (책이 열려 있으면 책갈피 · 오른쪽 책갈피)
   const rowOn = id => !!document.querySelector(`.ux-row.on[data-adv="${id}"]`);
   // 5-75 (P-25 · 결정 42-165): 책 오른쪽 쪽이 계약 제안 · 경력 · 선물 · 점수 쪽이면 「부상」 표시가 그려지지 않아 반짝일 곳이 없었음 → 표시가 없고 「← 명부로」가 있으면 그것을 먼저 밝힘(누르면 명부 쪽 → 표시를 가리킴)
-  const INJ_BACK = '#bookEar.on[data-act="sub:advs"]', injBack = () => !document.querySelector('.av-head .ux-tag.injured') && !!document.querySelector(INJ_BACK);
+  /* 142절: 책의 모험가 카드는 .acd-h(머리) · .acd-ac(단추 줄) — 옛 .av-head · .av-acts와 함께 찾음 */
+  const INJ_BACK = '#bookEar.on[data-act="sub:advs"]', injBack = () => !document.querySelector(':is(.av-head, .acd-h) .ux-tag.injured') && !!document.querySelector(INJ_BACK);
   // 2026-12-08 P-29 (결정 42-184 · 넘김 글 10-12 가): 계약 안내도 같은 길 — 명부의 오른쪽 쪽이 옆 쪽(남의 계약 제안 · 경력 · 점수 · 선물 · 방출)이면 「계약 제안」 단추도 그 사람의 계약 칸도 없어 반짝일 곳이 없었음(갇힘).
   //   「← 명부로」가 있고, ① 대상이 골라져 있지 않거나(남의 쪽) ② 대상이 골라져 있어도 계약 칸 · 「계약 제안」 단추가 둘 다 없으면 「← 명부로」를 먼저 밝힘 → 상세로 돌아오면 줄 → 「계약 제안」 → 「제안하기」의 옛 길 그대로
-  const ctBack = g => !!document.querySelector(INJ_BACK) && (!rowOn(g.id) || (!document.querySelector('.ct-of') && !document.querySelector('.av-acts [data-sub="advs:contract"]')));
+  const ctBack = g => !!document.querySelector(INJ_BACK) && (!rowOn(g.id) || (!document.querySelector('.ct-of') && !document.querySelector(':is(.av-acts, .acd-ac) [data-sub="advs:contract"]')));
   const req2Of = s => s.req && s.req.open.find(r => r.sure && r.state === 'open');
   const LEDGER_ST = [
     ['.lg-book .sec.in', '수입: 의뢰 수수료 · 판매 같은 들어온 돈이 여기 모여요 (눌러서 넘기기)'],
@@ -349,7 +350,7 @@
   const BOARD_FEE = '.mk5-fee .ct-seg button:not([disabled]), .pl-fee .bx-b:not([disabled])';   /* 135절 가 (K-42): 134절 다-1에서 게시판 편성 줄이 .pl-row · .pl-fee로 바뀜 — 옛 줄과 둘 다 받음 */
   const TAPS = {   /* 133절 나-1: 「(눌러서 …)」 걸음 — sel = 밝힌 칸(눌리면 그대로 통과) · go = 그 칸을 누른 것과 같은 넘김 */
     ledger: g => pop() === 'ledger' && !lgNeedSum(g) && LEDGER_ST[g.st - 1] && document.querySelector(LEDGER_ST[g.st - 1][0]) ? { key: 'ledger' + g.st, sel: LEDGER_ST[g.st - 1][0], go: () => { g.st++; } } : null,
-    injury: g => pop() === 'advs' && rowOn(g.id) && !injBack() && document.querySelector('.av-head .ux-tag.injured') ? { key: 'injury', sel: '.av-head .ux-tag.injured', go: () => { g.st = 1; } } : null,
+    injury: g => pop() === 'advs' && rowOn(g.id) && !injBack() && document.querySelector(':is(.av-head, .acd-h) .ux-tag.injured') ? { key: 'injury', sel: ':is(.av-head, .acd-h) .ux-tag.injured', go: () => { g.st = 1; } } : null,
     board: g => pop() !== 'board' ? null : g.st === 1 && document.querySelector('.qb-bars') ? { key: 'board1', sel: '.qb-bars', go: () => { g.st = 2; } } : g.st === 2 && document.querySelector(BOARD_FEE) ? { key: 'board2', sel: BOARD_FEE, go: () => { g.st = 3; } } : null,   /* 135절 가: 수수료 단추는 옛 줄(.mk5-fee) 또는 게시판 편성 줄(.pl-fee) */
     pts: g => pop() === 'advs' && rowOn(g.id) && document.querySelector('.pt-pg') && ptSt(g) === 5 ? { key: 'pts5', sel: '.hg-est', go: () => { g.est = 1; } } : null
   };
@@ -364,11 +365,11 @@
     mats: { glow: g => { if (!g.sell) { if (pop() === 'sell' || pop() === 'trade') g.sell = true; else if (pop()) { const sb = ['sell', 'trade'].find(k => document.querySelector(`#bookSub [data-sub="${k}"]`)); return sb ? `#bookSub [data-sub="${sb}"]` : '#bookMarks [data-ch="mgmt"]'; } else return mgStep('sell'); } return null; },   // 5-73 · 5-74 (P-12): 길드 의뢰가 켜진 판(gqOn)은 경영 장의 「소재 관리」 책갈피가 data-sub="trade"라서, sell만 찾던 mgStep이 경영 책갈피만 밝히고 넘어가지 않았음(이미 경영 장이면 누를 곳이 없음) → 있는 쪽(sell · trade)을 밝힘   // 2026-12-07 튜-화-E(42-102): 뒷걸음 「상단 장」을 뺌 — 소재 관리를 열면 끝(뒷걸음을 기다리던 저장도 여기서 끝남)
       hint: g => '「경영」 → 「소재 관리」에서 소재를 팔거나 사들일 수 있어요',
       done: g => !!g.sell },
-    injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : injBack() ? INJ_BACK : '.av-head .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
+    injury: { glow: g => pop() !== 'advs' ? '[data-pop="advs"]' : !rowOn(g.id) ? `.ux-row[data-adv="${g.id}"]` : injBack() ? INJ_BACK : ':is(.av-head, .acd-h) .ux-tag.injured',   // 4차 6 (1안): 명부 → 다친 모험가 → 「부상 회복 ○주」 표시
       hint: g => pop() === 'advs' && rowOn(g.id) ? (injBack() ? '왼쪽 위의 「뒤로 가기」를 눌러 다친 모험가의 상태를 보세요' : '여기 적힌 주가 지나야 다시 의뢰를 나갈 수 있어요 (눌러서 끝)') : '「모험가」 명부에서 다친 모험가를 눌러 상태를 보세요',   // 5-75 (P-25 · 결정 42-165): 「명부로」의 글 [임시 글]
-      click: (g, el) => { if (el.closest('.av-head .ux-tag.injured')) g.st = 1; },
+      click: (g, el) => { if (el.closest(':is(.av-head, .acd-h) .ux-tag.injured')) g.st = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || a.state !== 'injured' || !!g.st; } },
-    contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (ctBack(g)) return INJ_BACK;   /* 2026-12-08 P-29: 옆 쪽이 열려 있어 가리킬 곳이 없으면 「← 명부로」부터 */ if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return '.av-acts [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
+    contract: { glow: g => { if (pop() !== 'advs') return '[data-pop="advs"]'; if (ctBack(g)) return INJ_BACK;   /* 2026-12-08 P-29: 옆 쪽이 열려 있어 가리킬 곳이 없으면 「← 명부로」부터 */ if (!rowOn(g.id)) return `.ux-row[data-adv="${g.id}"]`; if (!document.querySelector('.ct-of')) return ':is(.av-acts, .acd-ac) [data-sub="advs:contract"]';   /* 2026-11-23 책 단순화: 계약 제안은 상세 안 단추 */ return '[data-ct="go"]:not([disabled])'; },
       area: g => rowOn(g.id) && document.querySelector('.ct-of') ? '.ct-of' : null,   // 5-73 (P-23): 덮개가 「제안하기」만 열어 두어 기간 · 수수료 · 월 보수 · 지원 한도를 고칠 수 없었음 → 계약 제안 칸 전체를 열어 둠
       hint: g => pop() === 'advs' && ctBack(g) ? '왼쪽 위의 「뒤로 가기」를 눌러 계약할 모험가를 골라 주세요' : pop() !== 'advs' || !document.querySelector('.ct-of') ? '「모험가」 명부에서 모험가를 고르고 「계약 제안」 단추를 눌러 보세요' : '기간 · 보수를 정하고 「제안하기」를 눌러 보세요',   // P-29: 「명부로」의 글 [임시 글] · 책이 닫혀 있을 때(남은 계약 칸이 화면 밖에 있어도)는 첫 글
       click: (g, el) => { const b = el.closest('.ct-of [data-ct="go"]'); if (b && !b.disabled) g.st = 1; },
@@ -390,13 +391,13 @@
         if (p !== 'advs') return p && document.querySelector('#bookSub [data-sub="advs"]') ? '#bookSub [data-sub="advs"]' : '[data-pop="advs"]';   // 같은 장(선물하기)이면 오른쪽 책갈피 「명부」 · 다른 장 · 책이 닫힘이면 「모험가」(책이 열려 있으면 bookSel이 책갈피로)
         if (rowOn(g.id) && pg) { const st = ptSt(g); return st === 4 ? PT_ADD : st === 5 ? '.hg-est' : '[data-ptok]:not([disabled])'; }
         if (!rowOn(g.id)) return document.querySelector(INJ_BACK) ? INJ_BACK : `.ux-row[data-adv="${g.id}"]`;   // 옆 쪽(남의 경력 · 선물 · 점수)이 열려 있으면 「← 명부로」부터(P-29와 같은 길)
-        return document.querySelector('.av-acts [data-sub="advs:pts"]') ? '.av-acts [data-sub="advs:pts"]' : document.querySelector(INJ_BACK) ? INJ_BACK : `.ux-row[data-adv="${g.id}"]`; },
+        return document.querySelector(':is(.av-acts, .acd-ac) [data-sub="advs:pts"]') ? ':is(.av-acts, .acd-ac) [data-sub="advs:pts"]' : document.querySelector(INJ_BACK) ? INJ_BACK : `.ux-row[data-adv="${g.id}"]`; },
       area: g => { if (pop() !== 'advs' || !rowOn(g.id) || !document.querySelector('.pt-pg')) return null; const st = ptSt(g); return st === 5 ? '.hg-est, [data-ptx]' : '.pt-rows, .pt-left, .pt-go'; },   // 점수 칸 전체를 열어 둠(P-23의 area와 같은 길) · 「남겨 두고 닫기」는 늘 눌림
       hint: g => { const p = pop(), a = getS().advs.find(x => x.id === g.id), nm = a ? a.name : '';
         if (p !== 'advs') return '「모험가」를 눌러 명부를 열어 보세요';
         if (rowOn(g.id) && document.querySelector('.pt-pg')) { const st = ptSt(g); return st === 4 ? '+를 눌러 점수를 줘 보세요' : st === 5 ? '점수를 주면 해낼 수 있는 의뢰가 달라져요 (눌러서 넘기기)' : (a && a.state !== 'town' ? '「정하기」를 눌러 주세요 — 원정 중이라 돌아오면 올라요' : '「정하기」를 눌러 주세요'); }
         if (!rowOn(g.id)) return document.querySelector(INJ_BACK) ? '왼쪽 위의 「뒤로 가기」를 눌러 주세요' : `${nm} 씨를 눌러 주세요`;
-        return document.querySelector('.av-acts [data-sub="advs:pts"]') ? '「★ 점수 나누기」를 눌러 주세요' : '왼쪽 위의 「뒤로 가기」를 눌러 주세요'; },   // [임시 글] 전부
+        return document.querySelector(':is(.av-acts, .acd-ac) [data-sub="advs:pts"]') ? '「★ 점수 나누기」를 눌러 주세요' : '왼쪽 위의 「뒤로 가기」를 눌러 주세요'; },   // [임시 글] 전부
       click: (g, el) => { if (el.closest('[data-ptx]')) g.x = 1; else if (el.closest('[data-ptok]:not([disabled])')) g.ok = 1; else if (el.closest('.hg-est') && ptSt(g) === 5) g.est = 1; },
       done: g => { const s = getS(), a = s.advs.find(x => x.id === g.id); return !a || !a.alive || !!g.x || !!g.ok || Math.floor(a.pts || 0) < (g.p0 || 1); },
       fin: g => { if (g.x) return; const s = getS(), a = s.advs.find(x => x.id === g.id); if (!a || !a.alive) return; root.UI.say(lines('PTS', 2), { urgent: true }); } },
@@ -688,6 +689,7 @@
     if (root.UI.dlgBusy()) return;
     situational();
   };
+  /* 142절 카 (42-432): ㉮-1 · ㉲-5의 「n주 뒤」는 정해 둔 수(lead · gap)가 아니라 그 말이 나올 때의 남은 주(raidView의 left = 침공의 주 − 지금의 주) — 값이 없으면 정해 둔 수 */
   /* ===== 141절 가 (42-423 · VN-37): 침공의 튜토리얼 — 다섯 토막(㉮ 예고 · ㉯ 첫 정찰 · ㉰ 대비 의뢰 · ㉱ 세우기 · ㉲ 싸움과 그 뒤) · 첫 침공에만 토막마다 한 번
      「말」 = 리나의 대사(책 · 방어전 위에서도 바로) · 「가리킴」 = 그곳을 밝히고 위에 한 줄 — 어디를 눌러도 다음으로(꼭 눌러야 하는 걸음 셋만 그 일이 될 때까지)
      가리킬 곳이 화면에 없으면 그 걸음을 넘김 · 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄 · 숫자와 이름은 규칙에서 읽음 (대사의 글은 사용자가 받으신 글) */
@@ -710,7 +712,7 @@
       { pt: () => '.rt-od2', text: '세울 때마다 숫자가 바뀌어요. 초록이 길수록 좋아요' },
       { pt: () => '[data-rtauto]', text: '어려우면 이 단추에 맡겨도 돼요. 나중에 손으로 바꿀 수 있어요' }];
     if (key === 'A') { const free = (v.scout || 0) >= 1;
-      return [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(C.lead != null ? C.lead : 8)} 주 뒤래요.`), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
+      return [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(v.left != null && v.left > 0 ? v.left : C.lead != null ? C.lead : 8)} 주 뒤래요.`), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
         { pt: tab, must: () => pop() === 'raid', book: 'open', text: '「침공」 갈피를 눌러 주세요' },
         { pt: () => '.rt-L .rx-band', text: `지금은 여기예요. ${KN(C.opLead != null ? C.opLead : 4)} 주 전부터 대비 의뢰를 내고, ${KN(Math.max(1, Math.ceil((C.placeLead != null ? C.placeLead : BPW) / BPW)))} 주 전부터 모험가를 세워요` },
         { pt: () => '.rt-L .rt-wvs', text: free ? '무엇이 오는지는 벌써 알아요. 정찰하면 더 알게 돼요' : '아직 무엇이 오는지 몰라요. 정찰하면 하나씩 알게 돼요' },
@@ -724,11 +726,12 @@
     if (key === 'D1') return [rtSay('worried', '한 주 남았어요. 이제 방어선에 모험가를 세울 수 있어요.'), { open: 1 },
       { pt: () => { const b = document.querySelector('[data-rdgo="place"]'); return document.querySelector('.rt-lns') ? null : b && !b.disabled ? '[data-rdgo="place"]' : null; }, must: () => !!document.querySelector('.rt-lns'), book: 1, text: '「모험가 세우기」를 눌러 주세요' }, ...D36];
     if (key === 'D2') return [...(t0().seen.rtD1ok != null ? [] : D36), rtSay('worried', '왔어요! 다 세웠으면 「시작」을 눌러요. 싸우는 동안에는 손을 쓸 수 없어요.')];
+    if (key === 'D3') return [rtSay('worried', '왔어요! 싸우는 동안에는 손을 쓸 수 없어요. 무리 사이에 정비할 수 있어요.')];   /* 142절 차 (42-431): 미리 세워 바로 싸움이 된 판에서만 — ㉱-7(D2)과 한 판에 하나만 */
     if (key === 'E1') return [rtSay('smile', '첫째 무리를 막았어요! 다음 무리가 오기 전에 숨을 돌려요.'),
       { pt: () => '#defUi [data-df="pot"]', text: '다친 사람에게 물약을 쥐여 줄 수 있어요. 체력이 낮아지면 스스로 마셔요' },
       { pt: () => '#defUi .fixb', text: '방책이 상했으면 참나무 가지로 고쳐요' }];
     if (key === 'E2') { const k = ((s.raid && s.raid.result) || {}).kind, E = { full: ['smile', '해냈어요, 마스터! 마을은 멀쩡해요.'], narrow: ['awkward', '막아 냈어요. 마을이 조금 다쳤지만요…'], lose: ['worried', '…막지 못했어요. 다음에는 꼭 막아요, 마스터.'] }[k] || ['smile', '해냈어요, 마스터! 마을은 멀쩡해요.'];
-      return [rtSay(E[0], E[1]), { pt: () => '#defUi .dp-res .two>div:last-child', text: `여기를 보면 다음에 무엇을 채울지 알 수 있어요. 다음 침공은 ${KN(C.gap != null ? C.gap : 16)} 주 뒤예요` }]; }
+      return [rtSay(E[0], E[1]), { pt: () => '#defUi .dp-res .two>div:last-child', text: `여기를 보면 다음에 무엇을 채울지 알 수 있어요. 다음 침공은 ${KN(v.left != null && v.left > 0 ? v.left : C.gap != null ? C.gap : 16)} 주 뒤예요` }]; }
     return [];
   }
   const t0 = () => getS().tut;
@@ -766,6 +769,7 @@
     else if (v.st === 'notice' && S.rtA != null && S.rtC == null && Gm.raidOpView && v.at != null && s.week >= v.at - (rtCfg(s).opLead != null ? rtCfg(s).opLead : 4) && (!p || p === 'raid') && !df) key = 'C';
     else if (v.st === 'notice' && S.rtA != null && S.rtD1 == null && v.lines && v.lines.open && (!p || p === 'raid') && !df) key = 'D1';
     else if (v.st === 'place' && S.rtD2 == null && p === 'raid') key = 'D2';
+    else if ((v.st === 'live' || df) && S.rtD2 == null && S.rtD3 == null && S.rtE1 == null && !vis('#defUi .dp-pn')) key = 'D3';   /* 142절 차: 싸움이 시작될 때(정비 창 · 결과 창이 뜨기 전) */
     else if ((v.st === 'live' || df) && S.rtE1 == null && vis('#defUi .dp-pn:not(.dp-res)')) key = 'E1';
     else if (S.rtE2 == null && firstRes && vis('#defUi .dp-res')) key = 'E2';
     if (!key) return false; rtStart(s, t, key); rtStep(s, t); return true;

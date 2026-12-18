@@ -560,7 +560,7 @@
       if (sub === 'advs' || sub === 'advs:career' || sub === 'advs:contract' || sub === 'advs:gift' || sub === 'advs:pts' || sub === 'advs:dismiss' || sub === 'advs:guest') { advView = sub === 'advs:career' ? 'career' : sub === 'advs:contract' ? 'contract' : sub === 'advs:gift' ? 'gift' : sub === 'advs:pts' ? 'pts' : sub === 'advs:dismiss' ? 'dismiss' : sub === 'advs:guest' ? 'guest' : 'detail'; nwDraft = null; if (sub === 'advs:pts') ptDraft = null; if (sub === 'advs:gift') gfLast = null; if (popup === 'advs') { renderPopup(); bookSync('advs'); } else UI.open('advs'); return; }   // 모험가 장: 명부 ↔ 경력 (같은 팝업, 오른쪽 쪽만 바뀜)
       if (sub !== popup) UI.open(sub); };
     q('#bookSub').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) subGo(b.dataset.sub); };
-    q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .mg-more [data-sub], .bk-back [data-sub], .nw-go [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
+    q('#popBody').addEventListener('click', e => { const b = e.target.closest('.av-acts [data-sub], .acd-ac [data-sub], .mg-more [data-sub], .bk-back [data-sub], .nw-go [data-sub]'); if (b) { e.stopPropagation(); subGo(b.dataset.sub); } });   // 2026-11-23 책 단순화: 상세 안 단추(경력 · 계약 제안) · 장부 아래 「길드 기록」
     q('#bookRibbon').onclick = () => UI.closeFx();
     { const E = document.createElement('div'); E.id = 'bookEar'; E.innerHTML = EAR_SVG + '<span><b>뒤로 가기</b><small></small></span>'; q('#pop').appendChild(E);   /* 134절 다-2 */
       E.onclick = e => { e.stopPropagation(); const a = E.dataset.act || ''; gTipHide();
@@ -2694,6 +2694,77 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function advCareerPage(a) {   // 책: 오른쪽 책갈피 "경력" — 선택한 모험가의 경력 전체
     return `<div class="av-career"><div class="av-ch"><div class="ux-portrait xs"><i style="${faceStyle(a, 56, 140, 32)}"></i></div><div><b>${a.name}</b><span>${STAGE[a.stage]} ${a.cls}</span></div><em>의뢰 성공 <b>${a.done}</b>회</em></div><ul class="career">${a.career.slice().reverse().map(c => `<li${c.pal ? ' class="pal"' : ''}><span class="w">${Gm.dateLabel(c.week)}</span>${c.pal ? '<span>' + c.text.replace('♥', '<b class="ht">♥</b>') + '</span>' : c.text}</li>`).join('') || '<li class="none">아직 기록이 없습니다.</li>'}</ul></div>`;
   }
+  /* ===== 142절 (결정 42-428 · V-17 · K-53): 책의 모험가 카드 — 칸마다 높이를 못박음(머리 0 · 까닭과 단추 140 · 세 줄 212 · 두 단 302 · 스킬 532 · 계약 658 / 716) =====
+     시안 docs/design/mockups/v7_1217/src/V7_1217_advcard_after · full (1920 px — .pk의 zoom 1/1.12로 그대로) · 든 것이 적어도 아래 칸이 올라오지 않음 · 글은 코드의 것 그대로 */
+  function advCardBK(a, xp, need, cap, path) {
+    let h = `<div class="av-sealw" aria-hidden="true"><div class="av-seal"><b>${GR[a.grade]}</b></div></div><div class="pk pk-R acd">`;
+    /* 나. 머리 — 열 96 · 나머지 · 232 / 줄 20 · 32 · 26 · 20 · 초상은 네 줄에 걸침 */
+    const CB = root.GuildCombat ? root.GuildCombat.make(root.GAME_DATA) : null, U = CB && CB.ok ? CB.unit(a, i => Gm.finalStat(s, a, i), Gm.eqOf(a), 0) : null;
+    const vb = (k, nm, w, tx) => `<div class="acd-vb ${k}"><span class="k">${nm}</span><i class="trk"><u style="width:${w}%"></u><em>${tx}</em></i></div>`;
+    let bars = '';
+    if (U) { const hp = Math.round(U.maxHp), mp = Math.round(U.maxMp), iw = a.state === 'injured' ? Math.max(0, a.until - s.week) : 0, itot = Math.max(iw, a.injuredAt != null ? a.until - a.injuredAt : iw + 1), ipc = iw ? Math.max(8, Math.round((itot - iw) / Math.max(1, itot) * 100)) : 100;   /* 부상이면 회복한 만큼만 · 「부상 n주」(지금 그대로) */
+      bars = vb('hp' + (iw ? ' inj' : ''), '체력', ipc, iw ? `부상 ${iw}주` : `${fmt(hp)}/${fmt(hp)}`) + vb('mp', '마력', 100, `${fmt(mp)}/${fmt(mp)}`); }
+    bars += vb('ex', '경험치', xp, a.lv >= cap ? '상한' : fmt(Math.floor(a.xp)) + '/' + fmt(Math.round(need)));
+    const tr = (k, v, tip) => `<span><em>${k}</em><b>${v}</b><i class="tip">${tip}</i></span>`;
+    h += `<div class="acd-h"><div class="acd-pc"><div class="ux-portrait sm${starCls(a)}"><i style="${faceStyle(a, 104, 250, 56)}"></i>${buffIco(a, 2)}</div><b>Lv ${a.lv}</b></div>`
+      + `<div class="acd-c r1">${titleDD(a)}</div><div class="acd-wal r1" title="모험가 소지금 (식사·물약·장비 구매에 씀)">소지금<i></i><b>${fmt(Math.round(a.wallet || 0))}G</b></div>`
+      + `<div class="acd-c acd-nm r2"><b class="anm">${a.name}</b>${starTag(a)}<span class="cl">${STAGE[a.stage]} ${path}</span></div>`
+      + `<div class="acd-c r3">${stTag(a)}</div><div class="acd-c acd-trs av-trt r4">${tr('모험심', Gm.RISK[a.risk], TRAIT_TXT.risk[a.risk])}${tr('소비', Gm.SPEND[a.spend], TRAIT_TXT.spend[a.spend])}${tr('사교', Gm.SOCIAL[a.social], TRAIT_TXT.social[a.social])}</div>`
+      + `<div class="acd-bars">${bars}</div></div>`;
+    /* 다. 까닭 + 단추 — 까닭(또는 좋아하는 선물)은 「선물」 단추의 위 · 사이 18 */
+    const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;
+    const why = gfOff ? Gm.giftWhy(s, a, gfId) || '' : '', like = a.likeKnown && a.like ? ((Gm.GIFTS || []).find(g => g.id === a.like) || {}).name || '' : '';
+    const nt = why ? `<span class="acd-nt">${esc(why)}</span>` : like ? `<span class="acd-nt like">좋아하는 선물: <b>${esc(like)}</b></span>` : '';   /* 둘이 함께면 까닭만 [출발값] */
+    h += `<div class="acd-ac">${Gm.giftGive ? '' : nt}<div class="acd-bs"><button class="pk-btn" data-sub="advs:career">📜 경력 보기</button>${Gm.dismiss ? '<button class="pk-btn red" data-sub="advs:dismiss">방출</button>' : ''}`
+      + `${ptsOf(a) ? `<button class="pk-btn pt" data-sub="advs:pts">★ 점수 나누기 <b>${ptsOf(a)}</b></button>` : ''}${Gm.giftGive ? `<span class="acd-bw">${nt}<button class="pk-btn${gfOff ? ' off' : ''}" data-sub="advs:gift">🎁 선물</button></span>` : ''}`
+      + `${Gm.contractOpen(s) ? `<button class="pk-btn go" data-sub="advs:contract">✍ ${a.contract ? '계약 갱신 · 조건' : '계약 제안'}</button>` : ''}</div></div>`;
+    /* 라. 세 줄 묶음 — 애착 · 받은 것 · 길드에서 쓴 것(두 줄까지) */
+    let inf = '';
+    if (Gm.attachInfo) { const I = Gm.attachInfo(a); inf += `<p><em class="lb">애착 ${Math.round(a.attach)}</em>${attMini(a)}<span class="nx">${esc(attNextTxt(a))} <span class="tmp">[임시 글]</span></span></p><p><em class="lb">받은 것</em><span class="g">${I.got.map(esc).join(' · ')}</span></p>`; }
+    { const N = (s.cfg.fac || {}).keepN || 20, nm = k => ((Gm.PREP || []).find(p => p.id === k) || {}).name || k, L = a.useN && Gm.PREP ? (Gm.PREP || []).map(p => p.id).filter(k => a.useN[k] > 0).map(k => `<span class="u1">${esc(nm(k))} <b>${a.useN[k] % N}</b> / ${N}</span>`) : [];
+      inf += `<p class="w2"><em class="lb">길드에서 쓴 것</em><span class="us">${L.join(' · ')}</span></p>`; }
+    h += `<div class="acd-inf">${inf}</div>`;
+    /* 마. 장비 · 물약 / 능력치 — 두 단(190 · 394 · 틈 22) */
+    const slots = CB ? [['무기', CB.WEAPON[a.core]], ['방어구', CB.ARMOR[a.core]], ['장신구', Gm.gearType ? Gm.gearType(a.core, 2, a.accStat) : CB.ACC[(a.core + 2) % 5]]] : [];
+    const EQ = Gm.eqOf(a), EI = Gm.eqItems ? Gm.eqItems(s, a) : [], wq = Gm.wishOf ? Gm.wishOf(s, a) : null;
+    let wish = '<div class="acd-wish"><div>모으는 것 없음</div></div>';   // [임시 글]
+    if (wq) { const wit = (((root.GAME_DATA || {}).content || {}).items || []).find(i => i.id === wq.id), wnm = wit ? wit.name : '장비';
+      wish = `<div class="acd-wish" title="${GR[wq.g]}급 ${esc(wnm)} ${fmt(wq.price)}G · ${Gm.SPEND[a.spend]} 성향이라 ${fmt(wq.need)}G가 모이면 삼"><div>모으는 중: <b>${esc(wnm)}</b></div><div class="wb"><i><u style="width:${Math.min(100, wq.have / Math.max(1, wq.need) * 100)}%"></u></i><b>${fmt(Math.min(wq.have, wq.need))}/${fmt(wq.need)}G</b></div></div>`; }
+    let eq = '<div class="av-eq acd-eq"><div class="pk-sec">장비</div><div class="acd-sl3">';
+    for (const [si, [nm, type]] of slots.entries()) {
+      const gg = EQ[si], it = EI.length ? EI[si] : gg >= 0 ? gearItem(type, gg) : null;
+      const rr = si === 0 && a.rareW ? `공격력 +${a.rareW.atk}` : si === 2 && a.rareA ? `${STAT_NM[a.rareA.stat]} +${a.rareA.v}` : '';
+      eq += it ? `<span class="ux-slot ${rr ? 'rare' : ''}" data-g="${gg}" data-gt="${it.id}"${rr ? ` data-rare="${rr}"` : ''}><img src="assets/${it.icon}" alt="">${enhBadge(Gm.enhLv ? Gm.enhLv(s, it.id) : ((a.enh || {})[type]) || 0)}${rr ? '<i class="rarebx">레어</i>' : ''}</span>` : `<span class="ux-slot empty" data-ph="${nm}" title="${nm}: 없음"></span>`; }
+    const carry = (CB && CB.C.potionCarry[a.spend]) || 3, pg = Math.min(1, s.grade), pot = ITEMS_.find(i => i.id === (pg ? 'pot_03' : 'pot_01')), p2 = a.pots2 || 0;
+    eq += `</div>${wish}<div class="pk-sec">물약${p2 ? ` <small>물약 ${a.pots || 0} · 윗급 ${p2}</small>` : ''}</div><div class="acd-sl3 p">`;
+    for (let k = 0; k < 3; k++) eq += k >= (a.pots || 0) && k < (a.pots || 0) + p2 ? `<span class="ux-slot pot upic up" data-g="${pg}" title="윗급 물약"><img src="assets/${pot ? pot.icon : ''}" alt=""><i>+</i></span>` : k < (a.pots || 0) ? `<span class="ux-slot pot" data-g="${pg}"${pot ? ` data-pt="${pot.id}"` : ''}><img src="assets/${pot ? pot.icon : ''}" alt=""></span>` : k < carry ? '<span class="ux-slot pot empty" data-ph=""></span>' : '<span class="ux-slot pot locked" title="소비 성향 때문에 들고 다니지 않음"></span>';
+    eq += '</div></div>';
+    const anim = advAnimFor !== a.id; advAnimFor = a.id;
+    const GW = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a) : null;
+    const plusAny = [0, 1, 2, 3, 4].some(i => Math.min(100, Gm.finalStat(s, a, i)) - Math.min(s.cfg.growth.statCap, a.stats[i]) > 0);
+    let st = `<div class="av-st acd-st${anim ? ' anim' : ''}${plusAny ? ' pl' : ''}"><div class="pk-sec">능력치${a.st0 ? ` <small class="acd-s0">처음 왔을 때 (${Math.max(0, s.week - (a.joined || 0))}주 전)</small>` : ''}</div>`;
+    for (let i = 0; i < 5; i++) {
+      const base = Math.min(s.cfg.growth.statCap, a.stats[i]), fin = Math.min(100, Gm.finalStat(s, a, i)), plus = fin - base, core = (a.line || [a.core]).includes(i);
+      const bar = `<span class="ibar"><i class="f" style="width:${base}%;--w:${Math.max(1, base)}"></i>${plus > 0 ? `<i class="p" style="left:${base}%;width:${plus}%"></i>` : ''}${a.st0 && a.st0[i] < base - 0.5 ? `<i class="s0" style="left:${a.st0[i]}%"></i>` : ''}</span>`;
+      const gw = GW && GW.sum[i] > 0 ? `<b>${GW.sum[i] >= 3 ? '▲▲' : '▲'} +${GW.sum[i]}</b> ${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}` : '';   /* 108절 4: ▲ = +1 이상 · ▲▲ = +3 이상 · 자라지 않으면 아랫줄이 빈 채로(줄 높이는 같음) */
+      st += `<div class="acd-sr${core ? ' c' : ''}"><span class="k">${Gm.STATS[i]}</span>${bar}<span class="v">${Math.round(base)}${plus > 0 ? `<span class="ux-plus"> +${Math.round(plus)}</span>` : ''}</span><span class="gw">${gw}</span></div>`;
+    }
+    if (U) { const more = `치명타 ${Math.round(U.crit * 1000) / 10}% · 공격 속도 +${Math.round((U.speed - 1) * 1000) / 10}% · 방어 ${Math.round(U.def)} · ${['앞줄', '가운데', '뒷줄'][U.row]}`;
+      st += `<div class="acd-cb" title="${more}"><span>공격<b>${Math.round(U.atk)}</b></span><span>방어<b>${Math.round(U.def)}</b></span></div>`; }
+    st += '</div>';
+    h += `<div class="acd-bd">${eq}${st}</div>`;
+    /* 바. 스킬 — 칸 58 · 이름 13 · 설명 13 / 18 */
+    let sk;
+    if (SK2ON_()) { const S2 = sk2Card(a); sk = `<div class="pk-sec">스킬 <small>${S2.n} / ${S2.N}</small></div><div class="acd-skr">${S2.row}</div>`; }
+    else { let sl = ''; for (let i = 0; i < 5; i++) { const k = a.skills[i];
+        sl += k ? `<span class="sk" data-sk="${i}"><span class="ux-slot skslot" data-line="${k.line}"><img src="assets/icons/${skillIcon(k)}" alt=""></span><em>${skillName(k).name}</em></span>` : '<span class="sk empty"><span class="ux-slot skslot empty" data-ph=""></span><em>빈 칸</em></span>'; }
+      sk = `<div class="pk-sec">스킬 <small>${a.skills.length} / 5</small></div><div class="acd-skr k5">${sl}</div>`; }   /* 스킬 스물이 꺼진 판: 칸 다섯을 같은 칸에(70 × 5 + 틈 10 × 4 = 390) */
+    h += `<div class="av-sk acd-sk">${sk}</div>`;
+    /* 사. 계약 상자 — 맨 아래 46 · 계약 모험가가 아니면 빈 채로 */
+    h += contractBox(a);
+    advFlip = false;
+    return h + '</div>';
+  }
   function advDetail(a) {
     // 2026-11-23 사용자 A안: 경력 · 계약은 탭을 만들지 않고 맨 위 「← 명부로」 단추로 되돌아감
     if (document.getElementById('pop').classList.contains('book') && advView === 'career') return bkBack('advs', '명부로') + advCareerPage(a);
@@ -2705,6 +2776,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const G = s.cfg.growth, cap = Gm.lvCapOf(s, a), need = G.lvA * Math.pow(a.lv, G.lvB), xp = a.lv >= cap ? 100 : Math.min(100, a.xp / need * 100);
     const path = a.cls1 === a.cls ? a.cls : `${a.cls1} → ${a.cls}`;
     const BK = document.getElementById('pop').classList.contains('book');   // 책 펼침판: 애착·다음 장비 빼고 막대 안에 수치
+    if (BK) return advCardBK(a, xp, need, cap, path);   /* 142절: 책의 카드는 칸을 못박은 advCardBK로 (아래의 BK 갈래는 쓰지 않음 · 책이 아닌 갈래는 그대로) */
     // 머리
     let h = `${BK ? `<div class="av-sealw" aria-hidden="true"><div class="av-seal"><b>${GR[a.grade]}</b></div></div>` : ''}<div class="av-head">${BK ? '<div class="pcol">' : ''}<div class="ux-portrait sm${starCls(a)}"><i style="${faceStyle(a, 104, 260, 60)}"></i>${buffIco(a, 2)}</div>${BK ? `<b class="plv">Lv ${a.lv}</b></div>` : ''}<div class="who">${document.getElementById('pop').classList.contains('book') ? titleDD(a) : ''}
       <div class="nm"><span class="anm">${a.name}</span>${starTag(a)} <i class="ux-grade" style="background-image:url(assets/ui/hud/badge_${GR[a.grade]}.png)"></i><span class="cls">${STAGE[a.stage]} ${path}</span><i class="br"></i>${stTag(a)}${BK ? `<i class="br br2"></i><span class="av-trt"><span><em>모험심</em>${Gm.RISK[a.risk]}<i class="tip">${TRAIT_TXT.risk[a.risk]}</i></span><span><em>소비</em>${Gm.SPEND[a.spend]}<i class="tip">${TRAIT_TXT.spend[a.spend]}</i></span><span><em>사교</em>${Gm.SOCIAL[a.social]}<i class="tip">${TRAIT_TXT.social[a.social]}</i></span></span>` : ''}${(() => { const AT = [0, 30, 60, 90, 100], t = Gm.attachTier(a), lo = AT[t], hi = AT[t + 1] || 100, pct = t >= 3 ? 100 : Math.min(100, (a.attach - lo) / (hi - lo) * 100); return `<span class="av-att" title="애착 ${ATT_NAME[t]} (${Math.round(a.attach)})"><span class="att-a">♥ ${Math.round(a.attach)}</span><span class="att-b"><em>${['방랑자', '새내기', '동반자', '토박이'][t]}</em><i class="trk"><i style="width:${pct}%"></i></i></span></span>`; })()}<span class="gold av-wal" title="모험가 소지금 (식사·물약·장비 구매에 씀)"><em class="wl">소지금</em><i></i>${fmt(Math.round(a.wallet || 0))}G</span></div>
