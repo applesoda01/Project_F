@@ -2441,3 +2441,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 #popBody .bk-rq .rq-r .nq-note{margin-top:2px}
 #popBody .bk-rq .rq-r>.rq-party{min-height:21px}   /* 장의 덩어리 사이(gap 8)는 그대로 — 파티 줄 38 → 21 · 보내기 줄 38 → 34(단추 34 그대로) */
 #popBody .bk-rq .rq-r>.rq-act{min-height:34px}
+/* ===== 148절 가 (결정 42-467 · 시안 v7_1218/V7_1218_req_party_1_3.png의 ㉢): 리퀘스트 파티 줄 — 얼굴 34 → 21(테두리 2 → 1.5 · 둥글게) · 얼굴 옆에 이름 13 굵게 · 사람을 골라도 줄은 늘 21 ===== */
+.bk-rq .rq-party .pmw{display:inline-flex;align-items:center;gap:4px;flex:none;height:21px;margin-right:4px}
+.bk-rq .rq-party .pm{flex:0 0 21px;width:21px;height:21px;border-width:1.5px}
+#popBody .bk-rq .rq-party .pmw>b{font-size:13px!important;font-weight:700;line-height:21px;color:var(--ux-ink);white-space:nowrap}
