@@ -1,0 +1,20 @@
+/* V7_1051 — 고딕(맑은 고딕 · Arial · sans-serif)을 마루부리로 (찍는 사본에서만 얹음 · 10-51 · 결정 42-446)
+   굵기 · 크기 · 자리 · 빛은 그대로 — font-family만 바꿈. 그림 글자(🎲 · 이모지)는 그대로.
+   책 밖 그림판(canvas)의 글(마을 · 방어전 · 침공 · 로비의 이름표 등)은 CSS로 바뀌지 않음 — 이 파일 밖. */
+:root { --maru: "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+
+/* 바탕: index.html의 html,body가 맑은 고딕 — 로비 기록 칸 · 아래 메뉴 · 배지 숫자 · 대화창 · 신입 카드 · 요리 풍선이 여기서 이어받음 */
+html, body { font-family: var(--maru) !important; }
+
+/* 단추 · 입력칸은 브라우저 기본 글꼴(Arial)을 씀 — 수행 창의 이름 단추 · 신입 카드의 이름 칸 */
+button:not(.nm-re), input, select, textarea { font-family: inherit; }
+
+/* 글꼴을 따로 적은 곳 */
+#goalBox, #goalBox .goal-k, #goalBox .goal-d, #goalBox .goal-w em,
+#blockBox, #blockBox .blk-k,
+#tenTag,
+.tr-help summary, .gs-q,
+.mt-nm i, .mt-per .mk-tr, .mt-box h4 .mt-q summary, .mt-src,
+.upic.up > i,
+:is(#rqdLay, #gupLay) .rqd-k, :is(#rqdLay, #gupLay) .rqd-sec > i,
+[style*="Malgun Gothic"] { font-family: var(--maru) !important; }
