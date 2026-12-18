@@ -1,0 +1,190 @@
+/* V7_1050 — 옛 쪽 여덟의 글자를 「V7 글자 규칙」 단계로 (찍는 사본에서만 얹음 · 10-50) */
+/* 값은 css px = 보이는 크기 ÷ 그 글의 배율(zoom × 책의 배율). 범위는 쪽마다 #popBody:has(쪽의 표시 클래스) */
+
+/* 02 board · 의뢰 */
+#popBody:has(.bkq-list) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.bkq-list) div.ux-h > small { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) div.pl-row > b { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) div.pl-row > small { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) button.bx-b { font-size: 11.607px !important; }
+#popBody:has(.bkq-list) span.pl-n > b { font-size: 14.286px !important; }
+#popBody:has(.bkq-list) button.bx-b.is-no { font-size: 11.607px !important; }
+#popBody:has(.bkq-list) small.pl-cap { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) button.bx-b.pick { font-size: 11.607px !important; }
+#popBody:has(.bkq-list) div.ux-h.qb-h { font-size: 15.179px !important; }
+#popBody:has(.bkq-list) div.ux-h.qb-h > small { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) div.r1 > b { font-size: 14.286px !important; }
+#popBody:has(.bkq-list) span.ql-b.l3 { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) span.nq-n { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) div.r2 > span.gold { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) span.ql-b.l2 { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) span.ql-b.l1 { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) span.act-tag { font-size: 11.607px !important; }
+#popBody:has(.bkq-list) span.act-w { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) span.ap-tip { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) span.ap-tip > b { font-size: 12.5px !important; }
+#popBody:has(.bkq-list) div.bkq-none > b { font-size: 24.107px !important; }
+#popBody:has(.bkq-list) div.bkq-none > span.gold { font-size: 24.107px !important; }
+#popBody:has(.bkq-list) div.bkq-none > small { font-size: 13.393px !important; }
+#popBody:has(.bkq-list) span { font-size: 13.393px !important; }
+
+/* 03 req · 리퀘스트 */
+#popBody:has(.bk-rq) i.gv { font-size: 11.607px !important; }
+#popBody:has(.bk-rq) span.t1 { font-size: 15.179px !important; }
+#popBody:has(.bk-rq) span.t1 > small { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) span.tx > small { font-size: 14.286px !important; }
+#popBody:has(.bk-rq) b > i { font-size: 11.607px !important; }
+#popBody:has(.bk-rq) span.t2 { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) span.t2 > b { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.bk-rq) div.ux-h > small { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) span.tx > b { font-size: 15.179px !important; }
+#popBody:has(.bk-rq) em { font-size: 12.5px !important; }
+#popBody:has(.bk-rq) i.st.ok { font-size: 12.5px !important; }
+#popBody:has(.bk-rq) i.st.new { font-size: 12.5px !important; }
+#popBody:has(.bk-rq) div.ux-h.rq-hh { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div.ux-h.rq-hh > small { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div.rq-hint > b { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div.rq-hint { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div > b { font-size: 24.107px !important; }
+#popBody:has(.bk-rq) span { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) p > b { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) p { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) div.rq-sec > i { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) span.rq-chip.gold.need.ok { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) span.rq-chip.gold.need.ok > small { font-size: 11.607px !important; }
+#popBody:has(.bk-rq) span.rq-chip { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) button.ux-btn.primary { font-size: 13.393px !important; }
+#popBody:has(.bk-rq) button.ux-btn.primary > b { font-size: 13.393px !important; }
+
+/* 04 order · 리퀘스트 */
+#popBody:has(.bk-od) div.od-h { font-size: 17px !important; }
+#popBody:has(.bk-od) div.od-h > small { font-size: 14px !important; }
+#popBody:has(.bk-od) div.od-empty.bx-empty { font-size: 15px !important; }
+#popBody:has(.bk-od) div.od-h.od-h2 { font-size: 17px !important; }
+#popBody:has(.bk-od) div.od-h.od-h2 > small { font-size: 14px !important; }
+#popBody:has(.bk-od) div.od-log > b { font-size: 15px !important; }
+#popBody:has(.bk-od) em.no-lvb { font-size: 12px !important; }
+#popBody:has(.bk-od) span { font-size: 14px !important; }
+#popBody:has(.bk-od) div.od-log.none { font-size: 15px !important; }
+#popBody:has(.bk-od) div.no-hd > b { font-size: 27px !important; }
+#popBody:has(.bk-od) div.no-hd > small { font-size: 14px !important; }
+#popBody:has(.bk-od) small > b { font-size: 14px !important; }
+#popBody:has(.bk-od) div.no-sub { font-size: 14px !important; }
+#popBody:has(.bk-od) div.no-h > b { font-size: 15px !important; }
+#popBody:has(.bk-od) div.no-h > small { font-size: 13px !important; }
+#popBody:has(.bk-od) div.no-gt > b { font-size: 15px !important; }
+#popBody:has(.bk-od) div.no-gt > small { font-size: 12px !important; }
+#popBody:has(.bk-od) span.no-n { font-size: 15px !important; }
+#popBody:has(.bk-od) em.no-tag { font-size: 12px !important; }
+#popBody:has(.bk-od) button.bx-b { font-size: 13px !important; }
+#popBody:has(.bk-od) div > b { font-size: 15px !important; }
+#popBody:has(.bk-od) div > small { font-size: 13px !important; }
+#popBody:has(.bk-od) button.bx-b.go { font-size: 15px !important; }
+
+/* 15 trade · 경영 */
+#popBody:has(.bk-mt) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.bk-mt) div.ux-h > small { font-size: 13.393px !important; }
+#popBody:has(.bk-mt) details.tr-help > summary { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) div.tr-help-b > b { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) div.tr-help-b { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) button.on { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) button { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) span.mt-ic > b { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) span.mt-nm > b { font-size: 14.286px !important; }
+#popBody:has(.bk-mt) span.mt-nm > small { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) span.mt-bp.auto { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) span.mt-bp.auto > b { font-size: 14.286px !important; }
+#popBody:has(.bk-mt) i.up { font-size: 9.821px !important; }
+#popBody:has(.bk-mt) i.dn { font-size: 9.821px !important; }
+#popBody:has(.bk-mt) span.mt-ic.zero > b { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) span { font-size: 13.393px !important; }
+#popBody:has(.bk-mt) span > b { font-size: 13.393px !important; }
+#popBody:has(.bk-mt) div.mt-bar > button.ux-btn.primary { font-size: 13.393px !important; }
+#popBody:has(.bk-mt) div.mt-tn > b { font-size: 15.179px !important; }
+#popBody:has(.bk-mt) span.tg.st { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) p { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) span.mt-pl { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) em { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) text.pc-t { font-size: 10.714px !important; }
+#popBody:has(.bk-mt) text.pc-v { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) div.mt-stock { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) div.mt-stock > b { font-size: 12.5px !important; }
+#popBody:has(.bk-mt) div.mt-stock > small { font-size: 10.714px !important; }
+#popBody:has(.bk-mt) h4 { font-size: 15.179px !important; }
+#popBody:has(.bk-mt) details.tr-help.mt-q > summary { font-size: 10.714px !important; }
+#popBody:has(.bk-mt) h4 > small { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) div.mt-kv > b { font-size: 13.393px !important; }
+#popBody:has(.bk-mt) button.ux-btn { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) div.mt-btns > button.ux-btn.primary { font-size: 11.607px !important; }
+#popBody:has(.bk-mt) div.mt-step > b { font-size: 15.179px !important; }
+
+/* 16 tent · 경영 */
+#popBody:has(.bk-fw) div > b { font-size: 15.179px !important; }
+#popBody:has(.bk-fw) div > small { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) div.car-say > b { font-size: 12.5px !important; }
+#popBody:has(.bk-fw) div.car-say { font-size: 13.393px !important; }
+#popBody:has(.bk-fw) div.ag-h { font-size: 15.179px !important; }
+#popBody:has(.bk-fw) em.mt-dots { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) div.ag-h > small { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) div.ag-done { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) button.ux-btn.sm.primary { font-size: 11.607px !important; }
+#popBody:has(.bk-fw) div.ag-h.ag-h2 { font-size: 15.179px !important; }
+#popBody:has(.bk-fw) div.ag-h.ag-h2 > small { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) em.tmp { font-size: 10.714px !important; }
+#popBody:has(.bk-fw) div.ag-bar > b { font-size: 13.393px !important; }
+#popBody:has(.bk-fw) span.nm > b { font-size: 14.286px !important; }
+#popBody:has(.bk-fw) span.nm > small { font-size: 12.5px !important; }
+#popBody:has(.bk-fw) button.ux-btn.sm { font-size: 11.607px !important; }
+#popBody:has(.bk-fw) small.ag-why { font-size: 11.607px !important; }
+
+/* 17 codex · 경영 */
+#popBody:has(.cdx) button.on { font-size: 11.607px !important; }
+#popBody:has(.cdx) button { font-size: 11.607px !important; }
+#popBody:has(.cdx) div.cdx-head > b { font-size: 15.179px !important; }
+#popBody:has(.cdx) span.ux-muted { font-size: 15.179px !important; }
+#popBody:has(.cdx) div.cdx-c.off > em { font-size: 12.5px !important; }
+#popBody:has(.cdx) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.cdx) small { font-size: 13.393px !important; }
+#popBody:has(.cdx) button.cs-row.on > b { font-size: 14.286px !important; }
+#popBody:has(.cdx) button.cs-row.on > em { font-size: 13.393px !important; }
+#popBody:has(.cdx) button.cs-row > b { font-size: 14.286px !important; }
+#popBody:has(.cdx) button.cs-row > em { font-size: 13.393px !important; }
+#popBody:has(.cdx) p.cs-note { font-size: 12.5px !important; }
+
+/* 18 ledger · 경영 */
+#popBody:has(.lg) button.lg-sum-btn.on { font-size: 11.607px !important; }
+#popBody:has(.lg) button.lg-sum-btn { font-size: 11.607px !important; }
+#popBody:has(.lg) th.n { font-size: 12.5px !important; }
+#popBody:has(.lg) th { font-size: 13.393px !important; }
+#popBody:has(.lg) tr.lg-k > td { font-size: 14.286px !important; }
+#popBody:has(.lg) td.n { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.lg-inn > td { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.sum.in > td { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.lg-k > td.n.neg { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.sum.out > td { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.sum.out > td.n.neg { font-size: 14.286px !important; }
+#popBody:has(.lg) tr.tot > td { font-size: 15.179px !important; }
+#popBody:has(.lg) tr.tot > td.n.neg { font-size: 15.179px !important; }
+#popBody:has(.lg) td.n.pos { font-size: 15.179px !important; }
+#popBody:has(.lg) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.lg) small { font-size: 13.393px !important; }
+#popBody:has(.lg) em.neg { font-size: 11.607px !important; }
+#popBody:has(.lg) b.bd { font-size: 13.393px !important; }
+#popBody:has(.lg) span.mo { font-size: 11.607px !important; }
+#popBody:has(.lg) em { font-size: 11.607px !important; }
+#popBody:has(.lg) i { font-size: 12.5px !important; }
+#popBody:has(.lg) span { font-size: 13.393px !important; }
+#popBody:has(.lg) b { font-size: 13.393px !important; }
+#popBody:has(.lg) em.gd-st { font-size: 12.5px !important; }
+#popBody:has(.lg) p.gd-rw { font-size: 12.5px !important; }
+#popBody:has(.lg) button { font-size: 11.607px !important; }
+
+/* 21 picks · 보상 고르기 */
+#popBody:has(.bk-pk) div.ux-h { font-size: 15.179px !important; }
+#popBody:has(.bk-pk) small { font-size: 13.393px !important; }
+#popBody:has(.bk-pk) div.pk-box > p.muted { font-size: 15.179px !important; }
+#popBody:has(.bk-pk) p { font-size: 13.393px !important; }
+#popBody:has(.bk-pk) em.tmp { font-size: 10.714px !important; }
+#popBody:has(.bk-pk) div.pk-side > p.muted { font-size: 13.393px !important; }
+#popBody:has(.bk-pk) button.ux-btn { font-size: 13.393px !important; }
