@@ -419,7 +419,7 @@
     if (nmSp == null) { nmSp = curSp; hooks.setSpeed && hooks.setSpeed(0); }
     if (!nmEl) { nmEl = document.createElement('div'); nmEl.id = 'nmPop'; stage.ui.appendChild(nmEl); }
     const q = qkOf(a), RS = Gm.RISK || ['신중', '보통', '무모'], SP = Gm.SPEND || ['절약', '보통', '낭비'], SO = Gm.SOCIAL || ['독불장군', '보통', '사교적'];
-    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr"><span>모험심 <b>${RS[a.risk]}</b></span><span>소비 <b>${SP[a.spend]}</b></span><span>사교 <b>${SO[a.social]}</b></span></div>${q ? `<div class="nm-qk"><em>버릇 「${esc(q.name)}」</em> ${esc(q.desc || '')}</div>` : ''}${SK2ON_() && a.sk2 && a.sk2[0] ? (D => `<div class="nm-sk"><span class="ux-slot skslot">${sk2Img(a.sk2[0].id)}</span><div class="t"><b>${esc(D.n)}</b><i>${Gm.SK2_TN[D.t]}</i><br>${esc(D.e)}</div></div>`)(Gm.SK2D[a.sk2[0].id]) : ''}`   /* 115절 나-1: 올 때의 스킬 · 145절 나 (42-450 · 42-451): 성향은 꼬리표 셋 · 스킬은 그림 칸 44 + 글을 한 묶음으로(글은 그대로) */
+    nmEl.innerHTML = `<div class="nm-box"><span class="nm-face${starCls(a)}" style="${faceStyle(a, 84, 300, 42)}"></span><h3>새 모험가가 찾아왔어요</h3><div class="nm-sub">${esc(a.cls)} · Lv ${a.lv}${starTag(a)}</div><div class="nm-tr"><span>모험심 <b>${RS[a.risk]}</b></span><span>소비 <b>${SP[a.spend]}</b></span><span>사교 <b>${SO[a.social]}</b></span></div><div class="nm-qk${q ? '' : ' none'}">${q ? `버릇 <b>${esc(q.name)}</b>${q.good ? ` · ${esc(String(q.good).split(' · ')[0])}` : ''}` : '버릇'}</div>${SK2ON_() && a.sk2 && a.sk2[0] ? (D => `<div class="nm-sk"><span class="ux-slot skslot">${sk2Img(a.sk2[0].id)}</span><div class="t"><b>${esc(D.n)}</b><i>${Gm.SK2_TN[D.t]}</i><br>${esc(D.e)}</div></div>`)(Gm.SK2D[a.sk2[0].id]) : ''}`   /* 115절 나-1: 올 때의 스킬 · 145절 나 (42-450 · 42-451): 성향은 꼬리표 셋 · 스킬은 그림 칸 44 + 글을 한 묶음으로(글은 그대로) */   /* 146절 다 (42-462 · 안 2 · 설계 1호의 답: 시안처럼 한 줄): 버릇 줄 = 「버릇 <이름> · <좋은 점의 첫 토막>」 한 줄 — 버릇이 없으면 자리만 둠(.none) */
       + `<div class="nm-in"><input maxlength="${NM_MAX}" value="${esc(a.name)}" aria-label="모험가 이름"><button class="nm-re pk-btn" title="다른 이름 추천">🎲</button></div><div class="nm-lim">이름을 지어 주세요 · 최대 ${NM_MAX}글자</div><div class="nm-err"></div><button class="nm-ok pk-btn big go">이대로</button></div>`;   /* 145절 나: 🎲은 보통 단추 · 「이대로」는 금빛 큰 단추(부품표) */
     nmEl.classList.add('on'); const box = nmEl.querySelector('.nm-box'), inp = nmEl.querySelector('input'), err = nmEl.querySelector('.nm-err');
     const shake = m => { err.textContent = m; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); };
@@ -900,7 +900,7 @@
     L += `</div><div class="ux-h rq-hh">소문 <small>아직 오지 않은 리퀘스트</small></div><div class="rq-hints">${hints.length ? hints.map(h => `<div class="rq-hint"><b>???</b>${esc(h.hint)}</div>`).join('') : '<div class="rq-hint">들려오는 소문이 없습니다.</div>'}</div>`;
     if (rqSel === 'raid' && rvOn) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${RV.lines && (rdPlace || RV.lines.wait) ? raidPlaceHtml(RV) : raidPageHtml(RV)}</section></div>`;   /* 109절 6: 배치 화면 */
     if (rqSel === 'dg') return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${dgPageHtml()}</section></div>`;
-    if (bossOk) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${bossPageHtml(+rqSel.slice(1))}</section></div>`;
+    if (bossOk) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r rq-r">${bossPageHtml(+rqSel.slice(1))}</section></div>`;   /* 146절 나: .rq-r = 모험가 목록만 굴리는 오른쪽 장 */
     const v = V.find(x => x.r.id === rqSel);
     if (!v) return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r"><div class="rq-none big">리퀘스트를 고르면 여기에 사연과 보상이 보입니다.</div></section></div>`;
     const d = v.d, r = v.r, ev = d.type === 'town' && r.stage === 2 ? 'req2' : 'req', lines = rqLinesOf(d.id, ev, r.who);
@@ -942,15 +942,16 @@
         Rr += `<div class="rq-nom ${r.state !== 'open' ? 'off' : ''} ${v.lock ? 'lk' : ''}"><div class="nh"><span>모험가</span><span>${d.req && d.req[0] >= 0 ? Gm.STATS[d.req[0]] : rows[0] && rows[0].stat != null ? '주력' : ''}</span><span>애착</span><span>수락</span><span>섭외비</span><span>상태</span></div>`;
         // 2026-11-24 개선 4 (사용자 18:12 「1명 퀘스트인데 조건에 맞는 모험가만 보여 주는 게 맞는 것 같아」 · 안 A): 남은 자리가 하나이고 파티에 조건을 채운 사람이 없으면(1명짜리 · 2명 이상에서 앞사람이 조건 미달 — 사용자 23:25) 맞는 사람만 보이고 나머지는 접어 둠
         const one = d.req && d.req[0] !== -1 && !rows.some(x => x.inParty && x.meets) && (Gm.reqPartyRange(s, r.id) || d.party)[1] - party.length === 1, hid = one ? rows.filter(x => !x.meets && !x.inParty) : [], shown = one && !rqNomMore ? rows.filter(x => x.meets || x.inParty) : rows;
+        Rr += '<div class="rq-nl pk-scroll">';   /* 146절 나 (42-460): 모험가 줄만 굴림(머리줄은 서 있음 · 부품 12) */
         if (one && !rows.some(x => x.meets || x.inParty)) Rr += `<div class="nom-note">조건(${esc(d.req[0] >= 0 ? Gm.STATS[d.req[0]] : '주력 능력치')} ${d.req[1]} 이상)에 맞는 모험가가 아직 없어요.</div>`;   // 목록이 비었을 때만 (거절 · 다른 일은 줄의 상태 칸에 이미 보임 — 사용자 23:23)
         for (const x of shown) { const a = s.advs.find(z => z.id === x.id);
           const st = x.inParty ? (x.busy ? `<b class="ok">✔ 예약 (${x.busy})</b>` : '<b class="ok">✔ 함께 감</b>') : x.other ? `<b class="ng" title="「${esc(x.other)}」에 가기로 함">다른 리퀘스트</b>` : x.busy ? `${x.busy} · 예약 가능` : x.refused ? '<b class="ng">✖ 이번 주 거절</b>' : x.back ? '이번 주 귀환' : x.away ? '마을 밖' : '길드에 있음';
           Rr += `<button class="nr ${x.inParty ? 'in' : ''} ${x.refused || (x.other && !x.inParty) ? 'no' : ''}" data-rqnom="${x.id}"><span class="who"><span class="ux-face" style="${faceStyle(a, 34, 178, 17)}"></span><span><b>${esc(x.name)}</b><em>${esc(x.cls)} Lv ${x.lv}${ctTag(a)}</em></span></span><span class="sv">${d.req ? (x.meets ? '<i class="star">★</i>' : '') : ''}${x.stat != null ? x.stat : ''}</span><span>${x.attach}</span><span class="ch ${!x.owner && Gm.cActive(s, a) && Gm.cCallsLeft(s, a) > 0 ? 'ct' : ''}">${x.owner ? '본인' : x.chance + '%'}</span><span class="fee ${!x.inParty && x.fee > s.gold ? 'lack' : ''}">${x.inParty || !x.fee ? '—' : x.fee + 'G'}</span><span class="stx">${st}</span></button>`; }
         if (hid.length) Rr += `<button class="nr-more" data-rqmore="1">조건에 못 미치는 모험가 ${hid.length}명 ${rqNomMore ? '접기 ▴' : '보기 ▸'}</button>`;
-        Rr += '</div>';
+        Rr += '</div></div>';   /* .rq-nl · .rq-nom 끝 */
       }
     }
-    return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r">${Rr}</section></div>`;
+    return `<div class="bk2 bk-rq"><section class="bk-l">${L}</section><section class="bk-r rq-r">${Rr}</section></div>`;   /* 146절 나 */
   }
   // ---------- 던전 장면 (2026-11-21 · 대사 확정 docs/design/proposal_dungeon_v1.md 11장) ----------
   //   열림: 바르톨(하오체) 3줄 → 장면 나눔 → 리나 6줄 → 책 리퀘스트 장 · 던전 칸 반짝임. 대화 동안 시계 멈춤
@@ -1025,14 +1026,14 @@
     { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1) : null;   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
       R += `<div class="rq-act">${btn}<span class="rq-msg">${esc(bossMsg)}</span></div>${late ? `<div class="rq-note" style="color:#9a3b26">${esc(late)}</div>` : ''}`; }
     if (!act) {
-      R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div>`;
+      R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div><div class="rq-nl pk-scroll">`;   /* 146절 나: 모험가 줄만 굴림 */
       const rows = s.advs.filter(a => a.alive).sort((x, y) => (bossSel.includes(y.id) - bossSel.includes(x.id)) || (y.lv - x.lv) || (x.id - y.id));
       for (const a of rows) {
         const inP = bossSel.includes(a.id), rq = !inP && Gm.reqReserved(s, a);
         const stx = inP ? (a.state === 'town' ? '<b class="ok">✔ 함께 감</b>' : `<b class="ok">✔ 예약 (${a.state === 'injured' ? '부상' : '원정 중'})</b>`) : rq ? '<b class="ng">다른 일</b>' : a.state === 'quest' ? '원정 중 · 예약 가능' : a.state === 'injured' ? '부상 · 예약 가능' : a.state === 'away' ? '마을 밖' : '길드에 있음';   // 던전과 같은 글 (사용자 13:57)
         R += `<button class="nr ${inP ? 'in' : ''} ${rq ? 'no' : ''}" data-bnom="${a.id}"><span class="who"><span class="ux-face" style="${faceStyle(a, 34, 178, 17)}"></span><span><b>${esc(a.name)}</b><em>${esc(a.cls)} Lv ${a.lv}${ctTag(a)}</em></span></span><span class="sv">${Math.round(Gm.finalStat(s, a, a.core))}</span><span>${Math.round(a.attach)}</span><span></span><span></span><span class="stx">${stx}</span></button>`;
       }
-      R += '</div>';
+      R += '</div></div>';   /* .rq-nl · .rq-nom 끝 */
     }
     return R;
   }
@@ -1219,7 +1220,7 @@
     else if (popup === 'order') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-gq .bk-l'), y2 = keep('.bk-gq .no-list') || keep('.bk-gq .bk-r'); b.innerHTML = Gm.gqOn(s) ? gqHtml() : orderHtml(); const l1 = b.querySelector('.bk-gq .bk-l'), r1 = b.querySelector('.bk-gq .no-list') || b.querySelector('.bk-gq .bk-r'); if (l1) l1.scrollTop = y1; if (r1) r1.scrollTop = y2; }   // 2026-11-20 길드 의뢰
     else if (popup === 'opts') b.innerHTML = optsHtml();
     else if (popup === 'raid') { const k0 = b.querySelector('.rt-ros'), y = k0 ? k0.scrollTop : 0; b.innerHTML = raidTabHtml(); const k1 = b.querySelector('.rt-ros'); if (k1) k1.scrollTop = y; }   /* 138절 */
-    else if (popup === 'req') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-rq .bk-r'), y2 = keep('.rq-list'), sel0 = b.dataset.rsel; b.innerHTML = reqHtml(); const r1 = b.querySelector('.bk-rq .bk-r'), l1 = b.querySelector('.rq-list'); if (r1 && sel0 === String(rqSel)) r1.scrollTop = y1; if (l1) l1.scrollTop = y2; b.dataset.rsel = rqSel; UI.reqBadge(); }
+    else if (popup === 'req') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, y1 = keep('.bk-rq .bk-r'), y2 = keep('.rq-list'), y3 = keep('.bk-rq .rq-nl'), sel0 = b.dataset.rsel; b.innerHTML = reqHtml(); const r1 = b.querySelector('.bk-rq .bk-r'), l1 = b.querySelector('.rq-list'), n1 = b.querySelector('.bk-rq .rq-nl'); if (r1 && sel0 === String(rqSel)) r1.scrollTop = y1; if (n1 && sel0 === String(rqSel)) n1.scrollTop = y3;   /* 146절 나: 모험가 목록의 굴린 자리도 지킴 */ if (l1) l1.scrollTop = y2; b.dataset.rsel = rqSel; UI.reqBadge(); }
   }
 
   // 소재 판매 창구 (docs/balance/economy_v1.md 6절, 시설 팝업 '판매하기'로 열기): 보관 소재를 직접 팖. 음식이 아닌 소재 먼저, 음식 소재는 "요리 재료"

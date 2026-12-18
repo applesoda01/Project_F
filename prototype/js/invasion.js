@@ -343,26 +343,26 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     if (st.castleShown) {   // 영주의 성 체력 게이지
       const c = P(CASTLE[0], CASTLE[1]), cx = c[0] + 300, y = c[1] - 150;   // 성 오른쪽 빈 들판 (위는 상단 정보판에 가림)
       g.save(); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(cx - 130, y - 30, 260, 52, 10); g.fill();
-      g.fillStyle = '#fbf1dc'; g.font = '700 16px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText(`영주의 성 ${Math.round(Math.max(0, st.castle) * 100)}%`, cx, y - 10);
+      g.fillStyle = '#fbf1dc'; g.font = '700 16px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(`영주의 성 ${Math.round(Math.max(0, st.castle) * 100)}%`, cx, y - 10);
       g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(cx - 115, y, 230, 12); g.fillStyle = st.castle > 0.5 ? '#e8b44a' : st.castle > 0.25 ? '#d0782e' : '#c0453a'; g.fillRect(cx - 115, y, 230 * Math.max(0, st.castle), 12);
       g.strokeStyle = 'rgba(232,180,74,.55)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(cx - 130, y); g.lineTo(c[0] + 120, c[1] - 120); g.stroke(); g.restore();
       if (st.smokeOn && now() >= st.smokeOn) smoke(g, c[0], c[1] - 120, now() - st.smokeOn);
     }
-    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = `800 ${n.big ? 26 : 20}px "Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x, n.y - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x, n.y - k * 30); g.restore(); }
+    for (const n of st.nums) { const k = (now() - n.t0) / 1.1; g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.font = `800 ${n.big ? 26 : 20}px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,10,.85)'; g.strokeText(n.text, n.x, n.y - k * 30); g.fillStyle = n.color; g.fillText(n.text, n.x, n.y - k * 30); g.restore(); }
     if (st.says && root.Director && root.Director.drawBubble) for (const b of st.says) {   // 침공 대사 말풍선 (머리 위)
       if (now() < b.t0) continue; const x = b.lina ? b.x : b.a.x, y = b.lina ? b.y : b.a.y - 62 - 12; if (!b.lina && b.a.down && !b.any) continue;
       g.save(); root.Director.drawBubble(g, x, y, b.text, 0, now() - b.t0, b.t1 - now());
-      if (b.lina) { g.font = '700 15px "Malgun Gothic",sans-serif'; const w = g.measureText('리나').width + 16; g.globalAlpha = Math.min(1, (b.t1 - now()) / 0.25); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(x - 34, y - 22 - 54 - 26, w, 22, 8); g.fill(); g.fillStyle = '#fbf1dc'; g.textBaseline = 'middle'; g.fillText('리나', x - 34 + 8, y - 22 - 54 - 15); }
+      if (b.lina) { g.font = '700 15px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText('리나').width + 16; g.globalAlpha = Math.min(1, (b.t1 - now()) / 0.25); g.fillStyle = 'rgba(34,22,13,.85)'; g.beginPath(); g.roundRect(x - 34, y - 22 - 54 - 26, w, 22, 8); g.fill(); g.fillStyle = '#fbf1dc'; g.textBaseline = 'middle'; g.fillText('리나', x - 34 + 8, y - 22 - 54 - 15); }
       g.restore(); }
     if (st.banner && now() < st.banner.t1) {
       const b = st.banner, k = Math.min(1, (now() - b.t0) / 0.3, (b.t1 - now()) / 0.4);
       g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = 'rgba(34,22,13,.8)'; g.fillRect(0, 190, 1920, b.sub ? 104 : 74);
-      g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "Malgun Gothic",sans-serif'; g.fillText(b.text, 960, 242);
-      if (b.sub) { g.font = '600 22px "Malgun Gothic",sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore();
+      g.textAlign = 'center'; g.fillStyle = '#fbe3c4'; g.font = '800 40px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.fillText(b.text, 960, 242);
+      if (b.sub) { g.font = '600 22px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.fillStyle = '#f0d9b0'; g.fillText(b.sub, 960, 278); } g.restore();
     }
   };
   function bar(g, x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, k), 5); }
-  function label(g, x, y, t, col) { g.save(); g.font = '700 14px "Malgun Gothic",sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
+  function label(g, x, y, t, col) { g.save(); g.font = '700 14px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText(t).width + 12; g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 22, 7); g.fill(); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); g.restore(); }
   function smoke(g, x, y, t) { g.save(); for (let i = 0; i < 9; i++) { const k = ((t * 0.5 + i / 9) % 1), r = 20 + k * 60; g.globalAlpha = 0.45 * (1 - k); g.fillStyle = '#3a3330'; g.beginPath(); g.arc(x + Math.sin(i * 2.3) * 70 + k * 20, y - k * 160, r, 0, Math.PI * 2); g.fill(); } g.restore(); }
 
   IV.check = function (s) { if (!IV.on && s && ((s.main && s.main.state === 'live') || (s.raid && s.raid.st === 'live' && !(s.raid.run && s.raid.run.lines))) &&  root.Town) begin(s); };   /* 109절: 방어선 판은 defense.js가 */   /* 107절: 작은 침공도 같은 화면 */

@@ -280,7 +280,9 @@
 
   if (/[?&]dev=1/.test(location.search)) document.body.classList.add('dev');   // 개발용 버튼 보이기 (2026-11-16)
   $('loadMsg').textContent = '그림 불러오는 중…';
-  Assets.load(window.ASSET_MANIFEST, st => { const n = st.ok + st.temp, p = st.total ? Math.round(n / st.total * 100) : 0; $('loadBar').style.width = p + '%'; $('loadMsg').textContent = `그림 불러오는 중 ${p}%  (${n} / ${st.total})`; }).then(() => {
+  /* 146절 가 (42-458): 그림판(canvas)은 글꼴을 다 읽기 전에 그리면 대신 글꼴로 그림 — 첫 그림(아래 requestAnimationFrame) 전에 마루부리 400 · 600 · 700을 읽어 둠(못 읽어도 막지 않음) */
+  const MARU = document.fonts && document.fonts.load ? Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 16px "MaruBuri"`, '가'))).catch(() => {}) : Promise.resolve();
+  Assets.load(window.ASSET_MANIFEST, st => { const n = st.ok + st.temp, p = st.total ? Math.round(n / st.total * 100) : 0; $('loadBar').style.width = p + '%'; $('loadMsg').textContent = `그림 불러오는 중 ${p}%  (${n} / ${st.total})`; }).then(() => MARU).then(() => {
     const st = Assets.stats;
     q('#dAssets').textContent = `리소스 ${st.ok}개 · 임시 그래픽 ${st.temp}개`;
     q('#dAssets').title = st.missing.length ? '임시: ' + st.missing.join(', ') : '모든 파일을 찾았습니다';

@@ -2414,3 +2414,22 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 /* ===== 145절 사 (결정 42-457 · 시안 v7_1218/V7_1218_144_3_matdesc_v2): 소재 관리 — 소재 설명 칸을 늘 두 줄 높이로 =====
    한 줄 설명 · 설명 없는 소재는 남는 줄을 비움 → 어떤 소재를 골라도 아래 시세 상자의 위가 같은 높이 · 잘림표 없이 다 보이게(1301줄의 한 줄 자르기를 거둠) · 글자 · 크기 · 자리 · 줄 사이는 그대로(2lh = 지금 줄 높이의 두 배) */
 .mt-r>.mt-top p{display:block;-webkit-line-clamp:none;overflow:visible;height:2lh}
+
+/* ===== 146절 나 (결정 42-460 · 시안 v7_1218/V7_1218_req_right_1_2의 오른쪽 = 안 2 · src/V7_1218_req_right_a2.html): 리퀘스트 오른쪽 장 — 위를 글자 단계로 줄이고 모험가 목록만 굴림 =====
+   값은 CSS px(시안은 화면 px = × 1.12) · 144절 가의 #popBody .bk-rq div > b(24.107 !important)를 이 쪽의 덩어리에서만 이김 · 게시판(144절 나)의 .bk-r .bkq-det는 그대로 */
+.bk-rq.bk2>.bk-r.rq-r:has(>.rq-nom){display:flex;flex-direction:column;overflow:hidden}   /* 장 전체는 굴러가지 않음 */
+.bk-rq.bk2>.bk-r.rq-r:has(>.rq-nom)>*{flex:none}
+.bk-rq.bk2>.bk-r.rq-r>.rq-nom{flex:1 1 0;min-height:0}
+.bk-rq .rq-r .rq-nom>.rq-nl{flex:1 1 0;min-height:0;display:flex;flex-direction:column}   /* 부품 12: 머리줄(.nh)은 서 있고 줄만 굴림 · 막대 안쪽 6 · 끝을 옅게(pkMore) */
+.bk-rq .rq-r .rq-nom>.rq-nl>*{flex:none}
+#popBody .bk-rq .rq-r .nq-det .ux-h.nq-h{text-align:left;justify-content:flex-start;font-size:15px!important;font-weight:700;color:#5a4028}
+.bk-rq .rq-r .nq-cells{gap:7px}
+.bk-rq .rq-r .nq-cell{box-sizing:border-box;height:57px;padding:0 9px;gap:9px}
+.bk-rq .rq-r .nq-cell img{width:43px;height:43px}
+#popBody .bk-rq .rq-r .nq-cell b{font-size:16px!important;font-weight:700;line-height:20px}
+#popBody .bk-rq .rq-r .nq-cell small{font-size:12.5px!important;line-height:16px}
+#popBody .bk-rq .rq-r .nq-row b{font-size:15px!important;font-weight:700;color:#5a4028}
+#popBody .bk-rq .rq-r .nq-row span{font-size:13px!important}
+.bk-rq .rq-r .nq-rw{height:45px}
+.bk-rq .rq-r .nq-mat img{width:30px;height:30px}
+#popBody .bk-rq .rq-r .nq-mat small{font-size:12px!important;line-height:13px}

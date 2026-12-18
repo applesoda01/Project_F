@@ -633,7 +633,7 @@
         }
         const yy = ac.y, H = STAND_H;
         if (emblem) { g.save(); g.fillStyle = a.stage >= 3 ? '#b03a8a' : '#d89a1e'; g.strokeStyle = '#fff8e8'; g.lineWidth = 3; g.beginPath(); g.arc(ac.x + 30, yy - H + 22, 13, 0, 7); g.fill(); g.stroke();
-          g.fillStyle = '#fff8e8'; g.font = '700 15px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.cls[0], ac.x + 30, yy - H + 23); g.restore(); }
+          g.fillStyle = '#fff8e8'; g.font = '700 15px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.cls[0], ac.x + 30, yy - H + 23); g.restore(); }
         if (ac.fx && D.t < ac.fx) { const k = 1 - (ac.fx - D.t) / 2.4; g.save(); g.globalAlpha = Math.min(1, (ac.fx - D.t) * 1.5);
           for (let i = 0; i < 10; i++) { const an = i / 10 * 6.283 + D.t * 2.5, r = 55 + Math.sin(D.t * 6 + i) * 10; const x = ac.x + Math.cos(an) * r, y = yy - H * 0.5 + Math.sin(an) * r * 0.9 - k * 30;
             g.fillStyle = i % 2 ? '#ffe28a' : '#fff8e8'; g.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? 4 : 11, aa = j / 8 * 6.283; g.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } g.fill(); } g.restore(); }
@@ -685,7 +685,7 @@
       g.fillStyle = c; g.fillRect(x, yy, W * v, hh);
     };
     g.save(); one(b.hp, '#5fd16b', y, 5);   /* 2026-12-03 사용자: 모험가의 체력은 녹색 (미니뷰와 같은 색) */ if (b.mp != null) one(b.mp, '#3f8be0', y + 7, 4);
-    if (b.up) { g.font = '700 14px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
+    if (b.up) { g.font = '700 14px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(46,32,18,.9)'; g.strokeText('+', x + W + 4, y + 4); g.fillStyle = '#7be07a'; g.fillText('+', x + W + 4, y + 4); }
     g.restore();
   }
   function plate(g, ac) {

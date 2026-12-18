@@ -15,7 +15,7 @@
     g.globalAlpha = 1; g.strokeStyle = 'rgba(40,25,10,.7)'; g.lineWidth = 2; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]);
     if (it.w >= 40 && it.h >= 24) { // 이름표
       const fs = Math.max(9, Math.min(18, it.w / 9));
-      g.font = `600 ${fs}px "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `600 ${fs}px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = 'rgba(30,18,8,.85)';
       const label = key.replace(/_/g, ' ');
       const words = label.split(' '), lines = []; let cur = '';

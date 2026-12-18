@@ -462,7 +462,7 @@
         const im2 = t2Of(b, s);
         if (im2) { const dw = im2.naturalWidth * 0.5, dh = im2.naturalHeight * 0.5; shade2(wg, b); wg.drawImage(im2, ax - dw / 2, ay - dh, dw, dh); }   /* 120절 나: 새 그림 — 아래 가운데 = 앞 꼭짓점 · 0.5배 */
         else if (A.items[k] && A.items[k].img) { const [dw, dh] = sizeOf(b, s); A.draw(wg, k, ax, ay, { w: dw, h: dh }); }
-        else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "Malgun Gothic",sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
+        else { diamond(wg, b, 'rgba(180,150,100,.7)', '#5a3a22'); wg.fillStyle = '#3b2a1e'; wg.font = '700 18px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; wg.textAlign = 'center'; wg.fillText(b.name, ax, ay - 20); }
       } else if (it.hd) drawHouse(wg, it.hd); else drawRes(wg, it.r, T);
       if (fa < 1) wg.restore();
     }
@@ -471,13 +471,13 @@
     if (s.housingFull) {   // 주거지 부족 표시 (2026-11-17 사용자 '나'안: 왼쪽 위 HUD 아래 붉은 표시 + 처음 부족해질 때 기록창 한 줄 — game_core houses)
       const t1 = '집 부족', t2 = `인구 ${Math.round(s.pop).toLocaleString()}명에서 멈춤 · 집이 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요`;
       g.save(); g.textBaseline = 'middle';
-      g.font = '700 18px "Malgun Gothic",sans-serif'; const w1 = g.measureText(t1).width; g.font = '500 15px "Malgun Gothic",sans-serif'; const w2 = g.measureText(t2).width;
+      g.font = '700 18px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w1 = g.measureText(t1).width; g.font = '500 15px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w2 = g.measureText(t2).width;
       const x0 = 30, y0 = 140, h = 36, w = 14 + 22 + w1 + 14 + w2 + 16;
       g.shadowColor = 'rgba(30,18,8,.3)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = 'rgba(255,248,236,.95)'; g.beginPath(); g.roundRect(x0, y0, w, h, 10); g.fill();
       g.shadowColor = 'transparent'; g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(x0 + 12, y0 + 9, 18, 18, 4); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText('!', x0 + 21, y0 + 19);
-      g.textAlign = 'left'; g.font = '700 18px "Malgun Gothic",sans-serif'; g.fillStyle = '#a3261b'; g.fillText(t1, x0 + 36, y0 + h / 2 + 1);
-      g.font = '500 15px "Malgun Gothic",sans-serif'; g.fillStyle = '#4a3322'; g.fillText(t2, x0 + 36 + w1 + 14, y0 + h / 2 + 1); g.restore();
+      g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(x0 + 12, y0 + 9, 18, 18, 4); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('!', x0 + 21, y0 + 19);
+      g.textAlign = 'left'; g.font = '700 18px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.fillStyle = '#a3261b'; g.fillText(t1, x0 + 36, y0 + h / 2 + 1);
+      g.font = '500 15px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.fillStyle = '#4a3322'; g.fillText(t2, x0 + 36 + w1 + 14, y0 + h / 2 + 1); g.restore();
     }
     if (ON2 && QGRID) gridOver(g, s);   /* 120절 라: &grid=1 — 차지한 칸(노랑) · 칸의 양 끝(빨강) */
     if (root.Invasion && root.Invasion.on) { root.Invasion.draw(g); return; }   // 침공 중: 모험가 · 몬스터 · 성 게이지만 (이름표 · 말풍선 생략)
@@ -485,7 +485,7 @@
     const tag = hover || sel;
     if (tag) {
       const [ax, ay] = anchor(tag), [, h] = sizeOf(tag, s), st = status(tag, s), txt = tag.name;
-      g.font = '700 22px "Malgun Gothic",sans-serif'; const w = g.measureText(txt).width + 28, y = ay - h - 14;
+      g.font = '700 22px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText(txt).width + 28, y = ay - h - 14;
       g.fillStyle = 'rgba(34,22,13,.82)'; g.beginPath(); g.roundRect(ax - w / 2, y - 18, w, 36, 10); g.fill();
       g.fillStyle = st.on ? '#fbf1dc' : '#ee9a8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ax, y + 1); g.textBaseline = 'alphabetic';
     }
@@ -496,7 +496,7 @@
         g.save(); g.globalAlpha = Math.max(0, al);
         g.font = '700 26px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';   // 말풍선 상자 크기 (actors.js bubble과 같은 계산)
         const bw = Math.max(72, Math.ceil(g.measureText(bub.text).width) + 48), bx = Math.max(12, Math.min(1908 - bw, x - 34)), by = y - 22 - 54;
-        const F1 = '700 18px "MaruBuri", "Malgun Gothic", sans-serif', F2 = '600 13px "Malgun Gothic", sans-serif';
+        const F1 = '700 18px "MaruBuri", "Malgun Gothic", sans-serif', F2 = '600 13px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif';
         g.font = F1; const w1 = g.measureText(A2.name).width; g.font = F2; const w2 = g.measureText(A2.cls).width;
         const rw = Math.ceil(w1 + w2 + 34), rh = 30, rx = Math.max(12, Math.min(1908 - rw, bx + bw - rw + 12)), ry = by - rh / 2 - 2;
         g.shadowColor = 'rgba(30,18,8,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
@@ -506,7 +506,7 @@
         g.font = F2; g.fillStyle = '#e2c79a'; g.fillText(A2.cls, rx + 13 + w1 + 8, ry + rh / 2 + 2); g.restore();
       }
       /* [보관] 예전 마을 말풍선
-      g.font = '600 20px "Malgun Gothic",sans-serif'; const w = g.measureText(bub.text).width + 30, a = Math.min(1, bub.t * 2);
+      g.font = '600 20px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; const w = g.measureText(bub.text).width + 30, a = Math.min(1, bub.t * 2);
       g.globalAlpha = a; g.fillStyle = '#fff8e8'; g.strokeStyle = '#5a3a22'; g.lineWidth = 3;
       g.beginPath(); g.roundRect(bub.x - w / 2, bub.y - 22, w, 44, 14); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(bub.x - 8, bub.y + 22); g.lineTo(bub.x, bub.y + 36); g.lineTo(bub.x + 8, bub.y + 22); g.fillStyle = '#fff8e8'; g.fill();

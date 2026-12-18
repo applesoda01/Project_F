@@ -55,7 +55,7 @@
     if (g === 6) { x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(120,90,10,.9)'; x.fillRect(0, 0, S, S); }
     x.globalCompositeOperation = 'destination-in'; x.drawImage(it.img, 0, 0, S, S);
     x.globalCompositeOperation = 'source-over';
-    x.font = 'bold 38px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'bold 38px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif';   /* 146절 가 (42-458): Georgia → 마루부리(10-52가 바꾸지 않은 곳) */ x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = g === 6 ? 'rgba(70,44,10,.92)' : 'rgba(255,248,232,.92)';
     x.fillText('FEDCBAS'[g], S / 2, S / 2 + 2);
     return (sealCache[g] = c);
@@ -185,7 +185,7 @@
     if (it.id === 'dummy') return [dummyBlock(g, it.gx, it.gy)];   // 2026-12-01 화-27: 훈련 허수아비 — 그림이 없어 말뚝과 이름표 [임시] · 수행 중인 사람의 이름을 그 옆에
     return [floorImg(g, pairImg || d.img, it.gx, it.gy)];   // 5-15: 짝이 된 장식은 짝의 그림
   }
-  function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
+  function tagAt(g, txt, x, y, px) { g.font = `700 ${px}px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14, h = px + 8; g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y); }
   const f2On = () => { const G = root.GuildGame, S = root.Director && root.Director.s; return !!(G && G.F2ON && S && G.F2ON(S)); };
   function f2Block(g, it, d) {
     const key = A.items[it.id] && A.items[it.id].img ? it.id : 'deco_dummy', o = (A.items[key] || {}).img ? floorImg(g, key, it.gx, it.gy) : dummyBlock(g, it.gx, it.gy), f0 = o.f, bx = o.box;   // 그림을 못 읽은 판은 지금의 말뚝 그림   // assets/deco/tr_str.png 따위가 들어오면 그것을 씀(manifest에 이름이 있을 때)
@@ -208,7 +208,7 @@
       g.fillStyle = '#d9b860'; g.strokeStyle = '#7a5a20'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - H + 16, 14, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#b8483a'; g.fillRect(x - 13, y - H + 44, 26, 22);
       const S = root.Director && root.Director.s, who = S ? S.advs.filter(a => a.alive && a.train).map(a => a.name) : [], txt = who.length ? `수행 중: ${who.join(' · ')} [임시]` : '훈련 허수아비 [임시]';
-      g.font = '700 14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14;
+      g.font = '700 14px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 14;
       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(x - w / 2, y - H - 20, w, 22, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, x, y - H - 9);
       g.restore(); } };
   }
@@ -224,7 +224,7 @@
       g.fillStyle = c[0]; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[1][0], P[1][1]); g.lineTo(P[1][0], P[1][1] - H); g.lineTo(P[2][0], P[2][1] - H); g.lineTo(P[3][0], P[3][1] - H); g.closePath(); g.fill();
       g.fillStyle = c[1]; g.strokeStyle = 'rgba(40,24,10,.6)'; g.lineWidth = 2; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] - H) : g.moveTo(p[0], p[1] - H)); g.closePath(); g.fill(); g.stroke();
       const Gm = root.GuildGame, S = root.Director && root.Director.s, lv = Gm && Gm.facLv && S ? Gm.facLv(S, d.id) : 1, cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2 - H - 4, txt = `${d.name} Lv ${lv} [임시]`;   // 화-20: 그림은 그대로 · 이름표에 레벨
-      g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
+      g.font = '700 16px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 16;
       g.fillStyle = 'rgba(46,32,18,.88)'; g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 6); g.fill(); g.fillStyle = '#fff3dc'; g.fillText(txt, cx, cy);
       g.restore(); } };
   }
@@ -282,7 +282,7 @@
   }
   function floatText(g, txt, x, y, e, dur) {   // 위로 떠오르며 사라지는 한글 글자
     const p = e / dur, a = p < .15 ? p / .15 : p > .7 ? (1 - p) / .3 : 1;
-    g.save(); g.globalAlpha = Math.max(0, a); g.font = '800 34px "Pretendard", "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+    g.save(); g.globalAlpha = Math.max(0, a); g.font = '800 34px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
     const yy = y - 60 * ease(p); g.lineWidth = 7; g.strokeStyle = '#4a2a10'; g.strokeText(txt, x, yy); g.fillStyle = '#ffe17a'; g.fillText(txt, x, yy);
     g.restore();
   }
@@ -469,9 +469,9 @@
     if (shk) g.restore();
   };
   function debug(g) { // 슬롯·자리·좌표 확인용
-    g.save(); g.fillStyle = 'rgba(255,0,120,.9)'; g.font = '11px sans-serif'; g.textAlign = 'center';
+    g.save(); g.fillStyle = 'rgba(255,0,120,.9)'; g.font = '11px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center';
     SLOTS.forEach((sl, i) => { g.beginPath(); g.arc(sl.x, sl.y, 2, 0, 7); g.fill(); g.fillText(FILL.indexOf(i) + 1, sl.x, sl.y - 6); });
-    g.strokeStyle = 'rgba(0,160,255,.8)'; g.fillStyle = 'rgba(0,160,255,.9)'; g.font = '16px sans-serif';
+    g.strokeStyle = 'rgba(0,160,255,.8)'; g.fillStyle = 'rgba(0,160,255,.9)'; g.font = '16px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif';
     g.fillText('리나 자리', I.LINA_AT[0], I.LINA_AT[1] + 16); g.beginPath(); g.arc(I.CUST_AT[0], I.CUST_AT[1], 6, 0, 7); g.fill(); g.fillText('손님 자리', I.CUST_AT[0], I.CUST_AT[1] + 22);
     for (const st of root.Director.seats) { g.strokeStyle = st.by ? 'rgba(255,120,0,.9)' : 'rgba(0,200,120,.9)'; g.strokeRect(st.ap.x - 8, st.ap.y - 8, 16, 16); }
     g.restore();
