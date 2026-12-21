@@ -97,6 +97,7 @@ button:not(.nm-re),input,select,textarea{font-family:inherit}   /* 145절 가: �
 #logBox .ln.dim{opacity:0;pointer-events:none}
 #logBox.show .ln{opacity:1;pointer-events:auto;transition:opacity .15s}
 #logBox .ln b{font-weight:700;margin-right:6px}
+body.bookOn #logBox{opacity:0;transition:opacity .35s;pointer-events:none}body.bookOn #logBox *{pointer-events:none!important}   /* 153절 (42-479 · K-51): 책이 열린 동안 기록 칸을 숨김(목표 칸 #goalBox와 같은 .35초 · 누름도 막음) — 닫으면 그대로 다시 보임(쌓인 기록은 그대로) */
 #logBox .ln.chat{display:flex;flex-direction:column;align-items:flex-start;padding:0;margin-top:7px;text-shadow:none}
 #logBox .ln.chat b{display:block;margin:0 0 2px 6px;font-size:16px;color:#fff;text-shadow:-1px 0 #2e2012,1px 0 #2e2012,0 -1px #2e2012,0 1px #2e2012,-1px -1px #2e2012,1px 1px #2e2012,-1px 1px #2e2012,1px -1px #2e2012,0 2px 3px rgba(0,0,0,.5)}
 #logBox .ln.chat .bt{max-width:100%;padding:7px 16px 8px;border-radius:20px;font-size:19px;font-weight:600;line-height:1.3;background:#f2c53a;color:#3a2a10;border:2px solid rgba(70,45,20,.55);box-shadow:0 2px 4px rgba(0,0,0,.25);word-break:keep-all;overflow-wrap:anywhere}
@@ -282,6 +283,10 @@ body:has(#townUi.on) #goalBox{display:none}
 #hudPop .r3{font-size:16px;font-weight:600;color:var(--muted);white-space:nowrap}#hudPop .r3 b{color:#3f7a2a}#hudPop .r3 .ng{color:#b5352a}
 #hudPop .st0{display:inline-block;margin-right:4px;padding:2px 9px;border-radius:999px;background:#8a6a3e;color:#fff8e6;font-size:14px;font-weight:700}
 #hudPop .gfx{position:absolute;font-style:normal;font-size:24px;font-weight:800;line-height:1;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #fff8e6;paint-order:stroke fill;color:#2f8a2a;animation:gfxRise 1.2s ease-out both;z-index:2}
+#hudPop{--h:118}#hudPop .in{flex-direction:row;align-items:center;gap:14px;width:auto;padding:0 52px 0 56px}   /* 152절 (42-478 · K-54 · V-11 · 시안 ④ 한 줄): 판의 높이는 #hudTL과 같은 118 · 가로 한 줄 · 틀은 세 조각 그대로(--h로 늘림) */
+#hudPop .r1{gap:10px}#hudPop .r1 img{height:56px}#hudPop .r1 .lb{margin-bottom:3px}#hudPop .r1 b{font-size:28px}
+#hudPop .sep{width:3px;height:44px;background:linear-gradient(transparent,rgba(138,114,88,.55),transparent);flex:none}
+#hudPop .c2{display:flex;flex-direction:column;gap:7px;width:190px}
 #hudTL .gfx.up{color:#2f8a2a}#hudTL .gfx.down{color:#c0392b}
 @keyframes gfxRise{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}12%{opacity:1;transform:translate(-50%,calc(-50% - 4px)) scale(1.05)}100%{opacity:0;transform:translate(-50%,calc(-50% - 34px)) scale(1)}}
 @keyframes gfxFall{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}12%{opacity:1;transform:translate(-50%,calc(-50% + 4px)) scale(1.05)}100%{opacity:0;transform:translate(-50%,calc(-50% + 34px)) scale(1)}}

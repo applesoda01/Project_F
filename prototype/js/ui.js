@@ -152,8 +152,10 @@
     const NI = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null;   // 화-31
     const key = pop + '|' + k + '|' + full + '|' + (NI ? NI.need + '|' + pctOf(NI.expRate) : ''); if (key === popKey) return; popKey = key;
     popEl.classList.toggle('full', full);
-    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` → <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을이에요'}</div>${NI ? `<div class="r4" title="다음 신입이 오는 인구 · 경험자(레벨이 높은 사람)가 올 확률">${NI.need ? `다음 신입까지 <b>${fmt(NI.need)}</b>명` : '다음 주에 신입이 와요'} · 경험자 <b>${pctOf(NI.expRate)}%</b> <em class="tmp">[임시]</em></div>` : ''}</div>`;
-    popEl.title = full ? `인구 ${fmt(pop)}명에서 멈춤 · 민가가 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요` : '';
+    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><i class="sep"></i><div class="c2"><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` → <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을이에요'}</div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div></div></div>`;
+    /* 152절 (42-478 · 시안 v7_1218/V7_1221_hudpop_1_4.png ④): 판은 한 줄(인구 · 가름 줄 · 「[단계] → 다음까지 n명」 위 · 막대 아래) — 「다음 신입까지 n명 · 경험자 n% [임시]」(전의 넷째 줄 .r4)는 판에서 빼고 판에 올리면 게임의 풍선(#gTip)에. 집이 부족할 때의 설명(전의 title)도 같은 풍선의 첫 줄로 */
+    const tt = [full ? `인구 ${fmt(pop)}명에서 멈춤 · 민가가 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요` : '', NI ? `${NI.need ? `다음 신입까지 ${fmt(NI.need)}명` : '다음 주에 신입이 와요'} · 경험자 ${pctOf(NI.expRate)}% [임시]` : ''].filter(Boolean).join('\n');
+    popEl.removeAttribute('title'); if (tt) popEl.setAttribute('data-tt', tt); else popEl.removeAttribute('data-tt');
     if (popLast != null && pop > popLast) { const f = document.createElement('i'), b = popEl.querySelector('.r1 b'); f.className = 'gfx up'; f.textContent = '+' + fmt(pop - popLast);
       if (b) { f.style.left = (b.offsetLeft + b.offsetWidth / 2 + 30) + 'px'; f.style.top = (b.offsetTop + 10) + 'px'; } popEl.appendChild(f); setTimeout(() => f.remove(), 1300); }
     popLast = pop;
