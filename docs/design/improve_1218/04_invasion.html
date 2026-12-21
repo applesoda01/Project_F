@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>04 침공 콘텐츠 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span class="num">04</span><span>이세계 모험가 길드 · 개선 기획</span><span class="tag v">초안 12</span><span class="tag">dev/v6 · 608de052</span><span class="tag">2026-12-18</span><a class="tag" href="index.html" style="text-decoration:none">목록</a></div>
+<h1>침공: 정찰 정보로 하는 배치 · 실시간 전투 · 몬스터 증가 · 공격형 방어 건물</h1><p>준비한 것이 싸움에서 보이게 한다. 기획만 담았고 게임 코드는 고치지 않았다</p></header>
+<p class="mini"><b>이 문서</b><a href="#a1">1 지금</a><a href="#a2">2 배치와 정찰 정보</a><a href="#a3">3 실시간</a><a href="#a4">4 몬스터 수</a><a href="#a5">5 방어 건물</a><a href="#a6">6 참고 영상</a><a href="#a7">7 정할 것</a></p>
+<div class="sum"><b class="h">한 줄 요약</b><p>배치 화면은 정찰로 얻은 <b>몬스터의 특성</b>을 짧게 보여 주어 유저가 유추해 세우게 하고, 싸움은 <b>세 방어선이 동시에 싸우는 실시간</b>으로 바꾸며, 몬스터는 <b>무리마다 다른 종류로 수를 늘리고</b>, 방어 건물은 <b>건설 슬롯을 골라 짓고 자동 공격하게</b> 한다. 한 판의 규칙은 <a href="06_invasion_defense.html">06</a>에 있다.</p></div>
+
+<h2 id="a1">1. 지금 (코드에서 확인한 것)</h2>
+<div class="tw"><table>
+<tr><th>갈래</th><th>지금의 모습</th><th>자리</th></tr>
+<tr><td>흐름</td><td>예고(8주 전) → 대비 의뢰(4주 전) → 모험가 세우기(1주 전) → 방어전 → 정비 → 결과. 첫 침공 16주 · 간격 16주 · 3번</td><td class="src"><code>game_core.js</code> raidWeekly · <code>ui.js</code> rtPrep · rtPlace</td></tr>
+<tr><td>힌트</td><td><b>정찰 1단계를 해야</b> 「유리한 직업」과 「유리」 꼬리표, 선마다 「뚫릴 확률」이 보인다. 정찰 전에는 "정찰하면 유리한 직업이 보입니다" 한 줄뿐</td><td class="src"><code>ui.js:826 · 841</code></td></tr>
+<tr><td>어느 선에 누구를</td><td>알려 주는 글이 없다. 선마다 규칙 한 줄씩(첫 공격 ×2 · 한 번에 3마리 · 마지막 선)만 있고, 「알아서 세우기」는 까닭을 말하지 않는다</td><td class="src">raidAutoPlace <code>game_core.js:4626</code></td></tr>
+<tr><td>전투 계산</td><td>무리(웨이브) 하나를 <b>먼저 끝까지 계산한 뒤</b> 그 기록을 화면에 재생한다. 한 차례(라운드)가 0.42초. 선은 1차 → 2차 → 3차 <b>차례로</b> 싸운다</td><td class="src">raidLineWave · <code>combat.js</code> fightX · <code>defense.js:80</code> RD 0.42</td></tr>
+<tr><td>전투 중 조작</td><td>속도(×1 · ×2 · ×4)와 화면 넘겨 보기뿐. 물약 · 방책 고치기는 무리 사이의 정비 창에서만</td><td class="src">결정 42-233</td></tr>
+<tr><td>몬스터 수</td><td>첫째 무리 = 예고 때의 모험가 수(8명이면 8마리), 둘째 = 그 1.5배(12), 셋째 = 우두머리. 종류는 침공마다 하나(늑대 · 박쥐 · 망령)</td><td class="src">RAID_K <code>game_core.js:4393</code></td></tr>
+<tr><td>방어 건물</td><td>망루(1차 피해 +10 / 20 / 30%) · 돌 방책(방책 내구 +50 / 100 / 150) · 마을 방벽(마을 내구 +30 / 60 / 100). <b>고정된 위치 셋 · 수치 보정만 하고 공격하지 않는다</b></td><td class="src">fort <code>game_core.js:4578</code> · BOARD.ft <code>defense.js:13</code></td></tr>
+</table></div>
+<div class="two">
+<figure class="sh"><img src="../mockups/monkey_1208/V7_1049_E_26_raid_place.png" alt="지금의 모험가 세우기 쪽"><figcaption><span class="lbl now">지금</span> 「모험가 세우기」. 정찰 0단계라 누가 유리한지, 어느 방어선에 누구를 세워야 좋은지 보이지 않는다 (2026-12-16에 찍은 화면)</figcaption></figure>
+<figure class="sh"><img src="../mockups/monkey_1208/V7_1049_E_27_raid_fight.png" alt="지금의 방어전"><figcaption><span class="lbl now">지금</span> 방어전. 3차 방어선이 싸우는 동안 다음 적 8마리는 길에서 기다린다. 한 번에 한 선만 움직인다</figcaption></figure>
+</div>
+<ul class="w"><li>사용자가 느낀 것: ① 준비를 했는데도 어떤 직업을 어디에 세울지 알 수 없다 ② 한 차례씩 주고받는 턴 싸움처럼 보인다 ③ 적이 적어 "몰려온다"는 느낌(물량감)이 없다 ④ 방어 건물이 싸움에서 하는 일이 보이지 않는다.</li></ul>
+
+<h2 id="a2">2. 배치: 정찰 정보를 보고 유저가 유추한다 <span class="st fix">값 · 규칙 고침</span></h2>
+<div class="fact"><b class="h">정해진 것 (2026-12-18 사용자 결정)</b>① 정찰 정보를 보고 <b>유저가 유추해서 배치한다.</b> ② 힌트는 <b>몬스터의 특성만, 간결하게</b> 적는다. ③ 침공 단위의 <b>「유리한 직업 피해 1.5배」를 없앤다.</b> 지금 화면의 「유리한 직업: 궁수」 줄과 「유리」 딱지도 함께 없앤다. ④ 준비 화면의 <b>「뚫릴 확률」 표시를 뺀다</b>(12-21). ⑤ 몬스터는 침공마다 한 종류가 아니라 <b>무리마다 다르게</b> 온다 — 한 판의 흐름과 전투 규칙은 <a href="06_invasion_defense.html">06 침공 디펜스</a>에 있다.</div><div class="tw"><table>
+<tr><th>몬스터</th><th>정찰 정보에 나오는 글</th><th>규칙</th></tr>
+<tr><td><b>늑대</b></td><td>빠름 · 수가 많음</td><td>이동이 빠르고 한 무리의 수가 가장 많다</td></tr>
+<tr><td><b>박쥐</b></td><td>비행 · 화살에 약함</td><td>1 · 2차를 넘어 3차로 바로 온다. 근접 공격이 닿지 않는다. 화살 피해 1.5배 <span class="src">비행은 지금 있는 규칙</span></td></tr>
+<tr><td><b>망령</b></td><td>무기 반감 · 마법에 약함</td><td>칼 · 화살 피해 절반. 마법 · 신성 피해 1.5배 <span class="src">지금 있는 규칙(화면에는 없음)</span></td></tr>
+<tr><td><b>우두머리</b></td><td>체력 높음 · 단단함</td><td>약한 공격이 깎인다</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>정찰</th><th>알게 되는 것</th></tr>
+<tr><td class="c">0단계</td><td>「정체 모를 적」 · 몇 주 뒤에 오는지 · 규모</td></tr>
+<tr><td class="c">1단계</td><td>무엇이 오는지 · <b>몬스터의 특성</b> · 대비도</td></tr>
+<tr><td class="c">2단계</td><td>무리마다 몇 마리인지</td></tr>
+<tr><td class="c">3단계</td><td>우두머리와 그 특성</td></tr>
+</table></div>
+<ul class="k">
+<li>"화살에 약함" "마법에 약함"은 직업이 아니라 <b>공격의 종류</b>에 붙는 규칙이다. 화면은 직업 이름을 말하지 않고, 유저가 "화살 → 궁수 · 망루"를 떠올린다.</li>
+</ul>
+<figure>
+<div class="bkw"><div class="bk" data-ch="리퀘스트" data-subs="리퀘스트,길드 의뢰,침공" data-sub="침공">
+<div class="pg pl">
+  <div class="bt">침공</div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:1.9cqw">박쥐 떼</b><span class="sub1">1주 뒤 · 2번째 침공 · 정찰 ●●○ 2 / 3</span></div>
+  <div class="hh new" style="margin-top:.4cqw">정찰 정보 <small>몬스터의 특성</small></div>
+  <div class="card new" style="padding:.4cqw .8cqw;font-size:1.05cqw;line-height:1.5">
+    <div><b>늑대</b> — 빠름 · 수가 많음</div>
+    <div><b>박쥐</b> — 비행 · 화살에 약함</div>
+    <div><b>망령</b> — 무기 반감 · 마법에 약함</div>
+  </div>
+  <div class="hh" style="margin-top:.4cqw">모험가 <small>세운 6명 · 모두 6명</small></div>
+  <div class="pick"><i class="fc f-rm"></i><span><b>브루노</b> <span class="sub1">도적 Lv 2</span></span><span><span class="tg b">1차</span></span></div>
+  <div class="pick"><i class="fc f-af"></i><span><b>가빈</b> <span class="sub1">궁수 Lv 3</span></span><span><span class="tg b">3차</span></span></div>
+  <div class="pick"><i class="fc f-cf"></i><span><b>카스</b> <span class="sub1">성직자 Lv 2</span></span><span><span class="tg b">2차</span></span></div>
+  <div class="pick"><i class="fc f-mm"></i><span><b>퀸</b> <span class="sub1">마법사 Lv 2</span></span><span><span class="tg b">1차</span></span></div>
+  <div class="pick"><i class="fc f-am"></i><span><b>벤</b> <span class="sub1">궁수 Lv 2</span></span><span><span class="tg b">3차</span></span></div>
+  <div class="pick"><i class="fc f-wm"></i><span><b>실비아</b> <span class="sub1">전사 Lv 2</span></span><span><span class="tg b">2차</span></span></div>
+</div>
+<div class="pg pr">
+  <div class="hh" style="margin-top:0">방어선에 세우기 <small>선마다 4명 · 한 사람은 한 선에만</small></div>
+  <div class="lane"><h6>1차 숲 어귀 </h6>
+    <div class="sl"><div><b>브루노</b>도적 Lv 2</div><div><b>퀸</b>마법사 Lv 2</div><div class="e">빈 칸</div><div class="e">빈 칸</div></div></div>
+  <div class="lane"><h6>2차 다리 </h6>
+    <div class="sl"><div><b>카스</b>성직자 Lv 2</div><div><b>실비아</b>전사 Lv 2</div><div class="e">빈 칸</div><div class="e">빈 칸</div></div></div>
+  <div class="lane"><h6>3차 마을 어귀 </h6>
+    <div class="sl"><div><b>가빈</b>궁수 Lv 3</div><div><b>벤</b>궁수 Lv 2</div><div class="e">빈 칸</div><div class="e">빈 칸</div></div></div>
+  <div style="display:flex;gap:.6cqw;align-items:center;margin-top:.5cqw"><span class="btn">알아서 세우기</span><span class="btn p" style="margin-left:auto">그대로 맞음</span></div>
+</div>
+</div></div>
+<figcaption><b>시안 04-1</b> 「모험가 세우기」 — 정찰을 해낸 상태. 쪽의 구성은 지금 그대로다. 점선 테두리가 바뀌는 곳: 왼쪽 위의 <b>「정찰 정보」</b>에 오는 몬스터의 특성이 한 줄씩 나온다. 방어선마다 있던 「뚫릴 확률」 막대는 없다. 그림의 배치(궁수 둘을 3차에)는 유저가 정보를 보고 정한 예다. 방어선의 그림은 지금의 맵이고, 새 맵(굽이길)의 화면은 <a href="06_invasion_defense.html#a1">06의 움직이는 시안</a>에 있다.</figcaption></figure>
+
+<h2 id="a3">3. 실시간으로 보이는 방어전 <span class="st new">새로 만듦</span></h2>
+<figure>
+<svg viewBox="0 0 900 250" width="100%" role="img" aria-label="지금은 선이 차례로 싸우고, 제안은 세 선이 한꺼번에 흐른다">
+<g font-size="13" font-family="Malgun Gothic,sans-serif">
+<text x="10" y="22" font-weight="700" fill="#6b5d4f">지금 — 웨이브를 먼저 계산하고, 선이 차례로</text>
+<g transform="translate(0,34)"><text x="10" y="18" fill="#6b5d4f">1차</text><text x="10" y="44" fill="#6b5d4f">2차</text><text x="10" y="70" fill="#6b5d4f">3차</text>
+<rect x="50" y="6" width="170" height="16" rx="4" fill="#9a8f80"/><rect x="225" y="32" width="210" height="16" rx="4" fill="#9a8f80"/><rect x="440" y="58" width="150" height="16" rx="4" fill="#9a8f80"/>
+<rect x="595" y="6" width="120" height="68" rx="4" fill="none" stroke="#9a8f80" stroke-dasharray="4 3"/><text x="655" y="45" text-anchor="middle" fill="#6b5d4f">정비 창</text>
+<rect x="720" y="6" width="80" height="16" rx="4" fill="#9a8f80"/><text x="812" y="45" fill="#6b5d4f">…</text>
+<g fill="#6b5d4f" font-size="11"><text x="52" y="-2">0.42초 × 라운드</text></g></g>
+<text x="10" y="150" font-weight="700" fill="#9a5a1e">바꾼 뒤 — 적이 줄지어 오고, 세 방어선이 동시에</text>
+<g transform="translate(0,160)"><text x="10" y="18" fill="#6b5d4f">1차</text><text x="10" y="44" fill="#6b5d4f">2차</text><text x="10" y="70" fill="#6b5d4f">3차</text>
+<rect x="50" y="6" width="520" height="16" rx="4" fill="#c9963e"/><rect x="130" y="32" width="560" height="16" rx="4" fill="#c9963e"/><rect x="250" y="58" width="520" height="16" rx="4" fill="#c9963e"/>
+<g fill="#8a2e1c"><circle cx="60" cy="-6" r="4"/><circle cx="90" cy="-6" r="4"/><circle cx="120" cy="-6" r="4"/><circle cx="150" cy="-6" r="4"/><circle cx="180" cy="-6" r="4"/><circle cx="300" cy="-6" r="4"/><circle cx="330" cy="-6" r="4"/><circle cx="360" cy="-6" r="4"/><circle cx="390" cy="-6" r="4"/><circle cx="420" cy="-6" r="4"/><circle cx="450" cy="-6" r="4"/><circle cx="640" cy="-6" r="8"/></g>
+<text x="660" y="-2" fill="#8a2e1c" font-size="11">우두머리</text><text x="780" y="45" fill="#6b5d4f">지원 선택</text></g>
+</g></svg>
+<figcaption><b>그림 04-A</b> 위: 지금. 한 방어선이 끝나야 다음 방어선이 움직이고 무리 사이에 정비 창이 선다. 아래: 바꾼 뒤. 붉은 점(적이 나오는 때)이 이어지고, 1차를 빠져나간 적이 2차에 닿는 동안에도 1차는 계속 싸운다. 무리 사이에는 지원을 고른다.</figcaption></figure>
+<div class="vs"><div class="now"><h4>지금</h4><ul><li>무리를 <b>먼저 계산하고</b> 0.42초씩 재생한다</li><li>한 방어선이 끝나야 다음 방어선이 싸운다</li><li>무리 사이에 정비 창(물약 · 방책 고치기)</li></ul></div><div class="new"><h4>바꾼 뒤</h4><ul><li>전투 계산도 <b>실시간</b>으로 한다(0.1초 박자 · 정해진 박자라 시뮬레이터도 같은 결과)</li><li><b>세 방어선이 동시에</b> 싸운다. 적은 줄지어 온다</li><li>모험가 · 적 · 건물마다 공격 속도 · 사거리 · 이동 속도를 가진다</li><li>무리 사이에는 정비 창 대신 <b>지원 셋 가운데 하나</b>를 고른다</li></ul></div></div>
+<ul class="k"><li>방어선이 붙잡는 수 · 우두머리 · 패배 조건 · 지원의 종류는 <a href="06_invasion_defense.html#a3">06의 3절</a>에 있다.</li><li>보는 시간: 지금은 무리마다 20 ~ 40초 + 정비 창. 바꾼 뒤는 <b>한 판 90 ~ 120초</b>(×1 기준 · 가정값).</li><li>화면은 <a href="06_invasion_defense.html#a1">06의 움직이는 시안</a> 「방어전」 장면이다.</li></ul>
+<ul class="w"><li>규칙 · 밸런스 · 검증 도구를 다시 맞춰야 한다. 결정 42-233("전투 중 조작은 속도와 넘겨 보기뿐")에 지원 선택이 더해진다.</li></ul>
+
+<h2 id="a4">4. 몬스터 수 늘리기 <span class="st fix">값 · 규칙 고침</span></h2>
+<div class="tw"><table>
+<tr><th></th><th>지금 (모험가 8명 기준)</th><th>바꾼 뒤 (가정값 · 임시 구성)</th></tr>
+<tr><td>첫째 무리</td><td>8마리</td><td><b>늑대 32마리</b></td></tr>
+<tr><td>둘째 무리</td><td>12마리</td><td><b>박쥐 16마리</b></td></tr>
+<tr><td>셋째 무리</td><td>우두머리 1</td><td><b>망령 16마리</b></td></tr>
+<tr><td>우두머리</td><td>—</td><td><b>우두머리 1</b> (침공마다 다름)</td></tr>
+<tr><td>종류</td><td>침공마다 하나 (이름 · 그림만 다름)</td><td><b>무리마다 다름</b></td></tr>
+</table></div>
+<ul class="k"><li>수를 늘리는 만큼 <b>한 마리의 체력을 낮춘다.</b> 몰려오는 느낌(물량감)을 얻고, 범위 공격(파이어볼 · 마법탑)의 값이 살아난다. 지금은 8마리라 파이어볼과 연사의 차이가 눈에 띄지 않는다.</li><li>몬스터의 특성과 구성(임시 · 최종)은 <a href="06_invasion_defense.html#a4">06의 4절</a>에 있다. 위의 수는 06의 움직이는 시안에 쓴 값이다.</li></ul>
+<ul class="w"><li>화면: 한 화면에 적이 30마리 넘게 선다. 지금 그리기(캔버스 · 시트 16장면)는 감당하지만, 유니티로 옮길 때의 기준(동시에 80마리)을 따로 적어 둔다.</li><li>피해 숫자가 많이 뜬다. 숫자 글자를 줄이거나 수가 많은 늑대는 숫자 없이 쓰러지는 모습만 보인다.</li></ul>
+
+<h2 id="a5">5. 방어 건물: 건설 슬롯 선택 · 자동 공격 <span class="st fix">값 · 규칙 고침</span></h2>
+<div class="vs"><div class="now"><h4>지금</h4><ul><li>건물 셋 · 위치 셋이 <b>고정</b>되어 있다</li><li>피해 +10% · 내구 +50 같은 <b>수치 보정</b>뿐. 전투에서 직접 움직이지 않는다</li><li>지어도 무엇이 나아졌는지 결과 창의 한 줄로만 안다</li></ul></div><div class="new"><h4>바꾼 뒤</h4><ul><li>새 맵(굽이길)의 <b>건설 슬롯 7곳</b> 가운데 골라 짓는다</li><li>건물이 <b>사거리 안의 적을 자동 공격한다</b></li><li>"화살에 약함" "마법에 약함"은 건물의 공격에도 똑같이 적용된다</li></ul></div></div>
+<div class="tw"><table>
+<tr><th>건물</th><th>지금</th><th>제안: 하는 일</th><th>값 (가정 · Lv 1 / 2 / 3)</th><th>비용</th></tr>
+<tr><td><b>망루</b></td><td>1차 피해 +10 / 20 / 30%</td><td>사거리 안의 적 하나에게 화살. 박쥐(비행)도 맞힌다</td><td>2초마다 15 / 25 / 40</td><td>150 / 300 / 600G <span class="src">지금 값</span></td></tr>
+<tr><td><b>돌 방책</b></td><td>방책 내구 +50 / 100 / 150</td><td>길을 막아 적을 멈춰 세운다. 부서지기 전에는 지나가지 못한다</td><td>내구 150 / 200 / 250</td><td>지금 값</td></tr>
+<tr><td><b>마을 방벽</b></td><td>마을 내구 +30 / 60 / 100</td><td>그대로 (최종 방어)</td><td>지금 값</td><td>지금 값</td></tr>
+<tr><td><b>가시 함정</b> <span class="st new">새로</span></td><td>— (대비 의뢰 ⑤ 함정이 비슷)</td><td>밟는 적이 느려지고 다친다. 판마다 한 번 터지는 함정을 <b>남는 건물</b>로</td><td>지나는 적 이동 속도 −40% · 초마다 5 / 8 / 12</td><td>100 / 200 / 400G</td></tr>
+<tr><td><b>마법탑</b> <span class="st new">새로</span></td><td>—</td><td>둥근 범위의 적 모두에게 피해. 망령에게 잘 듣는다</td><td>4초마다 범위 10 / 16 / 24</td><td>200 / 400 / 800G</td></tr>
+<tr><td><b>치유소</b> <span class="st new">새로</span></td><td>—</td><td>가까운 선의 아군을 조금씩 고친다</td><td>초마다 최대 체력의 1 / 1.5 / 2%</td><td>200 / 400 / 800G</td></tr>
+</table></div>
+<ul class="k"><li><b>어디에 짓느냐가 중요하다.</b> 굽이 사이의 자리는 위아래 두 길에 모두 닿고, 굽이 안쪽의 자리는 적이 굽이를 도는 동안 계속 닿는다(<a href="06_invasion_defense.html#a5">06의 5절</a>). 슬롯의 자리는 맵 그림을 그릴 때 맞춘다.</li><li>침공 한 번에 지을 수 있는 건물은 <b>길드 등급 + 2채</b>(F급 2 · E급 3)로 묶어, 다 짓지 못하고 고르게 한다.</li><li>지은 건물은 침공에서 져도 남는다(지금 규칙). 부서지지 않게 두고, 대신 <b>위치를 옮기려면 허물고 다시</b> 짓는다(지은 값의 절반을 돌려받음).</li><li>화면은 <a href="06_invasion_defense.html#a1">06의 움직이는 시안</a> 「건설」 장면이다.</li></ul>
+
+<h2 id="a6">6. 참고 영상에서 가져올 것</h2>
+<div class="tw"><table>
+<tr><th>영상</th><th>확인한 것</th><th>가져올 것</th><th>우리 식으로</th></tr>
+<tr><td><a href="https://youtu.be/5CzeEH-kqbA?si=XWRFynCLx4tVdlxU&t=128">가우스TV — 디펜스 게임 CBT 소개 영상 (2:08부터)</a></td><td>제목만 확인했다(영상 안의 장면은 보지 못했다)</td><td>쉼 없이 몰려오는 적 · 배치한 유닛이 저절로 싸우는 실시간 디펜스의 구조</td><td>3절의 실시간 · 4절의 몬스터 수</td></tr>
+<tr><td><a href="https://youtube.com/shorts/5vvSMVWDC5U?si=SF7VxUJhSbuREdhl">킹샷 — 타워 배치</a></td><td>제목만 확인했다. 사용자의 메모: "타워 배치 기능 등"</td><td>길가의 <b>정해진 슬롯</b>에 타워를 골라 짓고, 타워가 자동 공격한다</td><td>5절의 건설 슬롯 7곳 · 공격형 방어 건물</td></tr>
+</table></div>
+<ul class="w"><li>두 영상은 이 기획서를 쓰는 동안 재생해 볼 수 없었다. 위의 "가져올 것"은 제목 · 사용자의 메모 · 장르의 일반적인 구조에서 적은 것이라, <b>영상의 어느 장면을 닮게 할지는 사용자가 한 번 짚어 주어야 한다</b>(7절 ☐).</li></ul>
+
+<h2 id="a7">7. 정할 것</h2>
+<div class="tw"><table>
+<tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr>
+<tr><td>힌트</td><td><b>몬스터의 특성만 · 간결하게</b> <span class="pick">정해짐 12-18</span></td><td>2절</td></tr>
+<tr><td>준비 화면의 「뚫릴 확률」 표시</td><td><b>뺀다</b> <span class="pick">정해짐 12-21</span></td><td>모험가 세우기의 방어선마다 있는 막대와 숫자</td></tr>
+<tr><td>침공 단위의 「유리한 직업 1.5배」와 그 표시</td><td><b>없앤다</b> <span class="pick">정해짐 12-18</span></td><td>공격의 종류에 붙는 약점으로 바꾼다(2절 · 06)</td></tr>
+<tr><td>참고 영상의 어느 장면</td><td>사용자가 짚음</td><td>6절</td></tr>
+</table></div>
+<nav class="foot"><a href="03_schedule.html">← 03 모험가 일정의 기준</a><a href="index.html">목록</a><a href="05_yardstick.html">05 육성 지표 →</a></nav>
+</div><script src="mock.js"></script></body></html>

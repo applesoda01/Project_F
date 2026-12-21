@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 장부의 모험가 육성 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span class="num">02</span><span>이세계 모험가 길드 · 개선 기획</span><span class="tag v">초안 7</span><span class="tag">dev/v6 · 608de052</span><span class="tag">2026-12-18</span><a class="tag" href="index.html" style="text-decoration:none">목록</a></div>
+<h1>장부의 모험가 육성: 오른쪽 한 페이지에 길드의 이달을</h1><p>「모험가 보기」의 오른쪽 장만 바꾼다. 한 사람씩의 글 목록 → 길드 오각형 그래프 + 리나의 보고 세 줄</p></header>
+<p class="mini"><b>이 문서</b><a href="#a1">1 지금</a><a href="#a2">2 바꾸는 것</a><a href="#a3">3 시안</a><a href="#a4">4 그래프의 기준</a><a href="#a5">5 보고의 규칙</a></p>
+<div class="sum"><b class="h">한 줄 요약</b><p>오른쪽 장의 모험가 여덟 줄을 <b>길드 오각형 그래프 하나</b>(능력치 합계 + 이달 오른 값)와 <b>리나의 보고 세 줄</b>(최고 성장 · 주목 · 성장 정체)로 바꾼다. 화면의 글은 필수만 둔다.</p></div>
+<div class="fact"><b class="h">정해진 것 (2026-12-18 사용자 결정)</b>① 장부의 「모험가 보기」는 <b>오른쪽 한 페이지</b>를 유지한다 ② 길드 오각형 그래프는 <b>능력치 합산 + 이달 오른 값</b>으로 그린다 ③ <b>화면의 글은 필수 정보만</b> 둔다 ④ 개인의 능력치는 모험가 카드에서 본다</div>
+
+<h2 id="a1">1. 지금</h2>
+<div class="two">
+<figure class="sh"><img src="img/now_ledger_adv.jpg" alt="지금의 장부 모험가 보기"><figcaption><span class="lbl now">지금</span> 경영 → 장부 → 「모험가 보기」 (2026-12-18에 dev/v6을 돌려 찍음 · 6월 결산). <b>왼쪽 장은 수입 · 지출 표 그대로</b>이고, 오른쪽 장만 모험가 목록으로 바뀐다</figcaption></figure>
+<figure class="sh"><img src="../mockups/monkey_1208/V7_1049_E_18_ledger.png" alt="장부의 요약 보기"><figcaption><span class="lbl now">지금</span> 같은 쪽의 「요약 보기」(2026-12-16에 찍은 화면). 오른쪽 장은 순이익 그래프 · 길드 승급 · 「길드 기록」 버튼이다. 「모험가 보기」는 이 오른쪽 장의 자리를 쓴다. 장부 쪽의 실제 시안은 <code>mockups/v7_1218/V7_1218_ledger_type_v2.png</code></figcaption></figure>
+</div>
+<ul class="w">
+<li>장부의 「모험가 보기」는 <b>오른쪽 한 페이지</b>다. 왼쪽 장은 수입 · 지출 표 그대로이고, 오른쪽 장만 순이익 그래프와 모험가 목록 사이에서 바뀐다(<code>ui.js:1902 · 1915</code>).</li>
+<li>오른쪽 장은 모험가마다 한 줄의 글이다. <b>여덟 줄을 다 읽고 머릿속으로 더해야</b> "이달 길드가 어느 쪽으로 컸나"가 나온다. 누구를 봐야 하는지도 알려 주지 않는다.</li>
+<li>쓸 기록은 이미 있다: 지난달의 모험가별 능력치 성장량(<code>s.lastMonth.advs</code>)과 지난 8주의 성장 요인(<code>a.grew</code>).</li>
+</ul>
+
+<h2 id="a2">2. 바꾸는 것 <span class="st fix">값 · 규칙 고침</span></h2>
+<div class="tw"><table>
+<tr><th>오른쪽 장의 칸</th><th>내용</th><th>누르면</th></tr>
+<tr><td>요약 한 줄</td><td>레벨 업 · 승급 · 새 얼굴 · 성공한 원정 <span class="src">지금 그대로</span></td><td>—</td></tr>
+<tr><td><b>길드 오각형 그래프</b></td><td>도형 = 길드원 능력치의 합계 · 점선 = 지난달 · 꼭짓점의 +n = 이달 오른 값</td><td>—</td></tr>
+<tr><td><b>리나의 보고 세 줄</b></td><td>최고 성장 · 주목 · 성장 정체 — 한 줄에 한 명, 이유는 한 마디</td><td>이름 → 그 모험가의 카드</td></tr>
+<tr><td>「길드 기록」 버튼</td><td><span class="src">지금 그대로</span></td><td>—</td></tr>
+</table></div>
+<ul class="k"><li>왼쪽 장(수입 · 지출 표)은 지금 그대로다.</li></ul>
+
+<h2 id="a3">3. 시안</h2>
+<figure>
+<div class="bkw"><div class="bk" data-ch="경영" data-subs="장부,소재 관리,천막,도감" data-sub="장부">
+<div class="pg pl">
+  <div class="bt">경영</div>
+  <div class="lgt">
+    <div class="hd"><span class="lgb"><span>요약 보기</span><span class="on">모험가 보기</span></span><span>지난달</span><span>이번 달</span></div>
+    <div class="sc">수입</div>
+    <div><span>의뢰 수수료</span><span>160G</span><span>34G</span></div>
+    <div><span>식사 판매</span><span>0G</span><span>0G</span></div>
+    <div><span>마을 가게에 놓친 돈</span><span>6번 · 12G</span><span>1번 · 2G</span></div>
+    <div><span>여관에 놓친 돈</span><span>11명 · 22G</span><span>7명 · 14G</span></div>
+    <div><span>놀 거리</span><span>57G</span><span>21G</span></div>
+    <div class="sm i"><span>수입 합계</span><span>217G</span><span>55G</span></div>
+    <div class="sc o">지출</div>
+    <div class="sm"><span>지출 합계</span><span class="ng">0G</span><span class="ng">0G</span></div>
+    <div class="net"><span>순이익</span><span>217G</span><span>55G</span></div>
+  </div>
+  <p class="mut" style="margin-top:1.2cqw;text-align:center">왼쪽 장은 지금 그대로</p>
+</div>
+<div class="pg pr">
+  <div class="hh" style="margin-top:0">6월 모험가 <small>지난 결산 때의 한 달</small></div>
+  <div class="mut">레벨 업 <b>4</b>명 · 승급 <b>0</b>명 · 새 얼굴 <b>0</b>명 · 성공한 원정 <b>37</b>건</div>
+  <div class="new" style="margin:.4cqw 0 .2cqw;text-align:center">
+    <svg class="rad" style="width:78%" data-max="120" data-v="94,84,80,104,79" data-b="84,80,77,104,75" data-d="10,4,3,0,4"></svg>
+  </div>
+  <div class="rpt new" style="margin-top:.5cqw">
+    <div><span class="tg">최고 성장</span><i class="fc f-wm"></i><span><span class="lk">아론</span><small>힘 +3 · 민첩 +3</small></span><b class="v up">+6</b></div>
+    <div><span class="tg g">주목</span><i class="fc f-cf"></i><span><span class="lk">헤라</span><small>나눌 점수 3</small></span><b class="v">+3</b></div>
+    <div><span class="tg rd">성장 정체</span><i class="fc f-cf"></i><span><span class="lk">조엘</span><small>맞는 의뢰 없음</small></span><b class="v dn">0</b></div>
+  </div>
+  <div class="ctr" style="margin-top:.8cqw"><span class="btn sq">길드 기록</span></div>
+</div>
+</div></div>
+<figcaption><b>시안 02-A</b> 「모험가 보기」. 왼쪽 장은 지금 그대로이고, 점선 테두리가 오른쪽 장에 새로 넣는 것이다. 1절의 "지금" 화면과 같은 6월 결산을 옮겼다(이달 오른 값은 실제 값, 능력치 합계는 예시). 글자는 문서에서 읽기 좋게 실제보다 크게 그렸다.</figcaption></figure>
+<div class="tw"><table>
+<tr><th>화면의 글</th><th>뜻</th></tr>
+<tr><td>꼭짓점의 "힘 94"</td><td>길드원 여덟 명의 힘을 더한 값</td></tr>
+<tr><td>그 아래의 초록 "+10"</td><td>이달에 길드 전체에서 힘이 오른 값. 0이면 회색 "±0"</td></tr>
+<tr><td>점선</td><td>지난달의 합계. 채운 도형 위에 그려 가려지지 않는다. 도형의 가장자리와 점선 사이가 이달에 큰 만큼이다</td></tr>
+<tr><td>보고 세 줄</td><td>딱지 · 얼굴 · 이름 · 이유 한 마디 · 이달 성장 합계. 이름을 누르면 모험가 카드</td></tr>
+</table></div>
+
+<h2 id="a4">4. 그래프의 기준: 능력치 합산 + 이달 오른 값 <span class="pick">정해짐 12-18</span></h2>
+<figure>
+<div class="bkw" style="padding:1.6cqw 0"><div class="bk plain"><div class="g3" style="grid-template-columns:minmax(0,34cqw) minmax(0,30cqw);justify-content:center;align-items:center">
+<div><svg class="rad" data-max="120" data-v="94,84,80,104,79" data-b="84,80,77,104,75" data-d="10,4,3,0,4"></svg></div>
+<div style="font-size:1.2cqw;line-height:1.7">
+  <div><i class="sw" style="background:rgba(168,64,28,.45);border:.1cqw solid #a8401c"></i> <b>채운 도형</b> — 길드원 능력치의 합계(지금)</div>
+  <div><i class="sw" style="background:none;border:.14cqw dashed #2f2218"></i> <b>점선</b> — 지난달의 합계</div>
+  <div><b style="color:#3f7a2c">+10</b> — 이달에 오른 값</div>
+  <div><b style="color:#9a8f80">±0</b> — 이달에 오르지 않음</div>
+</div>
+</div></div></div>
+<figcaption><b>시안 02-1</b> 그래프 하나에 담는 것. 6월 결산의 예(이달 오른 값은 실제 값, 합계는 예시).</figcaption></figure>
+<div class="tw"><table>
+<tr><th>그리는 것</th><th>어떻게 구하나</th><th>무엇을 읽나</th></tr>
+<tr><td>채운 도형 — 꼭짓점의 "힘 94"</td><td>길드원 전원의 그 능력치를 더한다(장비를 뺀 본래 값)</td><td>우리 길드가 <b>어느 능력이 높고 낮은가.</b> 위 예: 정신이 가장 높고(성직자가 셋) 기교 · 지력이 낮다</td></tr>
+<tr><td>초록 글자 — "+10"</td><td>이달에 길드 전체에서 그 능력이 오른 값의 합(<code>s.lastMonth.advs[].st</code>)</td><td><b>이달 어디가 컸는가.</b> 위 예: 힘이 +10으로 가장 많이 컸고 정신은 오르지 않았다</td></tr>
+<tr><td>점선</td><td>지금의 합계 − 이달 오른 값</td><td>도형의 가장자리와 점선 사이가 이달에 큰 만큼이다</td></tr>
+</table></div>
+<ul class="k">
+<li><b>도형은 합계로, 이달의 움직임은 숫자로</b> 함께 보인다.</li>
+<li>새 모험가가 오면 합계가 커진다. 그달의 "+n"에는 넣지 않는다(키워서 오른 값만 센다).</li>
+</ul>
+
+<h2 id="a5">5. 리나의 보고: 누구를 고르나 (가정)</h2>
+<div class="tw"><table>
+<tr><th>줄</th><th>고르는 규칙</th><th>해당자가 없으면</th></tr>
+<tr><td><b>최고 성장</b></td><td>이달 능력치 다섯의 성장 합계가 가장 큰 모험가</td><td>모두 0이면 줄을 숨긴다</td></tr>
+<tr><td><b>주목</b></td><td>먼저 해당하는 한 명: ① 나눌 점수가 남음 ② 전직 조건까지 능력치 5 이내 ③ 새 적성 등급 · 성장형이 공개됨(<a href="05_yardstick.html">05</a>) ④ 새 얼굴</td><td>줄을 숨긴다</td></tr>
+<tr><td><b>성장 정체</b></td><td>4주 동안 성장 0인 모험가. 이유 한 마디: 부상 · 맞는 의뢰 없음 · 원정 0건</td><td>줄을 숨긴다</td></tr>
+</table></div>
+<nav class="foot"><a href="01_quiet.html">← 01 던전 · 상단 끄기</a><a href="index.html">목록</a><a href="03_schedule.html">03 모험가 일정의 기준 →</a></nav>
+</div><script src="mock.js"></script></body></html>

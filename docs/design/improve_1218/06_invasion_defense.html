@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 침공 디펜스 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css">
+<style>.demo{width:100%;aspect-ratio:1500/1075;border:0;border-radius:10px;background:#1d1611}</style></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span class="num">06</span><span>이세계 모험가 길드 · 개선 기획</span><span class="tag v">초안 10</span><span class="tag">dev/v6 · 608de052</span><span class="tag">2026-12-18</span><a class="tag" href="index.html" style="text-decoration:none">목록</a></div>
+<h1>침공 디펜스: 추천안으로 본 한 판</h1><p>내가 키운 모험가로 막는다. 무리를 막을 때마다 무작위 지원 가운데 하나를 고른다</p></header>
+<p class="mini"><b>이 문서</b><a href="#a1">1 움직이는 시안</a><a href="#a2">2 두 게임에서 가져온 것</a><a href="#a3">3 한 판의 규칙</a><a href="#a4">4 몬스터</a><a href="#a5">5 새 맵</a><a href="#a6">6 정할 것</a></p>
+<div class="sum"><b class="h">한 줄 요약</b><p>배치하고 구경하는 싸움을 <b>싸움 도중에 계속 결정하는 싸움</b>으로 바꾼다. 유닛은 <b>내가 키운 모험가 그대로</b>이고, 운은 유닛이 아니라 <b>무리 사이에 고르는 지원</b>에 둔다.</p></div>
+<div class="fact"><b class="h">정해진 것 (2026-12-18 · 12-21 사용자 결정)</b>① 전투에 나가는 유닛은 <b>내 모험가 그대로</b> ② 한 침공에 몬스터가 섞여 오고(임시: 늑대 → 박쥐 → 망령), 우두머리만 침공마다 다르다 ③ 침공 단위의 <b>「유리한 직업 피해 1.5배」를 없앤다</b> ④ 힌트는 <b>몬스터의 특성만, 간결하게</b> ⑤ 맵과 전투 방식은 「디펜스 게임의 폭군이 되었다」의 형태를, 진행은 운빨존많겜류의 방식을 가져온다 ⑥ 싸움 도중에 하는 일은 <b>무리를 막을 때마다 지원 셋 가운데 하나를 고르는 것</b> ⑦ 패배 조건은 <b>마을 내구 0</b> ⑧ <b>맵은 새로 만든다</b> — 구조는 <b>굽이길</b></div>
+<h2 id="a1">1. 움직이는 시안 — 한 판의 흐름</h2>
+<iframe class="demo" src="06_demo.html" title="침공 한 판의 움직이는 시안"></iframe>
+<p><a href="06_demo.html">새 창에서 크게 보기</a> · 저절로 재생된다(약 2분 30초). 아래 버튼으로 일시정지 · 속도(×1 · ×2 · ×4) · 장면 이동을 한다.</p>
+<div class="tw"><table>
+<tr><th>장면</th><th>유저가 하는 일</th><th>화면</th></tr>
+<tr><td class="c">① 예고</td><td>없음 — 리나가 알린다</td><td>로비 · 대화창</td></tr>
+<tr><td class="c">② 정찰</td><td>정찰을 보낸다. 단계마다 몬스터의 특성 · 수 · 우두머리를 알게 된다</td><td>책의 「침공」 쪽 — 정찰 정보는 몬스터 특성만 한 줄씩</td></tr>
+<tr><td class="c">③ 건설</td><td>건설 슬롯을 골라 방어 건물을 짓는다</td><td>싸움터</td></tr>
+<tr><td class="c">④ 배치</td><td>방어선 셋에 모험가 여덟을 모두 세운다</td><td>책의 「모험가 세우기」</td></tr>
+<tr><td class="c">⑤ 방어전</td><td>무리를 막을 때마다 <b>지원 셋 가운데 하나</b>를 고른다</td><td>굽이길 싸움터 전체 — 세 방어선이 동시에 싸운다</td></tr>
+<tr><td class="c">⑥ 결과</td><td>없음</td><td>완승 / 신승 / 패배 · 무리마다 활약한 모험가 · 고른 지원</td></tr>
+</table></div>
+<ul class="w">
+<li>시안은 모험가와 몬스터의 스프라이트 · 책의 화면 구성을 읽어 그렸다. <b>게임 코드가 아니다.</b> 방어전은 3절의 규칙대로 시안 안에서 계산하며, 숫자는 흐름을 보이기 위한 가정값이다.</li>
+<li>시안에서는 지원 고르기를 <b>저절로</b> 한다. 실제로는 유저가 누른다.</li>
+<li>시안의 맵은 새로 정한 <b>굽이길의 구조도</b>다(5절). 배경 그림은 새로 그려야 한다. 마법탑 · 가시 함정도 그림이 없어 임시로 표시했다.</li>
+</ul>
+
+<h2 id="a2">2. 두 게임에서 가져온 것</h2>
+<div class="tw"><table>
+<tr><th>게임</th><th>가져온 것</th><th>이 게임에서의 모습</th></tr>
+<tr><td><b>디펜스 게임의 폭군이 되었다</b><br><span class="src">맵 · 전투 방식</span></td><td><b>성벽 위의 지원 사격</b> · 지휘관은 싸우지 않음 · 싸우기 전에 오는 적을 확인</td><td>일제 사격이 지원의 한 가지로 나온다 · 마스터는 싸우지 않고 지원만 고른다</td></tr>
+<tr><td><b>운빨존많겜</b><br><span class="src">진행 방식</span></td><td>싸움 도중에 <b>계속 손이 가는 것</b> · <b>운</b>에 따라 판마다 전개가 달라지는 것</td><td>무리를 막을 때마다 <b>무작위 지원 셋 가운데 하나</b>를 고른다</td></tr>
+</table></div>
+<ul class="w"><li>「폭군」의 내용은 공개된 시연 기사로 확인한 것이다(주신 영상은 재생하지 못했다). 영상의 장면과 다른 점이 있으면 알려 주면 맞춘다.</li></ul>
+
+<h2 id="a3">3. 한 판의 규칙 (가정값) <span class="st new">새로 만듦</span></h2>
+<p>싸움은 <b>배치와 방어 건물</b>이 한다. 마스터가 싸움 도중에 하는 일은 <b>무리를 막을 때마다 지원을 고르는 것 하나</b>다(한 판에 세 번).</p>
+<div class="tw"><table>
+<tr><th>규칙</th><th>내용</th></tr>
+<tr><td><b>지원 선택</b> <span class="pick">정해짐 12-21</span></td><td>무리를 하나 막을 때마다 <b>지원 셋이 무작위로</b> 나오고 하나를 고른다(그 판 동안만). 예: 화살촉 보급(화살 피해 +40%) · 성수 살포(마법 피해 +40%) · 급소 표식 · <b>일제 사격</b>(다음 무리가 마을 앞에 닿으면 화살을 퍼부음) · <b>독려</b>(다음 무리 동안 공격 속도 ↑) · 응급 치료 · 방책 수리 · 성벽 보강</td></tr>
+<tr><td><b>동시 진행 · 붙잡는 수</b></td><td>세 방어선이 동시에 싸운다. 방어선이 붙잡을 수 있는 적의 수(전사 2 · 그 밖 1)를 넘은 적은 다음 방어선으로 간다</td></tr>
+<tr><td><b>우두머리</b></td><td>한 방어선에서 5초 싸운 뒤 밀고 지나간다. 3차에서는 끝까지 싸운다</td></tr>
+<tr><td><b>패배 조건</b> <span class="pick">정해짐 12-21</span></td><td>마을 내구가 0(지금 그대로). 방어선을 넘은 적 한 마리마다 마을이 다친다</td></tr>
+</table></div>
+<ul class="k">
+<li>모험가 여덟 명은 <b>처음에 모두 세운다.</b></li>
+<li>그래서 승패는 <b>싸우기 전의 결정</b>(정찰 · 건설 · 배치)과 <b>무리 사이의 지원 선택</b>으로 갈린다.</li>
+<li><b>정찰이 싸움 도중에도 쓰인다.</b> 다음 무리가 박쥐(비행 · 화살에 약함)인 것을 알면 지원에서 「화살촉 보급」을 고르고, 망령 앞에서는 「성수 살포」를 고른다. 정찰을 안 했으면 모르고 골라야 한다.</li>
+<li><b>판마다 달라지는 것</b>: 나오는 지원 셋이 무작위다. 같은 침공이라도 어떤 지원이 나왔느냐에 따라 전개가 달라진다.</li>
+<li>※ 지금의 "먼저 계산하고 재생한다"를 실시간 계산으로 바꾸는 것이 전제다. 가장 큰 작업이고, 밸런스를 처음부터 다시 재야 한다.</li>
+</ul>
+
+<h2 id="a4">4. 몬스터 — 특성만, 간결하게</h2>
+<div class="tw"><table>
+<tr><th>몬스터</th><th>정찰 정보에 나오는 글</th><th>규칙</th></tr>
+<tr><td><b>늑대</b></td><td>빠름 · 수가 많음</td><td>이동이 빠르고 한 무리의 수가 가장 많다</td></tr>
+<tr><td><b>박쥐</b></td><td>비행 · 화살에 약함</td><td>1 · 2차를 넘어 3차로 바로 온다. 근접 공격이 닿지 않는다. 화살 피해 1.5배</td></tr>
+<tr><td><b>망령</b></td><td>무기 반감 · 마법에 약함</td><td>칼 · 화살 피해 절반. 마법 · 신성 피해 1.5배</td></tr>
+<tr><td><b>우두머리</b></td><td>체력 높음 · 단단함</td><td>약한 공격이 깎인다(마법은 그대로). 방어선을 밀고 지나간다</td></tr>
+</table></div>
+<ul class="k">
+<li>정찰 정보는 이 한 줄이다. 어느 직업을 어디에 세울지는 유저가 이것을 보고 정한다.</li>
+<li>침공 단위의 「유리한 직업 피해 1.5배」는 없앤다. 위 표의 "화살에 약함" "마법에 약함"은 직업이 아니라 <b>공격의 종류</b>에 붙는 규칙이라 망루 · 마법탑에도 똑같이 적용된다.</li>
+<li><b>(임시) 구성</b>: 모든 침공에서 첫째 무리 늑대 → 둘째 박쥐 → 셋째 망령. 우두머리만 1번째 우두머리 늑대 · 2번째 우두머리 박쥐 · 3번째 우두머리 망령. 그림과 규칙은 이미 있다.</li>
+<li><b>(최종) 구성</b>: "늑대 떼" 같은 컨셉은 유지하고 그 안에 특성이 다른 몬스터를 둔다 — 예: 늑대(빠름) · 까마귀(비행) · 멧돼지 · 곰(단단함) · 우두머리 늑대. 스프라이트는 이미 있고, 구성표는 따로 정한다.</li>
+</ul>
+
+<h2 id="a5">5. 새 맵 <span class="st new">새로 만듦</span></h2>
+<div class="fact"><b class="h">정해진 것 (2026-12-21)</b><b>맵은 새로 만든다.</b> 구조는 <b>굽이길</b> — 긴 외길이 굽이치며 마을로 온다. 움직이는 시안(1절)이 이 구조다.</div>
+<figure style="max-width:560px;margin:0 auto"><svg viewBox="0 0 360 240" width="100%" role="img"><defs><marker id="mar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9z" fill="#8a2e1c"/></marker></defs><rect width="360" height="240" rx="10" fill="#8fb36b"/><path d="M0 60 C120 90 240 20 360 70" fill="none" stroke="#6fa8cf" stroke-width="14"/>
+<path d="M20 40 L290 40 C330 40 330 110 290 110 L90 110 C40 110 40 190 90 190 L300 190" fill="none" stroke="#b98f5a" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 40 L290 40 C330 40 330 110 290 110 L90 110 C40 110 40 190 90 190 L300 190" fill="none" stroke="#e2c79a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="30" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3b2a1e" stroke="#f4ecd8" stroke-width="3" paint-order="stroke">숲</text><g transform="translate(170,40) rotate(90)"><rect x="-5" y="-24" width="10" height="48" rx="4" fill="#2f7f76" stroke="#fff" stroke-width="2"/></g><text x="170" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">1</text><g transform="translate(190,110) rotate(90)"><rect x="-5" y="-24" width="10" height="48" rx="4" fill="#2f7f76" stroke="#fff" stroke-width="2"/></g><text x="190" y="115" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">2</text><g transform="translate(250,190) rotate(90)"><rect x="-5" y="-24" width="10" height="48" rx="4" fill="#2f7f76" stroke="#fff" stroke-width="2"/></g><text x="250" y="195" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">3</text>
+<circle cx="190" cy="75" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="120" cy="75" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="260" cy="75" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="160" cy="150" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="230" cy="150" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="300" cy="150" r="9" fill="rgba(255,231,163,.55)" stroke="#a8792a" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M20 52 C120 120 200 160 246 176" fill="none" stroke="#6b4a8a" stroke-width="2.5" stroke-dasharray="7 5"/><text x="70" y="150" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4a2e6a" stroke="#f4ecd8" stroke-width="3" paint-order="stroke">하늘길</text><g transform="translate(330,190)"><rect x="-22" y="-10" width="44" height="26" rx="3" fill="#efe3c8" stroke="#5a3a22" stroke-width="2"/><path d="M-27 -10L0 -30L27 -10z" fill="#a8401c" stroke="#5a3a22" stroke-width="2"/><text y="12" text-anchor="middle" font-size="13" font-weight="700" fill="#3b2a1e">마을</text></g></svg><figcaption><b>그림 06-1</b> 굽이길의 구조도(그림이 아니다). 갈색 띠 = 땅길 · 보라 점선 = 하늘길 · 청록 막대 = 방어선 · 노란 점선 원 = 건설 슬롯</figcaption></figure>
+<h3>굽이길에서 달라지는 것</h3>
+<ul class="k">
+<li><b>건물을 어디에 짓느냐가 중요해진다.</b> 굽이 사이의 자리는 위아래 두 길에 모두 닿고, 굽이 안쪽의 자리는 적이 굽이를 도는 동안 계속 닿는다. 건설 슬롯 7곳 가운데 이런 자리가 셋이다.</li>
+<li><b>하늘길은 굽이를 가로지른다.</b> 박쥐는 길을 따라 돌지 않고 마을 앞(3차)으로 바로 온다. 길이 길수록 땅의 적과 하늘의 적의 차이가 커진다.</li>
+<li><b>방어선 셋은 길의 세 구간에 하나씩</b> 놓인다(첫 길 · 둘째 길 · 마을 앞). "붙잡는 수를 넘은 적은 다음 방어선으로"와 방책(둘째 길)은 그대로 쓴다.</li>
+<li>길이 길어 <b>빠른 몬스터와 느린 몬스터가 벌어진다.</b> 늑대는 금방 닿고, 망령과 우두머리는 건물의 사거리 안에 오래 머문다.</li>
+<li>새 맵에 필요한 것: 싸움터 배경 그림(지금은 기본 · 가을 · 겨울 세 장) · 길 · 방어선 · 건설 슬롯의 좌표. 움직이는 시안의 배경은 <b>구조도</b>다(그림은 새로 그려야 한다).</li>
+</ul>
+
+<h2 id="a6">6. 정할 것</h2>
+<div class="tw"><table>
+<tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr>
+<tr><td>유닛</td><td><b>내 모험가 그대로</b> · 여덟 명을 처음에 모두 세움 <span class="pick">정해짐 12-18</span></td><td>—</td></tr>
+<tr><td>침공 단위의 「유리한 직업 1.5배」</td><td><b>없앤다</b> <span class="pick">정해짐 12-18</span></td><td>공격의 종류에 붙는 약점으로 바꿈(4절)</td></tr>
+<tr><td>힌트</td><td><b>몬스터의 특성만 · 간결하게</b> <span class="pick">정해짐 12-18</span></td><td>4절의 한 줄</td></tr>
+<tr><td>패배 조건</td><td><b>마을 내구 0 — 지금 그대로</b> <span class="pick">정해짐 12-21</span></td><td>방어선을 넘은 적이 마을을 친다</td></tr>
+<tr><td>싸움 도중에 하는 일</td><td><b>무리 사이에 지원 셋 가운데 하나를 고른다</b> <span class="pick">정해짐 12-21</span></td><td>셋은 무작위로 나온다</td></tr>
+<tr><td>맵</td><td><b>새로 만든다 — 굽이길</b> <span class="pick">정해짐 12-21</span></td><td>5절. 건설 슬롯의 수와 자리 · 굽이의 수는 그림을 그릴 때 맞춘다</td></tr>
+</table></div>
+<ul class="k"><li><a href="04_invasion.html">04 침공 콘텐츠</a>의 3 ~ 5절에 실시간 · 몬스터 수 · 방어 건물의 세부(지금과 바꾼 뒤 · 건물마다의 값)가 있다.</li></ul>
+<nav class="foot"><a href="05_yardstick.html">← 05 육성 지표</a><a href="index.html">목록</a><span></span></nav>
+</div></body></html>

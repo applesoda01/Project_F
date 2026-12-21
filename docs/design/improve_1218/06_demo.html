@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 움직이는 시안 — 침공 한 판 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{margin:0;background:#1d1611;color:#f3e6c8;font-family:"Malgun Gothic",sans-serif}
+#wrap{max-width:1500px;margin:0 auto;padding:10px 12px 16px}
+#stage{width:100%;border-radius:10px}
+#stage canvas{inset:0;width:100%;height:100%;display:block}
+.scene{inset:0;opacity:0;pointer-events:none;transition:opacity .5s}
+.scene.on{opacity:1}
+.scene .lb3{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+.scene .bkw{position:absolute;inset:0;border-radius:0;display:flex;align-items:center;padding:0}
+.scene .bkw .bk{flex:none}
+.scene .wvs>div{height:6.8cqw}.scene .wvs>div i{width:5.4cqw!important;top:.7cqw!important}
+.scene .pick{padding:.06cqw .5cqw;margin:.1cqw 0}.scene .pick .fc{width:1.85cqw;height:1.85cqw}
+.rv{opacity:0;transition:opacity .45s}.rv.show{opacity:1}
+.hd0.gone{display:none}
+#hud,#cmd,#banner,#result,#tags{transition:opacity .4s}
+.hide{opacity:0!important;pointer-events:none}
+#hud{left:1%!important;transform:none!important}
+#banner{left:73%;top:1.4%;transform:translateX(-50%);background:rgba(34,22,13,.86);color:#fbf1dc;border:.14cqw solid #c9963e;border-radius:.8cqw;padding:.5cqw 2.4cqw;font:700 1.6cqw/1.35 "MaruBuri","Malgun Gothic",serif;white-space:nowrap;text-align:center}
+#banner small{display:block;font-size:.95cqw;font-weight:400;color:#e9d6ae}
+#result{left:50%;top:50%;transform:translate(-50%,-50%);width:46cqw;background:linear-gradient(#fffaf0,#f3e6c8);border:.2cqw solid #b79a6f;border-radius:1cqw;box-shadow:0 .6cqw 2cqw rgba(0,0,0,.5);padding:1.2cqw 1.8cqw;color:#3b2a1e;font-size:1.15cqw;line-height:1.5}
+#result h4{margin:0 0 .3cqw;font-size:2.4cqw;text-align:center;color:#8a2e1c}
+#result table{width:100%;border-collapse:collapse;margin:.5cqw 0}
+#result td{padding:.22cqw .5cqw;border-bottom:1px solid #e0d2b6}
+#result td:last-child{text-align:right;font-weight:700}
+#build{left:1.2%;top:1.5%;width:21cqw;color:#3b2a1e}
+#cards{left:50%;top:30%;transform:translateX(-50%);width:56cqw;background:rgba(34,22,13,.9);border:.14cqw solid #c9963e;border-radius:1cqw;padding:.8cqw 1.2cqw 1.1cqw;color:#fbf1dc;transition:opacity .4s}
+#cards h6{margin:0 0 .6cqw;font:700 1.5cqw "MaruBuri","Malgun Gothic",serif;text-align:center}#cards h6 small{font-weight:400;font-size:1cqw;color:#e9d6ae}
+#cards>div{display:grid;grid-template-columns:repeat(3,1fr);gap:.8cqw}
+#cards>div>div{position:relative;background:linear-gradient(#fffaf0,#f3e6c8);color:#3b2a1e;border:.16cqw solid #b79a6f;border-radius:.7cqw;padding:.7cqw .8cqw 1cqw;text-align:center;font-size:1.05cqw;line-height:1.4;opacity:.6}
+#cards>div>div b{display:block;font-size:1.35cqw}
+#cards>div>div.on{opacity:1;border:.28cqw solid #ffd75e;box-shadow:0 0 1.4cqw rgba(255,215,94,.8)}
+#cards em{position:absolute;right:.4cqw;top:-.9cqw;font-style:normal;font-weight:700;font-size:.9cqw;background:#e2b24f;border-radius:.4cqw;padding:0 .5cqw}
+#cap{margin-top:8px;min-height:3.2em;background:#2b2018;border:1px solid #5a4028;border-radius:8px;padding:8px 14px;font-size:17px;line-height:1.5}
+#cap b{color:#ffd98a}
+#ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#ctl button{font:700 14px "Malgun Gothic",sans-serif;color:#3b2207;background:linear-gradient(#fffaf0,#f1e3c8);border:1px solid #b79a6f;border-radius:6px;padding:4px 12px;cursor:pointer}
+#ctl button.on{background:linear-gradient(#ffe7a3,#e2b24f);border-color:#a8792a}
+#ctl .sep{flex:1}
+#note{font-size:12.5px;color:#b9a88f;margin-top:6px}
+</style></head>
+<body><div id="wrap">
+<div id="stage" class="bf">
+  <canvas id="cv" width="1920" height="1100"></canvas>
+
+  <!-- 1 예고 -->
+  <div class="scene" id="s0"><div class="lb3">
+    <div class="hud"><i></i><span><b>1년차 5월 1주</b></span><u></u><span><small>금고</small><b>640G</b></span><u></u><span><small>명성</small><b>129</b></span><u></u><span><small>모험가</small><b>8 / 8</b></span></div>
+    <div class="goal"><small>다음 목표</small><b>보스 해내기 0 / 10</b><div class="al rv" data-at="1.5"><span>8주 뒤 침공 — 무엇이 오는지 모릅니다</span><em>준비</em></div></div>
+    <div class="menu"><span>의뢰</span><span>리퀘스트<i class="rv" data-at="1.5">!</i></span><span>모험가</span><span>시설</span><span>음식</span><span>경영</span><span>마을</span><span>설정</span></div>
+    <div class="dlg rv" data-at="0.6"><em>리나</em>마스터, 큰일이에요. 숲 너머에서 몬스터 떼가 마을 쪽으로 움직이고 있대요. 8주 뒤면 닿을 거예요. 무엇이 오는지는 아직 몰라요.</div>
+  </div></div>
+
+  <!-- 2 정찰 -->
+  <div class="scene" id="s1"><div class="bkw"><div class="bk" data-ch="리퀘스트" data-subs="리퀘스트,길드 의뢰,침공" data-sub="침공">
+    <div class="pg pl">
+      <div class="bt">침공</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #cdb893;padding-bottom:.3cqw"><b style="font-size:1.8cqw"><span class="hd0" data-until="2">정체 모를 적</span><span class="rv" data-at="2">늑대 떼</span></b><span class="mut" style="text-align:right">4주 뒤 · 1번째 침공<br>정찰 <span id="pips">○○○ 0 / 3</span></span></div>
+      <div class="tlw"><i class="tn"></i><i class="tf" style="width:46%"></i><span class="tk now" style="left:46%"><b>대비 의뢰가 열림</b>4주 전</span><span class="tk" style="left:82%"><b>모험가를 세움</b>1주 전</span><span class="tk end" style="left:100%"><b>침공</b></span></div>
+      <div class="hh">몰려오는 무리 <small>정찰하면 하나씩 알아냅니다</small></div>
+      <div class="wvs">
+        <div><b>첫째 무리</b><i class="rv" data-at="2" style="background-image:url(../../../prototype/assets/expedition_sd/mon_wolf_idle.webp)"></i><span><span class="rv" data-at="2">늑대</span> <span class="rv" data-at="6">×32</span></span></div>
+        <div><b>둘째 무리</b><i class="rv" data-at="2"></i><span><span class="rv" data-at="2">박쥐</span> <span class="rv" data-at="6">×16</span></span></div>
+        <div><b>셋째 무리</b><i class="rv" data-at="2" style="background-image:url(../../../prototype/assets/expedition_sd/mon_wraith_idle.webp)"></i><span><span class="rv" data-at="2">망령</span> <span class="rv" data-at="6">×16</span></span></div>
+      </div>
+      <div class="hh">정찰 정보 <small>몬스터의 특성</small></div>
+      <div class="card" style="padding:.5cqw .9cqw;font-size:1.15cqw;line-height:1.7;min-height:9cqw">
+        <div class="rv" data-at="2"><b>늑대</b> — 빠름 · 수가 많음</div>
+        <div class="rv" data-at="2"><b>박쥐</b> — 비행 · 화살에 약함</div>
+        <div class="rv" data-at="2"><b>망령</b> — 무기 반감 · 마법에 약함</div>
+        <div class="rv" data-at="10"><b>우두머리 늑대</b> — 체력 높음 · 단단함</div>
+      </div>
+    </div>
+    <div class="pg pr">
+      <div class="hh" style="margin-top:0">침공 대비 의뢰 <small>보상은 금고에서 냅니다</small></div>
+      <div class="rq">
+        <div><div class="l1"><b>① 정찰하기</b><span id="sc1" style="color:#2f7f76;font-weight:700;font-size:.95cqw">나가 있음</span></div><div class="l2" id="sc2">벤이 가는 중 · 가망 88%</div></div>
+        <div><div class="l1"><b>② 선발대 보내기</b><span class="dd1">보통 80G ▾</span><span class="btn sq p">보내기 80G</span></div><div class="l2">첫째 무리의 수를 줄입니다</div></div>
+        <div><div class="l1"><b>③ 둥지 불태우기</b><span class="dd1">보통 80G ▾</span><span class="btn sq p">보내기 80G</span></div><div class="l2">모든 무리의 수를 줄입니다</div></div>
+        <div class="off"><div class="l1"><b>④ 약점 캐기</b><span class="why">정찰 3단계 뒤</span></div><div class="l2">우두머리의 체력을 깎습니다</div></div>
+        <div><div class="l1"><b>⑤ 함정 설치</b><span class="dd1">보통 80G ▾</span><span class="btn sq p">보내기 80G</span></div><div class="l2">1차 방어선에 닿은 적의 체력을 깎습니다</div></div>
+        <div><div class="l1"><b>⑥ 방책 보강하기</b><span class="dd1">가지 8개 ▾</span><span class="btn sq p">보강하기</span></div><div class="l2">방책의 처음 내구를 올립니다</div></div>
+      </div>
+    </div>
+  </div></div></div>
+
+  <!-- 4 배치 -->
+  <div class="scene" id="s3"><div class="bkw"><div class="bk" data-ch="리퀘스트" data-subs="리퀘스트,길드 의뢰,침공" data-sub="침공">
+    <div class="pg pl">
+      <div class="bt">침공</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:1.9cqw">늑대 떼</b><span class="sub1">1주 뒤 · 1번째 침공 · 정찰 ●●● 3 / 3</span></div>
+      <div class="hh" style="margin-top:.4cqw">정찰 정보 <small>몬스터의 특성</small></div>
+      <div class="card" style="padding:.35cqw .8cqw;font-size:1.05cqw;line-height:1.5">
+        <div><b>늑대 ×32</b> — 빠름 · 수가 많음</div>
+        <div><b>박쥐 ×16</b> — 비행 · 화살에 약함</div>
+        <div><b>망령 ×16</b> — 무기 반감 · 마법에 약함</div>
+        <div><b>우두머리 늑대</b> — 체력 높음 · 단단함</div>
+      </div>
+      <div class="hh" style="margin-top:.4cqw">모험가 <small id="plc">세운 0명 · 모두 8명</small></div>
+      <div id="plist"></div>
+    </div>
+    <div class="pg pr">
+      <div class="hh" style="margin-top:0">방어선에 세우기 <small>선마다 4명 · 한 사람은 한 선에만</small></div>
+      <div class="lane"><h6>1차 방어선 <small>첫 길</small></h6><div class="sl" id="ln0"></div></div>
+      <div class="lane"><h6>2차 방어선 <small>둘째 길 · 방책</small></h6><div class="sl" id="ln1"></div></div>
+      <div class="lane"><h6>3차 방어선 <small>마을 앞</small></h6><div class="sl" id="ln2"></div></div>
+      <div style="display:flex;gap:.6cqw;align-items:center;margin-top:.5cqw"><span class="btn">알아서 세우기</span><span class="btn p" style="margin-left:auto">그대로 맞음</span></div>
+    </div>
+  </div></div></div>
+
+  <!-- 건설 패널 -->
+  <div class="pn hide" id="build"><h6>방어 건물 <small style="font-weight:400;color:#8a735a">건설 슬롯 7곳</small></h6><div id="blist"></div><div style="margin-top:.4cqw;font-size:1cqw">금고 <b id="gold">640G</b></div></div>
+
+  <!-- 방어전 HUD -->
+  <div class="top hide" id="hud">
+    <div><b>마을</b><small id="twv">130 / 130</small><i><b id="twb" style="width:100%"></b></i></div>
+    <div><b>방책</b><small id="brv">100 / 100</small><i><b id="brb" class="m" style="width:100%"></b></i></div>
+    <div class="wv"><b id="wvt">첫째 무리</b><br><span id="wvs" style="font-size:1cqw;color:#6b5540">늑대 ×18</span></div>
+  </div>
+  <div class="cmd hide" id="cmd"><div style="min-width:20cqw"><b>고른 지원</b><span id="pks">아직 없음</span></div><div><b>속도</b>×1 · ×2 · ×4</div></div>
+  <div id="cards" class="hide"></div>
+  <div id="banner" class="hide"></div>
+  <div id="result" class="hide"></div>
+</div>
+<div id="cap"></div>
+<div id="ctl"><button id="bRe">처음부터</button><button id="bPl">일시정지</button><button id="bSp">속도 ×1</button><span class="sep"></span><span id="chips"></span></div>
+<div id="note">모험가와 몬스터의 스프라이트 · 책의 화면 구성을 읽어 그린 움직이는 시안이다. 맵은 새로 정한 <b>굽이길의 구조도</b>이고 배경 그림은 새로 그려야 한다. 게임이 아니고, 방어전의 숫자는 흐름을 보이기 위한 가정값이다. 마법탑 · 가시 함정은 아직 그림이 없어 임시로 표시했다.</div>
+</div>
+<script src="mock.js"></script>
+<script src="06_demo.js"></script>
+</body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 알림 · 대화창 줄이기 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css">
+<style>.lb3 .n{width:1.7cqw;height:1.7cqw;border-radius:50%;background:#a33343;color:#fff;font:700 1cqw/1.7cqw "Malgun Gothic",sans-serif;text-align:center;box-shadow:0 0 0 .15cqw #fff;transform:translate(-50%,-50%);z-index:5}</style></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span class="num">01</span><span>이세계 모험가 길드 · 개선 기획</span><span class="tag v">초안 6</span><span class="tag">dev/v6 · 608de052</span><span class="tag">2026-12-18</span><a class="tag" href="index.html" style="text-decoration:none">목록</a></div>
+<h1>알림 · 대화창 줄이기: 던전 · 떠돌이 상단 OFF</h1><p>대화창과 알림이 너무 자주 뜬다. 콘텐츠 둘을 임시로 끄고 잔여 요소를 정리한다</p></header>
+<p class="mini"><b>이 문서</b><a href="#a1">1 던전 · 상단 끄기</a><a href="#a2">2 정할 것</a></p>
+<div class="sum"><b class="h">한 줄 요약</b><p>던전과 떠돌이 상단은 <b>V7의 새 게임에서 이미 꺼져 있다</b>(143절). 둘 다 <b>임시로</b> 끈 것이다. 끈 동안 마르타의 요리 칸은 <b>숨기고</b>, 먼 나라 상단도 <b>함께 끄고</b>, 선물 안내문에서 떠돌이 상단 부분을 <b>뺀다.</b></p></div>
+<h2 id="a1">1. 던전 · 상단 끄기 <span class="st keep">됨</span></h2>
+<div class="fact"><b class="h">말의 뜻</b>여기서 "상단"은 화면 위쪽이 아니라 <b>떠돌이 상단</b>(마을에 들르는 상인 무리 — 마르타의 농산 상단 등)이다. 12-17 회의의 결정 42-434 · 42-435와 같은 것이다. <b>사용자 확인(2026-12-18): 떠돌이 상단이 맞다.</b></div>
+<div class="fact"><b class="h">정해진 것 (2026-12-21 사용자 결정)</b>① 상단을 끄는 것은 <b>임시</b>다(던전도 같다). ② 음식 쪽의 「마르타가 알려 줄 요리」 세 칸은 <b>숨긴다.</b> ③ 「먼 나라 상단」도 <b>일단 끈다.</b> ④ 선물이 없을 때의 글에서 <b>떠돌이 상단 부분을 뺀다.</b></div>
+<div class="tw"><table>
+<tr><th>갈래</th><th>지금의 상태</th><th>자리</th></tr>
+<tr><td>끄는 곳</td><td><code>?v7=1</code>로 연 <b>새 게임</b>만 <code>dungeon,on 0</code> · <code>econ,carOn 0</code>. 주소 없이 연 판 · 시험 봇 · <code>balance.csv</code>는 그대로</td><td class="src"><code>main.js:76</code> freshGame · 143절</td></tr>
+<tr><td>이미 하던 판</td><td>저장한 판은 그 판의 설정대로. 켜진 채 저장한 판을 불러오면 던전 · 상단이 그대로 나온다</td><td class="src">넘김 글 120(143절)</td></tr>
+<tr><td>지운 것</td><td>없음. 코드 · 그림 · 대사 · 140절에 다시 지은 던전 쪽은 남겼다. 스위치를 켜면 돌아온다</td><td class="src">결정 42-435</td></tr>
+<tr><td>끈 판에서 사라지는 것</td><td><b>던전</b>: 발견 기록 · 바르톨 3줄 + 리나 6줄의 여는 장면 · 리퀘스트 쪽의 「고블린 굴」 카드 · 미니 뷰의 갈림길 물음(일시정지) · 정복 장면과 왕국의 치하 · 대장간의 던전 칸<br><b>상단</b>: 예고 · 도착 · 떠남의 리나 대사 · 상단 쪽이 저절로 열림 · 경영 장의 상단 갈피 · 아래 메뉴의 상단 단추와 알림 배지 · 위탁 · 마르타의 좌판</td><td class="src"><code>game_core.js:3373 · 1189</code> · <code>ui.js:988 · 577</code></td></tr>
+<tr><td>돌려 본 결과</td><td>새 게임 → 튜토리얼(5주) → 첫 침공(16주)의 결과 창까지 <b>막힘 0 · 오류 0</b>. 리나의 말 · 안내 · 기록에 상단 · 던전 · 마르타가 한 번도 나오지 않음. 17주 금고 488 → 510G(상단 때문이 아니라 손의 차이)</td><td class="src">넘김 글 120 「시험」</td></tr>
+</table></div>
+<h3>잔여 요소 셋 <span class="st fix">정리할 것</span></h3>
+<div class="tw"><table>
+<tr><th>#</th><th>남은 것</th><th>왜 걸리나</th><th>어떻게 하나</th><th>자리</th></tr>
+<tr><td class="c">1</td><td>음식 쪽의 <b>「마르타가 알려 줄 요리」 세 칸</b>(고급 · ???)</td><td>마르타는 상단으로만 온다. 끈 판에서는 영영 열리지 않는 칸이 보인다</td><td>상단이 꺼진 판에서는 세 칸을 <b>숨긴다</b> <span class="pick">정해짐 12-21</span><br>상단을 다시 켜면 다시 보인다</td><td class="src"><code>ui.js:3238 · 3245</code></td></tr>
+<tr><td class="c">2</td><td>선물이 없을 때의 글: 「선물은 <b>떠돌이 상단에서 사거나</b> 리퀘스트의 보상으로 받습니다」</td><td>꺼진 상단을 가리킨다</td><td>끈 판에서는 「선물은 리퀘스트의 보상으로 받습니다」만 <span class="pick">정해짐 12-21</span><br>상단을 다시 켜면 원래 글로 돌아간다</td><td class="src"><code>ui.js:2281 · 2376</code></td></tr>
+<tr><td class="c">3</td><td><b>「먼 나라 상단」</b>(희귀 상인 · 오르한)</td><td><code>carOn</code>과 따로라, 인구 500을 넘으면 끈 판에도 온다. 상단 갈피도 다시 열린다</td><td><b>일단 끈다</b> <span class="pick">정해짐 12-21</span><br>V7 새 게임에서 <code>gift,rarePop</code>을 닿지 않는 값으로. 떠돌이 상단을 다시 켤 때 함께 켠다</td><td class="src">rareWeekly</td></tr>
+</table></div>
+<ul class="w"><li>끄면 함께 꺼지는 것: 모험가의 소재 위탁 · 마르타 단계(둘째 묶음 식재료) · 던전 요리 · 세트 장비 · 레어 장신구. 길드의 소재 판매 창구는 상단과 상관없이 그대로다.</li><li>던전도 상단도 <b>임시로</b> 끈 것이므로 다시 켤 때를 적어 둔다: 침공 · 육성(이 묶음의 02 ~ 05)이 자리를 잡은 뒤, 던전은 리퀘스트와 일정의 기준(<a href="03_schedule.html">03</a>)을 맞춘 다음에 켠다.</li></ul>
+
+<h2 id="a2">2. 정할 것</h2>
+<div class="tw"><table>
+<tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr>
+<tr><td>끄는 범위</td><td>V7의 새 게임만(지금) / 하던 V7 판도 불러올 때 끔 / 모든 판</td><td>하던 판을 끄면 그 판에 있던 던전 예약 · 상단 위탁의 뒷정리가 든다</td></tr>
+<tr><td>마르타의 요리 세 칸</td><td><b>숨긴다</b> <span class="pick">정해짐 12-21</span></td><td>상단이 꺼진 판에서만</td></tr>
+<tr><td>먼 나라 상단</td><td><b>일단 끈다</b> <span class="pick">정해짐 12-21</span></td><td>떠돌이 상단과 함께 다시 켠다</td></tr>
+<tr><td>선물이 없을 때의 글</td><td><b>떠돌이 상단 부분을 뺀다</b> <span class="pick">정해짐 12-21</span></td><td>상단이 꺼진 판에서만</td></tr>
+<tr><td>다시 켜는 때</td><td>침공 · 육성이 자리 잡은 뒤 / 날짜를 정함</td><td>—</td></tr>
+</table></div>
+<nav class="foot"><span></span><a href="index.html">목록</a><a href="02_growth_report.html">02 장부의 모험가 육성 →</a></nav>
+</div><script src="mock.js"></script></body></html>

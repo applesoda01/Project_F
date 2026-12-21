@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 육성 지표 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span class="num">05</span><span>이세계 모험가 길드 · 개선 기획</span><span class="tag v">초안 9</span><span class="tag">dev/v6 · 608de052</span><span class="tag">2026-12-21</span><a class="tag" href="index.html" style="text-decoration:none">목록</a></div>
+<h1>육성 지표: 별 · 적성 · 성장형</h1><p>얼마나 클 수 있나, 어느 능력이 잘 크나, 언제 잘 크나 — 세 가지 질문에 서로 다른 지표가 답한다</p></header>
+<p class="mini"><b>이 문서</b><a href="#a1">1 정해진 것</a><a href="#a2">2 물음의 답: 지금의 능력치</a><a href="#a3">3 세 가지 지표</a><a href="#a4">4 적성을 나누는 규칙</a><a href="#a5">5 성장세</a><a href="#a6">6 화면 시안</a><a href="#a7">7 정할 것</a></p>
+<div class="sum"><b class="h">한 줄 요약</b><p><b>별</b>은 다섯 능력 합계의 한도(얼마나 클 수 있나), <b>적성</b>은 능력마다의 성장 배율(어느 능력이 잘 크나 — 능력 옆에 <b>등급 글자</b>로 보인다), <b>성장형</b>은 <b>레벨 구간</b>에 따른 속도(언제 잘 크나)다. 셋이 서로 다른 일을 한다.</p></div>
+
+<h2 id="a1">1. 정해진 것</h2>
+<div class="fact"><b class="h">사용자 결정 (2026-12-18 · 12-21)</b>
+① 능력치의 최대는 <b>지금처럼 100</b>.<br>
+② <b>별은 총 잠재력</b>이다. 능력별 지표와 <b>역할이 겹치지 않게</b> 나눈다.<br>
+③ 능력 옆의 <b>등급 글자는 적성</b>이다. 공개되지 않은 적성은 <b>「?」</b>로 보인다.<br>
+④ 모험가마다 <b>크는 방식이 다르다</b> — 성장형. <b>레벨 구간</b>으로 나누고, 셋보다 <b>더 나눈다</b>. 구간은 <b>최대 레벨 70까지</b>를 잘게 나눈다(이 초안은 일곱 구간 · 다섯 가지).<br>
+⑤ 성장형은 카드의 「모험심 무모」「소비 절약」과 <b>같은 줄에 같은 모양</b>으로 보인다.<br>
+⑥ 한도의 숫자는 알려 주지 않는다. 정보는 <b>하나씩 열린다</b> — 적성은 애착 단계와 써 본 만큼, 성장형은 8주를 지켜본 뒤.<br>
+⑦ <b>성장세는 능력마다</b> 아이콘으로 보인다. 한도에 닿았을 때는 <b>따로 표시하지 않는다.</b><br>
+⑧ 잠재력의 한도를 올리는 아이템이 있으면 그만큼 총 잠재력이 오른다.<br>
+⑨ 적성은 <b>능력마다 따로 뽑는다</b> — 합은 사람마다 달라도 된다. 낮은 적성의 능력도 오르면 한도를 쓴다.<br>
+</div>
+
+<h2 id="a2">2. 물음의 답: 지금 게임의 능력치 (코드에서 확인한 것)</h2>
+<h3>2-1. 능력치 다섯은 어디에 쓰이는가 · 「주력」은 무엇인가</h3>
+<div class="tw"><table>
+<tr><th>능력</th><th>전투에서</th><th>의뢰에서</th><th>그 밖</th><th>이 능력이 주력인 직업</th></tr>
+<tr><td><b style="color:#c0453a">힘</b></td><td><b>체력</b> — 힘 1당 체력 +8</td><td><b>토벌</b> 의뢰의 일</td><td>침공 작전 「선발대 보내기」 · 전직 조건(광전사 힘 50 등)</td><td>전사</td></tr>
+<tr><td><b style="color:#3d8b4a">민첩</b></td><td><b>치명타 확률</b> — 민첩 2당 1% · 달아나는 몬스터 붙잡기</td><td><b>사냥 · 채집</b> 의뢰의 일</td><td>침공 <b>정찰</b>의 성공률(지력 + 민첩) · 작전 「둥지 불태우기」</td><td>궁수</td></tr>
+<tr><td><b style="color:#3a6fb0">지력</b></td><td><b>마력</b> — 지력 1당 마력 +6</td><td><b>조사</b> 의뢰의 일</td><td>침공 <b>정찰</b>의 성공률 · 작전 「약점 캐기」</td><td>마법사</td></tr>
+<tr><td><b style="color:#8a5ab0">정신</b></td><td><b>회복량</b>(성직자만) — 20 + 정신 × 2</td><td><b>호위 · 구호</b> 의뢰의 일</td><td>—</td><td>성직자</td></tr>
+<tr><td><b style="color:#c98a2e">기교</b></td><td><b>공격 속도</b> — 기교 1당 1% · 달아나는 몬스터 붙잡기</td><td><b>탐사</b> 의뢰의 일 · <b>함정</b> 풀기 · <b>상자</b> 열기</td><td>침공 작전 「함정 설치」</td><td>도적</td></tr>
+<tr><td><b>주력</b></td><td><b>공격력</b> — 기본 + 주력 × 1.5 (마법사 · 성직자는 × 1)</td><td>—</td><td>별의 성장 보너스 · 리퀘스트의 「주력 능력치」 조건 · 장신구 보너스가 붙는 능력</td><td>—</td></tr>
+</table></div>
+<ul class="k">
+<li><b>주력은 여섯 번째 능력이 아니다.</b> 다섯 능력 가운데 <b>그 모험가의 첫 직업이 정해 주는 대표 능력 하나</b>를 가리킨다: 전사 = 힘 · 궁수 = 민첩 · 마법사 = 지력 · 성직자 = 정신 · 도적 = 기교. 길드에 올 때 정해지고 <b>전직해도 바뀌지 않는다</b>(<code>a.core</code> · <code>combat.js:10</code>).</li>
+<li>명부의 <b>「주력」 열</b>은 각자의 주력 값을 한 열에 모은 것이다(궁수 가빈이면 민첩 26이 주력 열에 나온다). 직업이 다른 사람끼리 "대표 능력이 누가 높은가"로 정렬하려고 있는 열이다(<code>ui.js:2523</code> "각자 주력 능력치로 정렬").</li>
+<li>의뢰의 일은 <b>파티의 그 능력 합계</b>로 해낸다(길의 칸마다 정해진 일의 양을 한 걸음에 합계만큼 깎는다 — <code>game_core.js:3107</code>). 의뢰 유형과 능력이 하나씩 짝이라, 게시판 편성으로 어느 유형을 많이 받느냐가 곧 어느 능력을 키우느냐가 된다.</li>
+<li>지금 화면에는 능력의 쓰임이 「점수 나누기」 화면에만 짧게 적혀 있다("체력 · 치우기" "치명타 · 채집" "마력 · 조사" "회복 · 구호" "공격 속도 · 함정과 상자" — <code>ui.js:2171</code>, 임시 글). 모험가 카드의 능력 이름에 같은 설명을 붙이는 것을 함께 제안한다(시안 05-2).</li>
+</ul>
+
+<h3>2-2. 레벨 상한은 70인데 능력치 상한은 100인가</h3>
+<p><b>그렇다. 둘은 서로 다른 척도다.</b> 레벨이 오른다고 능력치가 그만큼 오르지 않는다.</p>
+<div class="tw"><table>
+<tr><th>항목</th><th>값</th><th>무엇이 정하나</th><th>자리</th></tr>
+<tr><td>레벨 상한</td><td>40 / 55 / 70</td><td><b>직업 단계</b>(1차 / 2차 / 3차). 별과는 상관없다. 전직하지 않으면 40에서 멈춘다</td><td class="src">lvCapOf <code>game_core.js:702</code> · <code>balance.csv:29</code> [임시]</td></tr>
+<tr><td>능력치 상한</td><td>100</td><td>모든 모험가 · 모든 능력에 같은 값</td><td class="src">statCap <code>balance.csv:34</code></td></tr>
+<tr><td>레벨이 오를 때 능력치</td><td>주력 <b>+0.5</b> · 나머지 <b>+0.2</b></td><td>별이 둘 · 셋이면 주력에 +0.125 · +0.25를 더한다</td><td class="src">growLvUp <code>game_core.js:446</code></td></tr>
+<tr><td>고비 레벨의 나눌 점수</td><td>3점씩 여섯 번 = 18점</td><td>Lv 3 · 6 · 9 · 15 · 24 · 39. 마스터가 나눈다</td><td class="src"><code>balance.csv:587</code></td></tr>
+</table></div>
+<ul class="w">
+<li><b>레벨만으로는 100에 닿지 않는다.</b> 1차 직업으로 Lv 40까지 올리고 고비 점수 18점을 전부 주력에 넣어도 주력은 <b>53 ~ 66</b>(처음 15 ~ 19 + 레벨업 19.5 ~ 29.3 + 18), 나머지 능력은 <b>14 ~ 17</b>이다. 100은 레벨이 아니라 의뢰 · 시설 · 수행 · 전직으로 채우는 값이다(2-3).</li>
+<li><b>두 상한 모두 한 판에서는 닿지 않는 먼 숫자다.</b> 밸런스 표의 목표 속도는 "36주에 Lv 5 · 72주에 Lv 10 · 144주에 Lv 20"이다(<code>balance.csv:23</code>). 첫 침공 세 번이 끝나는 48주 무렵의 레벨은 한 자리이고, 능력치는 주력 20 ~ 40 · 나머지 10 안팎이다.</li>
+<li>그래서 지금 카드의 막대(0 ~ 100)가 늘 비어 보이고, "이 사람이 어디까지 클 수 있는가"를 알 수 없다. 사용자가 느낀 "기준이 없다"의 원인이다. 3절은 <b>모험가마다 다른 "끝"(총 잠재력)과 "크는 방식"(적성 · 성장형)</b>을 두는 것이다.</li>
+</ul>
+
+<h3>2-3. 능력치는 지금 어떻게 자라는가</h3>
+<div class="tw"><table>
+<tr><th>성장 경로</th><th>오르는 양</th><th>조건</th><th>자리</th></tr>
+<tr><td>레벨업</td><td>주력 +0.5 · 나머지 +0.2</td><td>레벨마다 저절로</td><td class="src">growLvUp</td></tr>
+<tr><td>고비 레벨의 나눌 점수</td><td>3점</td><td>Lv 3 · 6 · 9 · 15 · 24 · 39에서 마스터가 나눔</td><td class="src">grow.milePts</td></tr>
+<tr><td><b>게시판 편성</b></td><td>그 유형의 능력 <b>+1</b></td><td>한 모험가가 <b>같은 유형의 의뢰를 3번 해낼 때마다</b>. 한도가 없어 가장 큰 몫이다</td><td class="src">planGrow <code>game_core.js:2270</code></td></tr>
+<tr><td>처음 해낸 의뢰</td><td>+1</td><td>의뢰 종류 · 레벨마다 처음 한 번</td><td class="src"><code>game_core.js:3237</code></td></tr>
+<tr><td>훈련 시설</td><td>하루에 +0.15 ~ 0.3</td><td>길드에서 쉬는 모험가에게. 시설 레벨에 따라</td><td class="src">fac2 <code>game_core.js:3829</code></td></tr>
+<tr><td>수행</td><td>한 주에 +2 / 3 / 4</td><td>10 ~ 20G · 능력이 30 / 55 / 75 아래일 때만</td><td class="src">train <code>game_core.js:557</code></td></tr>
+<tr><td>시설을 오래 씀</td><td>+1</td><td>길드 시설을 20번 쓸 때마다</td><td class="src"><code>game_core.js:2494</code></td></tr>
+<tr><td>모험가 승급</td><td>모든 능력 +3 ~ 10</td><td>모험가 등급이 오를 때</td><td class="src">gradeStat <code>balance.csv:35</code></td></tr>
+<tr><td>능력 선물</td><td>+4 (되풀이하면 절반)</td><td>지금은 떠돌이 상단이 꺼져 있어 보스 보상으로만</td><td class="src"><code>game_core.js:1579</code></td></tr>
+</table></div>
+<ul class="k">
+<li>별이 둘 · 셋이면 위 경로의 대부분에서 <b>주력에만</b> ×1.25 · ×1.5가 붙는다(선물 · 보상은 빼고). 지금 화면의 별 설명은 "레벨이 오를 때 능력치가 ×1.25만큼 오릅니다"뿐이다(<code>ui.js:314</code>).</li>
+<li><b>잰 값 하나</b>: 12-18에 돌려 본 판의 6월 결산(<a href="02_growth_report.html#a1">02의 "지금" 화면</a>)에서 모험가 8명의 한 달 성장 합계가 <b>+21</b>이었다. 한 사람 평균 한 달 <b>+2.6</b>, 가장 많이 큰 사람 +6, 가장 적은 사람 0. 직접 손대지 않고 빨리 넘긴 판이라 낮게 나왔을 수 있다.</li>
+<li>참고: 12-02 봇 시험(V7의 육성 규칙을 넣기 전)에서 처음 Lv 10이 된 때의 주력은 가운데 값 58.9였다(<code>balance.csv:540</code>). V7 규칙으로는 다시 재야 한다.</li>
+<li>성장 기록은 능력별로 남아 있다: 지난 8주 동안 어느 능력이 · 얼마 · 무엇 때문에 올랐는가(<code>a.grew</code> — <code>game_core.js:438</code>). 5절의 능력별 성장세는 이 기록만으로 그릴 수 있다.</li>
+</ul>
+
+<h3>2-4. "15 F · 25 E · 35 D · 45 C · 60 B · 75 A · 90 S"는 무엇인가</h3>
+<ul class="k">
+<li>코드의 <b>의뢰 등급별 「판정 기준치」</b>다(<code>quest,ref</code> — <code>balance.csv:2</code>). 옛 방식 의뢰의 성공률 계산에 쓰인다: <b>파티에서 그 능력이 가장 높은 사람의 값 + 나머지 사람 값의 25%</b>가 기준치와 같으면 성공률이 <b>약 70%</b>, 넘을수록 97%까지 오르고, 절반에 못 미치면 성공률이 반으로 깎인다(<code>game_core.js:353</code>).</li>
+<li>곧 "<b>능력 25면 E급 의뢰를 무난히 해내는 수준</b>"이라는 뜻의 숫자다.</li>
+<li>※ 다만 <b>지금 V7 게시판의 F급 의뢰는 이 기준을 쓰지 않는다</b>(2-1의 "파티 합계로 일을 깎는" 방식). 이 기준은 E급 이상의 옛 방식 의뢰와 길드 의뢰에 남아 있다.</li>
+</ul>
+
+
+<h2 id="a3">3. 세 가지 지표 <span class="st new">새로 만듦</span></h2>
+<div class="tw"><table>
+<tr><th>지표</th><th>답하는 질문</th><th>정하는 것</th><th>화면</th><th>공개</th></tr>
+<tr><td><b>별</b> (총 잠재력)</td><td>얼마나 클 수 있나</td><td>다섯 능력 <b>합계</b>의 한도. 합계가 한도에 닿으면 성장이 끝난다</td><td>이름 옆 ★ ~ ★★★ <span class="src">지금 있는 자리</span></td><td>처음부터</td></tr>
+<tr><td><b>적성</b> (능력마다)</td><td>어느 능력이 잘 크나</td><td>같은 일을 했을 때 그 능력이 오르는 <b>배율</b>. 상한이 아니다</td><td>능력 옆 등급 글자 <b>A · B · C · D</b>(공개 전은 ?)</td><td>주력은 처음부터 · 나머지는 하나씩</td></tr>
+<tr><td><b>성장형</b></td><td>언제 잘 크나</td><td><b>레벨 구간</b>에 따른 성장 <b>속도</b></td><td>카드의 「모험심 무모」「소비 절약」 옆에 같은 모양으로</td><td>8주를 지켜본 뒤</td></tr>
+</table></div>
+<h3>별 — 합계의 한도 (가정값)</h3>
+<div class="tw"><table>
+<tr><th>별</th><th>다섯 능력 합계의 한도</th><th>오는 비율</th><th>다 컸을 때의 모습 (예)</th></tr>
+<tr><td>★</td><td>200 ~ 259</td><td>65%</td><td>주력 85 · 둘째 60 · 나머지 30 안팎</td></tr>
+<tr><td>★★</td><td>260 ~ 329</td><td>28%</td><td>주력 95 · 둘째 80 · 나머지 40 안팎</td></tr>
+<tr><td>★★★</td><td>330 이상</td><td>7%</td><td>주력 100 · 둘째 90 · 나머지 50 안팎</td></tr>
+</table></div>
+<ul class="k">
+<li>한 능력의 최대는 누구나 100이다. 별은 <b>합계</b>만 막는다. 그래서 별 하나도 주력은 높이 갈 수 있고, 별의 차이는 <b>둘째 · 셋째 능력을 얼마나 함께 올릴 수 있느냐</b>로 드러난다.</li>
+<li>한도의 숫자는 보이지 않는다. 합계가 한도에 닿으면 더 오르지 않고, <b>따로 표시하지 않는다</b>(오른 양이 0이라 성장세가 「정체」로 보인다).</li>
+<li>지금의 별 보너스(주력이 오를 때 ×1.25 · ×1.5)는 <b>없앤다.</b> 속도는 적성과 성장형이 맡는다.</li>
+<li>장비로 오르는 값은 한도와 상관없이 더해진다(100도 넘을 수 있고 금색으로 따로 보인다).</li>
+<li>한도를 올리는 아이템을 쓰면 합계의 한도가 오르고, 다음 구간에 들어서면 별이 하나 는다.</li>
+</ul>
+<h3>성장형 — 언제 잘 크나 (가정값)</h3>
+<div class="tw"><table>
+<tr><th>성장형</th><th>Lv 1 ~ 5</th><th>6 ~ 10</th><th>11 ~ 20</th><th>21 ~ 30</th><th>31 ~ 40</th><th>41 ~ 55</th><th>56 ~ 70</th><th>오는 비율</th><th>모습</th></tr>
+<tr><td><b>초조숙형</b></td><td><b>×1.6</b></td><td>×1.3</td><td>×1.0</td><td>×0.8</td><td>×0.6</td><td>×0.5</td><td>×0.4</td><td>10%</td><td>오자마자 쓸 만해지고 가장 일찍 멈춘다</td></tr>
+<tr><td><b>조숙형</b></td><td>×1.2</td><td><b>×1.5</b></td><td>×1.3</td><td>×1.0</td><td>×0.8</td><td>×0.6</td><td>×0.5</td><td>20%</td><td>첫 두 해에 자리를 잡고 일찍 정체한다</td></tr>
+<tr><td><b>보통형</b></td><td>×1.0</td><td>×1.0</td><td>×1.0</td><td>×1.0</td><td>×1.0</td><td>×1.0</td><td>×1.0</td><td>40%</td><td>꾸준히 큰다</td></tr>
+<tr><td><b>대기만성형</b></td><td>×0.7</td><td>×0.8</td><td>×1.0</td><td><b>×1.5</b></td><td>×1.3</td><td>×1.1</td><td>×1.0</td><td>20%</td><td>처음에는 답답하지만 뒤에 크게 큰다</td></tr>
+<tr><td><b>초대기만성형</b></td><td>×0.5</td><td>×0.6</td><td>×0.7</td><td>×0.9</td><td>×1.2</td><td>×1.5</td><td><b>×1.7</b></td><td>10%</td><td>가장 오래 기다려야 하고 끝에 가장 빠르다</td></tr>
+</table></div>
+<ul class="k">
+<li>레벨 상한인 <b>Lv 70까지를 일곱 구간</b>으로 나눈다. 배율은 구간마다 조금씩 바뀌어, 한 번에 꺾이지 않고 서서히 빨라지거나 느려진다.</li>
+<li>구간의 경계는 지금 있는 숫자에 맞췄다: <b>5 · 10 · 20</b>은 속도 목표(36주에 Lv 5 · 72주에 Lv 10 · 144주에 Lv 20), <b>40 · 55 · 70</b>은 직업 단계별 레벨 상한(1차 · 2차 · 3차)이다. 앞쪽을 잘게 나눈 것은 유저가 그 레벨에서 오래 머물기 때문이다.</li>
+<li>성장형은 <b>어느 구간에서 가장 빨리 크느냐</b>(굵은 글자)로 갈린다: 초조숙형 Lv 1 ~ 5 · 조숙형 6 ~ 10 · 대기만성형 21 ~ 30 · 초대기만성형 56 ~ 70 · 보통형은 늘 같다.</li>
+<li>성장형은 <b>별과 따로</b> 정해진다. "별 하나 · 초조숙형"은 빨리 크고 빨리 끝나고, "별 셋 · 초대기만성형"은 오래 붙잡고 기다려야 하는 사람이다.</li>
+<li>처음에는 「성장형 ?」다. <b>8주를 지켜보면</b> 공개된다(애착 단골이면 4주). 그 전에는 능력별 성장세 아이콘을 보고 짐작한다.</li>
+</ul>
+<ul class="w">
+<li>지금의 속도 목표로는 Lv 21이 144주(세 해째) 뒤다. 대기만성형 · 초대기만성형이 빨라지는 구간에 닿으려면 오래 걸리므로, 레벨이 오르는 속도와 함께 맞춰야 한다. Lv 41 이상은 전직을 해야 열린다.</li>
+<li>구간의 수(일곱) · 가짓수(다섯) · 이름(초조숙형 · 초대기만성형) · 배율은 가정이다.</li>
+</ul>
+
+<h2 id="a4">4. 적성을 나누는 규칙 (가정값) <span class="st new">새로 만듦</span> <span class="pick">능력마다 따로 — 정해짐 12-21</span></h2>
+<div class="fact"><b class="h">정해진 것 (2026-12-21)</b>적성은 <b>능력마다 따로 뽑는다.</b> 합은 사람마다 달라도 된다. 별이 합계의 한도를 따로 쥐고 있으므로, 적성이 전부 높다고 끝에 더 강해지지는 않는다 — <b>고르게 크는 사람과 한쪽으로 몰아 크는 사람</b>이 갈릴 뿐이다.</div>
+<div class="tw"><table>
+<tr><th>적성 등급</th><th>A 뛰어남</th><th>B 좋음</th><th>C 보통</th><th>D 낮음</th></tr>
+<tr><td>성장 배율</td><td>×1.5</td><td>×1.2</td><td>×1.0</td><td>×0.6</td></tr>
+<tr><td>주력이 뽑힐 확률</td><td>40%</td><td>60%</td><td>—</td><td>—</td></tr>
+<tr><td>나머지 넷 각각이 뽑힐 확률</td><td>10%</td><td>25%</td><td>45%</td><td>20%</td></tr>
+</table></div>
+<ul class="k">
+<li><b>주력은 B 이상</b>이다. 주력이 C나 D인 사람은 나오지 않는다.</li>
+<li>나머지 넷은 <b>서로 상관없이</b> 하나씩 뽑는다. 그래서 넷이 모두 높은 사람도, 모두 낮은 사람도 드물게 나온다.</li>
+<li>별과 성장형은 적성과 <b>따로</b> 뽑는다(별 65 · 28 · 7% / 성장형 10 · 20 · 40 · 20 · 10%).</li>
+</ul>
+<h3>적성의 차이가 만드는 것</h3>
+<div class="tw"><table>
+<tr><th>예 (같은 별 ★★ · 같은 전사)</th><th>힘</th><th>민첩</th><th>지력</th><th>정신</th><th>기교</th><th>어떻게 크나</th><th>다 컸을 때 (합계는 같다)</th></tr>
+<tr><td>한쪽으로 몰린 사람</td><td><b>A</b></td><td>C</td><td>D</td><td>D</td><td>C</td><td>힘만 빠르게 큰다. 나머지는 더뎌 한도를 천천히 쓴다</td><td>힘 100 · 나머지 낮음 — 뾰족한 모양</td></tr>
+<tr><td>고르게 높은 사람</td><td><b>A</b></td><td>B</td><td>B</td><td>A</td><td>B</td><td>무엇을 시켜도 잘 큰다. 그만큼 한도를 빨리 쓴다</td><td>다섯 능력이 고루 60 안팎 — 둥근 모양</td></tr>
+<tr><td>고르게 낮은 사람</td><td><b>B</b></td><td>C</td><td>D</td><td>C</td><td>D</td><td>전반적으로 더디다. 오래 걸려 한도에 닿는다</td><td>힘 위주, 나머지 조금</td></tr>
+</table></div>
+<ul class="k">
+<li><b>끝의 합계는 별이 정한다.</b> 적성이 전부 높은 사람도 합계의 한도는 같아서, 고루 큰 만큼 주력이 100까지 가지 못할 수 있다. "무엇이든 하는 사람"과 "한 가지를 끝까지 하는 사람"이 갈린다.</li>
+<li><b>차이가 나는 것은 속도다.</b> 적성이 전반적으로 높은 사람은 한도에 일찍 닿고, 낮은 사람은 늦게 닿는다. 첫 한두 해에는 이 차이가 눈에 띈다 — 성장형과 겹쳐 보일 수 있어 숫자를 맞출 때 함께 봐야 한다.</li>
+<li><b>낮은 적성(D)의 능력도 오르면 한도를 쓴다</b>(그대로 둔다 — 정해짐 12-21).</li>
+<li>그래서 유저가 조절할 수 있는 것은 <b>어디에 한도를 쓰게 하느냐</b>다. 고르게 높은 사람에게 한 유형의 의뢰만 주면 그쪽으로 몰아 키울 수 있다(게시판 편성 · 시설 · 수행).</li>
+<li><b>공개</b>: 주력의 적성은 처음부터 보인다. 나머지 넷은 「?」이고 하나씩 열린다 — 애착 단계가 오를 때마다 하나(새내기 · 단골 · 바람 · 정착의 네 단계 = 남은 능력 넷), 또는 그 능력에 짝인 의뢰를 6번 해냈을 때, 그 능력의 수행을 마쳤을 때. 서로 상관없이 뽑으므로 <b>열어 봐야 안다.</b></li>
+<li>창립 모험가와 튜토리얼의 모험가는 지금 별 하나로 고정되어 있다. 적성과 성장형도 정해 둔 값으로 고정하는 것이 무난하다(주력 A · 나머지 C · 보통형).</li>
+</ul>
+
+<h2 id="a5">5. 제안: 능력별 성장세 — 아이콘 다섯 단계 <span class="st fix">값 · 규칙 고침</span></h2>
+<p>지금은 ▲(+1 이상) · ▲▲(+3 이상) 두 단계이고, 카드에는 가장 많이 오른 능력 하나만 표시된다(<code>ui.js:2749</code>). 이것을 <b>능력 다섯마다 다섯 단계</b>로 나눈다.</p>
+<div class="tw"><table>
+<tr><th>아이콘</th><th>이름</th><th>기준 — 지난 4주에 그 능력이 오른 양 (가정)</th><th>함께 보이는 것</th></tr>
+<tr><td class="c"><i class="gi px" data-g="5"></i></td><td><b>급성장</b></td><td>+3 이상</td><td>오른 양(+4)과 가장 큰 성장 요인 둘(예: 사냥·채집 +2 · 수행 +2)</td></tr>
+<tr><td class="c"><i class="gi px" data-g="4"></i></td><td><b>빠름</b></td><td>+2 이상 3 미만</td><td>오른 양과 가장 큰 성장 요인 하나</td></tr>
+<tr><td class="c"><i class="gi px" data-g="3"></i></td><td><b>성장</b></td><td>+1 이상 2 미만</td><td>오른 양</td></tr>
+<tr><td class="c"><i class="gi px" data-g="2"></i></td><td><b>더딤</b></td><td>0 초과 1 미만 — 레벨업의 소수점만 쌓이는 중</td><td>"곧 +1"</td></tr>
+<tr><td class="c"><i class="gi px" data-g="1"></i></td><td><b>정체</b></td><td>0</td><td>이유: 맞는 의뢰 없음 · 부상 · 원정 0건 · 수행 상한</td></tr>
+</table></div>
+<ul class="k">
+<li>기준은 <b>오른 양 그대로</b>다(길드 평균과 견주지 않는다). 능력 하나를 다른 사람과 견주면 직업마다 주력이 달라 뜻이 흐려진다. 잰 값(2-3)에서 한 달에 한 능력이 +3이면 그 달의 최고 수준이었으므로 +3을 「급성장」으로 잡았다.</li>
+<li><b>종합 성장세</b>(명부의 한 열)는 다섯 능력의 합으로 같은 아이콘을 쓴다: 급성장 +6 이상 · 빠름 +4 이상 · 성장 +2 이상 · 더딤 0 초과 · 정체 0.</li>
+<li>아이콘은 색만으로 구분하지 않는다. 꺾쇠의 개수(셋 · 둘 · 하나) · 점선 꺾쇠 · 가로줄로 모양이 다르다.</li>
+<li>총 잠재력의 한도에 닿아 더 오르지 않을 때도 <b>따로 표시하지 않는다.</b> 오른 양이 0이므로 「정체」로 보인다.</li>
+</ul>
+
+
+<h2 id="a6">6. 화면 시안</h2>
+<figure>
+<div class="bkw" style="padding:1.6cqw 0"><div class="bk plain"><div class="g3">
+<div><h5>① 처음 온 날 <span class="sub1">가빈 · 궁수 Lv 1 <span style="color:#c9963e">★★</span></span></h5>
+  <div style="margin-bottom:.5cqw"><span class="tg ch">성장형 ?</span></div>
+  <div class="pt5 v2"><b>힘</b><span class="v">8</span><span class="tr"><i style="width:8%"></i></span><span class="ap aq">?</span><span class="gw z">—</span></div><div class="pt5 v2 m"><b>민첩</b><span class="v">17</span><span class="tr"><i style="width:17%"></i></span><span class="ap a3">A</span><span class="gw z">—</span></div><div class="pt5 v2"><b>지력</b><span class="v">9</span><span class="tr"><i style="width:9%"></i></span><span class="ap aq">?</span><span class="gw z">—</span></div><div class="pt5 v2"><b>정신</b><span class="v">7</span><span class="tr"><i style="width:7%"></i></span><span class="ap aq">?</span><span class="gw z">—</span></div><div class="pt5 v2"><b>기교</b><span class="v">8</span><span class="tr"><i style="width:8%"></i></span><span class="ap aq">?</span><span class="gw z">—</span></div>
+  <div class="sub1" style="margin-top:.5cqw">별과 주력의 적성만 보인다. 성장 기록은 아직 없다</div></div>
+<div style="border:.2cqw solid #c9963e"><h5>② 21주 뒤 <span class="sub1">Lv 3 · 애착 44(단골)</span></h5>
+  <div style="margin-bottom:.5cqw"><span class="tg ch">성장형 조숙형</span></div>
+  <div class="pt5 v2"><b>힘</b><span class="v">12</span><span class="tr"><i style="width:12%"></i></span><span class="ap a1">C</span><span class="gw"><i class="gi" data-g="3"></i> +1</span></div><div class="pt5 v2 m"><b>민첩</b><span class="v">26<small>+6</small></span><span class="tr"><i style="width:26%"></i><s style="left:26%;width:6%"></s></span><span class="ap a3">A</span><span class="gw"><i class="gi" data-g="5"></i> +4</span></div><div class="pt5 v2"><b>지력</b><span class="v">13</span><span class="tr"><i style="width:13%"></i></span><span class="ap a0">D</span><span class="gw s"><i class="gi" data-g="2"></i> +0.4</span></div><div class="pt5 v2"><b>정신</b><span class="v">8</span><span class="tr"><i style="width:8%"></i></span><span class="ap aq">?</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2"><b>기교</b><span class="v">9</span><span class="tr"><i style="width:9%"></i></span><span class="ap aq">?</span><span class="gw"><i class="gi" data-g="3"></i> +1</span></div>
+  <div class="sub1" style="margin-top:.5cqw">적성이 둘 더 열렸고(힘 C · 지력 D) 성장형도 공개됐다. 금색 빗금 +6은 장비</div></div>
+<div><h5>③ 오래 키운 뒤 <span class="sub1">Lv 17 · 애착 82(정착)</span></h5>
+  <div style="margin-bottom:.5cqw"><span class="tg ch">성장형 조숙형</span></div>
+  <div class="pt5 v2"><b>힘</b><span class="v">44</span><span class="tr"><i style="width:44%"></i></span><span class="ap a1">C</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2 m"><b>민첩</b><span class="v">96<small>+12</small></span><span class="tr"><i style="width:96%"></i><s style="left:96%;width:12%"></s></span><span class="ap a3">A</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2"><b>지력</b><span class="v">20</span><span class="tr"><i style="width:20%"></i></span><span class="ap a0">D</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2"><b>정신</b><span class="v">52</span><span class="tr"><i style="width:52%"></i></span><span class="ap a1">C</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2"><b>기교</b><span class="v">78</span><span class="tr"><i style="width:78%"></i></span><span class="ap a2">B</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div>
+  <div class="sub1" style="margin-top:.5cqw">적성이 모두 열렸다. 합계가 총 잠재력의 한도에 닿아 더 오르지 않는다(따로 표시하지 않는다). 장비의 +12는 그대로 더해진다</div></div>
+</div></div></div>
+<figcaption><b>시안 05-1</b> 모험가 카드의 「능력치」 칸이 시간이 지나며 바뀌는 모습(같은 모험가 · 숫자는 예시). 한 줄 = 능력 이름 · 값 · 막대(0 ~ 100) · <b>적성 등급</b>(공개 전은 ?) · <b>성장세</b>와 지난 4주에 오른 양. 위의 딱지는 성장형이다(공개 전은 ?).</figcaption></figure>
+<figure>
+<div class="bkw"><div class="bk" data-ch="모험가" data-subs="명부,선물하기" data-sub="명부">
+<div class="pg pl">
+  <div class="bt">모험가</div>
+  <div class="hh" style="margin-top:0">모험가 명부 <small>8 / 8명</small></div>
+  <div class="seg"><span>기본</span><span class="on">능력치</span><span>애착</span><span>일정</span></div>
+  <div class="mut" style="margin:.4cqw 0 .1cqw"><b style="color:#5a4028;font-size:1.1cqw">길드의 발달 방향</b> 지난 4주에 자란 능력의 비율</div>
+  <div class="stk" style="height:.7cqw;margin:.15cqw 0 .3cqw"><i style="width:14%;background:#c0453a"></i><i style="width:30%;background:#3d8b4a"></i><i style="width:18%;background:#3a6fb0"></i><i style="width:18%;background:#8a5ab0"></i><i style="width:20%;background:#c98a2e"></i></div>
+  <div class="rs r5">
+    <div class="h"><span></span><span>이름</span><span>주력 ▾</span><span>힘</span><span>민첩</span><span>지력</span><span>정신</span><span>기교</span><span class="new">성장세</span></div>
+    <div class="on"><i class="fc f-af"></i><span><b>가빈</b> <span style="color:#c9963e">★★</span><br><span class="mut">궁수 · Lv 3</span></span><span><b class="n">26</b></span><span class="c5"><b>12</b><i class="gi" data-g="3"></i></span><span class="c5"><b style="color:#8a2e1c">26</b><i class="gi" data-g="5"></i></span><span class="c5"><b>13</b><i class="gi" data-g="2"></i></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b>9</b><i class="gi" data-g="3"></i></span><span class="pace f"><i class="gi" data-g="5"></i> +6.4</span></div>
+    <div><i class="fc f-cf"></i><span><b>카스</b> <span style="color:#c9963e">★</span><br><span class="mut">성직자 · Lv 2</span></span><span><b class="n">32</b></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b>12</b><i class="gi" data-g="3"></i></span><span class="c5"><b>9</b><i class="gi" data-g="2"></i></span><span class="c5"><b style="color:#8a2e1c">32</b><i class="gi" data-g="4"></i></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="pace n"><i class="gi" data-g="3"></i> +3.5</span></div>
+    <div><i class="fc f-mm"></i><span><b>퀸</b> <span style="color:#c9963e">★★★</span><br><span class="mut">마법사 · Lv 2</span></span><span><b class="n">30</b></span><span class="c5"><b>11</b><i class="gi" data-g="2"></i></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b style="color:#8a2e1c">30</b><i class="gi" data-g="2"></i></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b>11</b><i class="gi" data-g="2"></i></span><span class="pace s"><i class="gi" data-g="2"></i> +0.9</span></div>
+    <div><i class="fc f-rm"></i><span><b>브루노</b> <span style="color:#c9963e">★</span><br><span class="mut">도적 · Lv 2</span></span><span><b class="n">24</b></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b>13</b><i class="gi" data-g="3"></i></span><span class="c5"><b>9</b><i class="gi" data-g="1"></i></span><span class="c5"><b>9</b><i class="gi" data-g="2"></i></span><span class="c5"><b style="color:#8a2e1c">24</b><i class="gi" data-g="4"></i></span><span class="pace n"><i class="gi" data-g="3"></i> +3.6</span></div>
+    <div><i class="fc f-am"></i><span><b>벤</b> <span style="color:#c9963e">★</span><br><span class="mut">궁수 · Lv 2</span></span><span><b class="n">23</b></span><span class="c5"><b>8</b><i class="gi" data-g="2"></i></span><span class="c5"><b style="color:#8a2e1c">23</b><i class="gi" data-g="5"></i></span><span class="c5"><b>9</b><i class="gi" data-g="1"></i></span><span class="c5"><b>12</b><i class="gi" data-g="3"></i></span><span class="c5"><b>9</b><i class="gi" data-g="1"></i></span><span class="pace f"><i class="gi" data-g="4"></i> +4.6</span></div>
+    <div><i class="fc f-cf"></i><span><b>타냐</b> <span style="color:#c9963e">★</span><br><span class="mut">성직자 · Lv 1</span></span><span><b class="n">20</b></span><span class="c5"><b>10</b><i class="gi" data-g="1"></i></span><span class="c5"><b>9</b><i class="gi" data-g="1"></i></span><span class="c5"><b>8</b><i class="gi" data-g="1"></i></span><span class="c5"><b style="color:#8a2e1c">20</b><i class="gi" data-g="1"></i></span><span class="c5"><b>10</b><i class="gi" data-g="1"></i></span><span class="pace x"><i class="gi" data-g="1"></i> 0</span></div>
+  </div>
+  <p class="mut new" style="margin-top:.4cqw">숫자 아래 = 그 능력의 <b>성장세</b> · 맨 끝 = 지난 4주의 종합 성장세</p>
+</div>
+<div class="pg pr"><div class="acd">
+  <div class="hd">
+    <div><i class="pt f-af"></i><div style="text-align:center;font-weight:700;font-size:1.05cqw">Lv 3</div></div>
+    <div><span class="dd1" style="font-size:.82cqw;padding:0 .4cqw">신입 ▾</span><div><span class="nm">가빈</span> <span style="color:#c9963e">★★</span><span style="color:#cdbfa8">★</span> <span class="mut">1차 궁수</span></div><span class="tg stt2">● 길드에 있음</span><div style="margin-top:.3cqw"><span class="tg ch">모험심 무모</span> <span class="tg ch">소비 절약</span> <span class="tg ch new">성장형 조숙형</span></div></div>
+    <div><div class="mut" style="text-align:right">소지금 <b style="color:#3a2a1b">107G</b></div><div class="vb"><span>체력</span><span class="hb"><i style="width:100%"></i><span>146/146</span></span></div><div class="vb"><span>마력</span><span class="hb m"><i style="width:100%"></i><span>64/64</span></span></div><div class="vb"><span>경험치</span><span class="hb x"><i style="width:41%"></i><span>43/106</span></span></div></div>
+  </div>
+  <div class="ac"><span class="btn sq">경력 보기</span><span class="btn sq">방출</span><span class="btn sq">선물</span><span class="btn sq p">계약 제안</span></div>
+  <div class="mut">애착 44 · 단골 &nbsp; 받은 것 경험치 +10% &nbsp; 길드에서 쓴 것 밥 7 / 20</div>
+  <div class="bd">
+    <div><h6>장비</h6><div class="sl"><i></i><i></i><i></i></div><div class="mut" style="font-size:.85cqw">모으는 중: 견습 단검</div><h6 style="margin-top:.4cqw">물약</h6><div class="sl"><i></i><i></i><i></i></div></div>
+    <div>
+      <h6>능력치 <small>값 · 적성 · 지난 4주</small></h6>
+      <div class="new">
+        <div class="pt5 v2"><b>힘</b><span class="v">12</span><span class="tr"><i style="width:12%"></i></span><span class="ap a1">C</span><span class="gw"><i class="gi" data-g="3"></i> +1</span></div><div class="pt5 v2 m"><b>민첩</b><span class="v">26<small>+6</small></span><span class="tr"><i style="width:26%"></i><s style="left:26%;width:6%"></s></span><span class="ap a3">A</span><span class="gw"><i class="gi" data-g="5"></i> +4</span></div><div class="pt5 v2"><b>지력</b><span class="v">13</span><span class="tr"><i style="width:13%"></i></span><span class="ap a0">D</span><span class="gw s"><i class="gi" data-g="2"></i> +0.4</span></div><div class="pt5 v2"><b>정신</b><span class="v">8</span><span class="tr"><i style="width:8%"></i></span><span class="ap aq">?</span><span class="gw z"><i class="gi" data-g="1"></i> 0</span></div><div class="pt5 v2"><b>기교</b><span class="v">9</span><span class="tr"><i style="width:9%"></i></span><span class="ap aq">?</span><span class="gw"><i class="gi" data-g="3"></i> +1</span></div>
+      </div>
+      <div class="mut" style="font-size:.85cqw;margin-top:.35cqw"><b class="up">민첩 +4</b> — 사냥·채집 +2 · 수행 +2<br>민첩은 <b style="color:#3a2a1b">치명타 · 채집</b>에 쓰입니다</div>
+      <div style="text-align:right;margin-top:.05cqw"><span class="mut">공격</span> <b style="font-size:1.25cqw">60</b> &nbsp; <span class="mut">방어</span> <b style="font-size:1.25cqw">0</b></div>
+    </div>
+  </div>
+  <h6 style="margin-top:.3cqw">스킬 <small>1 / 2</small></h6>
+  <div style="display:flex;gap:.5cqw;align-items:center"><div class="sl" style="margin:0"><i style="border:.14cqw solid #c9963e;background:#fff1cf"></i><i></i></div><span class="mut" style="font-size:.85cqw"><b style="color:#3a2a1b">연사</b> 단일 공격 · Lv 3에 익힘</span></div>
+</div></div>
+</div></div>
+<figcaption><b>시안 05-2</b> 쪽과 카드의 구성은 실제 화면 그대로 두고 <b>능력치를 보이는 방식만</b> 바꿨다. 점선 테두리가 새로 넣는 것이다. <b>왼쪽 명부</b>: 지금의 열은 그대로이고, 숫자 아래에 성장세 아이콘, 맨 끝에 종합 성장세 열을 더했다. 퀸은 별 셋인데 성장세가 더딘 것이 한 줄에서 보인다 — 카드를 열어 성장형과 적성을 확인한다. <b>오른쪽 카드</b>: 별은 지금처럼 이름 옆에만 있다. <b>성장형</b>은 「모험심 무모」「소비 절약」 옆에 같은 모양의 딱지로 붙는다. 「능력치」 칸의 다섯 줄에 값 · <b>적성 등급</b>(공개 전은 ?) · 성장세가 나온다. 글자는 문서에서 읽기 좋게 실제보다 크게 그렸다.</figcaption></figure>
+<ul class="w">
+<li>명부의 칸이 지금보다 한 줄 높아진다. 실제 크기에서 한 쪽에 여덟 명이 들어가는지는 만들 때 확인해야 한다.</li>
+<li><a href="02_growth_report.html">02 장부</a>의 「주목」에 "새 적성 등급 · 성장형이 공개됨"이 더해진다.</li>
+</ul>
+
+<h2 id="a7">7. 정할 것</h2>
+<div class="tw"><table>
+<tr><th>☐ 항목</th><th>선택지</th><th>메모</th></tr>
+<tr><td>세 가지 지표의 역할</td><td><b>별 = 합계의 한도 · 적성 = 능력별 배율 · 성장형 = 레벨 구간별 속도</b> <span class="pick">정해짐 12-21</span></td><td>3절</td></tr>
+<tr><td>지금의 별 성장 보너스</td><td><b>없앤다</b> <span class="pick">정해짐 12-21</span></td><td>별은 총량만, 속도는 적성과 성장형이 맡는다</td></tr>
+<tr><td>적성의 표기</td><td><b>등급 글자 · 공개 전은 ?</b> <span class="pick">정해짐 12-21</span></td><td>글자를 A ~ D 넷으로 한 것은 가정</td></tr>
+<tr><td>적성을 나누는 규칙</td><td><b>능력마다 따로 뽑는다</b>(합은 사람마다 다름 · 주력은 B 이상) <span class="pick">정해짐 12-21</span></td><td>4절. 확률과 배율은 가정값</td></tr>
+<tr><td>낮은 적성의 능력이 한도를 쓰는 것</td><td><b>그대로 둔다</b> <span class="pick">정해짐 12-21</span></td><td>편성 · 시설로 성장을 어디에 몰아 줄지가 중요해진다</td></tr>
+<tr><td>성장형의 기준</td><td><b>레벨 구간</b> <span class="pick">정해짐 12-21</span></td><td>레벨은 유저가 화면에서 바로 본다</td></tr>
+<tr><td>성장형의 가짓수</td><td><b>셋보다 더 나눈다</b> — 빠른 레벨 구간으로 구분 <span class="pick">정해짐 12-21</span></td><td>다섯 가지 · 이름 · 배율은 가정(3절)</td></tr>
+<tr><td>성장형의 레벨 구간</td><td><b>최대 레벨 70까지를 잘게 나눈다</b> <span class="pick">정해짐 12-21</span></td><td>일곱 구간(5 · 10 · 20 · 30 · 40 · 55 · 70)은 가정(3절)</td></tr>
+<tr><td>성장형의 표기</td><td><b>카드의 「모험심 무모」「소비 절약」 옆에 같은 모양으로</b> <span class="pick">정해짐 12-21</span></td><td>시안 05-2</td></tr>
+<tr><td>공개 조건</td><td><b>적성: 애착 단계 + 써 본 만큼 · 성장형: 8주 지켜봄</b> <span class="pick">정해짐 12-21</span></td><td>4절 · 3절</td></tr>
+<tr><td>성장세</td><td><b>능력마다 다섯 단계 · 한도에 닿아도 따로 표시하지 않음</b> <span class="pick">정해짐 12-21</span></td><td>5절</td></tr>
+<tr><td>이미 하던 판의 모험가</td><td>불러올 때 새로 정함(한도는 지금 합계보다 낮지 않게) / 새 게임부터만</td><td>저장 구조가 바뀐다</td></tr>
+</table></div>
+<ul class="w"><li>밸런스가 달라진다. 넣기 전에 검증 봇으로 "48주 · 96주에 능력별 값 · 합계가 한도에 닿은 비율 · 성장형별 차이"를 재야 한다. 숫자는 모두 가정값이다.</li></ul>
+<nav class="foot"><a href="04_invasion.html">← 04 침공 콘텐츠</a><a href="index.html">목록</a><a href="06_invasion_defense.html">06 침공 디펜스 →</a></nav>
+</div><script src="mock.js"></script></body></html>

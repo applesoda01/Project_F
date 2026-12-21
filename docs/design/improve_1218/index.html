@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>목록 | 이세계 모험가 길드 · 개선 기획 2026-12-18</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header class="doc"><div class="line"><span>이세계 모험가 길드</span><span class="tag v">초안 14</span><span class="tag">dev/v6 · 608de052 기준</span><span class="tag">2026-12-18</span><span class="tag">로컬 보관</span></div>
+<h1>개선 기획: 직접 해 본 뒤의 여섯 가지</h1><p>V7 기획서(<code>docs/book/v7</code>)를 읽고 직접 해 본 뒤에 나온 개선 거리를, 지금의 게임 화면을 바탕으로 한 시안과 함께 정리했다</p></header>
+<div class="sum"><b class="h">한 줄 요약</b><p>알림은 <b>덜 뜨게</b>, 육성은 <b>길드 전체로 한눈에</b>, 일정은 <b>기준 하나로</b>, 침공은 <b>준비가 보이는 실시간으로</b>, 능력치는 <b>지표와 함께</b>.</p></div>
+<div class="list">
+<a href="01_quiet.html"><span class="num">01</span><span><b>알림 · 대화창 줄이기</b><span class="d">던전 · 떠돌이 상단을 임시로 끄고(이미 됨), 마르타의 요리 칸은 숨기고, 먼 나라 상단도 함께 끄고, 선물 안내문에서 상단 부분을 뺀다</span></span><span class="tag">확인</span></a>
+<a href="02_growth_report.html"><span class="num">02</span><span><b>장부의 모험가 육성</b><span class="d">「모험가 보기」의 오른쪽 한 페이지를 길드 오각형 그래프(능력치 합계 + 이달 오른 값) + 리나의 보고 세 줄로. 화면의 글은 필수만</span></span><span class="tag">화면 고침</span></a>
+<a href="03_schedule.html"><span class="num">03</span><span><b>모험가 일정의 기준</b><span class="d">나가 있는 사람도 고르면 「예약」 — 돌아오면 저절로 떠난다. 정찰 · 작전 · 수행에도 같은 기준을</span></span><span class="tag">규칙 고침</span></a>
+<a href="04_invasion.html"><span class="num">04</span><span><b>침공 콘텐츠</b><span class="d">정찰 정보(몬스터의 특성만 · 간결하게)를 보고 유저가 유추하는 배치 · 실시간으로 보이는 방어전 · 몬스터 증가 · 슬롯에 배치하는 공격형 방어 건물</span></span><span class="tag">규칙 + 새로 만듦</span></a>
+<a href="05_yardstick.html"><span class="num">05</span><span><b>육성 지표</b><span class="d">별 = 합계의 한도 · 적성 = 능력별 성장 배율(등급 글자 A ~ D) · 성장형 = 레벨 구간별 속도(Lv 70까지 일곱 구간 · 다섯 가지). 셋이 서로 다른 일을 한다</span></span><span class="tag">새로 만듦</span></a>
+<a href="06_invasion_defense.html"><span class="num">06</span><span><b>침공 디펜스</b><span class="d">내가 키운 모험가로 막는다. 무리를 막을 때마다 무작위 지원 가운데 하나를 고른다. 새 맵은 굽이길. 준비부터 결과까지를 움직이는 시안으로</span></span><span class="tag">추천안 + 움직이는 시안</span></a>
+</div>
+
+<h2>개선 리스트</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>받은 말</th><th>지금 (확인한 것)</th><th>제안의 뼈대</th><th>문서</th></tr>
+<tr><td class="c">1</td><td>화면에 대화창이 너무 많이 뜬다 → 던전 · 상단 OFF</td><td>V7의 새 게임에서 둘 다 <b>이미 꺼져 있다</b>(143절 · 12-18). 잔여 요소 셋이 남았고, 튜토리얼 뒤에도 상황 안내가 주마다 게임을 일시정지시킨다</td><td>끄는 것은 임시 · 마르타의 요리 세 칸은 숨김 · 먼 나라 상단도 일단 끔 · 선물 안내문에서 상단 부분을 뺌(정해짐 12-21)</td><td><a href="01_quiet.html">01</a></td></tr>
+<tr><td class="c">2</td><td>장부의 모험가 육성을 글이 아닌 오각형으로 · 길드 전체의 이달 방향이 중심 · 한 사람으로 가는 고리 · 보고서처럼</td><td>장부 「모험가 보기」는 한 사람에 한 줄의 글. 길드의 방향은 명부의 막대 하나</td><td>오른쪽 한 페이지 그대로: 길드 오각형 그래프 하나(능력치 합계 · 지난달은 점선 · 이달 오른 값) + 리나의 보고 세 줄. 글은 필수만. 모두 정해짐(12-18)</td><td><a href="02_growth_report.html">02</a></td></tr>
+<tr><td class="c">3</td><td>어떤 것은 원정 뒤로 예약되고 어떤 것은 못 간다 — 기준 통일</td><td>리퀘스트 · 보스 · 던전은 예약, 수행 · 선물 · 정찰은 불가, 게시판은 무반응. 예약끼리 겹침 검사와 이름이 제각각</td><td>나가 있는 사람도 고르면 예약(수행 · 정찰 · 작전에도) · 한 사람의 예약은 하나 · 사람 목록의 글을 같게</td><td><a href="03_schedule.html#a2">03</a></td></tr>
+<tr><td class="c">4</td><td>침공 준비 때 모험가의 일정 때문에 준비를 못 한다</td><td>정찰 · 작전은 길드에 있는 사람만(예약 불가). 누가 그날 없는지는 1주 전에야 보인다</td><td><b>정찰 · 작전도 예약</b>(정해짐 12-18) — 나가 있는 사람을 골라 두면 돌아오는 대로 떠난다. 선택 사항: 「침공 참전 가능 인원」 칸</td><td><a href="03_schedule.html#a3">03</a></td></tr>
+<tr><td class="c">5</td><td>침공 준비 뒤 어떤 직업을 어떻게 세울지 힌트가 없다</td><td>유리한 직업은 정찰 1단계 뒤에만. 방어선마다 규칙이 다른데(첫 공격 2배 · 3마리씩 · 마지막 선) 그래서 누구를 세울지는 어디에도 없다</td><td>정찰을 해내면 몬스터의 특성이 한 줄로 나온다("박쥐 — 비행 · 화살에 약함"). 유저가 그것을 보고 유추해 세운다(정해짐 12-18). 준비 화면의 「뚫릴 확률」 표시는 뺀다(12-21)</td><td><a href="04_invasion.html#a2">04</a></td></tr>
+<tr><td class="c">6</td><td>턴제처럼 보인다 → 실시간으로</td><td>웨이브를 먼저 계산하고 0.42초씩 재생. 선이 차례로 싸움</td><td>전투 계산도 실시간 · 세 방어선이 동시에 싸움 · 무리 사이에 지원 셋 가운데 하나</td><td><a href="04_invasion.html#a3">04</a></td></tr>
+<tr><td class="c">7</td><td>몬스터가 더 많이</td><td>모험가 8명이면 8 → 12 → 우두머리 1</td><td>늑대 32 → 박쥐 16 → 망령 16 → 우두머리 1(가정값) · 수를 늘리는 만큼 한 마리의 체력을 낮춤</td><td><a href="04_invasion.html#a4">04</a></td></tr>
+<tr><td class="c">8</td><td>방어 건물 (킹샷의 타워 배치)</td><td>건물 셋 · 위치 셋이 고정 · 수치 보정만 하고 공격하지 않음</td><td>새 맵(굽이길)의 건설 슬롯 7곳에서 골라 지음 · 자동 공격 · 새 건물 셋</td><td><a href="04_invasion.html#a5">04</a></td></tr>
+<tr><td class="c">9</td><td>육성에 기준이 없다 — 잠재력 · 성장세 · 현재 수준 / 빨리 크고 정체하는 사람, 대기만성인 사람</td><td>능력치 상한 100 · 레벨 상한 40 / 55 / 70(직업 단계). 잠재력 지표는 별뿐이고 뜻은 "주력이 빨리 큰다". 막대가 늘 비어 보임</td><td>별 = 다섯 능력 합계의 한도 · 적성(등급 글자 A ~ D · 공개 전은 ?) = 능력별 성장 배율, 하나씩 공개 · 성장형 = 레벨 구간별 속도(Lv 70까지 일곱 구간 · 다섯 가지) · 능력별 성장세 다섯 단계 · 장비 초과분은 금색</td><td><a href="05_yardstick.html">05</a></td></tr>
+<tr><td class="c">10</td><td>침공마다 몬스터가 한 종류라 특정 모험가만 활약한다 · 침공을 디펜스 게임 수준으로</td><td>침공마다 한 종류 + 「유리한 직업 ×1.5」. 싸움은 계산 뒤 재생 · 한 방어선씩 차례로. 건물은 수치 보정만</td><td>유닛은 내 모험가 그대로 · 무리마다 다른 몬스터(임시: 늑대 → 박쥐 → 망령 · 우두머리만 침공마다 다름) · 「유리한 직업 1.5배」 삭제 · 실시간으로 세 방어선 동시 · 무리마다 무작위 지원 셋 가운데 하나 · 새 맵(굽이길)</td><td><a href="06_invasion_defense.html">06</a></td></tr>
+</table></div>
+
+<h2>서로 물리는 곳</h2>
+<figure>
+<svg viewBox="0 0 820 250" width="100%" role="img" aria-label="다섯 문서가 서로 물리는 곳">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a7d6c" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+<g font-size="14" text-anchor="middle" font-family="Malgun Gothic,sans-serif">
+<rect x="10" y="20" width="170" height="62" rx="8" fill="#efe3c8" stroke="#8a735a"/><text x="95" y="46" fill="#3b2a1e" font-weight="700">01 알림 줄이기</text><text x="95" y="67" fill="#5a4a3a" font-size="12.5">던전 · 상단 끄기</text>
+<rect x="325" y="20" width="170" height="62" rx="8" fill="#ffe7a3" stroke="#a8792a"/><text x="410" y="46" fill="#3b2207" font-weight="700">02 장부의 육성</text><text x="410" y="67" fill="#5a3a08" font-size="12.5">길드 오각형 그래프 · 보고</text>
+<rect x="640" y="20" width="170" height="62" rx="8" fill="#ffe7a3" stroke="#a8792a"/><text x="725" y="46" fill="#3b2207" font-weight="700">05 육성 지표</text><text x="725" y="67" fill="#5a3a08" font-size="12.5">별 · 적성 · 성장형</text>
+<rect x="165" y="165" width="170" height="62" rx="8" fill="#dcebd2" stroke="#4f8a3c"/><text x="250" y="191" fill="#24471a" font-weight="700">03 일정의 기준</text><text x="250" y="212" fill="#335d26" font-size="12.5">어디서나 예약</text>
+<rect x="485" y="165" width="170" height="62" rx="8" fill="#f3d3c9" stroke="#8a2e1c"/><text x="570" y="191" fill="#5a1e12" font-weight="700">04 침공</text><text x="570" y="212" fill="#7a3a2c" font-size="12.5">정찰 정보 · 실시간 · 건물</text>
+</g>
+<g stroke="#8a7d6c" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+<line x1="636" y1="51" x2="499" y2="51"/><line x1="339" y1="196" x2="481" y2="196"/><path d="M660 165 L720 86"/>
+</g>
+<g font-size="12.5" fill="#8a7d6c" font-family="Malgun Gothic,sans-serif"><text x="512" y="42">성장 정체 · 주목의 근거</text><text x="352" y="187">정찰 · 작전의 예약</text><text x="700" y="132">유리한 직업의 주력</text></g>
+</svg>
+<figcaption><b>그림 1</b> 화살은 "앞의 것이 뒤의 것에 쓰인다"는 뜻이다. 05의 능력별 성장세 · 적성이 02의 보고(성장 정체 · 주목할 모험가)의 근거가 되고, 03의 정찰 · 작전 예약이 04의 정찰 정보(몬스터의 특성)를 얻는 길을 넓힌다.</figcaption></figure>
+
+<h2>넣는 차례 (제안)</h2>
+<div class="tw"><table>
+<tr><th>차례</th><th>넣는 것</th><th>까닭</th><th>크기</th></tr>
+<tr><td class="c">1</td><td>01의 잔여 요소 셋 / 04의 정찰 정보(몬스터의 특성을 한 줄로)</td><td>규칙을 거의 안 건드린다</td><td>작음</td></tr>
+<tr><td class="c">2</td><td>03의 정찰 · 작전 · 수행 예약 · 사람 목록의 글 통일</td><td>침공 준비가 일정에 막히는 일을 먼저 푼다</td><td>중간</td></tr>
+<tr><td class="c">3</td><td>02의 길드 오각형 그래프 + 리나의 보고 / 05의 능력별 성장세 아이콘</td><td>있는 기록만으로 그릴 수 있다(새 저장 값 없음)</td><td>중간</td></tr>
+<tr><td class="c">4</td><td>03의 한 사람의 예약은 하나</td><td>리퀘스트 · 보스 · 던전의 예약을 하나로 합친다. 저장 구조가 바뀐다</td><td>큼</td></tr>
+<tr><td class="c">5</td><td>05의 별 · 적성 · 성장형(합계의 한도 · 성장 배율 · 단계적 공개) / 04 · 06의 침공 디펜스(실시간 전투 · 무리마다 다른 몬스터 · 지원 선택 · 공격형 방어 건물 · 새 맵)</td><td>밸런스를 다시 재야 한다. 앞의 것들로 판이 조용해지고 읽히게 된 뒤에</td><td>큼</td></tr>
+</table></div>
+
+<h2>정해진 것 · 남은 것</h2>
+<div class="tw"><table>
+<tr><th>문서</th><th>정해진 것 (2026-12-18)</th><th>☐ 남은 것</th></tr>
+<tr><td><a href="01_quiet.html">01</a></td><td>"상단" = 떠돌이 상단 · 끄는 것은 던전과 떠돌이 상단 둘 · <b>상단을 끄는 것은 임시</b> · 마르타의 요리 세 칸은 숨김 · 먼 나라 상단도 일단 끔 · 선물 안내문에서 상단 부분을 뺌(12-21)</td><td>끄는 범위 · 다시 켜는 때</td></tr>
+<tr><td><a href="02_growth_report.html">02</a></td><td>오른쪽 한 페이지 · 길드 오각형 그래프 하나 — <b>능력치 합산 + 이달 오른 값</b> · 리나의 보고 세 줄 · 글은 필수만</td><td>—</td></tr>
+<tr><td><a href="03_schedule.html#a5">03</a></td><td><b>정찰 · 작전 · 수행도 예약</b> · 한 사람의 예약은 하나 · 떠나지 못한 예약은 취소하고 비용을 돌려줌</td><td>침공 참전 가능 인원 칸을 넣을지</td></tr>
+<tr><td><a href="04_invasion.html#a7">04</a></td><td><b>정찰 정보를 보고 유저가 유추해 배치</b> · 힌트는 몬스터의 특성만 간결하게 · 「유리한 직업 1.5배」와 그 표시를 없앰 · 준비 화면의 「뚫릴 확률」 표시를 뺌(12-21)</td><td>참고 영상의 어느 장면을 닮게 할지</td></tr>
+<tr><td><a href="05_yardstick.html#a7">05</a></td><td>능력치 최대 100 · <b>별 = 합계의 한도 · 적성 = 능력별 배율(등급 글자 · 공개 전은 ?) · 성장형 = 레벨 구간별 속도</b>(12-21) · 성장형은 셋보다 더 나눔 · 카드의 「모험심 무모」「소비 절약」 옆에 표기 · 한도 숫자 비공개 · 공개는 적성: 애착 단계 + 써 본 만큼, 성장형: 8주 · 능력별 성장세(한도에 닿아도 따로 표시하지 않음) · 지금의 별 성장 보너스는 없앰 · 적성은 능력마다 따로 뽑음 · 낮은 적성도 한도를 씀</td><td>이미 하던 판의 모험가</td></tr>
+<tr><td><a href="06_invasion_defense.html#a5">06</a></td><td><b>유닛은 내 모험가 그대로</b> · 무리마다 다른 몬스터 · 우두머리만 침공마다 다름(임시) · 맵 · 전투는 「폭군」 형태 · 진행은 운빨존많겜류의 방식(싸움 도중 계속 선택 · 운) · 패배 조건은 마을 내구 0 · 싸움 도중에 하는 일은 무리 사이에 지원 셋 가운데 하나를 고르는 것 · <b>맵은 새로 만듦 — 굽이길</b></td><td>—</td></tr>
+</table></div>
+
+<h2>읽을 때</h2>
+<ul class="w">
+<li><b>이 폴더는 기획서다.</b> 게임의 코드 · 값 · 기존 기획서(V7 책)는 고치지 않았다.</li>
+<li>"지금" 칸은 2026-12-18의 dev/v6(608de052) 코드에서 확인했고 자리(<code>파일:줄</code>)를 적었다. "제안" 칸의 숫자는 모두 조정 전 <b>가정값</b>이다.</li>
+<li>"지금"의 화면 그림은 2026-12-16 점검 때 찍은 것(<code>docs/design/mockups/monkey_1208</code>)과 12-18에 직접 돌려 찍은 것이다. 12-17의 모험가 카드 고침(142절)보다 앞선 그림은 카드의 칸 높이가 조금 다르다.</li>
+<li>시안의 쪽 구성과 부품(버튼 · 딱지 · 막대 · 드롭다운 · 고른 줄)은 <b>실제 게임 시안</b>(<code>docs/design/mockups/v7_1216 ~ v7_1218</code> — 책의 부품표 · 장부 · 침공 · 모험가 카드 · 명부)과 지금 화면을 따랐다. 바뀌지 않는 쪽은 "지금 그대로"라고 적었고, 글자는 문서에서 읽기 좋게 실제보다 크게 그렸다.</li>
+<li>시안은 게임의 그림 · 글꼴 · 이름을 읽어 그린다(<code>prototype/assets</code>). 이 폴더를 옮기면 그림이 빠진다. 시안의 오각형 그래프와 책갈피는 <code>mock.js</code>가 그린다.</li>
+<li>지난 묶음(<a href="../개선_2026-12-09/index.html">개선 2026-12-09</a> — 의뢰 편성 · 시설 · 침공 예고와 방어선)에서 정한 것은 그대로 두고 그 위에 얹었다.</li>
+</ul>
+<p>배지: <span class="st new">새로 만듦</span><span class="st fix">값 · 규칙 고침</span><span class="st keep">그대로 · 됨</span> · 말머리: ▶ 핵심 · ※ 주의 · ☐ 정할 것 · 시안의 <b>점선 테두리</b> = 새로 넣는 것</p>
+</div></body></html>
