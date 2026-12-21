@@ -787,7 +787,7 @@
     if (t.guide && t.guide.k === 'upgDesk' && !t.guide.bk && clock - upgT0 < 1) return false;   /* 156절 가 (10-58 ④): 접수대 안내가 선 뒤 책 「시설」이 열리기 전의 틈(한두 프레임)에 침공 ㉮가 시작되던 것 — 안내는 하나씩 · 1초 뒤에도 책이 안 열렸으면 막지 않음(영영 기다리지 않게) */
     if (!Gm.raidView || !s.raid) return false; const v = Gm.raidView(s); if (!v) return false; const firstRes = (s.raid.res || []).length === 1;   // 첫 침공에만(둘째부터는 하나도 나오지 않음) — 결과 창은 침공의 차례(k)가 이미 넘어간 뒤라 「결과가 하나뿐」으로 가름
     if (v.k !== 0 && !(firstRes && t.seen && t.seen.rtE2 == null && vis('#defUi .dp-res'))) return false;
-    const S = t.seen || {}, busy = root.UI.dlgBusy(), win = T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on'), p = pop(), DF = root.Defense, df = DF && DF.on;
+    const S = t.seen || {}, busy = root.UI.dlgBusy(), win = T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on'), p = pop(), DF = root.Defense, df = DF && DF.on && !(DF.viewOn && DF.viewOn());   /* 158절 다 (10-59 r1): 평소의 방어선 판(보기 · 건물 짓기)도 DF.on이라 침공 4주 전에 ㉱-8(D3 「왔어요! 싸우는 동안에는…」)이 나왔음 → 싸움(방어전)일 때만 df */
     const late = v.st === 'place' || v.st === 'live' || df || (v.k !== 0 && firstRes);   // 코앞 · 방어전 · 결과 창: 그 앞에 미뤄 둔 대화가 줄을 서 있어도(방어전 동안은 접혀 있음) 기다리지 않음 — 말은 줄의 맨 앞으로 들어감
     if ((busy && !late) || win) return false;
     let key = null;
@@ -809,6 +809,7 @@
     // 2026-11-23 2차 3 · 4 · 5 · 6 원인: 빛낼 곳이 없어지면(unglow) 덮개 끄기를 한 번만 시도했는데, 끄기는 0.25초 같은 결과가 이어져야 해서 첫 시도에서 안 꺼짐 → 그 뒤로 다시 부르지 않아
     //   덮개가 옛 구멍째로 남았음(바닥의 밝은 네모 흔적 · 대화창 · 캐릭터 암전 · 닫기 대신 옛 칸이 밝음). 덮개가 켜져 있고 빛낼 곳이 없으면 매 프레임 끄기 확인
     if (dimOn && !glowSel) dimPaint(null);
+    if (root.UI && root.UI.bookClosing && root.UI.bookClosing()) { if (glowSel) unglow(); hint(null); return; }   /* 158절 나 (10-59): 책을 닫는 연출 동안은 안내 · 반짝임을 바로 거둠(닫기를 누른 것이 곧바로 보이게) */
     if (later && !bookOpen()) { const f = later; later = null; after(0.6, f); }
     const s = getS(), t = s && s.tut;
     if (isV2(s)) { if (s.tutR) vUpdate(s, t); else { t.base = true; } return; }   // 튜-화-A: 규칙의 걸음을 읽음 (s.tutR가 없으면 끝난 판)

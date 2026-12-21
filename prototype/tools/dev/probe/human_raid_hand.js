@@ -4,6 +4,7 @@
 //         `Gm.newGame(c, (+(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9) >>> 0)`로 (원본은 고치지 않음)
 //   node prototype/tools/dev/probe/human_raid_hand.js '<사본>/index.html?v7=1&town2=1' <OUT> [시드] [가로 1280]  → <OUT>/h.json · 그림
 //   150절 (2026-12-19): 주마다 셈 — <OUT>/week.json { seed, W: {주(0부터): 새로 열린 것 · 안내 · 대사 줄 · 대사 초 · 창 · 실제 초}, clicks: {주: 대화 · 반짝임 · 그 밖} } (게임은 건드리지 않고 읽기만)
+//   158절 (2026-12-21): M.rib — 빛나는 「닫기」 리본을 누른 수
 //   156절 (2026-12-21): NOCLOSE=1 — 책을 스스로 닫지 않는 손(누르라는 것이 없으면 기다림 · 누를 반짝임이 없는 채 30초가 지나면 그때 닫음(반짝임 없는 안내 글만 떠 있어도) · 10-58의 손). 없으면 129절의 손(할 일 없는 책은 1.5초 뒤 닫음)
 //         셈 noTarget: 책이 열린 채 안내 글은 있는데 반짝임이 없는 때가 1초 넘음(「책을 닫으면」 안내는 뺌) · hold: 접수대 안내가 대사를 붙잡아 둔 때(책 뒤에 남은 대화로 세지 않음) · h.json에 Tutorial.missLog(미룬 때)
 //   셈: dlgBehind(대화가 책 뒤에 4.5초 넘게 남음) · oldGuide(침공 동안 상황 안내) · w9(「침공」 갈피 안내의 누름이 먹었는가) · 결과 창
@@ -80,7 +81,7 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     if (o.glow) {
       const w9 = /「침공」 갈피|침공」 갈피/.test(o.hint || '') || /data-pop="req"/.test(o.glow.el) && o.rst === 'notice';
       const before = JSON.stringify([o.hint, o.glow.el, o.pop, o.rtSeen]);
-      M.glow++; KIND = 'glow'; await p.mouse.click(o.glow.x, o.glow.y); await p.waitForTimeout(700);
+      M.glow++; if (/id="bookRibbon"/.test(o.glow.el || '')) M.rib = (M.rib || 0) + 1;   /* 158절: 「닫기」 리본을 누른 수 */ KIND = 'glow'; await p.mouse.click(o.glow.x, o.glow.y); await p.waitForTimeout(700);
       const af = await p.evaluate(() => { const h = document.querySelector('.tutHint.on'), g = document.querySelector('.tutGlow'); const t = __s().tut || {}; return JSON.stringify([h ? h.textContent : null, g ? g.outerHTML.slice(0, 70) : null, UI.popupName && UI.popupName(), Object.keys(t.seen || {}).filter(k => /^rt/.test(k)).map(k => k + ':' + t.seen[k]).join(' ')]); });
       if (w9 || /침공/.test(o.hint || '')) { M.w9.push({ w: o.week, hint: o.hint, el: o.glow.el, nm: !!o.nm, moved: af !== before }); }
       log('click', { hint: o.hint, el: o.glow.el, moved: af !== before }); continue;
