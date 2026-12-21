@@ -2487,3 +2487,13 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 #popBody .la7 .vl i{font-size:14.6px!important}#popBody .la7 .tag{font-size:14.6px!important}#popBody .la7 .nm i{font-size:14.6px!important}#popBody .la7 .rw em{font-size:19px!important}
 /* ⑤ 「길드 기록」 단추: 「요약 보기」일 때와 같은 자리(화면 x 1312 ~ 1418 · y 798 ~ 827) — 이 장의 글이 흐름 밖(위 .la7)이라 단추만 쪽 위에서 잰 자리에 둠 */
 #popBody .bk-r:has(.la7)>.mg-more{position:absolute;left:0;right:0;top:554.5px;margin:0;justify-content:center}
+
+/* ===== 160절 (결정 42-497 · 42-498 · 묶음 05 5절): 능력별 성장세 다섯 단계 아이콘 — 시안 V7_1221_roster_grow_4.html ④ · V7_1221_advcard_grow_1.html ① =====
+   명부 「능력치」: 초상 44 · 이름(나머지) · 주력 50 · 능력 다섯 44씩 · 종합 26 · 사이 8(줄 높이 60 · 8명 그대로) · 숫자 오른쪽 아이콘 13(사이 2) · 끝 열 종합 15 · 풀이 줄 13(낱말 사이 7) */
+.rc-stat:has(.gsh),.bk-av .rs-list>.ux-row.rv-stat:has(.gs){grid-template-columns:44px minmax(0,1fr) 50px repeat(5,44px) 26px}
+.rs-r .sv svg.gi{vertical-align:-2px;margin-left:2px}
+.rs-r .gs{display:flex;align-items:center;justify-content:center}.rs-r .gs svg{display:block}
+.rs-note.lgd{white-space:nowrap}.rs-note.lgd span{margin-right:7px;white-space:nowrap}.rs-note.lgd svg.gi{vertical-align:-2px;margin:0 2px 0 0}
+.rs-r .who small{overflow:hidden;text-overflow:ellipsis}
+/* 모험가 카드 「능력치」 아랫줄: [아이콘 13] + 오른 양(그 단계의 빛) + 까닭 · 정체의 까닭만 #9a5b3a */
+.acd-sr .gw svg.gi2{vertical-align:-2.5px;margin-right:1px}.acd-sr .gw .w0{color:#9a5b3a}

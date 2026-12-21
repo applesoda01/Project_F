@@ -2573,14 +2573,33 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     list.sort((x, y) => by(y) - by(x) || y.lv - x.lv || x.id - y.id); }
   const rosBar = () => `<div class="pk-seg rs-seg">${ROS_V.map(([k, n]) => `<button class="${rosView === k ? 'on' : ''}" data-rview="${k}">${n}</button>`).join('')}</div>`;   /* 140절 라: 폴더 모양의 탭 → 부품 4 갈래(네 갈래 모두) */
   function rosCols() {   /* 140절 라 (42-417 · VN-43): 표의 머리 — 13 굵게 · 아래 줄 1.5px (넷 모두 같은 머리) */
-    if (rosView === 'stat') return `<div class="rs-h rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▾' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▾' : ''}</button>`).join('')}</div>`;
+    if (rosView === 'stat') return `<div class="rs-h rc-stat"><span></span><span>이름</span><button class="${rosStat < 0 ? 'on' : ''}" data-rsort="-1" title="각자 주력 능력치로 정렬">주력${rosStat < 0 ? ' ▾' : ''}</button>${['힘', '민첩', '지력', '정신', '기교'].map((n, i) => `<button class="${rosStat === i ? 'on' : ''}" data-rsort="${i}">${n}${rosStat === i ? ' ▾' : ''}</button>`).join('')}${Gm.GON && Gm.GON(s) ? '<span class="gsh">종합</span>' : ''}</div>`;
     if (rosView === 'att') return `<div class="rs-h rc-att"><span></span><span>이름</span><span>애착 단계</span><span>애착</span><span>관계</span></div>`;
     if (rosView === 'sched') return `<div class="rs-h rc-sched"><span></span><span>이름</span><span>지금</span><span>언제 쓸 수 있나</span></div>`;
     return `<div class="rs-h rc-base"><span></span><span>이름</span><span></span><span>레벨</span></div>`; }
+  /* ===== 160절 (결정 42-497 · 42-498 · 묶음 05 5절): 능력별 성장세 다섯 단계 — 지난 4주에 오른 양(a.grew · Gm.growOf의 4주) =====
+     문턱[가정값]: 능력 하나 급성장 +3 · 빠름 +2 · 성장 +1 · 더딤 0 초과 · 정체 0 / 종합(다섯의 합) 급성장 +6 · 빠름 +4 · 성장 +2
+     아이콘 = docs/design/improve_1218/mock.js의 GI(16 × 16 선 그림) 그대로 — 빛만이 아니라 모양으로 갈림 */
+  const GS_T = { one: [3, 2, 1], all: [6, 4, 2] }, GS_NM = { 5: '급성장', 4: '빠름', 3: '성장', 2: '더딤', 1: '정체' }, GS_C = { 5: '#2a6420', 4: '#3f7a2c', 3: '#6b8a3c', 2: '#b07a1e', 1: '#9a8f80' };
+  const GS_SVG = { 5: '<g fill="none" stroke="#2a6420" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5L8 2L13 5.5"/><path d="M3 10L8 6.5L13 10"/><path d="M3 14.5L8 11L13 14.5"/></g>',
+    4: '<g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g>',
+    3: '<g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g>',
+    2: '<g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g>',
+    1: '<path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/>' };
+  const gsLv = (v, T) => v >= T[0] ? 5 : v >= T[1] ? 4 : v >= T[2] ? 3 : v > 0 ? 2 : 1;
+  const gsIco = (g, px, cls) => `<svg class="${cls || 'gi'}" width="${px}" height="${px}" viewBox="0 0 16 16" aria-hidden="true">${GS_SVG[g]}</svg>`;
+  function gsWhy0(a, i) {   /* 160절 다: 정체의 까닭[출발값 · 먼저 맞는 것 하나] — 159절 보고와 같은 낱말 */
+    if (stOf(a) === 'injured' || a.state === 'injured') return '부상';
+    if (a.stats[i] >= (s.cfg.growth.statCap || 100)) return '상한';
+    const QT = Gm.QTYPE || ['토벌', '사냥·채집', '조사', '호위·구호', '탐사'], W = (a.grew || []).filter(g => g.w > s.week - 4);
+    if (!W.some(g => QT.includes(g.why))) return '원정 0건';   // 지난 4주의 성장 기록에 의뢰 유형(토벌 · 사냥·채집 · 조사 · 호위·구호 · 탐사)이 하나도 없음
+    if (!W.some(g => g.why === QT[i])) return '맞는 의뢰 없음';   // 그 능력과 짝인 유형(같은 차례)의 기록이 없음
+    return '';
+  }
   function growDirHtml() {   /* 108절 4 · 시안 05-1 → 140절 라: 묶음 63 · 막대 12 · 풀이(빛의 점 10 × 10 + 글)를 막대의 아래에 [임시 글] */
     if (!(Gm.GON && Gm.GON(s))) return ''; const p = Gm.growGuild(s), C = ['#c0453a', '#3d8b4a', '#3a6fb0', '#8a5ab0', '#c98a2e'];
     if (!p) return `<div class="rs-gd"><div class="pk-sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율 · 아직 없음</small></div></div>`;
-    return `<div class="rs-gd"><div class="pk-sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율</small></div><div class="b5">${p.map((v, i) => v ? `<span style="width:${v}%;background:${C[i]}"></span>` : '').join('')}</div><div class="lg5">${p.map((v, i) => `<span><i style="background:${C[i]}"></i>${Gm.STATS[i]} ${v}</span>`).join('')}</div></div><div class="pk-mut rs-note">굵은 숫자는 주력 능력 · <b class="pk-ok">▲</b>는 지난 4주에 가장 많이 자란 능력</div>`;
+    return `<div class="rs-gd"><div class="pk-sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율</small></div><div class="b5">${p.map((v, i) => v ? `<span style="width:${v}%;background:${C[i]}"></span>` : '').join('')}</div><div class="lg5">${p.map((v, i) => `<span><i style="background:${C[i]}"></i>${Gm.STATS[i]} ${v}</span>`).join('')}</div></div><div class="pk-mut rs-note lgd">굵은 숫자는 주력 능력 · 지난 4주: ${[5, 4, 3, 2, 1].map(g => `<span>${gsIco(g, 13)}${GS_NM[g]}</span>`).join(' ')}</div>`;   /* 160절 나: 풀이 줄 */
   }
   function rosSub(a, pq) {   /* 140절 라: 이름 아래 「직업 · Lv · 상태」 — 상태의 점 · 파티의 빛 띠를 글로(「원정 중 · n조」 · 같은 파티는 같은 번호) */
     const k = stOf(a), st = a.train ? `<span class="pk-doing">${esc(trLeft(a))}</span>` : k === 'quest' ? `<span class="pk-doing">원정 중${pq != null ? ` · ${pq}조` : ''}</span>` : k === 'injured' ? `부상 회복${a.until > s.week ? ' ' + (a.until - s.week) + '주' : ''}` : ST_TXT[k];
@@ -2589,8 +2608,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const k = stOf(a), w = Math.max(0, a.until - s.week), cap = s.cfg.growth.statCap || 100;
     const head = `<span class="ux-face rs-f${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}">${promo ? '<i class="star" title="전직 제안">★</i>' : ''}${ptsOf(a) ? `<i class="ptb" title="나눌 점수 [임시]">+${ptsOf(a)}</i>` : ''}${buffIco(a, 1)}</span><span class="who"><b>${ttl ? `<em class="ttl">${ttl}</em>` : ''}${a.name}</b>${starTag(a)}${qkOf(a) ? `<i class="qk1">${esc(qkOf(a).name[0])}</i>` : ''}${a.contract ? `<em class="ct-tag" title="계약 모험가 · ${a.contract.end + 1}주까지 (체결 주 ~ 체결 주 + 기간 − 1)">계약</em>` : ''}<small>${rosSub(a, pq)}</small></span>`;
     let body = '';
-    if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i)), gt = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a).top : null;   /* 108절 4: 지난 4주에 가장 많이 자란 능력에 ▲ */
-      body = `<span class="core"><b>${core[a.core]}</b><small>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</small></span>` + core.map((v, i) => `<span class="sv ${i === a.core ? 'm' : ''}">${v}${i === gt ? '<span class="up"> ▲</span>' : ''}<i><u style="width:${Math.min(100, v / cap * 100)}%"></u></i></span>`).join(''); }
+    if (rosView === 'stat') { const core = [0, 1, 2, 3, 4].map(i => rosFS(a, i)), GW = Gm.GON && Gm.GON(s) ? Gm.growOf(s, a) : null;   /* 160절 나: 능력마다 숫자 오른쪽에 성장세 아이콘(13) · 끝 열 종합(15) — 「▲ = 가장 많이 자란 하나」는 없앰 */
+      body = `<span class="core"><b>${core[a.core]}</b><small>${['힘', '민첩', '지력', '정신', '기교'][a.core]}</small></span>` + core.map((v, i) => `<span class="sv ${i === a.core ? 'm' : ''}">${v}${GW ? gsIco(gsLv(GW.sum[i], GS_T.one), 13) : ''}<i><u style="width:${Math.min(100, v / cap * 100)}%"></u></i></span>`).join('')
+        + (GW ? `<span class="gs" title="지난 4주 종합 ${GS_NM[gsLv(GW.sum.reduce((t, x) => t + x, 0), GS_T.all)]}">${gsIco(gsLv(GW.sum.reduce((t, x) => t + x, 0), GS_T.all), 15)}</span>` : ''); }
     else if (rosView === 'att') body = `<span class="am">${attMini(a)}</span><span class="rn"><b>${Math.round(a.attach)}</b><small>/100</small></span><span class="rl">${a.contract ? '<em class="ct-tag">계약</em>' : ''}${relIcons(a) || (a.contract ? '' : '<small class="mu">—</small>')}</span>`;
     else if (rosView === 'sched') { const lab = k === 'town' ? (a.idleW >= s.week - 1 && ROS_IDLE[a.idle]) || '쉬는 중' : a.state === 'train' ? '수행 중' : k === 'quest' ? '원정 중' : k === 'injured' ? '부상 회복' : '마을 밖';
       const when = k === 'town' ? '<b class="pk-ok">지금 바로</b>' : k === 'quest' ? (w ? `<b>${w}주 뒤</b> 귀환` : '<b>이번 주</b> 귀환') : k === 'injured' ? (w ? `<b>${w}주 뒤</b> 회복` : '<b>이번 주</b> 회복') : rosVisitTxt(a);
@@ -2798,7 +2818,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     for (let i = 0; i < 5; i++) {
       const base = Math.min(s.cfg.growth.statCap, a.stats[i]), fin = Math.min(100, Gm.finalStat(s, a, i)), plus = fin - base, core = (a.line || [a.core]).includes(i);
       const bar = `<span class="ibar"><i class="f" style="width:${base}%;--w:${Math.max(1, base)}"></i>${plus > 0 ? `<i class="p" style="left:${base}%;width:${plus}%"></i>` : ''}${a.st0 && a.st0[i] < base - 0.5 ? `<i class="s0" style="left:${a.st0[i]}%"></i>` : ''}</span>`;
-      const gw = [plus > 0 ? `<b class="eq">장비 +${Math.round(plus)}</b>` : '', GW && GW.sum[i] > 0 ? `<b>${GW.sum[i] >= 3 ? '▲▲' : '▲'} +${GW.sum[i]}</b> ${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}` : ''].filter(Boolean).join(' · ');   /* 145절 다 (42-448): 장비의 덤은 아랫줄 맨 앞 「장비 +n」 · 「 · 」 뒤에 자란 표시 · 108절 4: ▲ = +1 이상 · ▲▲ = +3 이상 · 자라지 않으면 아랫줄이 빈 채로(줄 높이는 같음) */
+      const gv = GW ? GW.sum[i] : 0, gl = GW ? gsLv(gv, GS_T.one) : 0, w0 = gl === 1 ? gsWhy0(a, i) : '';
+      const gwT = !GW ? '' : gl >= 3 ? `${gsIco(gl, 13, 'gi2')}<b style="color:${GS_C[gl]}"> +${gv}</b> ${GW.by[i].map(x => `${esc(x.why)} +${x.d}`).join(' · ')}` : gl === 2 ? `${gsIco(2, 13, 'gi2')}<b style="color:${GS_C[2]}"> +${(Math.round(gv * 10) / 10).toFixed(1)}</b> · 곧 +1` : `${gsIco(1, 13, 'gi2')}<b style="color:${GS_C[1]}"> 0</b>${w0 ? ` · <span class="w0">${w0}</span>` : ''}`;   /* 160절 다: [아이콘] + 오른 양(그 단계의 빛) + 까닭 · 더딤 「+0.4 · 곧 +1」 · 정체 「0 · 까닭」 · 다섯 줄 모두 */
+      const gw = [plus > 0 ? `<b class="eq">장비 +${Math.round(plus)}</b>` : '', gwT].filter(Boolean).join(' · ');   /* 145절 다 (42-448): 장비의 덤은 아랫줄 맨 앞 「장비 +n」 · 「 · 」 뒤에 자란 표시 · 108절 4: ▲ = +1 이상 · ▲▲ = +3 이상 · 자라지 않으면 아랫줄이 빈 채로(줄 높이는 같음) */
       st += `<div class="acd-sr${core ? ' c' : ''}"><span class="k">${Gm.STATS[i]}</span>${bar}<span class="v">${Math.round(base)}</span><span class="gw">${gw}</span></div>`;
     }
     if (U) { const more = `치명타 ${Math.round(U.crit * 1000) / 10}% · 공격 속도 +${Math.round((U.speed - 1) * 1000) / 10}% · 방어 ${Math.round(U.def)} · ${['앞줄', '가운데', '뒷줄'][U.row]}`;
