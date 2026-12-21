@@ -348,7 +348,9 @@
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
   const raidNow = () => !!(root.UI.raidHold && root.UI.raidHold());
   /* 154절 나 (42-483 · VN-34 · 10-57 「7」): 접수대 업그레이드 안내(upgDesk)가 책 「시설」을 연 동안은 다른 대사 · 안내가 기다림(안내를 하나씩) — 책을 닫거나 업그레이드를 누르면 끝 */
-  let upgAfter = false, upgT0 = -99, upgAt = 0, upgShow = false;   /* 156절 가 (42-487 · 10-58 ④): 「업그레이드」를 눌러 접수대 안내가 끝나도(done) 그 책이 닫힐 때까지 기다림(저장에 남지 않음 — 불러오면 책이 닫혀 있음) */
+  let upgAfter = false, upgT0 = -99, upgAt = 0, upgShow = false;
+  let fortPtT = -99, fortGo = null, fvWas = false, fortShow = false;   /* 161절 가 (42-504 · 1호-14 ㉡): ㉯의 「방어 건물」 안내로 방어선 보기 판에 들어온 그 한 번만 「짓기」를 빛냄 */
+  const FT_PT = '[data-ftpt]';   /* 156절 가 (42-487 · 10-58 ④): 「업그레이드」를 눌러 접수대 안내가 끝나도(done) 그 책이 닫힐 때까지 기다림(저장에 남지 않음 — 불러오면 책이 닫혀 있음) */
   const upgHold = () => { const s = getS(), t = s && s.tut; if (upgAfter && !pop()) upgAfter = false; return !!(t && ((t.guide && t.guide.k === 'upgDesk' && pop() === 'fac') || (upgAfter && pop()))); };
   T.holdDlg = upgHold;   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
   const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
@@ -779,6 +781,7 @@
     if (!sel) return;
     { const el = vis(sel); if (el && !el.hasAttribute('data-rtpt')) { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); el.setAttribute('data-rtpt', '1'); } }   // 한 번에 한 곳만(고른 것이 여럿이면 처음 보이는 하나)
     const one = '[data-rtpt="1"]';
+    if (sel && /data-rdgo="fort"/.test(sel)) fortPtT = clock;   /* 161절 가: 「방어 건물」을 가리키던 때 — 이 뒤 2초 안에 보기 판이 열리면 안내로 들어온 것 */
     if (rt.pt !== sel) { rt.pt = sel; rtClick = false; glow(one); if (S.book === 'open' && !pop()) t.sitSel = one; } else if (glowSel !== one) glow(one); else paintGlow(); hint(S.text);
     if (!S.must && rtClick) { rtClick = false; nextStep(); }
   }
@@ -803,13 +806,14 @@
     if (!key) return false; rtStart(s, t, key); rtStep(s, t); return true;
   }
   T.rtOn = () => !!rt;
+  T.dbg = () => { const s = getS(), t = s && s.tut; return { guide: t && t.guide ? t.guide.k : null, glowSel, hint: hintEl && hintEl.classList.contains('on') ? hintEl.textContent : null, rt: rt ? rt.key + ':' + rt.i : null, upgAfter, upgShow, fortGo: !!fortGo, closing: !!(root.UI.bookClosing && root.UI.bookClosing()), fx: !!(root.BookFX && root.BookFX.busy), pop: pop(), win: !!(root.UI.winUp && root.UI.winUp()), busy: root.UI.dlgBusy() }; };   /* 161절 나 (ㄱ): 시험하는 손이 기록할 수 있게 — 안내의 속 상태(읽기만) */
   T.update = function (dt) {
     clock += dt;
     for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); f(); }
     // 2026-11-23 2차 3 · 4 · 5 · 6 원인: 빛낼 곳이 없어지면(unglow) 덮개 끄기를 한 번만 시도했는데, 끄기는 0.25초 같은 결과가 이어져야 해서 첫 시도에서 안 꺼짐 → 그 뒤로 다시 부르지 않아
     //   덮개가 옛 구멍째로 남았음(바닥의 밝은 네모 흔적 · 대화창 · 캐릭터 암전 · 닫기 대신 옛 칸이 밝음). 덮개가 켜져 있고 빛낼 곳이 없으면 매 프레임 끄기 확인
     if (dimOn && !glowSel) dimPaint(null);
-    if (root.UI && root.UI.bookClosing && root.UI.bookClosing()) { if (glowSel) unglow(); hint(null); return; }   /* 158절 나 (10-59): 책을 닫는 연출 동안은 안내 · 반짝임을 바로 거둠(닫기를 누른 것이 곧바로 보이게) */
+    if ((root.UI && root.UI.bookClosing && root.UI.bookClosing()) || (root.BookFX && root.BookFX.busy && bookOpen())) { if (glowSel) unglow(); hint(null); return; }   /* 161절 나 (ㄴ · 10-60 r1): 책을 펼치는(덮는 · 넘기는) 연출 동안에도 거둠 — 펼치는 0.8초 동안 빛나는 단추가 왼쪽에서 오른쪽으로 움직여(「모험가 세우기」 x 139 → 587), 그때 본 자리를 누르면 옆의 「방어선 보기」가 눌렸음 */   /* 158절 나 (10-59): 책을 닫는 연출 동안은 안내 · 반짝임을 바로 거둠(닫기를 누른 것이 곧바로 보이게) */
     if (later && !bookOpen()) { const f = later; later = null; after(0.6, f); }
     const s = getS(), t = s && s.tut;
     if (isV2(s)) { if (s.tutR) vUpdate(s, t); else { t.base = true; } return; }   // 튜-화-A: 규칙의 걸음을 읽음 (s.tutR가 없으면 끝난 판)
@@ -817,6 +821,15 @@
     if (glowSel && glowUntil && clock > glowUntil) unglow();
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
+      { const DF = root.Defense, vOn = !!(DF && DF.viewOn && DF.viewOn()), ftN = () => { const v = Gm.ftView && Gm.ftView(s); return v ? v.rows.reduce((n, r) => n + (r.lv || 0), 0) : 0; };   /* 161절 가 (42-504 · 1호-14 ㉡) */
+        if (vOn && !fvWas) fortGo = clock - fortPtT < 2 ? { n: ftN() } : null;   // ㉯가 「방어 건물」을 가리키던 때에 열린 판만(스스로 「방어선 보기」를 누른 때는 아님)
+        fvWas = vOn;
+        const off = () => { document.querySelectorAll(FT_PT).forEach(x => x.removeAttribute('data-ftpt')); if (!fortShow) return; fortShow = false; if (glowSel === FT_PT) unglow(); hint(null); };
+        if (fortGo && (!vOn || ftN() > fortGo.n)) { fortGo = null; off(); }   // 거두는 때: 판을 나감(「← 침공 준비로」 · Esc) · 건물 하나를 지음
+        if (fortGo) { const dOpen = !!(document.getElementById('dlg') && document.getElementById('dlg').classList.contains('open')), b = [...document.querySelectorAll('#defUi [data-df="ftbuy"]:not([disabled])')].find(e => /^짓기/.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0);
+          if (b && !dOpen && !(DF.bannerOn && DF.bannerOn())) { if (!b.hasAttribute('data-ftpt')) { document.querySelectorAll(FT_PT).forEach(x => x.removeAttribute('data-ftpt')); b.setAttribute('data-ftpt', '1'); } fortShow = true; if (glowSel !== FT_PT) glow(FT_PT); else paintGlow(); hint('지을 건물을 골라요'); }   // 금고로 지금 지을 수 있는 「짓기」 가운데 맨 위 하나[출발값] · 띠 글 · 대화가 떠 있으면 그 뒤에
+          else off();   // 지을 수 있는 칸이 없으면 빛내지도 글을 띄우지도 않음(156절 · 42-487)
+          if (!rt) return; } }
       if (t.guide && t.guide.k === 'upgDesk') { if (pop() === 'fac') t.guide.bk = 1; else if (t.guide.bk) { t.guide = null; if (glowSel) unglow(); hint(null); } }   /* 154절 나: 「시설」을 연 뒤 닫으면 접수대 안내는 끝(하나씩) — 그 뒤 줄 선 대사 · 다음 안내가 이어짐 */
       if (upgShow && !(upgAfter && pop())) { upgShow = false; if (glowSel === '#bookRibbon, #popClose') unglow(); hint(null); }   /* 157절: 책이 닫히면 「닫기」 반짝임 · 글을 한 번 거둠 */
       if (upgAfter && upgHold()) {   /* 157절 (42-488): 업그레이드 뒤 책이 열린 동안 — 약 1초 뒤[출발값](「업그레이드 완료」가 보인 뒤) 「닫기」 리본을 빛내고 「책을 닫아 주세요」 · 책은 저절로 닫지 않음 · 닫으면(리본 · Esc · 그 밖) 131절대로 기다리던 것이 이어짐 */

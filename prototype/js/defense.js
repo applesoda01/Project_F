@@ -418,6 +418,7 @@
   }
   function closeView() { if (!st || !st.view) return; const cb = root.UI && root.UI.afterFort; if (root.UI) root.UI.afterFort = null; finish(); if (cb) cb(); }   /* 133절 라-6 ㉰: 리퀘스트에서 열었으면 그 쪽으로 돌아감 */
   DF.openView = openView; DF.closeView = closeView; DF.viewOn = () => !!(DF.on && st && st.view);
+  DF.bannerOn = () => !!(st && st.banner && now() < st.banner.t1);   /* 161절 가: 처음의 띠 글(「여기서 방어 건물을 짓습니다」)이 떠 있는가 — 튜토리얼이 그 뒤에 「짓기」를 빛냄 */
   DF.check = function (s) {   // 화면의 고리가 프레임마다: 작은 침공이 방어선 판으로 열리면 시작 · 배치를 기다리면 배치 화면을 엶
     if (!s || !s.raid) return; const G = root.GuildGame;
     if (!DF.on && s.raid.st === 'live' && s.raid.run && s.raid.run.lines) begin(s);
