@@ -1209,7 +1209,7 @@
   function renderPopup0() {
     const b = q('#popBody');
     if (popup === 'board') renderBoard(b);
-    else if (popup === 'ledger') { b.innerHTML = ledgerHtml(); mgBook(b, 'ledger'); ledgerTipBind(b); { const r = b.querySelector('.bk-r') || b; r.insertAdjacentHTML('beforeend', '<div class="mg-more"><button data-sub="log">🗒 길드 기록</button></div>'); } }   // 2026-11-23 책 단순화 2: 기록은 탭 대신 장부 아래 단추
+    else if (popup === 'ledger') { b.innerHTML = ledgerHtml(); mgBook(b, 'ledger'); ledgerTipBind(b); b.querySelectorAll('[data-lgadv]').forEach(e => { e.onclick = () => { const a = s.advs.find(x => String(x.id) === e.dataset.lgadv); if (!a) return; openAdv = a.id; UI.open('advs'); }; });   /* 159절: 보고의 이름 → 「모험가」 장의 명부를 그 사람을 고른 채로 */ { const r = b.querySelector('.bk-r') || b; r.insertAdjacentHTML('beforeend', '<div class="mg-more"><button data-sub="log">🗒 길드 기록</button></div>'); } }   // 2026-11-23 책 단순화 2: 기록은 탭 대신 장부 아래 단추
     else if (popup === 'advs') { const keep = sel => { const el = b.querySelector(sel); return el ? el.scrollTop : 0; }, t1 = keep('.av-list, .rs-list'), t2 = keep('.av-main'); b.innerHTML = document.getElementById('pop').classList.contains('book') ? advsBookHtml() : advsHtml(); const d1 = b.querySelector('.av-list, .rs-list'), d2 = b.querySelector('.av-main'); if (d1) d1.scrollTop = t1; if (d2) d2.scrollTop = t2; advTipBind(b); }
     else if (popup === 'promo') { const l0 = b.querySelector('.pm-list'), m0 = b.querySelector('.pm-main'), y = l0 ? l0.scrollTop : 0, sel0 = b.dataset.psel, my = m0 ? m0.scrollTop : 0; b.innerHTML = document.getElementById('pop').classList.contains('book') ? promoBookHtml() : promoHtml(); const l1 = b.querySelector('.pm-list'), m1 = b.querySelector('.pm-main'); if (l1) l1.scrollTop = y; if (m1 && sel0 === String(promoSel)) m1.scrollTop = my; b.dataset.psel = promoSel; const on = l1 && l1.querySelector('.ux-row.on'); if (on && (on.offsetTop < l1.scrollTop || on.offsetTop + on.offsetHeight > l1.scrollTop + l1.clientHeight)) on.scrollIntoView({ block: 'nearest' }); }   // 목록이 길어도 스크롤 위치 유지, 고른 모험가는 보이게
     else if (popup === 'facw') b.innerHTML = facWinHtml();   // 화-17
@@ -1916,6 +1916,7 @@
   let lgSel = null;   // 2026-11-20 사용자: 왼쪽 항목을 누르면 오른쪽에 상세, 요약(12개월 그래프 · 승급)은 버튼으로
   function lgAdvHtml(m) {   // 2026-11-24 개선 1 (사용자 18:09 「리포트에 모험가의 성장 요소를 보여 주기」): 지난달 결산 때 적은 모험가 성장
     const R = m && m.advs ? m.advs.map(x => Object.assign({ a: s.advs.find(b => b.id === x.id) }, x)).filter(x => x.a) : null;
+    if (R && R.length && Gm.GON && Gm.GON(s)) return la7Html(m, R);   // 159절 (42-494 ~ 42-496): ?v7=1의 판(성장 켜짐)은 길드 오각형 그래프 + 리나의 보고 세 줄 · 지난달 기록이 없으면 아래(예전 글) 그대로
     let h = `<section class="lg-chart lg-adv"><div class="ux-h">${m ? Gm.dateLabel(m.week != null ? m.week - 1 : s.week - 1).replace(/ \d+주$/, '').replace(/^\d+년차 /, '') + ' ' : ''}모험가 <small>지난 결산 때의 한 달</small></div>`;
     if (!R || !R.length) return h + '<p class="muted">첫 결산 뒤에 보입니다.</p></section>';
     const lvN = R.filter(x => x.lv > x.lv0).length, gN = R.filter(x => x.g > x.g0).length, nN = R.filter(x => x.nw).length, dN = R.reduce((t, x) => t + Math.max(0, x.done), 0);
@@ -1926,6 +1927,43 @@
         + `<span class="lv ${x.lv > x.lv0 ? 'up' : ''}">${x.lv > x.lv0 ? `Lv ${x.lv0} → <b>${x.lv}</b>` : `Lv ${x.lv}`}</span>${x.g > x.g0 ? `<span class="gu">${GR[x.g]}급 승급</span>` : '<span class="gu off"></span>'}`
         + `<span class="la-dn">원정 <b>${Math.max(0, x.done)}</b>건</span><span class="st">${up.map(([v, i]) => `${STAT_NM[i]} <b>+${v}</b>`).join(' · ') || '—'}</span></div>`; }
     return h + '</div></section>';
+  }
+  /* ===== 159절 (결정 42-494 ~ 42-496 · 묶음 02 · 시안 v7_1218/src/V7_1221_ledger_adv_v2.html): 장부 「모험가 보기」의 오른쪽 장 =====
+     값은 시안과 같은 1920 화면 px — .la7은 쪽(.bk-r · 책 px 856, 116 = 화면 1050.72, 177.72)의 왼쪽 위를 화면의 (0, 0)으로 옮기고 zoom 1/1.12(136절과 같은 셈) */
+  const LA7_C = ['#c0453a', '#3d8b4a', '#3a6fb0', '#8a5ab0', '#c98a2e'];   // 명부 「길드의 발달 방향」과 같은 빛
+  function la7Pick(R) {   // 보고 세 줄에 누구를 [출발값 · 묶음 02 5절의 가정]
+    const ord = x => s.advs.indexOf(x.a), up = x => x.st.reduce((t, v) => t + Math.max(0, v), 0), alive = R.filter(x => x.a.alive).sort((x, y) => ord(x) - ord(y)), used = new Set(), out = [];
+    const best = alive.filter(x => up(x) > 0).sort((x, y) => up(y) - up(x) || ord(x) - ord(y))[0];
+    if (best) { used.add(best.a.id); const t2 = best.st.map((v, i) => [v, i]).filter(t => t[0] > 0).sort((p, q) => q[0] - p[0] || p[1] - q[1]).slice(0, 2); out.push({ k: 'k', tag: '최고 성장', x: best, why: t2.map(([v, i]) => `${STAT_NM[i]} +${v}`).join(' · ') }); }
+    const prN = a => { const L = a.stage === 1 ? Gm.CLASS2 : a.stage === 2 && !a.fin ? Gm.CLASS3.filter(c => c.from === a.cls) : []; let n = null; for (const c of L) { const d = Object.keys(c.req).reduce((t, k) => t + Math.max(0, c.req[k] - Math.round(a.stats[k])), 0); if (n == null || d < n) n = d; } return n; };
+    const nt = [x => ptsOf(x.a) > 0 ? `나눌 점수 ${ptsOf(x.a)}` : null, x => { const n = prN(x.a); return n != null && n > 0 && n <= 5 ? `전직까지 ${n}` : null; }, x => x.nw ? '새 얼굴' : null];
+    for (const f of nt) { const x = alive.find(y => !used.has(y.a.id) && f(y)); if (x) { used.add(x.a.id); out.push({ k: 't', tag: '주목', x, why: f(x) }); break; } }
+    const zero = x => !(Gm.growOf && Gm.growOf(s, x.a, 4).sum.some(v => v > 0));
+    const st = alive.find(y => !used.has(y.a.id) && zero(y));
+    if (st) { const a = st.a, why = (a.state === 'injured' || (a.injuredAt != null && a.injuredAt > s.week - 4)) ? '부상' : (a.idle === 'noq' && a.idleW != null && a.idleW > s.week - 4) ? '맞는 의뢰 없음' : Math.max(0, st.done) === 0 ? '원정 0건' : '';
+      out.push({ k: 'r', tag: '성장 정체', x: st, why, red: true }); }
+    return out.map(o => Object.assign(o, { g: up(o.x) }));
+  }
+  function la7Html(m, R) {
+    const mon = Gm.dateLabel(m.week != null ? m.week - 1 : s.week - 1).replace(/ \d+주$/, '').replace(/^\d+년차 /, '');
+    const lvN = R.filter(x => x.lv > x.lv0).length, gN = R.filter(x => x.g > x.g0).length, nN = R.filter(x => x.nw).length, dN = R.reduce((t, x) => t + Math.max(0, x.done), 0);
+    const sv = x => (x.a.m0 && x.a.m0.st ? x.a.m0.st : x.a.stats.map(v => Math.round(v)));   // 결산 때의 능력치 = 결산이 적는 a.m0.st(달 초 값 · game_core 3724) · 없으면 지금 값[출발값]
+    const tot = [0, 0, 0, 0, 0], up = [0, 0, 0, 0, 0]; for (const x of R) for (let i = 0; i < 5; i++) { tot[i] += sv(x)[i] || 0; up[i] += x.st[i] || 0; }
+    const prev = tot.map((v, i) => Math.max(0, v - up[i])), M = Math.max(10, Math.ceil(Math.max(...tot) * 1.15 / 10) * 10);   // 지난달 = 합계 − 이달 오른 값(음수면 0) · 축 끝 = 가장 큰 합계 × 1.15를 10 단위로 올림[출발값]
+    const CX = 1365, CY = 478, RAD = 118, P = (i, f) => { const t = (-90 + 72 * i) * Math.PI / 180; return [CX + RAD * f * Math.cos(t), CY + RAD * f * Math.sin(t)]; }, pts = F => [0, 1, 2, 3, 4].map(i => P(i, F(i)).map(v => v.toFixed(1)).join(',')).join(' ');
+    const ring = (f, w, fill) => `<polygon points="${pts(() => f)}" fill="${fill || 'none'}" stroke="#cdb994" stroke-width="${w}"/>`;
+    let g = ring(1, 1.3, 'rgba(255,250,240,.75)') + ring(.75, .8) + ring(.5, .8) + ring(.25, .8) + [0, 1, 2, 3, 4].map(i => { const [x, y] = P(i, 1); return `<line x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#cdb994" stroke-width=".8"/>`; }).join('');
+    g += `<polygon points="${pts(i => tot[i] / M)}" fill="#c8553a" stroke="#9a3b26" stroke-width="2" stroke-linejoin="round"/><polygon points="${pts(i => prev[i] / M)}" fill="#ecdcbc" stroke="#8a6f4f" stroke-width="1.4" stroke-linejoin="round"/>`;
+    g += ring(.75, .8) + ring(.5, .8) + ring(.25, .8) + [0, 1, 2, 3, 4].map(i => { const [x, y] = P(i, prev[i] / M); return `<line x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#cdb994" stroke-width=".8"/>`; }).join('');   // 눈금 선은 덮은 도형 위에 다시
+    g += [0, 1, 2, 3, 4].map(i => { const [x, y] = P(i, tot[i] / M); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${LA7_C[i]}" stroke="#fffaf0" stroke-width="1.2"/>`; }).join('');
+    const upT = i => up[i] > 0 ? `<i class="u">+${up[i]}</i>` : `<i class="z">±0</i>`, nmT = i => `<span><b style="color:${LA7_C[i]}">${STAT_NM[i]}</b> <em>${tot[i]}</em>`;
+    const VL = [`<div class="vl" style="top:334px;left:1365px;transform:translateX(-50%);text-align:center">${nmT(0)}${upT(0).replace('<i class="', '<i class="in ')}</span></div>`,
+      `<div class="vl" style="top:422px;left:1493px">${nmT(1)}</span>${upT(1)}</div>`, `<div class="vl" style="top:569px;left:1448px">${nmT(2)}</span>${upT(2)}</div>`,
+      `<div class="vl r" style="top:569px;right:638px">${nmT(3)}</span>${upT(3)}</div>`, `<div class="vl r" style="top:422px;right:683px">${nmT(4)}</span>${upT(4)}</div>`].join('');
+    const rows = la7Pick(R).map(o => `<div class="rw"><span class="tag ${o.k}">${o.tag}</span><span class="ux-face" style="${faceStyle(o.x.a, 40, 208, 20)}"></span><div class="nm"><b class="lk" data-lgadv="${o.x.a.id}">${esc(o.x.a.name)}</b><i${o.red ? ' class="why"' : ''}>${esc(o.why || '')}</i></div><em class="${o.g > 0 ? 'u' : 'z'}">${o.g > 0 ? '+' + o.g : '0'}</em></div>`).join('');
+    return `<section class="lg-chart lg-adv la7-host"><div class="la7"><div class="la7-hd"><b>${mon} 모험가</b><span>지난 결산 때의 한 달</span></div>`
+      + `<div class="la7-sm"><span>레벨 업 <b>${lvN}</b>명</span><span>승급 <b>${gN}</b>명</span><span>새 얼굴 <b>${nN}</b>명</span><span>성공한 원정 <b>${dN}</b>건</span></div>`
+      + `<svg class="la7-g" width="1920" height="1080" viewBox="0 0 1920 1080">${g}</svg>${VL}${rows ? `<div class="la7-rp">${rows}</div>` : ''}</div></section>`;
   }
   function ledgerHtml() {
     const cur = s.month, prev = s.lastMonth; lgTips = [];

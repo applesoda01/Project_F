@@ -2459,3 +2459,31 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
    줄의 높이(34) · 표 머리줄 · 목록은 글이 있든 없든 그대로. 같은 줄의 다른 알림 글(.rq-note · .rq-msg)도 이 자리(단추 오른쪽) ===== */
 #popBody .bk-rq .rq-r>.rq-act{gap:12px}
 #popBody .bk-rq .rq-act .rq-late{flex:none;font-size:13px!important;font-weight:400;line-height:18px;color:#9a5b3a;white-space:nowrap}
+
+/* ===== 159절 (결정 42-494 ~ 42-496 · 묶음 02): 장부 「모험가 보기」의 오른쪽 장 = 시안 v7_1218/src/V7_1221_ledger_adv_v2.html의 값 그대로 =====
+   .la7은 1920 × 1080 화면 판 — 쪽(.bk-r)의 왼쪽 위(화면 1050.72, 177.72)를 거꾸로 옮기고 zoom 1/1.12(136절과 같은 셈)로 두어 안의 값은 시안의 화면 px 그대로 · 다른 해상도에서는 책과 함께 줄어듦 */
+#popBody .bk-r:has(.la7){overflow:visible}
+#popBody .mg-ledger .lg-chart.la7-host{flex:none;height:0;min-height:0;margin:0;padding:0;border:0;overflow:visible}
+#popBody .la7{position:absolute;left:-1050.72px;top:-177.72px;width:1920px;height:1080px;zoom:.892857;pointer-events:none;font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b;line-height:normal}
+#popBody .la7>*{pointer-events:auto}#popBody .la7 svg{position:absolute;left:0;top:0;pointer-events:none}
+#popBody .la7-hd{position:absolute;left:1095px;width:540px;top:240px;height:28px;display:flex;align-items:center;justify-content:center;gap:10px}
+#popBody .la7-hd b{font-size:19px;font-weight:700}#popBody .la7-hd span{font-size:14.6px;color:#7a6550}
+#popBody .la7-sm{position:absolute;left:1095px;width:540px;top:285px;height:26px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:15.7px;color:#5a4a3a}
+#popBody .la7-sm b{font-size:17.9px;font-weight:700;color:#3a2a1b}
+#popBody .la7 .vl{position:absolute;white-space:nowrap;line-height:1;text-align:left}#popBody .la7 .vl.r{text-align:right}
+#popBody .la7 .vl span{display:block;font-size:15.7px}#popBody .la7 .vl span b{font-weight:700}#popBody .la7 .vl span em{font-style:normal;font-weight:700;font-size:17.9px;color:#3a2a1b}
+#popBody .la7 .vl i{display:block;margin-top:5px;font-style:normal;font-weight:700;font-size:14.6px}#popBody .la7 .vl i.in{display:inline;margin:0 0 0 8px}#popBody .la7 .vl i.u{color:#3d6b2c}#popBody .la7 .vl i.z{color:#9a8f80}
+#popBody .la7-rp{position:absolute;left:1095px;width:540px;top:624px;border-top:1.5px solid #cdb995}
+#popBody .la7 .rw{height:50px;display:grid;grid-template-columns:86px 40px 1fr auto;column-gap:12px;align-items:center;border-bottom:1px solid #e0d0b2;padding:0 8px;box-sizing:border-box}
+#popBody .la7 .tag{justify-self:start;font-size:14.6px;font-weight:700;color:#fff;border-radius:6.7px;padding:2px 9px;line-height:19px;white-space:nowrap}
+#popBody .la7 .tag.k{background:#6b4a2e}#popBody .la7 .tag.t{background:#2f7f76}#popBody .la7 .tag.r{background:#9a3b26}
+#popBody .la7 .rw .ux-face{width:40px;height:40px;border-radius:50%;background-color:#efe2cf;background-repeat:no-repeat}
+#popBody .la7 .nm{min-width:0}#popBody .la7 .nm b{display:block;font-size:17.9px;line-height:21px}#popBody .la7 .lk{color:#6b4a2e;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;justify-self:start;width:max-content}
+#popBody .la7 .nm i{display:block;font-style:normal;font-size:14.6px;color:#7a6550;line-height:18px;min-height:18px}#popBody .la7 .nm i.why{color:#9a5b3a}
+#popBody .la7 .rw em{font-style:normal;font-weight:700;font-size:19px;color:#3a2a1b}#popBody .la7 .rw em.u{color:#3d6b2c}#popBody .la7 .rw em.z{color:#9a8f80}
+/* 장부 쪽의 글 크기 !important(#popBody .mg-ledger span · em · i …)를 이 장에서만 시안 값으로 */
+#popBody .la7 .la7-hd span{font-size:14.6px!important}#popBody .la7 .la7-sm span{font-size:15.7px!important}#popBody .la7 .vl span{font-size:15.7px!important}#popBody .la7 .vl span em{font-size:17.9px!important}
+#popBody .la7 .la7-hd b{font-size:19px!important}#popBody .la7 .la7-sm b{font-size:17.9px!important}#popBody .la7 .vl span b{font-size:15.7px!important}#popBody .la7 .nm b{font-size:17.9px!important}
+#popBody .la7 .vl i{font-size:14.6px!important}#popBody .la7 .tag{font-size:14.6px!important}#popBody .la7 .nm i{font-size:14.6px!important}#popBody .la7 .rw em{font-size:19px!important}
+/* ⑤ 「길드 기록」 단추: 「요약 보기」일 때와 같은 자리(화면 x 1312 ~ 1418 · y 798 ~ 827) — 이 장의 글이 흐름 밖(위 .la7)이라 단추만 쪽 위에서 잰 자리에 둠 */
+#popBody .bk-r:has(.la7)>.mg-more{position:absolute;left:0;right:0;top:554.5px;margin:0;justify-content:center}
