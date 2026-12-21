@@ -152,10 +152,11 @@
     const NI = Gm.newcomerInfo && (s.cfg.adv || {}).byPop ? Gm.newcomerInfo(s) : null;   // 화-31
     const key = pop + '|' + k + '|' + full + '|' + (NI ? NI.need + '|' + pctOf(NI.expRate) : ''); if (key === popKey) return; popKey = key;
     popEl.classList.toggle('full', full);
-    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><i class="sep"></i><div class="c2"><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` → <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을이에요'}</div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div></div></div>`;
+    popEl.innerHTML = `<i class="pm"></i><i class="pl"></i><i class="pr"></i><div class="in"><div class="r1"><img src="assets/ui/hud/icon_pop.png" alt=""><span><span class="lb">마을 인구</span><b>${fmt(pop)}</b><small> 명</small></span></div><i class="sep"></i><div class="c2"><div class="r3"><span class="st0">${POP_STAGE[k] || POP_STAGE[0]}</span>${full ? '<span class="ng">집이 부족해요</span>' : hi ? ` <b>${POP_STAGE[k + 1]}</b>까지 ${fmt(hi - pop)}명` : ' 가장 큰 마을'}</div><div class="pb"><i style="width:${pc.toFixed(1)}%"></i></div></div></div>`;
     /* 152절 (42-478 · 시안 v7_1218/V7_1221_hudpop_1_4.png ④): 판은 한 줄(인구 · 가름 줄 · 「[단계] → 다음까지 n명」 위 · 막대 아래) — 「다음 신입까지 n명 · 경험자 n% [임시]」(전의 넷째 줄 .r4)는 판에서 빼고 판에 올리면 게임의 풍선(#gTip)에. 집이 부족할 때의 설명(전의 title)도 같은 풍선의 첫 줄로 */
     const tt = [full ? `인구 ${fmt(pop)}명에서 멈춤 · 민가가 고쳐 지어지거나 마을 단계가 오르면 다시 늘어요` : '', NI ? `${NI.need ? `다음 신입까지 ${fmt(NI.need)}명` : '다음 주에 신입이 와요'} · 경험자 ${pctOf(NI.expRate)}% [임시]` : ''].filter(Boolean).join('\n');
     popEl.removeAttribute('title'); if (tt) popEl.setAttribute('data-tt', tt); else popEl.removeAttribute('data-tt');
+    popEl.dataset.ttAt = 'below'; popEl.dataset.ttR = '18';   /* 154절 가 (42-482 ③): 글은 「→」를 빼고(「[마을] 읍까지 n명」 · 「[성채 도시] 가장 큰 마을」) · 둘째 덩어리 폭 200 · 풍선은 판 아래 6 · 오른쪽 끝은 판의 종이 끝(판 오른쪽에서 18 안 · 시안에서 잼) */
     if (popLast != null && pop > popLast) { const f = document.createElement('i'), b = popEl.querySelector('.r1 b'); f.className = 'gfx up'; f.textContent = '+' + fmt(pop - popLast);
       if (b) { f.style.left = (b.offsetLeft + b.offsetWidth / 2 + 30) + 'px'; f.style.top = (b.offsetTop + 10) + 'px'; } popEl.appendChild(f); setTimeout(() => f.remove(), 1300); }
     popLast = pop;
@@ -3588,7 +3589,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     gTip = document.createElement('div'); gTip.id = 'gTip'; stage.ui.appendChild(gTip);
     const move = e => { const t = document.elementFromPoint(e.clientX, e.clientY), h = t ? gTipFind(t) : null; if (!h) { gTipHide(); return; }
       const ur = stage.ui.getBoundingClientRect(), k = ur.width / 1920 || 1; if (h !== gTipEl || gTip.dataset.raw !== h.getAttribute('data-tt')) { gTipEl = h; const raw = h.getAttribute('data-tt'); gTip.dataset.raw = raw; gTipSet(raw); gTip.classList.add('on'); }
-      const x = (e.clientX - ur.left) / k, y = (e.clientY - ur.top) / k, w = gTip.offsetWidth, hh = gTip.offsetHeight; let L = x + 16, T = y + 22; if (L + w > 1912) L = Math.max(8, x - w - 12); if (T + hh > 1072) T = Math.max(8, y - hh - 12); gTip.style.left = Math.round(L) + 'px'; gTip.style.top = Math.round(T) + 'px'; };
+      const x = (e.clientX - ur.left) / k, y = (e.clientY - ur.top) / k, w = gTip.offsetWidth, hh = gTip.offsetHeight; let L = x + 16, T = y + 22; if (L + w > 1912) L = Math.max(8, x - w - 12); if (T + hh > 1072) T = Math.max(8, y - hh - 12);
+      if (h.dataset.ttAt === 'below') { const r = h.getBoundingClientRect(); T = (r.bottom - ur.top) / k + 6; L = Math.max(8, (r.right - ur.left) / k - (+h.dataset.ttR || 0) - w); }   /* 154절 가 (42-482 · 시안 V7_1221_hudpop_long_1_3.png ③): data-tt-at="below"이면 마우스 자리가 아니라 그 판의 아래(6)에 · 오른쪽 끝을 판 오른쪽에서 data-tt-r만큼 안쪽(판의 종이 끝)에 맞춤 [출발값] */ gTip.style.left = Math.round(L) + 'px'; gTip.style.top = Math.round(T) + 'px'; };
     root.addEventListener('mousemove', move, true); document.addEventListener('mouseleave', gTipHide); root.addEventListener('mousedown', gTipHide, true);   /* 누르면 닫음(누른 뒤 화면이 바뀌어도 옛 설명이 남지 않게) — 다시 움직이면 뜸 */ root.addEventListener('wheel', gTipHide, true);
   }
   function pmMenuClose() { if (advAc) { advAc.hold = false; advAc = null; if (advSp != null) { const v = advSp; advSp = null; if (v && !curSp) hooks.setSpeed && hooks.setSpeed(v); } } if (pmMenu) { pmMenu.classList.remove('on', 'fac', 'adv'); pmMenu.dataset.uid = ''; pmMenu.dataset.fac = ''; pmMenu.dataset.adv = ''; } if (root.Lobby && root.Lobby.hover) root.Lobby.hover = null; }
@@ -3808,7 +3810,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
        시계가 대화를 기다리며 멈추고(42-425) 대화 창은 닫혀 있어 「멈춘 것처럼」 보였음(판마다 7 ~ 8번). urgent 줄(침공 튜토리얼의 rt 줄 · 기본 튜토리얼 동안)만 책 위에 바로 떴음(p3의 「왔어요!」).
        → 책은 더 막지 않음: 대기열에 든 대사는 책이 열려 있어도 책 위에 뜸(책은 닫지 않음). 책이 열린 동안 새로 시작되는 대화(UI.say → dlgLater)는 그대로 닫을 때 보임.
      149절 다 (42-471): 가로막는 창(이름 창 · 편지 · 승급 · 완료 카드 — WIN_UP)은 urgent 줄도 기다림 → 그 창을 닫은 뒤에 대사가 뜸 */
-  const dlgHold = () => (raidHold() && !dlgRt()) || winUp();
+  const dlgHold = () => (raidHold() && !dlgRt()) || winUp() || !!(root.Tutorial && root.Tutorial.holdDlg && root.Tutorial.holdDlg());   /* 154절 나 (42-483): 접수대 안내가 「시설」을 연 동안은 대사가 기다림 */
   UI.dlgFlush = function () { if (popup || raidHold() || !dlgLater.length) return; const L = dlgLater.splice(0); for (const x of L) UI.say(x); };   /* 112-4: 결과 창을 닫으면(defense.js finish) 미뤄 둔 대사를 뜬 순서대로 */
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (lines && lines.length) lines = lines.filter(L => !(L.stale && L.stale()));   /* 139절 5 */
@@ -3912,7 +3914,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) {   /* 118-1: 저절로 닫힌 자리를 1.5초 기억 — 그 사이 그 자리를 누르면 밑의 물건 · 시설로 새지 않고 까닭을 한 줄로 */
       const a = advAc.a, nm = a ? a.name : '', r = pmRect(), why = !a || !a.alive || a.state !== 'town' || advAc.off ? `${josa(nm, '이', '가')} 로비를 떠나 메뉴를 닫았습니다` : rH ? '방어전이 시작되어 메뉴를 닫았습니다' : `대화가 떠서 ${nm}의 메뉴를 닫았습니다 — 대화가 끝난 뒤 다시 눌러 주세요`;   // [임시 글]
       pmGone = { l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10, until: performance.now() + 1500, why }; pmMenuClose(); }   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
-    if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on)) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
+    if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on) && !(s.tut.guide && s.tut.guide.k === 'upgDesk')) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
     if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && advTipOk()) {   /* 130절 가 (V-1): 첫 만남 뒤 · 누를 수 있는 사람이 서거나 앉아 있음 · 튜토리얼이 가리키지 않음 */ (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말

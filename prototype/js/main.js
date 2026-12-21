@@ -49,7 +49,8 @@
   function setSpeed(v) { speed = v; if (v > 0) lastSp = v; UI.setSpeed(v); }
   // 2026-12-08 5-65 (P-18): 사람이 누른 배속(1 · 2 · 3 키 · 스페이스 · 화면의 배속 단추) — 튜토리얼이 걸음을 열어 시간을 세운 동안(t.pause)에는 기억만 하고(t.sp · 원정이 나가면 그 배속으로) 시간은 흘리지 않음.
   //   전에는 키마다 setSpeed → 다음 프레임에 튜토리얼이 0으로 되돌려 한 프레임씩 샜음(3 키 80번에 한 주). 원정 중 · 튜토리얼이 끝난 뒤(t.base) · 옛 저장(t 없음)은 그대로. 튜토리얼 · 책 · 창이 부르는 setSpeed는 그대로
-  function userSpeed(v) { const t = s && s.tut; if (UI.speedNote) setTimeout(() => UI.speedNote(speed), 0);   /* 139절 6: 사람이 바꾼 배속을 알림(튜토리얼이 세운 동안은 「일시정지」) */
+  let userAt = 0, userV = null;   /* 154절 라 (42-485 ㉮): 사람이 마지막으로 누른 배속과 그때 — 저장 칸 창이 닫히며 배속을 되돌릴 때 그 사이 누른 배속을 지킴 */
+  function userSpeed(v) { userAt = performance.now(); userV = v; const t = s && s.tut; if (UI.speedNote) setTimeout(() => UI.speedNote(speed), 0);   /* 139절 6: 사람이 바꾼 배속을 알림(튜토리얼이 세운 동안은 「일시정지」) */
     if (v > 0 && t && t.pause && !t.base) { t.sp = v; lastSp = v; UI.setSpeed(0); return; } setSpeed(v); }
   // 2026-12-01 넘김 글 42절 [임시 글]: 돈의 눈금을 바꾸기 전(저장 판 6)의 저장은 열지 않고 까닭을 한 줄로 알림
   const OLD_MONEY_MSG = '돈의 값이 바뀌기 전의 저장이라 이 판에서는 열 수 없습니다.';
@@ -137,7 +138,7 @@
   function slotPick(done, mode, back, pre) {   // pre(새로 시작?): 고른 뒤 게임으로 넘어가기 전에 할 일 (2026-11-24: 타이틀 위에 띄운 경우 타이틀 닫기)
     const root = $('slotPick'); if (!root) { done(); return; }
     root.classList.toggle('top', !!pre);
-    const prevSpeed = speed; setSpeed(0);
+    const prevSpeed = speed, pickT0 = performance.now(); setSpeed(0);
     const arm = {};   // 삭제·덮어쓰기는 두 번 눌러야 한다
     const fmtPlay = sec => { const m = Math.floor((sec || 0) / 60), h = Math.floor(m / 60); return h ? `${h}시간 ${m % 60}분` : `${m}분`; };
     const msg = root.querySelector('.note'), tt = root.querySelector('.tt');   // 2026-11-24: 책 펼침면 (왼쪽 = 제목 · 안내 · 도장 / 오른쪽 = 슬롯 3칸, 닫기 리본 = 타이틀로)
@@ -161,7 +162,7 @@
       }).join('');
       const cnt = root.querySelector('.sp-cnt'); if (cnt) cnt.textContent = `${used} / 3칸`;
     };
-    const finish = () => { setSpeed(prevSpeed || 1); done(); };
+    const finish = () => { if (userAt > pickT0 && userV != null) userSpeed(userV); else setSpeed(prevSpeed || 1); done(); };   /* 154절 라 (42-485 ㉮): 이어하기를 고른 뒤 화면이 밝아지는 동안(약 0.7초) 배속 단추를 누르면, 전에는 끝에 1배속으로 되돌려 그 누름이 먹지 않았음 — 그 사이 누른 배속을 씀 */
     const close = async fresh => { root.classList.remove('on'); document.removeEventListener('keydown', onKey); if (pre) await pre(fresh); root.classList.remove('top'); if (fresh) playPrologue(finish); else finish(); };
     const goBack = () => { root.classList.remove('on'); document.removeEventListener('keydown', onKey); setSpeed(prevSpeed); back(); };
     const onKey = e => { if (e.key === 'Escape' && back) { e.preventDefault(); goBack(); } };

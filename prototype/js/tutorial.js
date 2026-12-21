@@ -334,7 +334,10 @@
     'PLN:2': [{ name: '리나', face: 'smile', text: '유형마다 칸 수와 수수료를 정하면 다음 주부터 그대로 붙어요. 같은 유형을 자주 다녀온 모험가는 그 능력이 자라요.' }]
   };
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
-  const raidNow = () => !!(root.UI.raidHold && root.UI.raidHold());   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
+  const raidNow = () => !!(root.UI.raidHold && root.UI.raidHold());
+  /* 154절 나 (42-483 · VN-34 · 10-57 「7」): 접수대 업그레이드 안내(upgDesk)가 책 「시설」을 연 동안은 다른 대사 · 안내가 기다림(안내를 하나씩) — 책을 닫거나 업그레이드를 누르면 끝 */
+  const upgHold = () => { const s = getS(), t = s && s.tut; return !!(t && t.guide && t.guide.k === 'upgDesk' && pop() === 'fac'); };
+  T.holdDlg = upgHold;   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
   const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
   const planOn = s => !!(Gm.PLON && Gm.PLON(s));   /* 106절 4 (V7 · plan,on · 결정 42-218): 리나가 「의뢰」 장을 한 번 짚음 */
   const REQ2L = [{ name: '리나', face: 'smile', text: '마스터, 새 리퀘스트가 왔어요. 이번 일은 혼자서는 버거워서, 두 명이 함께 가야 해요.' }, { name: '리나', face: 'serious', text: '리퀘스트 장에서 두 명을 지명해 보내 주세요.' }];   /* 133절 나-2 [임시 글] */
@@ -419,7 +422,7 @@
       if (!ok) continue;
       t.seen[id] = s.week; t.cur = who ? who(s) : null;
       if (fx) { fx(s); root.UI.hud(); }
-      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) { t.guide = { k: sel.slice(2), id: who_ }; if (sel === 'g:upgDesk' && root.UI && root.UI.open) setTimeout(() => { if (t.guide && t.guide.k === 'upgDesk' && !root.UI.popupName() && !(root.UI.dlgBusy && root.UI.dlgBusy())) root.UI.open('fac'); }, 150); }   /* 140절 (시험 손이 9주에 멈춘 까닭): 대사가 남아 있으면 책을 열지 않고 「시설」 단추의 빛으로 둠 — */ /* 139절 10 (VN-34): 대사가 끝나면 책을 바로 「시설」로 — 「업그레이드」만 가리킴(첫 걸음 「시설」을 없앰 · 말풍선이 책에 가리지 않게 대사 뒤에 엶) */ else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
+      say(id, 1, () => { const who_ = t.cur; t.cur = null; if (sel && sel.startsWith('g:')) { t.guide = { k: sel.slice(2), id: who_ }; if (sel === 'g:upgDesk' && root.UI && root.UI.open) setTimeout(() => { if (t.guide && t.guide.k === 'upgDesk' && root.UI.popupName() !== 'fac') root.UI.open('fac'); }, 0); }   /* 154절 나 (42-483): 뒤에 대사가 남아 있어도 · 다른 쪽(9주 월말의 장부 등)이 열려 있어도 바로 「시설」로(전에는 150ms 뒤 대사가 남아 있으면 열지 않았음 — 그 사이 「방어선」 한마디(fortTip)가 끼어 9주에 책이 열리지 않았음 · 10-57 「7」) — 남은 대사는 책을 닫을 때까지 기다림(T.holdDlg) */   /* 140절 (시험 손이 9주에 멈춘 까닭): 대사가 남아 있으면 책을 열지 않고 「시설」 단추의 빛으로 둠 — */ /* 139절 10 (VN-34): 대사가 끝나면 책을 바로 「시설」로 — 「업그레이드」만 가리킴(첫 걸음 「시설」을 없앰 · 말풍선이 책에 가리지 않게 대사 뒤에 엶) */ else if (sel) { t.sitSel = sel; glow(sel); } if (id === 'FT0007') t.ph = 'upg'; });   // g: = 여러 단계 안내 (GUIDE)   // 2026-11-23 2차 1번 C안: 10초 빛남 → 그 버튼을 누를 때까지 암전 + 빛남
       return true;
     }
     return false;
@@ -790,7 +793,8 @@
     if (glowSel && glowUntil && clock > glowUntil) unglow();
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
-      if (rtTick(s, t)) return;   /* 141절 가: 침공의 튜토리얼 */
+      if (t.guide && t.guide.k === 'upgDesk') { if (pop() === 'fac') t.guide.bk = 1; else if (t.guide.bk) { t.guide = null; if (glowSel) unglow(); hint(null); } }   /* 154절 나: 「시설」을 연 뒤 닫으면 접수대 안내는 끝(하나씩) — 그 뒤 줄 선 대사 · 다음 안내가 이어짐 */
+      if (upgHold()) { /* 154절 나: 접수대 안내 동안은 침공의 튜토리얼도 기다림 */ } else if (rtTick(s, t)) return;   /* 141절 가: 침공의 튜토리얼 */
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
@@ -808,7 +812,7 @@
       if (T.tapTick) T.tapTick();
       if (root.UI.winUp && root.UI.winUp()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 다 (42-471): 가로막는 창이 떠 있는 동안은 여러 단계 안내 · 덮개의 가리킴도 거두고 기다림 */
       if (raidNow()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 나 (42-470 · 10-55 p3): 침공 동안은 상황 안내(계약 등 t.guide · t.sitSel)를 거두고 침공이 끝난 뒤에 이어 보임 — 전에는 침공 튜토리얼(㉱)이 끝나자 그 사이 걸린 계약 안내의 덮개가 「시작」을 막고 시간을 세웠음 */
-      if (t.guide && !root.UI.dlgBusy()) {
+      if (t.guide && (!root.UI.dlgBusy() || upgHold())) {   /* 154절 나: 대사가 줄 서 있어도(기다리게 한 것) 접수대 안내의 가리킴은 보임 */
         const G = GUIDE[t.guide.k];
         if (!G || G.done(t.guide)) { const g0 = t.guide; if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림
         const sel = G.glow(t.guide); t.sitSel = sel || null; if (sel !== glowSel) glow(sel); else paintGlow(); hint(G.hint(t.guide)); return;

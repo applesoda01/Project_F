@@ -97,6 +97,7 @@ button:not(.nm-re),input,select,textarea{font-family:inherit}   /* 145절 가: �
 #logBox .ln.dim{opacity:0;pointer-events:none}
 #logBox.show .ln{opacity:1;pointer-events:auto;transition:opacity .15s}
 #logBox .ln b{font-weight:700;margin-right:6px}
+#tenTag{transition:opacity .35s}body.bookOn #tenTag{opacity:0}   /* 154절 다 (42-484): 책이 열린 동안 「10분 판 [임시 글]」 띠만 숨김(배속 상태 띠 #spdState는 남김) */
 body.bookOn #logBox{opacity:0;transition:opacity .35s;pointer-events:none}body.bookOn #logBox *{pointer-events:none!important}   /* 153절 (42-479 · K-51): 책이 열린 동안 기록 칸을 숨김(목표 칸 #goalBox와 같은 .35초 · 누름도 막음) — 닫으면 그대로 다시 보임(쌓인 기록은 그대로) */
 #logBox .ln.chat{display:flex;flex-direction:column;align-items:flex-start;padding:0;margin-top:7px;text-shadow:none}
 #logBox .ln.chat b{display:block;margin:0 0 2px 6px;font-size:16px;color:#fff;text-shadow:-1px 0 #2e2012,1px 0 #2e2012,0 -1px #2e2012,0 1px #2e2012,-1px -1px #2e2012,1px 1px #2e2012,-1px 1px #2e2012,1px -1px #2e2012,0 2px 3px rgba(0,0,0,.5)}
@@ -286,7 +287,7 @@ body:has(#townUi.on) #goalBox{display:none}
 #hudPop{--h:118}#hudPop .in{flex-direction:row;align-items:center;gap:14px;width:auto;padding:0 52px 0 56px}   /* 152절 (42-478 · K-54 · V-11 · 시안 ④ 한 줄): 판의 높이는 #hudTL과 같은 118 · 가로 한 줄 · 틀은 세 조각 그대로(--h로 늘림) */
 #hudPop .r1{gap:10px}#hudPop .r1 img{height:56px}#hudPop .r1 .lb{margin-bottom:3px}#hudPop .r1 b{font-size:28px}
 #hudPop .sep{width:3px;height:44px;background:linear-gradient(transparent,rgba(138,114,88,.55),transparent);flex:none}
-#hudPop .c2{display:flex;flex-direction:column;gap:7px;width:190px}
+#hudPop .c2{display:flex;flex-direction:column;gap:7px;width:200px}   /* 154절 가 (42-482 ③): 190 → 200 */
 #hudTL .gfx.up{color:#2f8a2a}#hudTL .gfx.down{color:#c0392b}
 @keyframes gfxRise{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}12%{opacity:1;transform:translate(-50%,calc(-50% - 4px)) scale(1.05)}100%{opacity:0;transform:translate(-50%,calc(-50% - 34px)) scale(1)}}
 @keyframes gfxFall{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}12%{opacity:1;transform:translate(-50%,calc(-50% + 4px)) scale(1.05)}100%{opacity:0;transform:translate(-50%,calc(-50% + 34px)) scale(1)}}

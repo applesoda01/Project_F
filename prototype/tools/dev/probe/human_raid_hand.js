@@ -61,6 +61,7 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     });
     curW = o.week;
     const obs = JSON.stringify([o.week, o.hint, o.glow && o.glow.el, o.guide, o.rtSeen, o.rst, o.pop, !!o.nm, o.dlgOpen, o.busy, o.tutR]);
+    if (obs !== prevObs && process.env.SHOTW && o.week + 1 === +process.env.SHOTW && (M._sw = (M._sw || 0) + 1) <= 16) await shot('w' + process.env.SHOTW + '_' + M._sw);   /* 154절: SHOTW=9이면 그 주에 보이는 것이 바뀔 때마다 한 장(16장까지) */
     if (obs !== prevObs) { prevObs = obs; log('o', { w: o.week, hint: o.hint, glow: o.glow && o.glow.el, guide: o.guide, rt: o.rtSeen, rst: o.rst, pop: o.pop, nm: !!o.nm, dlg: o.dlgOpen, busy: o.busy, txt: o.dlgTxt.slice(0, 30), tutR: o.tutR, win: o.winUp }); }
     // 옛 안내가 침공(코앞 · 싸움) 동안 걸리면 셈
     if ((o.rst === 'place' || o.rst === 'live' || o.df) && o.guide && !o.rtOn) { if (!M._og) { M._og = 1; M.oldGuide++; M.oldGuideTxt.push({ w: o.week, guide: o.guide, hint: o.hint, rst: o.rst }); log('oldGuide', { guide: o.guide, hint: o.hint, rst: o.rst }); await shot('oldGuide'); } } else M._og = 0;
@@ -90,5 +91,5 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     await p.waitForTimeout(250);
   }
   counting = false; { const wl = await p.evaluate(() => { const L = window.__wl; return L ? L.W : null; }).catch(() => null); fs.writeFileSync(OUT + 'week.json', JSON.stringify({ seed: (ev.find(e => e.k === 'seed') || {}).seed, W: wl, clicks: WK, result: ev.find(e => e.k === 'result') || null }, null, 1)); }
-  delete M._og; save(); console.log(JSON.stringify(M)); console.log('errs', errs.length, errs.slice(0, 5)); await b.close();
+  delete M._og; delete M._sw; save(); console.log(JSON.stringify(M)); console.log('errs', errs.length, errs.slice(0, 5)); await b.close();
 })();
