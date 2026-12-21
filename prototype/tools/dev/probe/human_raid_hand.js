@@ -3,6 +3,7 @@
 //         시드를 고정하려면 사본의 js/main.js freshGame의 `Gm.newGame(c, (Date.now() % 1e9) >>> 0)`을
 //         `Gm.newGame(c, (+(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9) >>> 0)`로 (원본은 고치지 않음)
 //   node prototype/tools/dev/probe/human_raid_hand.js '<사본>/index.html?v7=1&town2=1' <OUT> [시드] [가로 1280]  → <OUT>/h.json · 그림
+//   150절 (2026-12-19): 주마다 셈 — <OUT>/week.json { seed, W: {주(0부터): 새로 열린 것 · 안내 · 대사 줄 · 대사 초 · 창 · 실제 초}, clicks: {주: 대화 · 반짝임 · 그 밖} } (게임은 건드리지 않고 읽기만)
 //   셈: dlgBehind(대화가 책 뒤에 4.5초 넘게 남음) · oldGuide(침공 동안 상황 안내) · w9(「침공」 갈피 안내의 누름이 먹었는가) · 결과 창
 const { chromium } = require('playwright'); const fs = require('fs');
 const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED = process.argv[4] || '', W = +process.argv[5] || 1280, H = W === 1920 ? 1080 : 720; fs.mkdirSync(OUT, { recursive: true });
@@ -18,6 +19,28 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
   await p.evaluate(() => window.postMessage({ collegium: 'title', act: 'new' }, '*')); await p.waitForSelector('[data-sp="new"]', { timeout: 15000 }); await p.waitForTimeout(600); await p.click('[data-sp="new"]');
   await p.waitForTimeout(3500); await p.keyboard.press('Escape'); await p.waitForTimeout(2500);
   log('seed', { seed: await p.evaluate(() => __s().seed) });
+  /* 150절: 주마다 셈 — 누름은 손 쪽(KIND), 나머지는 쪽 안에서 0.1초마다 읽음(읽기만) */
+  const WK = {}; let curW = 0, KIND = 'other', counting = true; const ck = k => { if (!counting) return; const r = WK[curW] || (WK[curW] = { dlg: 0, glow: 0, other: 0 }); r[k]++; };
+  { const mc = p.mouse.click.bind(p.mouse), pc = p.click.bind(p), kp = p.keyboard.press.bind(p.keyboard);
+    p.mouse.click = (...a) => { ck(KIND); KIND = 'other'; return mc(...a); }; p.click = (...a) => { ck(KIND); KIND = 'other'; return pc(...a); }; p.keyboard.press = (...a) => { ck(KIND); KIND = 'other'; return kp(...a); }; }
+  await p.evaluate(() => {
+    const WINS = [['이름 창', '#nmPop.on'], ['편지', '#royLay'], ['계약 결산 · 길드 승급', '.gupG'], ['모험가 승급', '#gupLay.on'], ['리퀘스트 완료', '#rqdLay.on'], ['튜토리얼 창', '#tutWin.on']];
+    const L = window.__wl = { W: {}, seen: new Set(), gs: new Set(), win: {}, lastTx: '', dlgOpen: false, prevT: null, tutCur: null, guide: null };
+    const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    const lab = e => { const a = ['data-pop', 'data-sub', 'data-town', 'data-speed'].find(x => e.hasAttribute(x)); return a.replace('data-', '') + ':' + e.getAttribute(a) + ' ' + (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 12); };
+    setInterval(() => { const s = window.__s && __s(); if (!s) return; const w = s.week, now = performance.now();
+      const R = L.W[w] || (L.W[w] = { ms: 0, dlgMs: 0, lines: 0, open: [], guide: [], win: {} });
+      if (L.prevT != null) { const d = now - L.prevT; R.ms += d; if (L.dlgOpen) R.dlgMs += d; } L.prevT = now;
+      const dEl = document.getElementById('dlg'), open = !!(dEl && dEl.classList.contains('open')), tx = (document.getElementById('dlgText') || {}).textContent || '';
+      if (open && tx && (!L.lastTx || !tx.startsWith(L.lastTx))) R.lines++; if (open || !tx) L.lastTx = tx; L.dlgOpen = open;
+      for (const [k, sel] of WINS) { const on = !!document.querySelector(sel); if (on && !L.win[k]) R.win[k] = (R.win[k] || 0) + 1; L.win[k] = on; }
+      for (const e of document.querySelectorAll('[data-pop], [data-sub], [data-town], [data-speed]')) { if (e.classList.contains('lk') || e.disabled || !vis(e)) continue; const k = lab(e), id = k.split(' ')[0]; if (L.seen.has(id)) continue; L.seen.add(id); R.open.push(k); }
+      const pg = UI.popupName && UI.popupName(); if (pg && !L.seen.has('쪽:' + pg)) { L.seen.add('쪽:' + pg); R.open.push('쪽:' + pg); }
+      const t = s.tut || {}; for (const k of Object.keys(t.seen || {})) if (!L.gs.has(k)) { L.gs.add(k); R.guide.push(k); }
+      const tc = s.tutR && s.tutR.cur; if (tc && tc !== L.tutCur) R.guide.push('걸음 ' + tc); L.tutCur = tc || L.tutCur;
+      const gk = t.guide ? t.guide.k : null; if (gk && gk !== L.guide) R.guide.push('안내 ' + gk); L.guide = gk;
+    }, 100);
+  });
   let lastSig = '', sigAt = Date.now(), behindAt = 0, idleBookAt = 0, prevObs = '';
   const tEnd = Date.now() + 30 * 60e3;
   while (Date.now() < tEnd) {
@@ -36,6 +59,7 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
         rtSeen: Object.keys(t.seen || {}).filter(k => /^rt/.test(k)).map(k => k + ':' + t.seen[k]).join(' '), spd: __spd(), sp4: sp4v ? { x: sp4v.left + sp4v.width / 2, y: sp4v.top + sp4v.height / 2, on: sp4.classList.contains('on') || sp4.classList.contains('active') } : null,
         place: !!document.querySelector('#placeLay.on'), items: (s.place && s.place.items || []).length, winUp: !!(UI.winUp && UI.winUp()), base: !!t.base, tutR: s.tutR ? (s.tutR.cur || (s.tutR.end ? 'end' : '')) : null };
     });
+    curW = o.week;
     const obs = JSON.stringify([o.week, o.hint, o.glow && o.glow.el, o.guide, o.rtSeen, o.rst, o.pop, !!o.nm, o.dlgOpen, o.busy, o.tutR]);
     if (obs !== prevObs) { prevObs = obs; log('o', { w: o.week, hint: o.hint, glow: o.glow && o.glow.el, guide: o.guide, rt: o.rtSeen, rst: o.rst, pop: o.pop, nm: !!o.nm, dlg: o.dlgOpen, busy: o.busy, txt: o.dlgTxt.slice(0, 30), tutR: o.tutR, win: o.winUp }); }
     // 옛 안내가 침공(코앞 · 싸움) 동안 걸리면 셈
@@ -45,12 +69,12 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     if (o.end) { log('result', { w: o.week, res: await p.evaluate(() => JSON.stringify((__s().raid.res || []).slice(-1))) }); await p.waitForTimeout(800); await shot('result'); break; }
     if (o.nm) { M.name++; log('name', { w: o.week, hint: o.hint }); await p.mouse.click(o.nm.x, o.nm.y); await p.waitForTimeout(600); continue; }
     if (o.tw) { log('tutWin', { w: o.week }); await p.mouse.click(o.tw.x, o.tw.y); await p.waitForTimeout(500); continue; }
-    if (o.dlgOpen) { M.dlg++; await p.click('#dlg', { timeout: 2000 }).catch(() => {}); await p.waitForTimeout(330); continue; }
+    if (o.dlgOpen) { M.dlg++; KIND = 'dlg'; await p.click('#dlg', { timeout: 2000 }).catch(() => {}); await p.waitForTimeout(330); continue; }
     if (o.go) { log('go', { w: o.week }); await p.click('[data-df="go"]'); await p.waitForTimeout(600); continue; }
     if (o.glow) {
       const w9 = /「침공」 갈피|침공」 갈피/.test(o.hint || '') || /data-pop="req"/.test(o.glow.el) && o.rst === 'notice';
       const before = JSON.stringify([o.hint, o.glow.el, o.pop, o.rtSeen]);
-      M.glow++; await p.mouse.click(o.glow.x, o.glow.y); await p.waitForTimeout(700);
+      M.glow++; KIND = 'glow'; await p.mouse.click(o.glow.x, o.glow.y); await p.waitForTimeout(700);
       const af = await p.evaluate(() => { const h = document.querySelector('.tutHint.on'), g = document.querySelector('.tutGlow'); const t = __s().tut || {}; return JSON.stringify([h ? h.textContent : null, g ? g.outerHTML.slice(0, 70) : null, UI.popupName && UI.popupName(), Object.keys(t.seen || {}).filter(k => /^rt/.test(k)).map(k => k + ':' + t.seen[k]).join(' ')]); });
       if (w9 || /침공/.test(o.hint || '')) { M.w9.push({ w: o.week, hint: o.hint, el: o.glow.el, nm: !!o.nm, moved: af !== before }); }
       log('click', { hint: o.hint, el: o.glow.el, moved: af !== before }); continue;
@@ -65,5 +89,6 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     if (!o.df && Date.now() - sigAt > 45000) { log('stall', o); await shot('stall'); sigAt = Date.now(); }
     await p.waitForTimeout(250);
   }
+  counting = false; { const wl = await p.evaluate(() => { const L = window.__wl; return L ? L.W : null; }).catch(() => null); fs.writeFileSync(OUT + 'week.json', JSON.stringify({ seed: (ev.find(e => e.k === 'seed') || {}).seed, W: wl, clicks: WK, result: ev.find(e => e.k === 'result') || null }, null, 1)); }
   delete M._og; save(); console.log(JSON.stringify(M)); console.log('errs', errs.length, errs.slice(0, 5)); await b.close();
 })();

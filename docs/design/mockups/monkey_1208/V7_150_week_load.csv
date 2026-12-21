@@ -1,0 +1,46 @@
+﻿run,seed,week,real_s,dlg_lines,dlg_s,guide_n,guides,win_n,wins,click_dlg,click_glow,click_other,click_all,open_n,opened,result
+p3,595110872,1,136.1,37,60.6,6,걸음 T1 | 걸음 T2 | 걸음 T3 | 걸음 T5 | 안내 board | 걸음 T6,6,튜토리얼 창 6,70,34,13,117,16,speed:1 1× | speed:2 2× | speed:4 4× | pop:board 의뢰1 | pop:advs 모험가 | pop:gift 선물하기 | pop:opts 설정 | 쪽:board | pop:fac 시설 | 쪽:fac | pop:meals 음식 | 쪽:meals | pop:req 리퀘스트1 | sub:req 리퀘스트 | sub:order 길드의뢰 | 쪽:req,narrow
+p3,595110872,2,37.2,6,11.2,2,걸음 T7 | 안내 req2,4,리퀘스트 완료 2 | 튜토리얼 창 2,12,8,6,26,0,,narrow
+p3,595110872,5,42.9,7,14.2,7,걸음 T4 | 안내 ledger | FT0010 | FT0013 | advMenu | planTut | 안내 plan,1,튜토리얼 창 1,13,9,6,28,9,pop:ledger 장부 | pop:sell 소재 관리 | pop:car 상단 | pop:codex 도감 | sub:ledger 장부 | sub:trade 소재관리 | sub:codex 도감 | sub:log 🗒 길드 기록 | 쪽:ledger,narrow
+p3,595110872,6,18.0,3,4.0,2,FT0015 | 안내 mats,1,이름 창 1,6,3,2,11,1,쪽:trade,narrow
+p3,595110872,7,7.8,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,narrow
+p3,595110872,8,7.7,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,narrow
+p3,595110872,9,40.0,8,11.7,4,FT0007 | 안내 upgDesk | fortTip | rtA,1,이름 창 1,16,8,3,27,2,sub:raid 침공 | 쪽:raid,narrow
+p3,595110872,10,7.6,0,0.0,0,,0,,0,0,1,1,0,,narrow
+p3,595110872,11,7.6,0,0.0,0,,0,,0,0,1,1,0,,narrow
+p3,595110872,12,18.1,5,8.6,1,FT0011,0,,10,0,0,10,0,,narrow
+p3,595110872,13,52.4,6,11.5,4,rtC | rtB | ptsTut | 안내 pts,0,,12,15,3,30,8,sub:advs 명부 | sub:gift 선물하기 | sub:advs:career 📜 경력 보기 | sub:advs:dismiss 방출 | sub:advs:gift 🎁 선물 | sub:advs:contract ✍ 계약 제안 | 쪽:advs | sub:advs:pts ★ 점수 나누기 3,narrow
+p3,595110872,14,13.8,2,4.5,0,,0,,4,0,0,4,0,,narrow
+p3,595110872,15,14.3,3,5.9,0,,0,,6,0,0,6,0,,narrow
+p3,595110872,16,25.9,4,5.8,3,FT0017 | rtD1 | 안내 injury,0,,8,4,1,13,0,,narrow
+p3,595110872,17,82.2,8,10.3,5,FT0014 | 안내 contract | rtD2 | rtE1 | rtE2,0,,13,10,4,27,0,,narrow
+n7,609310579,1,141.6,39,65.3,6,걸음 T1 | 걸음 T2 | 걸음 T3 | 걸음 T5 | 안내 board | 걸음 T6,8,튜토리얼 창 6 | 이름 창 1 | 리퀘스트 완료 1,72,33,13,118,16,speed:1 1× | speed:2 2× | speed:4 4× | pop:board 의뢰1 | pop:advs 모험가 | pop:gift 선물하기 | pop:opts 설정 | 쪽:board | pop:fac 시설 | 쪽:fac | pop:meals 음식 | 쪽:meals | pop:req 리퀘스트1 | sub:req 리퀘스트 | sub:order 길드의뢰 | 쪽:req,narrow
+n7,609310579,2,30.7,4,6.0,2,걸음 T7 | 안내 req2,3,튜토리얼 창 2 | 리퀘스트 완료 1,7,8,6,21,0,,narrow
+n7,609310579,5,43.6,7,15.2,7,걸음 T4 | 안내 ledger | FT0010 | FT0013 | planTut | 안내 plan | advMenu,1,튜토리얼 창 1,13,9,6,28,9,pop:ledger 장부 | pop:sell 소재 관리 | pop:car 상단 | pop:codex 도감 | sub:ledger 장부 | sub:trade 소재관리 | sub:codex 도감 | sub:log 🗒 길드 기록 | 쪽:ledger,narrow
+n7,609310579,6,7.8,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,narrow
+n7,609310579,7,18.0,3,4.0,2,FT0015 | 안내 mats,0,,6,3,2,11,1,쪽:trade,narrow
+n7,609310579,8,7.6,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,narrow
+n7,609310579,9,45.1,11,16.4,4,FT0007 | 안내 upgDesk | fortTip | rtA,0,,22,8,3,33,2,sub:raid 침공 | 쪽:raid,narrow
+n7,609310579,10,24.9,4,6.2,2,FT0017 | 안내 injury,1,이름 창 1,8,6,2,16,7,sub:advs 명부 | sub:gift 선물하기 | sub:advs:career 📜 경력 보기 | sub:advs:dismiss 방출 | sub:advs:gift 🎁 선물 | sub:advs:contract ✍ 계약 제안 | 쪽:advs,narrow
+n7,609310579,11,7.6,0,0.0,0,,0,,0,0,1,1,0,,narrow
+n7,609310579,12,35.1,6,11.8,3,FT0011 | ptsTut | 안내 pts,0,,12,7,1,20,1,sub:advs:pts ★ 점수 나누기 3,narrow
+n7,609310579,13,41.8,6,15.1,2,rtC | rtB,0,,12,3,2,17,0,,narrow
+n7,609310579,14,10.1,1,1.7,0,,0,,2,0,0,2,0,,narrow
+n7,609310579,15,7.6,0,0.0,0,,0,,0,0,0,0,0,,narrow
+n7,609310579,16,10.1,1,1.2,1,rtD1,0,,2,1,0,3,0,,narrow
+n7,609310579,17,77.1,8,12.0,5,FT0014 | 안내 contract | rtD2 | rtE1 | rtE2,0,,13,8,4,25,0,,narrow
+rnd,613544564,1,102.0,38,34.0,6,걸음 T1 | 걸음 T2 | 걸음 T3 | 걸음 T5 | 안내 board | 걸음 T6,8,튜토리얼 창 6 | 이름 창 1 | 리퀘스트 완료 1,77,32,13,122,16,speed:1 1× | speed:2 2× | speed:4 4× | pop:board 의뢰1 | pop:advs 모험가 | pop:gift 선물하기 | pop:opts 설정 | 쪽:board | pop:fac 시설 | 쪽:fac | pop:meals 음식 | 쪽:meals | pop:req 리퀘스트1 | sub:req 리퀘스트 | sub:order 길드의뢰 | 쪽:req,full
+rnd,613544564,2,23.6,4,3.1,2,걸음 T7 | 안내 req2,3,튜토리얼 창 2 | 리퀘스트 완료 1,8,8,6,22,0,,full
+rnd,613544564,5,31.0,7,5.8,7,걸음 T4 | 안내 ledger | FT0010 | FT0013 | planTut | 안내 plan | advMenu,1,튜토리얼 창 1,14,9,6,29,9,pop:ledger 장부 | pop:sell 소재 관리 | pop:car 상단 | pop:codex 도감 | sub:ledger 장부 | sub:trade 소재관리 | sub:codex 도감 | sub:log 🗒 길드 기록 | 쪽:ledger,full
+rnd,613544564,6,7.6,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,full
+rnd,613544564,7,7.8,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,full
+rnd,613544564,8,7.7,0,0.0,0,,1,이름 창 1,0,0,1,1,0,,full
+rnd,613544564,9,35.7,10,9.1,4,FT0007 | 안내 upgDesk | fortTip | rtA,1,이름 창 1,20,8,3,31,2,sub:raid 침공 | 쪽:raid,full
+rnd,613544564,10,20.4,6,5.8,2,FT0015 | 안내 mats,1,이름 창 1,12,3,2,17,1,쪽:trade,full
+rnd,613544564,11,10.6,2,1.9,0,,1,이름 창 1,4,0,1,5,0,,full
+rnd,613544564,12,14.8,5,5.7,1,FT0011,0,,10,0,0,10,0,,full
+rnd,613544564,13,25.4,4,4.1,2,rtC | rtB,0,,8,4,2,14,0,,full
+rnd,613544564,14,22.5,4,4.3,2,ptsTut | 안내 pts,0,,8,7,1,16,8,sub:advs 명부 | sub:gift 선물하기 | sub:advs:career 📜 경력 보기 | sub:advs:dismiss 방출 | sub:advs:gift 🎁 선물 | sub:advs:contract ✍ 계약 제안 | 쪽:advs | sub:advs:pts ★ 점수 나누기 3,full
+rnd,613544564,15,16.1,2,1.9,2,FT0017 | 안내 injury,0,,4,4,1,9,0,,full
+rnd,613544564,16,9.8,1,0.9,1,rtD1,0,,2,1,0,3,0,,full
+rnd,613544564,17,59.6,3,2.2,3,rtD2 | rtE1 | rtE2,0,,4,4,4,12,0,,full
