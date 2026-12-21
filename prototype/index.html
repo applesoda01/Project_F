@@ -179,7 +179,13 @@ body:has(#townUi.on) #goalBox{display:none}
 #nmPop input{box-sizing:border-box;display:block;width:210px;height:33px;padding:0 6px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;font-size:16px;font-weight:600;line-height:30px;color:#3a2a1b;text-align:center}
 #nmPop .nm-re{position:absolute;left:calc(100% + 7px);top:0;box-sizing:border-box;width:33px;height:33px;padding:0;font-size:16px;border-radius:8px;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;box-shadow:0 2px 0 #cdb690}   /* 보통 단추 꼴(부품표 · 옛 #nmPop .nm-re의 빛을 덮음) */
 #nmPop .nm-lim{margin-top:5px;font-size:12px;line-height:17px;color:#8a745c}
-#nmPop .nm-err{min-height:0;margin:5px 0 0;font-size:12px;line-height:17px;font-weight:400;color:#9a5b3a}#nmPop .nm-err:empty{display:none}#nmPop .nm-lim:has(+ .nm-err:not(:empty)){display:none}   /* 146절 다 (42-462 · 42-411): 「중복된 이름입니다」 등은 안내 글의 자리에 바꿔 적음(붉은 갈색 · 보통 굵기) — 카드를 늘리지 않음 · 글이 지워지면 안내 글로 돌아옴 */
+#nmPop .nm-err{min-height:0;margin:5px 0 0;font-size:12px;line-height:17px;font-weight:400;color:#9a5b3a}#nmPop .nm-err:empty{display:none}#nmPop .nm-lim:has(+ .nm-err:not(:empty)){display:none}
+    /* 151절 가 (42-476 · 견준 그림 V7_1221_newcard_6px.png · 시안 V7_1218_newcard_quirk_1_3.png 「안 2」): 초상은 시안처럼 바깥 88(전에는 84 — 그만큼 제목부터 아래가 4 위였음) → 제목 · 직업 줄 · 꼬리표 519 · 버릇 줄 539 · 스킬 567이 시안 자리 · 이름 칸 위 12 → 14(625) · 안내 글 663 · 「이대로」 696 그대로 */
+    #nmPop .nm-face{box-sizing:border-box;width:88px;height:88px}
+    #nmPop .nm-in{margin-top:14px}
+    /* 151절 나 (42-477): 이름 칸은 카드가 열리면 바로 글 쓰는 자리(focus)가 됨 — 그때 브라우저의 포커스 줄(outline: auto · 거의 검은 rgb(16,16,16))이 테두리 바깥에 겹쳐 굵고 검게 보였음. 누른 때에도 테두리 1.5 #b79a6f · 둥글기 9 · 바탕 #fffaf0 그대로 */
+    #nmPop input:focus,#nmPop input:focus-visible{outline:none;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;box-shadow:none}
+    #nmPop .dup input:focus,#nmPop .dup input:focus-visible{border-color:#b0321f;background:#fff4f2}   /* 146절 다 (42-462 · 42-411): 「중복된 이름입니다」 등은 안내 글의 자리에 바꿔 적음(붉은 갈색 · 보통 굵기) — 카드를 늘리지 않음 · 글이 지워지면 안내 글로 돌아옴 */
 #nmPop .nm-ok{box-sizing:border-box;margin:auto 0 18px;width:150px;height:33px;padding:0;font-size:15px;font-weight:600;line-height:1;color:#3a2a1b;background:linear-gradient(#fbe7a6,#e8bb5e);border:1.5px solid #a8782f;border-radius:9px;box-shadow:0 2px 0 #b98b3c}   /* 금빛 큰 단추(부품표 .pk-btn.big.go · 옛 청록을 거둠) */
 #nmPop .nm-ok:hover{background:linear-gradient(#fbe7a6,#e8bb5e)}
 #nmPop .dup input{border-color:#b0321f;background:#fff4f2}
