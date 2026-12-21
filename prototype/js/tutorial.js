@@ -348,7 +348,7 @@
   const handOn = s => !!Object.assign({}, ((root.GAME_DATA || {}).balance || {}).hand || {}, (s && s.cfg && s.cfg.hand) || {}).on;
   const raidNow = () => !!(root.UI.raidHold && root.UI.raidHold());
   /* 154절 나 (42-483 · VN-34 · 10-57 「7」): 접수대 업그레이드 안내(upgDesk)가 책 「시설」을 연 동안은 다른 대사 · 안내가 기다림(안내를 하나씩) — 책을 닫거나 업그레이드를 누르면 끝 */
-  let upgAfter = false, upgT0 = -99;   /* 156절 가 (42-487 · 10-58 ④): 「업그레이드」를 눌러 접수대 안내가 끝나도(done) 그 책이 닫힐 때까지 기다림(저장에 남지 않음 — 불러오면 책이 닫혀 있음) */
+  let upgAfter = false, upgT0 = -99, upgAt = 0, upgShow = false;   /* 156절 가 (42-487 · 10-58 ④): 「업그레이드」를 눌러 접수대 안내가 끝나도(done) 그 책이 닫힐 때까지 기다림(저장에 남지 않음 — 불러오면 책이 닫혀 있음) */
   const upgHold = () => { const s = getS(), t = s && s.tut; if (upgAfter && !pop()) upgAfter = false; return !!(t && ((t.guide && t.guide.k === 'upgDesk' && pop() === 'fac') || (upgAfter && pop()))); };
   T.holdDlg = upgHold;   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
   const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
@@ -817,6 +817,12 @@
     if (t.base && t.resume && !root.UI.popupName() && H.getSpeed) { if (H.getSpeed() === 0) H.setSpeed(wantSp(t)); t.resume = false; }   // 튜토리얼 끝(FT0006) 뒤 책을 닫으면 저절로 시작
     if (t.base) {
       if (t.guide && t.guide.k === 'upgDesk') { if (pop() === 'fac') t.guide.bk = 1; else if (t.guide.bk) { t.guide = null; if (glowSel) unglow(); hint(null); } }   /* 154절 나: 「시설」을 연 뒤 닫으면 접수대 안내는 끝(하나씩) — 그 뒤 줄 선 대사 · 다음 안내가 이어짐 */
+      if (upgShow && !(upgAfter && pop())) { upgShow = false; if (glowSel === '#bookRibbon, #popClose') unglow(); hint(null); }   /* 157절: 책이 닫히면 「닫기」 반짝임 · 글을 한 번 거둠 */
+      if (upgAfter && upgHold()) {   /* 157절 (42-488): 업그레이드 뒤 책이 열린 동안 — 약 1초 뒤[출발값](「업그레이드 완료」가 보인 뒤) 「닫기」 리본을 빛내고 「책을 닫아 주세요」 · 책은 저절로 닫지 않음 · 닫으면(리본 · Esc · 그 밖) 131절대로 기다리던 것이 이어짐 */
+        const dOpen = !!(document.getElementById('dlg') && document.getElementById('dlg').classList.contains('open'));
+        if (clock - upgAt >= 1 && !dOpen && !(root.UI.winUp && root.UI.winUp())) { const cs = '#bookRibbon, #popClose'; upgShow = true; if (glowSel !== cs) glow(cs); else paintGlow(); hint('책을 닫아 주세요'); } else { if (glowSel) unglow(); hint(null); }   // 이름 창 · 대화가 떠 있으면 그동안 거둠(149절 다와 같은 결)
+        return;
+      }
       if (upgHold()) { /* 154절 나: 접수대 안내 동안은 침공의 튜토리얼도 기다림 */ } else if (rtTick(s, t)) return;   /* 141절 가: 침공의 튜토리얼 */
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
@@ -837,7 +843,7 @@
       if (raidNow()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 나 (42-470 · 10-55 p3): 침공 동안은 상황 안내(계약 등 t.guide · t.sitSel)를 거두고 침공이 끝난 뒤에 이어 보임 — 전에는 침공 튜토리얼(㉱)이 끝나자 그 사이 걸린 계약 안내의 덮개가 「시작」을 막고 시간을 세웠음 */
       if (t.guide && (!root.UI.dlgBusy() || upgHold())) {   /* 154절 나: 대사가 줄 서 있어도(기다리게 한 것) 접수대 안내의 가리킴은 보임 */
         const G = GUIDE[t.guide.k];
-        if (!G || G.done(t.guide)) { const g0 = t.guide; if (g0.k === 'upgDesk' && pop()) upgAfter = true;   /* 156절 가: 업그레이드를 눌러 끝나도 그 책이 닫힐 때까지 기다림 */ if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림
+        if (!G || G.done(t.guide)) { const g0 = t.guide; if (g0.k === 'upgDesk' && pop()) { upgAfter = true; upgAt = clock; }   /* 156절 가: 업그레이드를 눌러 끝나도 그 책이 닫힐 때까지 기다림 */ if (t.guide.k === 'req2') t.req2Done = true; t.guide = null; t.sitSel = null; unglow(); hint(null); if (g0.k === 'pts' && t.pause) hold(false); if (G && G.fin) G.fin(g0); return; }   // 103절 ①: 점수 안내가 끝나면(정하기 · 남겨 두고 닫기 · 점수가 빠짐 · 그 사람이 없어짐) 시간을 다시 흘림
         const sel = G.glow(t.guide); if (bookMiss('g:' + t.guide.k, sel)) { t.sitSel = null; if (glowSel) unglow(); hint(null); return; }   /* 156절 나: 책이 열려 있고 가리킬 것이 화면에 없으면 책이 닫힐 때까지 미룸(닫히면 그 자리에서 이어짐) */
         t.sitSel = sel || null; if (sel !== glowSel) glow(sel); else paintGlow(); hint(G.hint(t.guide)); return;
       }
