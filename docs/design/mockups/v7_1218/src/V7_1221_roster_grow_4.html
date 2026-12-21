@@ -1,0 +1,171 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:MB;src:url(MaruBuri-Regular.woff2);font-weight:400}
+@font-face{font-family:MB;src:url(MaruBuri-SemiBold.woff2);font-weight:600}
+@font-face{font-family:MB;src:url(MaruBuri-Bold.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;background:url(base2.png) 0 0/1920px 1080px no-repeat;font-family:MB,serif;color:#3a2a1b;position:relative;overflow:hidden}
+.pg{position:absolute;left:1064px;top:172px;width:606px;height:748px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5px solid #cdb893;padding-bottom:9px}
+.hd h1{font-size:27px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bdg{font-size:13px;font-weight:700;color:#fff;background:#9a3b26;border-radius:6px;padding:2px 8px}
+.hd .meta{font-size:14px;color:#6b5540;text-align:right;line-height:1.45}
+.sec{font-size:15px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:400;color:#8a745c;font-size:13px}
+.card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px}
+.btn{font-family:MB;font-size:15px;font-weight:600;color:#3a2a1b;background:linear-gradient(#fffaf0,#f1e3c8);border:1.5px solid #b79a6f;border-radius:9px;padding:6px 14px;box-shadow:0 2px 0 #cdb690;white-space:nowrap}
+.btn.go{background:linear-gradient(#fbe7a6,#e8bb5e);border-color:#a8782f;box-shadow:0 2px 0 #b98b3c}
+.btn.off{opacity:.45}
+.why{font-size:13px;color:#9a5b3a}
+.mut{font-size:13px;color:#7a6550}
+.wave{display:flex;gap:10px}
+.wv{width:96px;height:84px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.wv img{height:62px;opacity:.88}
+.wv b{position:absolute;left:8px;top:5px;font-size:14px;color:#5a4028}
+.wv i{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:24px;color:#f6ead2;text-shadow:0 1px 2px #000}
+.bar{height:12px;border-radius:6px;background:#d6c6aa}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.row+.row{border-top:1px solid #e3d3b6}
+.num{width:26px;height:26px;border-radius:50%;background:#5a4028;color:#fbf3e0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.num.dn{background:#cdb893}
+.rt{flex:1;min-width:0}
+.rt b{font-size:16px;font-weight:700}
+.rt div{font-size:13px;color:#6b5540;margin-top:1px}
+.pick{font-family:MB;font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;background:#fffaf0;padding:6px 10px;white-space:nowrap}
+.list{flex:1;min-height:0;overflow:hidden;position:relative;padding-right:14px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e3d3b6;font-size:15px}
+.li b{font-weight:700;font-size:16px}
+.li span small{color:#6b5540;font-size:13px}
+.sb{position:absolute;right:2px;top:2px;bottom:2px;width:6px;border-radius:3px;background:#e0d0b2}
+.sb:after{content:"";position:absolute;left:0;right:0;top:0;height:55%;border-radius:3px;background:#8a6f4f}
+.good{color:#3d6b2c;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl{padding:9px 10px;display:flex;gap:9px;align-items:center;min-height:58px}
+.tl .ic{width:36px;height:36px;border-radius:50%;border:1.5px dashed #b79a6f;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a745c}
+.tl b{font-size:15px;font-weight:700;display:block}
+.tl small{font-size:12px;color:#7a6550}
+.tl.on{border:2px solid #2f7f76;background:rgba(228,243,238,.9)}
+.tl.lk{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:14px;border:1.5px solid #b79a6f;border-radius:9px;padding:5px 10px;background:#fffaf0}
+.chip.on{border:2px solid #2f7f76;background:#e4f3ee;font-weight:600}
+.chip.no{opacity:.5}
+.tlw{position:relative;height:74px;margin:2px 6px 0}
+.tln{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:#d6c6aa}
+.tlf{position:absolute;left:0;top:20px;height:6px;border-radius:3px;background:#9a3b26;width:2%}
+.tk{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font-size:13px;color:#6b5540;white-space:nowrap}
+.tk:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fbf3e0;border:3px solid #8a6f4f;margin:3px auto 8px}
+.tk.now:before{background:#9a3b26;border-color:#9a3b26}
+.tk b{display:block;color:#3a2a1b;font-size:14px}
+.cap{position:absolute;left:34px;top:38px;font:700 34px MB;color:#fff;background:#2b1e14;border:3px solid #f1c75a;border-radius:50%;width:66px;height:66px;display:flex;align-items:center;justify-content:center}
+
+.row.s{padding:8px 14px}.row.s .rt b{font-size:15px}
+.off b{color:#bdb2a2!important}.off .rt div{color:#c9bfb0}
+
+.pg>*{flex:none}
+.wv .nm{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:12px;font-weight:600;color:#3a2a1b;background:rgba(255,251,242,.85)}
+.wv img.c{height:58px;opacity:1;margin-bottom:14px}
+.r{padding:7px 14px}
+.r+.r{border-top:1px solid #e3d3b6}
+.r .l1{display:flex;align-items:center;gap:10px;min-height:32px}
+.r .l1 b{font-size:15px;font-weight:700;flex:1}
+.r .l2{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#6b5540;margin-top:1px}
+.r.off b{color:#bdb2a2}.r.off .l2{color:#c9bfb0}
+.seg{display:flex;gap:4px}
+.seg span{font-size:12.5px;border:1.5px solid #b79a6f;border-radius:8px;padding:2px 8px;background:#fffaf0;color:#3a2a1b;white-space:nowrap}
+.seg span.val{background:#6b4a2e;color:#fff6dc;border-color:#4a321e;font-weight:600}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.out{color:#2f7f76}.st.ok{color:#3d6b2c}
+.btn{padding:5px 12px;font-size:14px}.pick{padding:5px 9px;font-size:13.5px}
+.fill{height:12px;border-radius:6px;background:#7d9a4e;width:62%}
+
+.tlw{height:74px}
+.r{padding:8px 16px}
+.r .l1{gap:12px;min-height:32px}
+.r .l2{margin-top:4px;justify-content:flex-start;gap:14px}
+.seg{gap:8px}
+.seg span{padding:3px 11px;font-size:13px}
+.btn{padding:6px 14px}
+
+.dd{position:absolute;top:40px;width:330px;background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px;box-shadow:0 6px 14px rgba(60,40,20,.25);z-index:5;overflow:hidden}
+.dd div{display:flex;justify-content:space-between;white-space:nowrap;padding:7px 12px;font-size:14px;border-bottom:1px solid #eadcc2}
+.dd div.on{background:#e4f3ee;font-weight:600}
+.dd small{color:#7a6550;font-size:12.5px}
+
+.ttl{position:absolute;left:310px;top:128px;width:606px;text-align:center;font-size:35px;font-weight:700;color:#3a2a1b;display:flex;align-items:center;justify-content:center;gap:22px}
+.ttl:before,.ttl:after{content:"";width:74px;height:2px;background:linear-gradient(90deg,transparent,#8a6f4f)}
+.ttl:after{transform:scaleX(-1)}
+.pgL{position:absolute;left:310px;top:204px;width:606px;height:716px;display:flex;flex-direction:column;gap:12px}
+.pgL>*,.pg>*{flex:none}
+.pg{gap:14px;top:204px;height:716px}
+.btn,.pick{height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 11px;font-size:13px;border-radius:8px}
+.btn.big{height:33px;font-size:15px;padding:0 20px;border-radius:9px}
+.sq{font-family:MB;font-weight:600;border:1.5px solid #b79a6f;background:linear-gradient(#fffaf0,#f1e3c8);box-shadow:0 1.5px 0 #cdb690;color:#3a2a1b;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 7px;font-size:13px;border-radius:6px}
+.sq.q{width:20px;padding:0;font-size:14px;line-height:1}
+.cnt{font-size:14px;font-weight:700;min-width:30px;text-align:center}
+.tag{font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;background:#6b4a2e}
+.box{background:#fffaf0;border:1.5px solid #b79a6f;border-radius:9px}
+.emp{border:1.5px dashed #c9a46a;border-radius:9px}
+.lv{display:flex;align-items:center;gap:10px}
+.mbar{flex:1;height:12px;border-radius:6px;background:#d6c6aa;overflow:hidden}
+.mbar u{display:block;height:100%;background:#7d9a4e}
+.sp{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.sp .h{font-size:15px;font-weight:700;margin-right:2px}
+.sp .grp{display:flex;align-items:center;gap:4px}
+.sp img{width:24px;height:24px;border-radius:6px}
+.sp .n{font-size:13px;margin-right:3px}
+.list{flex:1!important;min-height:0;display:flex;flex-direction:column;gap:9px;padding-right:14px;position:relative;overflow:hidden}
+.dc{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:0 14px;height:68px}
+.dc>img{width:52px;height:46px;object-fit:contain}
+.dc b.nm{font-size:16px;font-weight:700}
+.dc .rc{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:13px;color:#6b5540}
+.dc .rc img{width:22px;height:22px;border-radius:5px}
+.dc .rt2{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.dc .pr{display:flex;align-items:center;gap:5px;font-size:13px;color:#7a6550}
+.uk{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:0 14px;height:68px}
+.uk>img{width:52px;height:46px;object-fit:contain;opacity:.55}
+.uk b{font-size:16px;font-weight:700;color:#8a745c;margin-right:6px}
+.uk div div{font-size:13px;color:#6b5540;margin-top:5px;height:22px;display:flex;align-items:center}
+.gh{font-size:13px;font-weight:700;color:#5a4028;margin-bottom:-4px}
+.tiles2{display:grid;grid-template-columns:repeat(9,1fr);gap:10px 6px}
+.ti{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#3a2a1b;text-align:center;line-height:1.2}
+.ti i{display:block;width:54px;height:54px;border-radius:9px;background:#fffaf0;border:1.5px solid #b79a6f;overflow:hidden}
+.ti i img{width:100%;height:100%;object-fit:cover}
+.ti.z{color:#b9ad9c}.ti.z i img{opacity:.45}.ti.z small{color:#9a5b3a;font-size:11.5px}
+.ti.u{color:#8a745c}
+.ks{display:flex;align-items:center;justify-content:center;gap:14px}
+.ks .emp{width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#a08a6c}
+.ks span.p{font-size:20px;color:#8a745c}
+.pot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pot img{height:128px}
+
+.chip{height:26px;display:inline-flex;align-items:center;padding:0 11px;font-size:13px;border-radius:8px}
+.gd2 .b5{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:7px 0 6px}
+.gd2 .lg5{display:flex;gap:16px;font-size:13px}
+.gd2 .lg5 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.rt{flex:1!important;min-height:0;position:relative;overflow:hidden;padding-right:14px}
+.rh,.rr{display:grid;grid-template-columns:44px 1fr 58px repeat(5,50px);gap:0 8px;align-items:center}
+.rh{font-size:13px;font-weight:700;color:#5a4028;padding:0 8px 5px;border-bottom:1.5px solid #b79a6f;text-align:center}
+.rh span:nth-child(2){text-align:left}
+.rr{height:60px;padding:0 8px;border-bottom:1px solid #e3d3b6;text-align:center}
+.rr>img{width:44px;height:44px;border-radius:50%}
+.rr .who{text-align:left;white-space:nowrap}
+.rr .who b{font-size:16px;font-weight:700}
+.rr .who .star{color:#d8a02a;font-size:13px;margin-left:5px;letter-spacing:1px}.rr .who .star s{color:#cdbfa6;text-decoration:none}
+.rr .who small{display:block;font-size:13px;color:#6b5540;margin-top:1px}
+.rr .core b{font-size:15px;font-weight:700;display:block;line-height:1.25}.rr .core small{font-size:12px;color:#6b5540}
+.rr .sv{font-size:13px}
+.rr .sv.m{font-weight:700}
+.rr .sv i{display:block;height:4px;border-radius:2px;background:#d6c6aa;margin:4px 6px 0;overflow:hidden}
+.rr .sv i u{display:block;height:100%;background:#8a6f4f}
+.rr .up{color:#3d6b2c;font-size:11px;font-weight:700}
+.rr.on{background:#e4f3ee;box-shadow:inset 0 2px 0 #2f7f76, inset 0 -2px 0 #2f7f76}
+.rt:after{content:"";position:absolute;left:0;right:14px;bottom:0;height:22px;background:linear-gradient(rgba(243,232,210,0),rgba(243,232,210,.95))}
+.gi{vertical-align:-2px;margin-left:2px}.lgd span{margin-right:7px;white-space:nowrap}.lgd .gi{margin:0 2px 0 0}
+.gs{font-size:13px;font-weight:700;white-space:nowrap}.gs .gi{margin:0 1px 0 0}
+.sv.v3 em{display:block;height:14px;margin-top:1px}.sv.v3 em .gi{margin:0;vertical-align:top}.sv.v3 i{margin-top:2px}
+.cap{position:absolute;left:250px;top:236px;width:56px;height:56px;font:700 30px MB;border-width:3px}
+.rr,.rh{grid-template-columns:44px minmax(0,1fr) 50px repeat(5,44px) 26px!important}.who{overflow:hidden}.who small{overflow:hidden;text-overflow:ellipsis}</style><body><div class="ttl">모험가</div><div class="pgL" style="gap:11px"><div class="sec" style="font-size:17px">모험가 명부 <small>8 / 8명</small></div>
+<div class="chips"><span class="chip">기본</span><span class="chip on">능력치</span><span class="chip">애착</span><span class="chip">일정</span></div>
+<div class="gd2"><div class="sec">길드의 발달 방향 <small>지난 4주에 자란 능력의 비율</small></div><div class="b5"><span style="width:34%;background:#c0453a"></span><span style="width:8%;background:#3d8b4a"></span><span style="width:26%;background:#3a6fb0"></span><span style="width:12%;background:#8a5ab0"></span><span style="width:20%;background:#c98a2e"></span></div><div class="lg5"><span><i style="background:#c0453a"></i>힘 34</span><span><i style="background:#3d8b4a"></i>민첩 8</span><span><i style="background:#3a6fb0"></i>지력 26</span><span><i style="background:#8a5ab0"></i>정신 12</span><span><i style="background:#c98a2e"></i>기교 20</span></div></div>
+<div class="mut lgd">굵은 숫자는 주력 능력 · 지난 4주: <span><svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#2a6420" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5L8 2L13 5.5"/><path d="M3 10L8 6.5L13 10"/><path d="M3 14.5L8 11L13 14.5"/></g></svg>급성장</span> <span><svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg>빠름</span> <span><svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg>성장</span> <span><svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg>더딤</span> <span><svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg>정체</span></div>
+<div class="rt"><div class="rh"><span></span><span>이름</span><span>주력 ▾</span><span>힘</span><span>민첩</span><span>지력</span><span>정신</span><span>기교</span><span>종합</span></div><div class="rr on"><img src="gift/f0.png"><span class="who"><b>테오</b><span class="star">★<s>★★</s></span><small>전사 · Lv 3 · 길드에 있음</small></span><span class="core"><b>28</b><small>힘</small></span><span class="sv m">28<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#2a6420" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5L8 2L13 5.5"/><path d="M3 10L8 6.5L13 10"/><path d="M3 14.5L8 11L13 14.5"/></g></svg><i><u style="width:28%"></u></i></span><span class="sv">9<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:9%"></u></i></span><span class="sv">9<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:9%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:7%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg></span></div><div class="rr"><img src="gift/f1.png"><span class="who"><b>웨스</b><span class="star">★<s>★★</s></span><small>마법사 · Lv 2 · <span class="st out">원정 중 · 1조</span></small></span><span class="core"><b>25</b><small>지력</small></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:8%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="sv m">25<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#2a6420" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5L8 2L13 5.5"/><path d="M3 10L8 6.5L13 10"/><path d="M3 14.5L8 11L13 14.5"/></g></svg><i><u style="width:25%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:7%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg></span></div><div class="rr"><img src="gift/f5.png"><span class="who"><b>브루노</b><span class="star">★<s>★★</s></span><small>성직자 · Lv 1 · <span class="st out">원정 중 · 2조</span></small></span><span class="core"><b>22</b><small>정신</small></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:8%"></u></i></span><span class="sv">10<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:10%"></u></i></span><span class="sv m">22<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg><i><u style="width:22%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg></span></div><div class="rr"><img src="gift/f6.png"><span class="who"><b>엘런</b><span class="star">★<s>★★</s></span><small>도적 · Lv 1 · 길드에 있음</small></span><span class="core"><b>19</b><small>기교</small></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:7%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:8%"></u></i></span><span class="sv">10<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg><i><u style="width:10%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="sv m">19<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:19%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg></span></div><div class="rr"><img src="gift/f2.png"><span class="who"><b>토빈</b><span class="star">★<s>★★</s></span><small>도적 · Lv 2 · <span class="st out">원정 중 · 3조</span></small></span><span class="core"><b>18</b><small>기교</small></span><span class="sv">11<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg><i><u style="width:11%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="sv">9<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:9%"></u></i></span><span class="sv">9<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:9%"></u></i></span><span class="sv m">18<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:18%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg></span></div><div class="rr"><img src="gift/f3.png"><span class="who"><b>다넬</b><span class="star">★<s>★★</s></span><small>마법사 · Lv 1 · <span class="st out">원정 중 · 4조</span></small></span><span class="core"><b>18</b><small>지력</small></span><span class="sv">11<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:11%"></u></i></span><span class="sv">10<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:10%"></u></i></span><span class="sv m">18<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:18%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="sv">6<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:6%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg></span></div><div class="rr"><img src="gift/f4.png"><span class="who"><b>헤라</b><span class="star">★<s>★★</s></span><small>궁수 · Lv 1 · 길드에 있음</small></span><span class="core"><b>17</b><small>민첩</small></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:8%"></u></i></span><span class="sv m">17<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:17%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="sv">10<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#2a6420" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5L8 2L13 5.5"/><path d="M3 10L8 6.5L13 10"/><path d="M3 14.5L8 11L13 14.5"/></g></svg><i><u style="width:10%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg></span></div><div class="rr"><img src="gift/f7.png"><span class="who"><b>오웬</b><span class="star">★<s>★★</s></span><small>전사 · Lv 1 · 길드에 있음</small></span><span class="core"><b>16</b><small>힘</small></span><span class="sv m">16<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#3f7a2c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L8 4L13 7.5"/><path d="M3 12.5L8 9L13 12.5"/></g></svg><i><u style="width:16%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><g fill="none" stroke="#b07a1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.2"><path d="M3 10L8 6L13 10"/></g></svg><i><u style="width:8%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="sv">8<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:8%"></u></i></span><span class="sv">7<svg class="gi" width="13" height="13" viewBox="0 0 16 16"><path d="M3.5 8H12.5" fill="none" stroke="#9a8f80" stroke-width="2.5" stroke-linecap="round"/></svg><i><u style="width:7%"></u></i></span><span class="gs"><svg class="gi" width="15" height="15" viewBox="0 0 16 16"><g fill="none" stroke="#6b8a3c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L8 6L13 10"/></g></svg></span></div><span class="sb"></span></div></div></body>
