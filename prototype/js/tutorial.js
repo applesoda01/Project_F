@@ -428,10 +428,44 @@
         return nomOk ? '[data-rqnom]:not(.no):not(.in)' : null; },
       hint: () => '리퀘스트 장에서 모험가 2명을 지명해 보내 주세요', done: () => !req2Of(getS()) }
   };
+  /* ===== 171절 (결정 42-523) — V7 판에서만: 한 주(게임의 주)에 새 안내는 둘까지 =====
+     안내 하나 = 대사 → 가리킴까지의 한 토막(「본 것」의 열쇠와 그 안내(guide)는 하나) · 제때 뜨는 것(걸음 T1 ~ T7 · 침공의 rt…)은 미루지 않고 수에만 넣음 · 바로 답하는 것(GW_NOW)도 미루지 않음
+     그 밖(SIT · ptsTut · planTut · fortTip · advMenu)은 그 주에 둘이 찼으면 다음 주로 — 조건이 먼저 된 것이 먼저(due의 차례)
+     이번 주에 꼭 뜰 침공의 토막(gwPend)은 자리를 미리 비워 둠 — 상황 안내가 먼저 떠서 셋이 되지 않게
+     저장: s.tut.gw = { w 셈하는 주, k 그 주에 뜬 것, due [{ id, w 조건이 된 주 }] } */
+  const GW_MAX = 2, GW_NOW = new Set(['FT0021', 'FT0017']);   // [출발값] 바로 답함: 첫 적자(비상금) · 첫 부상
+  const gwOn = s => !!(s && s.tut && Gm.trainV7 && Gm.trainV7(s)), GW_SIT = id => /^FT/.test(id);
+  function gwOf(s) { const t = s.tut, G = t.gw || (t.gw = { w: s.week, k: [], due: [] }); if (G.w !== s.week) { G.w = s.week; G.k = []; } return G; }
+  function gwAdd(s, id) { if (!gwOn(s)) return; const G = gwOf(s); if (G.k.includes(id)) return; G.k.push(id);
+    const j = G.due.findIndex(d => d.id === id), d = j >= 0 ? G.due.splice(j, 1)[0] : null; (T.gwLog = T.gwLog || []).push({ id, w: s.week, from: d ? d.w : s.week }); }
+  function gwPend(s) {   // 이번 주에 저절로 뜰 침공의 토막 가운데 아직 뜨지 않은 수
+    const v = Gm.raidView && s.raid ? Gm.raidView(s) : null, S = s.tut.seen || {}; if (!v || v.k !== 0) return 0; let n = 0;
+    if (v.st === 'place' || v.st === 'live' || (v.at != null && s.week >= v.at)) return (S.rtD2 == null && S.rtD3 == null ? 1 : 0) + (S.rtE1 == null ? 1 : 0) + (S.rtE2 == null ? 1 : 0);
+    if (v.st !== 'notice') return 0;
+    if (S.rtA == null) n++;
+    const c = S.rtC == null && Gm.raidOpView && v.at != null && s.week >= v.at - (rtCfg(s).opLead != null ? rtCfg(s).opLead : 4); if (c) n++;
+    if (S.rtB == null && (v.scout || 0) >= 1 && (c || S.rtC === s.week)) n++;   // ㉰가 「침공」 쪽을 열면 ㉯도 곧 이어짐
+    if (S.rtD1 == null && v.lines && v.lines.open) n++;
+    return n; }
+  function gwGo(s, id) {   // 지금 떠도 되는가(되면 그 주의 수에 넣음) — 안 되면 차례(due)에 적어 둠
+    if (!gwOn(s)) return true; if (GW_NOW.has(id)) { gwAdd(s, id); return true; }
+    const G = gwOf(s); let i = G.due.findIndex(d => d.id === id); if (i < 0) i = G.due.push({ id, w: s.week }) - 1;
+    const ahead = G.due.slice(0, i).filter(d => d.w < s.week && !(GW_SIT(d.id) && s.tut.sitW === s.week)).length;   // 앞에 밀려 온 것의 자리(상황 안내 SIT는 주가 바뀔 때만 뜨므로 그 뒤에는 자리를 잡아 두지 않음)
+    if (G.k.length + gwPend(s) + ahead >= GW_MAX) return false; gwAdd(s, id); return true; }
+  T.gwGo = id => gwGo(getS(), id);
+  function gwDue(s) {   // 주가 바뀔 때(대화 · 침공이 가로막아도): 조건이 된 상황 안내를 차례에 적고 · 조건이 사라진 것은 뺌 → 지금 조건이 되는 것들
+    const t = s.tut, G = gwOf(s), ok = SIT.filter(([id, test]) => { if (t.seen[id] != null || SIT_OFF.has(id)) return false; try { return !!test(s); } catch (e) { return false; } });
+    G.due = G.due.filter(d => t.seen[d.id] == null && (GW_SIT(d.id) ? ok.some(x => x[0] === d.id) : d.id !== 'ptsTut' || s.advs.some(a => a.alive && Math.floor(a.pts || 0) > 0)));
+    for (const x of ok) if (!GW_NOW.has(x[0]) && !G.due.some(d => d.id === x[0])) G.due.push({ id: x[0], w: s.week });
+    return ok; }
+  function gwSit(s) {   // 그 가운데 차례가 앞선 것 하나
+    const G = gwOf(s), ok = gwDue(s), at = id => GW_NOW.has(id) ? -1 : G.due.findIndex(d => d.id === id);
+    return ok.sort((a, b) => at(a[0]) - at(b[0])).find(x => gwGo(s, x[0])) || null; }
   function situational() {
     const s = getS(), t = s.tut;
     if (blockedNow() || t.guide || t.sitSel) return false;   // 105절 덧붙임: 가로막는 것 · 다른 안내가 있으면 「본 것」으로 적지 않고 다음 주에 다시 봄
-    for (const [id, test, fx, sel, who] of SIT) {
+    const one = gwOn(s) ? gwSit(s) : null; if (gwOn(s) && !one) return false;   /* 171절 */
+    for (const [id, test, fx, sel, who] of one ? [one] : SIT) {
       if (t.seen[id] != null || SIT_OFF.has(id)) continue;   // 튜-화-E: 끈 안내는 건너뜀(본 것으로 적지 않음)
       let ok = false; try { ok = test(s); } catch (e) { ok = false; }
       if (!ok) continue;
@@ -591,7 +625,7 @@
   }
   function vWeek(s, t) {   // 튜-화-E: 두 달 동안에도 첫 적자(FT0021)는 뜸 — 걸음이 열려 있지 않을 때만 · 장부 걸음(T4) 앞이면 장부 안내는 생략(명세 6장 3)
     const R = s.tutR; if (!R || R.end || R.cur || V.busy || root.UI.dlgBusy() || t.seen.FT0021 != null || !(s.gold < 0)) return;
-    t.seen.FT0021 = s.week; s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); root.UI.hud();   // SIT의 FT0021 줄과 같은 일
+    gwAdd(s, 'FT0021'); t.seen.FT0021 = s.week; s.gold += 50; s.month.other = (s.month.other || 0) + 50; Gm.log(s, '리나가 비상금 50G를 금고에 넣었습니다. (한 번만)', 'sys'); root.UI.hud();   // SIT의 FT0021 줄과 같은 일
     say('FT0021', 1, () => { if (R.done.T4 != null) { t.guide = { k: 'ledger' }; t.ph = 'g'; } });
   }
   const vFx = () => !!(root.UI.fxBusy && root.UI.fxBusy() && ['meals', 'req'].includes(pop()));   // 요리 · 수락 도장의 연출은 그 장에서만 기다림 — 연출 중에 책을 닫으면 요리의 연출 값(kAnim)이 남아 다른 장의 「책을 닫으면」까지 막던 것(재는 손의 판 · 5주 집무실)
@@ -617,7 +651,7 @@
   function vUpdate(s, t) {
     const R = s.tutR;
     if (V.s !== s) { V.s = s; V.k = null; V.open = null; V.busy = false; V.walk = null; walkBlock(false); timers = []; later = null; unglow(); hint(null); if (!R.cur && t.pause) { t.pause = false; t.resume = true; } }   // 새 게임 · 불러오기: 걸음이 열려 있으면 그 걸음을 처음부터 다시 보임
-    vSync(s, t);
+    vSync(s, t); if (R.cur && gwOn(s) && gwOf(s).step !== R.cur) { t.gw.step = R.cur; gwAdd(s, R.cur); }   /* 171절: 걸음은 열린 주에만 셈(다음 주까지 이어져도 하나) */
     const W0 = WAIT[t.ph];
     if (R.end) { vEnd(s, t); (isSeq(s) ? vGoalSeq : vGoal)(s, t, W0); if (!root.UI.dlgBusy() && glowSel) unglow(); hint(null); return; }
     const D = root.Director, B = root.Lobby && root.Lobby.Board, pre = R.cur === 'T2' && D ? D.snap(s) : null;
@@ -707,8 +741,9 @@
       if (t.ph === 'week' && s.week > t.at) { t.ph = 'wait'; go(t.step === 'FT0005' ? 'FT0008' : 'FT0006'); }
       return;
     }
-    if (root.UI.dlgBusy()) return;
-    situational();
+    if (gwOn(s)) gwDue(s);   /* 171절 */
+    if (root.UI.dlgBusy()) { t.sitW = s.week; return; }
+    situational(); t.sitW = s.week;   /* 171절: 이 주의 상황 안내는 보았음 */
   };
   /* 142절 카 (42-432): ㉮-1 · ㉲-5의 「n주 뒤」는 정해 둔 수(lead · gap)가 아니라 그 말이 나올 때의 남은 주(raidView의 left = 침공의 주 − 지금의 주) — 값이 없으면 정해 둔 수 */
   /* ===== 141절 가 (42-423 · VN-37): 침공의 튜토리얼 — 다섯 토막(㉮ 예고 · ㉯ 첫 정찰 · ㉰ 대비 의뢰 · ㉱ 세우기 · ㉲ 싸움과 그 뒤) · 첫 침공에만 토막마다 한 번
@@ -772,7 +807,7 @@
     const j = rtPark.findIndex(P => rtHome(P.steps[P.i])); if (j < 0) return false;
     const P = rtPark.splice(j, 1)[0], L = (T.parkLog || []).filter(x => x.t1 == null && x.k === P.key + ':' + P.i).pop(); if (L) L.t1 = +clock.toFixed(1);
     rt = { key: P.key, steps: P.steps, i: P.i, pt: null, wait: false, bookSeen: true }; return true; }
-  function rtStart(s, t, key) { (t.seen = t.seen || {})['rt' + key] = s.week; rt = { key, steps: rtSteps(s, key), i: 0, pt: null, wait: false }; if (key === 'A' && (Gm.raidView(s) || {}).scout >= 1) t.seen.rtB = s.week; if (key === 'E2') t.seen.rtE1 = t.seen.rtE1 != null ? t.seen.rtE1 : s.week; if (key === 'D2') t.seen.rtD1 = t.seen.rtD1 != null ? t.seen.rtD1 : s.week; }
+  function rtStart(s, t, key) { gwAdd(s, 'rt' + key); /* 171절 */ (t.seen = t.seen || {})['rt' + key] = s.week; rt = { key, steps: rtSteps(s, key), i: 0, pt: null, wait: false }; if (key === 'A' && (Gm.raidView(s) || {}).scout >= 1) t.seen.rtB = s.week; if (key === 'E2') t.seen.rtE1 = t.seen.rtE1 != null ? t.seen.rtE1 : s.week; if (key === 'D2') t.seen.rtD1 = t.seen.rtD1 != null ? t.seen.rtD1 : s.week; }
   function rtEnd() { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt = null; rtClick = false; unglow(); hint(null); const t = t0(); if (t && t.sitSel) t.sitSel = null; }
   function rtStep(s, t) {   // 한 프레임: 지금 걸음을 보이거나 넘김
     if (!rt) return;
@@ -867,7 +902,7 @@
         if (on) { place0 = true; if (glowSel !== PLACE0) glow(PLACE0); else paintGlow(); hint('먼저 모험가를 세워요'); return; }   // [임시 글 · 출발값]
         if (place0) { place0 = false; if (glowSel === PLACE0) unglow(); hint(null); } }
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
-      if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
+      if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); gwAdd(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
       if (t.sitSel && !root.UI.dlgBusy()) { const live = [...document.querySelectorAll(bookSel(t.sitSel))].some(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled; }); sitNoT = live ? 0 : sitNoT + dt; } else sitNoT = 0;   /* 105절 덧붙임의 답 2 (P-40 · 결정 42-207 · 42-209): 장면마다 — 눌러서 나아갈 빛나는 곳이 0.6초 넘게 없으면 덮개를 띄우지 않고 시간도 세우지 않음(책이 넘어가는 찰나는 셈하지 않음) */
       if (t.pause && !(t.guide && t.guide.k === 'pts') && !(ptsSay != null && root.UI.dlgBusy())) hold(false);   // 103절 ①: 튜토리얼이 끝난 뒤 시간을 세우는 것은 점수 안내뿐 — 안내가 없는데 세워져 있으면(끈 안내 · 불러온 판 · 거둔 안내) 풂
@@ -875,11 +910,11 @@
       if (!SIT_OFF.has('FT0035') && !t.guide && root.UI.popupName() === 'order' && Gm.gqOn(s) && !(t.seen && t.seen.gqHi) && !root.UI.dlgBusy()) {   // 2026-11-23 4차 10 A안: 길드 의뢰 장을 처음 열면 리나 세 줄 + 종류 목록 빛남
         (t.seen = t.seen || {}).gqHi = 1; root.UI.say(lines('FT0035', 1).concat([{ fn: () => { t.sitSel = '.no-list'; glow('.no-list'); } }]), { urgent: true }); }   // 책 위에서 바로 (urgent: 책이 열려 있어도 미루지 않음)
       if (ptsSay != null && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'pts')) { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; }   /* 132절: 대사가 끊기면(같은 판) 「본 것」으로 적고 다시 걸지 않음 — 불러온 판은 저장에 「본 것」이 없어 다시 걸림(P-39) */   // 105절 답 2 (P-39): 대사가 사라졌는데(불러오기 · 넘김) 안내가 서지 않았으면 다시 걸 수 있게
-      { const pa = ptsTutWant(s, t); if (pa) { ask(s, 'pts'); ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
+      { const pa = ptsTutWant(s, t); if (pa && gwGo(s, 'ptsTut')) { ask(s, 'pts'); ptsSay = pa.id; t.cur = pa.id; hold(true); root.UI.say(lines('PTS', 1).concat([{ fn: () => { ptsSay = null; (t.seen = t.seen || {}).ptsTut = s.week; t.cur = null; t.guide = { k: 'pts', id: pa.id, p0: Math.floor(pa.pts || 0) }; } }])); return; } }   // 5-84 가: 점수 나누기 안내(한 번)
       if (planSay && !root.UI.dlgBusy() && !(t.guide && t.guide.k === 'plan')) { planSay = false; if (!(t.seen && t.seen.planTut != null)) { (t.seen = t.seen || {}).planTut = s.week; if (!t.guide) t.guide = { k: 'plan' }; } }   /* 132절: 끊기면 대사는 다시 걸지 않고 「의뢰」 가리킴으로 이음 */   // 대사가 사라졌는데(불러오기) 안내가 서지 않았으면 다시 걸 수 있게
       /* 141절 가: 예전 「RAID:1」 두 줄과 「의뢰」 가리킴(guide raid)은 침공의 튜토리얼 ㉮로 갈음 */
       /* (141절 가: raidTutWant는 쓰지 않음) */
-      if (planTutWant(s, t)) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
+      if (planTutWant(s, t) && gwGo(s, 'planTut')) { ask(s, 'plan'); planSay = true; root.UI.say(lines('PLN', 1).concat([{ fn: () => { planSay = false; (t.seen = t.seen || {}).planTut = s.week; t.guide = { k: 'plan' }; } }])); return; }   /* 106절 4: 의뢰 편성 안내(한 번) — 점수 안내가 먼저(바로 위 줄이 걸리면 여기 오지 않음) */
       if (T.tapTick) T.tapTick();
       if (root.UI.winUp && root.UI.winUp()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 다 (42-471): 가로막는 창이 떠 있는 동안은 여러 단계 안내 · 덮개의 가리킴도 거두고 기다림 */
       if (raidNow()) { if (glowSel) unglow(); hint(null); return; }   /* 149절 나 (42-470 · 10-55 p3): 침공 동안은 상황 안내(계약 등 t.guide · t.sitSel)를 거두고 침공이 끝난 뒤에 이어 보임 — 전에는 침공 튜토리얼(㉱)이 끝나자 그 사이 걸린 계약 안내의 덮개가 「시작」을 막고 시간을 세웠음 */

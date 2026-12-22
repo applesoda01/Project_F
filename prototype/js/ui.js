@@ -1059,7 +1059,9 @@
     if (plan) bossSel = (B.plan || []).slice();
     bossSel = bossSel.filter(id => s.advs.some(a => a.id === id && a.alive));
     const swL = a => { const L = trV7() && !act && !plan && !bossSel.includes(a.id) ? Gm.rsvLabel(s, a) : null; return L && !L.own ? L : null; };   /* 170절 다: 바꿀 수 있는 예약 */
-    if (trV7() && !act && !plan) bossSel = bossSel.filter(id => !Gm.rsvLabel(s, s.advs.find(a => a.id === id)));   /* 고른 뒤 다른 곳에 예약했으면 고름에서 뺌 */
+    if (trV7() && !act && !plan) bossSel = bossSel.filter(id => !(Gm.rsvLabel(s, s.advs.find(a => a.id === id)) || {}).own);   /* 고른 뒤 제 리퀘스트를 보냈으면 고름에서 뺌 */
+    const lvA = trV7() && !act && !plan ? bossSel.map(id => s.advs.find(a => a.id === id)).filter(a => Gm.rsvLabel(s, a)) : [];   /* 172절 가: 파티에 들었지만 앞 예약이 남은 사람 — 「보내기」 때 빠짐 */
+    const lv2 = lvA.length ? `<span class="rq-note rq-sw2">${lvA.length > 2 ? '보내면 세 사람이 앞 예약에서 빠집니다' : lvA.map(a => `보내면 ${esc(josa(a.name, '은', '는'))} ${Gm.rsvLabel(s, a).k}에서 빠집니다`).join('<br>')}</span>` : '';
     const party = bossSel.map(id => s.advs.find(a => a.id === id)), mx = 3, away = party.some(a => a.state !== 'town' || (trV7() && a.train));   /* 166절: 정찰 · 작전 중도 「돌아오면」 */
     R += `<div class="rq-party"><span class="pl">파티 ${party.length} / ${mx}</span>${party.map(a => `<span class="pmw" title="${esc(a.name)}"><span class="pm" style="${faceStyle(a, 21, 110, 10.5)}"></span><b>${esc(a.name)}</b></span>`).join('') || `<em>아래에서 1~${mx}명을 고르세요 (섭외비 없음 · 길드가 보냄)</em>`}</div>`;   // [임시 글]
     let btn;
@@ -1067,7 +1069,7 @@
     else if (plan) btn = `<button class="ux-btn" data-bact="cancel">출발 취소</button><span class="rq-note">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>`;   // [임시 글] 33절 지시 1 — 던전과 같은 모양
     else btn = `<button class="ux-btn primary ${party.length ? '' : 'soft-off'}" data-bact="send">보내기 <small>(${away ? '모두 돌아오면 출발' : '준비를 마치면 출발'})</small></button>`;   // [임시 글]
     { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1, null, trV7()) : null;   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
-      const two = nom2(swL, '이 일에'); R += `<div class="rq-act">${btn}${two || (late ? `<span class="rq-note rq-late">${esc(late)}</span>` : '')}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 149절 라 (42-472): 「침공의 날까지 돌아오지 못합니다」는 단추 오른쪽 같은 줄(아래 줄이면 목록이 27 내려갔음) */
+      const two = nom2(swL, '이 일에') || lv2; R += `<div class="rq-act">${btn}${two || (late ? `<span class="rq-note rq-late">${esc(late)}</span>` : '')}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 149절 라 (42-472): 「침공의 날까지 돌아오지 못합니다」는 단추 오른쪽 같은 줄(아래 줄이면 목록이 27 내려갔음) */
     if (!act) {
       R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div><div class="rq-nl pk-scroll">`;   /* 146절 나: 모험가 줄만 굴림 */
       const bTk = a => !bossSel.includes(a.id) && !swL(a) && !!(trV7() ? Gm.rsvLabel(s, a) || Gm.bossTaken(s, a) : Gm.bossTaken(s, a));
@@ -1088,14 +1090,14 @@
     const i = bossSel.indexOf(aid), a = s.advs.find(x => x.id === aid), pk = nomOn(aid); bossMsg = ''; nomPk = null;
     if (i < 0 && a && trV7()) { const L = Gm.rsvLabel(s, a);   /* 170절 다 */
       if (L) { if (L.own) bossMsg = `${a.name}: 「${L.nm}」에 가기로 했습니다.`; else if (bossSel.length >= 3) bossMsg = '셋까지 보낼 수 있습니다.';
-        else if (!pk) nomPk = { k: rqSel, id: aid }; else { swToast(Gm.rsvLeave(s, a)); bossSel.push(aid); hooks.changed(); }
+        else if (!pk) nomPk = { k: rqSel, id: aid }; else bossSel.push(aid);   /* 172절 가: 파티에 넣기만 함 — 앞 예약은 「보내기」 때 빠짐 */
         renderPopup(); return; } }
     if (i >= 0) bossSel.splice(i, 1); else if (!a) return; else if (Gm.bossTaken(s, a)) bossMsg = `${a.name}: 다른 리퀘스트에 가기로 했습니다.`; else if (bossSel.length >= 3) bossMsg = '셋까지 보낼 수 있습니다.'; else bossSel.push(aid);   // [임시 글]
     renderPopup();
   }
   function bossAct(k) {
     const g = +String(rqSel).slice(1);
-    if (k === 'send') { if (!bossSel.length) { bossMsg = '한 명 이상 골라 주세요'; renderPopup(); return; } const r = Gm.bossSend(s, g, bossSel); if (!r.ok) { bossMsg = r.why; } else { bossMsg = ''; hooks.changed(); } renderPopup(); }   // [임시 글]
+    if (k === 'send') { if (!bossSel.length) { bossMsg = '한 명 이상 골라 주세요'; renderPopup(); return; } const r = trV7() ? Gm.bossSwapSend(s, g, bossSel) : Gm.bossSend(s, g, bossSel); (r.outs || []).forEach(swToast); if (!r.ok) { bossMsg = r.why; } else { bossMsg = ''; hooks.changed(); } renderPopup(); }   // [임시 글]
     if (k === 'cancel') { Gm.bossCancel(s, g); bossSel = []; bossMsg = ''; hooks.changed(); renderPopup(); }
   }
   function dgCardHtml() {
@@ -1191,10 +1193,10 @@
     else if (act === 'office') Gm.build(s, '집무실');
     rqFlush(top); hooks.changed(); renderPopup();
   }
-  function rqSwL(r, x) {   /* 170절 다: 이 리퀘스트로 바꿀 수 있는 예약 — 본인 · 거절 · 다른 리퀘스트로 나가 있는 사람은 아님 */
+  function rqSwL(r, x) {   /* 170절 다: 이 리퀘스트로 바꿀 수 있는 예약 — 본인 · 거절은 아님(172절 다: 다른 리퀘스트로 나가 있는 것은 예약이 아님) */
     if (!trV7() || r.state !== 'open' || x.inParty || x.owner || x.refused) return null;
     const a = s.advs.find(z => z.id === x.id), L = a && Gm.rsvLabel(s, a, r.id); if (!L || L.own) return null;
-    return s.req.open.some(o => o !== r && o.state === 'active' && o.party.includes(x.id)) ? null : L; }
+    return L; }
   function rqNom(aid) {
     { const r = s.req.open.find(z => z.id === rqSel), pk = nomOn(aid), x = r && Gm.reqNomList(s, r.id).find(z => z.id === aid); nomPk = null;
       if (x && rqSwL(r, x)) { const full = r.party.length >= (Gm.reqPartyRange(s, r.id) || [0, 9])[1];
@@ -1202,7 +1204,7 @@
         const a = s.advs.find(z => z.id === aid), res = Gm.reqNominate(s, r.id, aid, true); if (res.left) swToast(res.left);
         rqMsg = res.why ? (res.why.startsWith(a.name + ':') ? res.why : `${a.name}: ${res.why}`) : `${a.name}: ${res.ok ? '✔' : '✖'} "${res.line}"${res.fee ? ` (섭외비 −${res.fee}G)` : ''}`;
         hooks.changed(); renderPopup(); return; } }
-    const a = s.advs.find(x => x.id === aid), res = Gm.reqNominate(s, rqSel, aid); if (!a) return;
+    const a = s.advs.find(x => x.id === aid), res = Gm.reqNominate(s, rqSel, aid, trV7()); if (!a) return;   /* 172절 다: V7은 이미 떠난 다른 리퀘스트의 사람도 예약으로 받음 */
     rqMsg = res.removed ? `${a.name}: 파티에서 뺐습니다.` : res.why ? (res.why.startsWith(a.name + ':') ? res.why : `${a.name}: ${res.why}`) : `${a.name}: ${res.ok ? '✔' : '✖'} "${res.line}"${res.fee ? ` (섭외비 −${res.fee}G)` : ''}`;
     hooks.changed(); renderPopup();
   }
@@ -3725,6 +3727,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     pmMenu.style.top = Math.round(above ? bx[1] - 8 : bx[1] + bx[3] + 8) + 'px'; pmMenu.classList.toggle('below', !above);
     pmMenu.classList.add('on');
   }
+  const gwOk = id => !root.Tutorial || !root.Tutorial.gwGo || root.Tutorial.gwGo(id);   /* 171절 (42-523): V7 판은 한 주에 새 안내 둘까지 — 찼으면 다음 주로 */
   function advTipOk() {   /* 130절 가 (V-1): 「모험가를 눌러 보세요」의 때 — ① 첫 만남(첫 모험가의 인사 → 첫 의뢰를 보냄)이 끝남 ② 로비 안에 서 있거나 앉은 모험가(걷는 중 · 들어오는 중이 아님) ③ 튜토리얼의 안내 · 덮개 · 창 · 이름 창이 없음 */
     const T = root.Tutorial, t = s.tut, R = s.tutR, D = root.Director;
     if (T && T.active && T.active()) return false; if (t && (t.guide || t.sitSel || t.pause)) return false;
@@ -4071,8 +4074,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (advAc && (advAc.off || !advAc.a || !advAc.a.alive || advAc.a.state !== 'town' || Dlg.open || rH)) {   /* 118-1: 저절로 닫힌 자리를 1.5초 기억 — 그 사이 그 자리를 누르면 밑의 물건 · 시설로 새지 않고 까닭을 한 줄로 */
       const a = advAc.a, nm = a ? a.name : '', r = pmRect(), why = !a || !a.alive || a.state !== 'town' || advAc.off ? `${josa(nm, '이', '가')} 로비를 떠나 메뉴를 닫았습니다` : rH ? '방어전이 시작되어 메뉴를 닫았습니다' : `대화가 떠서 ${nm}의 메뉴를 닫았습니다 — 대화가 끝난 뒤 다시 눌러 주세요`;   // [임시 글]
       pmGone = { l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10, until: performance.now() + 1500, why }; pmMenuClose(); }   /* 114-8: 그 사람이 로비를 떠나거나 대화 · 방어전이 시작되면 닫힘 */
-    if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on) && !(s.tut.guide && s.tut.guide.k === 'upgDesk')) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
-    if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && advTipOk()) {   /* 130절 가 (V-1): 첫 만남 뒤 · 누를 수 있는 사람이 서거나 앉아 있음 · 튜토리얼이 가리키지 않음 */ (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
+    if (Gm.FTON && Gm.FTON(s) && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).fortTip && s.raid && (s.raid.st === 'notice' || s.raid.k > 0) && !(root.Defense && root.Defense.on) && !(s.tut.guide && s.tut.guide.k === 'upgDesk') && gwOk('fortTip')) { (s.tut.seen = s.tut.seen || {}).fortTip = 1; UI.say([{ name: '리나', face: 'smile', text: '마을에서 방어선을 둘러볼 수 있어요. 건물을 세우면 침공을 막기 쉬워져요.' }]); }   /* 117절 나-3: 첫 예고 뒤 한 번 [임시 글] */
+    if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && s.tut && !(s.tut.seen || {}).advMenu && advTipOk() && gwOk('advMenu')) {   /* 130절 가 (V-1): 첫 만남 뒤 · 누를 수 있는 사람이 서거나 앉아 있음 · 튜토리얼이 가리키지 않음 */ (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼

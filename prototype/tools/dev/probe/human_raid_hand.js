@@ -9,6 +9,7 @@
 //   158절 (2026-12-21): M.rib — 빛나는 「닫기」 리본을 누른 수
 //   156절 (2026-12-21): NOCLOSE=1 — 책을 스스로 닫지 않는 손(누르라는 것이 없으면 기다림 · 누를 반짝임이 없는 채 30초가 지나면 그때 닫음(반짝임 없는 안내 글만 떠 있어도) · 10-58의 손). 없으면 129절의 손(할 일 없는 책은 1.5초 뒤 닫음)
 //         셈 noTarget: 책이 열린 채 안내 글은 있는데 반짝임이 없는 때가 1초 넘음(「책을 닫으면」 안내는 뺌) · hold: 접수대 안내가 대사를 붙잡아 둔 때(책 뒤에 남은 대화로 세지 않음) · h.json에 Tutorial.missLog(미룬 때)
+//   171절 (2026-12-22): week.json의 W[주].gw(그 주에 뜬 안내 — 규칙이 센 것) · gwLog(안내마다 조건이 된 주 from → 뜬 주 w) · UNTIL=19이면 결과 창을 닫고 그 주(n주)가 끝날 때까지 더 감
 //   셈: dlgBehind(대화가 책 뒤에 4.5초 넘게 남음) · oldGuide(침공 동안 상황 안내) · w9(「침공」 갈피 안내의 누름이 먹었는가) · 결과 창
 const { chromium } = require('playwright'); const fs = require('fs');
 const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED = process.argv[4] || '', W = +process.argv[5] || 1280, H = W === 1920 ? 1080 : 720; fs.mkdirSync(OUT, { recursive: true });
@@ -42,11 +43,13 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
       for (const [k, sel] of WINS) { const on = !!document.querySelector(sel); if (on && !L.win[k]) R.win[k] = (R.win[k] || 0) + 1; L.win[k] = on; }
       for (const e of document.querySelectorAll('[data-pop], [data-sub], [data-town], [data-speed]')) { if (e.classList.contains('lk') || e.disabled || !vis(e)) continue; const k = lab(e), id = k.split(' ')[0]; if (L.seen.has(id)) continue; L.seen.add(id); R.open.push(k); }
       const pg = UI.popupName && UI.popupName(); if (pg && !L.seen.has('쪽:' + pg)) { L.seen.add('쪽:' + pg); R.open.push('쪽:' + pg); }
+      if (s.tut && s.tut.gw && s.tut.gw.w === w) R.gw = s.tut.gw.k.slice();
       const t = s.tut || {}; for (const k of Object.keys(t.seen || {})) if (!L.gs.has(k)) { L.gs.add(k); R.guide.push(k); }
       const tc = s.tutR && s.tutR.cur; if (tc && tc !== L.tutCur) R.guide.push('걸음 ' + tc); L.tutCur = tc || L.tutCur;
       const gk = t.guide ? t.guide.k : null; if (gk && gk !== L.guide) R.guide.push('안내 ' + gk); L.guide = gk;
     }, 100);
   });
+  const UNTIL = +process.env.UNTIL || 0; let done = false;
   let lastSig = '', sigAt = Date.now(), behindAt = 0, idleBookAt = 0, prevObs = '', ntAt = 0, holdAt = 0, fvAt = 0;
   const tEnd = Date.now() + 30 * 60e3;
   while (Date.now() < tEnd) {
@@ -76,7 +79,9 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     if (o.hold && o.busy) { if (!holdAt) { holdAt = Date.now(); log('holdOn', { w: o.week, pop: o.pop }); } } else if (holdAt) { M.holdMs += Date.now() - holdAt; log('holdOff', { w: o.week, ms: Date.now() - holdAt }); holdAt = 0; }
     // 대화가 책 뒤에 남음: 바쁨 · 대화 창 닫힘 · 책 열림이 4.5초(장면 사이 쉼 2.2초 + 첫 줄 대기 1.0초보다 길게 — 그 사이는 정상)
     if (o.busy && !o.dlgOpen && o.pop && !o.nm && !o.tw && !o.hold) { if (!behindAt) behindAt = Date.now(); else if (Date.now() - behindAt > 4500) { M.dlgBehind++; M.dlgBehindTxt.push({ w: o.week, pop: o.pop }); log('dlgBehind', { pop: o.pop, w: o.week }); await shot('dlgBehind'); await p.keyboard.press('Escape'); M.esc++; behindAt = 0; await p.waitForTimeout(500); continue; } } else behindAt = 0;
-    if (o.end) { log('result', { w: o.week, res: await p.evaluate(() => JSON.stringify((__s().raid.res || []).slice(-1))) }); await p.waitForTimeout(800); await shot('result'); break; }
+    if (UNTIL && done && o.week >= UNTIL) break;
+    if (o.end && done) { await p.click('[data-df="end"]').catch(() => {}); await p.waitForTimeout(800); continue; }
+    if (o.end) { log('result', { w: o.week, res: await p.evaluate(() => JSON.stringify((__s().raid.res || []).slice(-1))) }); await p.waitForTimeout(800); await shot('result'); if (UNTIL) { done = true; continue; } break; }
     if (o.nm) { M.name++; log('name', { w: o.week, hint: o.hint }); await p.mouse.click(o.nm.x, o.nm.y); await p.waitForTimeout(600); continue; }
     if (o.tw) { log('tutWin', { w: o.week }); await p.mouse.click(o.tw.x, o.tw.y); await p.waitForTimeout(500); continue; }
     if (o.dlgOpen) { M.dlg++; KIND = 'dlg'; await p.click('#dlg', { timeout: 2000 }).catch(() => {}); await p.waitForTimeout(330); continue; }
@@ -100,7 +105,7 @@ const URL = process.argv[2], OUT = (process.argv[3] || '/tmp/h149') + '/', SEED 
     if (!o.df && Date.now() - sigAt > 45000) { log('stall', o); await shot('stall'); sigAt = Date.now(); }
     await p.waitForTimeout(250);
   }
-  counting = false; { const wl = await p.evaluate(() => { const L = window.__wl; return L ? L.W : null; }).catch(() => null); fs.writeFileSync(OUT + 'week.json', JSON.stringify({ seed: (ev.find(e => e.k === 'seed') || {}).seed, W: wl, clicks: WK, result: ev.find(e => e.k === 'result') || null }, null, 1)); }
+  counting = false; { const wl = await p.evaluate(() => { const L = window.__wl; return L ? L.W : null; }).catch(() => null), gwl = await p.evaluate(() => Tutorial.gwLog || null).catch(() => null); fs.writeFileSync(OUT + 'week.json', JSON.stringify({ seed: (ev.find(e => e.k === 'seed') || {}).seed, W: wl, gwLog: gwl, clicks: WK, result: ev.find(e => e.k === 'result') || null }, null, 1)); }
   try { M.missLog = await p.evaluate(() => Tutorial.missLog || []); } catch (e) {}
   delete M._og; delete M._sw; save(); console.log(JSON.stringify(M)); console.log('errs', errs.length, errs.slice(0, 5)); await b.close();
 })();
