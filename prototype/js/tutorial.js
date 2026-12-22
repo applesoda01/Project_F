@@ -15,7 +15,7 @@
   st.textContent = `@keyframes tutGlow{0%,100%{box-shadow:0 0 0 3px #ffd75e,0 0 14px 4px #ffcf3faa}50%{box-shadow:0 0 0 5px #fff1b0,0 0 26px 10px #ffcf3fdd}}
 .tutGlow{animation:tutGlow 1.1s ease-in-out infinite!important;position:relative;z-index:12;border-radius:10px}
 .tutHint{position:absolute;left:50%;top:138px;transform:translateX(-50%);z-index:36;background:#3b2a1ee6;color:#fff6dc;font:700 22px/1.4 inherit;font-family:inherit;padding:10px 26px;border-radius:14px;border:2px solid #ffd75e;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
-.tutHint.on{opacity:1}.tutHint.low{top:968px}.tutHint.shake{animation:tutShake .4s}@keyframes tutShake{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
+.tutHint.on{opacity:1;transition:none}.tutHint.low{top:968px}.tutHint.shake{animation:tutShake .4s}@keyframes tutShake{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
 #goalBox.tut{z-index:37;pointer-events:none;cursor:default;border:2px solid #d9a441;box-shadow:0 0 0 3px rgba(255,215,94,.35),0 3px 8px rgba(60,36,16,.22)}
 #tutDim{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:35;pointer-events:none;display:none}#tutDim path{pointer-events:visiblePainted;cursor:not-allowed}
 #tutWin{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.45)}#tutWin.on{display:flex}   /* 5-69: 뒤 화면을 어둡게 — 다른 팝업(#popBack)과 같은 어둡기 */
@@ -732,6 +732,7 @@
       { pt: () => '.rt-L .rt-ros', text: `사람을 누르고, 세울 칸을 눌러요. 한 선에 ${KN(C.lineMax != null ? C.lineMax : 4)} 명까지예요` },
       { pt: () => '.rt-od2', text: '세울 때마다 숫자가 바뀌어요. 초록이 길수록 좋아요' },
       { pt: () => '[data-rtauto]', text: '어려우면 이 단추에 맡겨도 돼요. 나중에 손으로 바꿀 수 있어요' }];
+    for (const x of D36) x.home = RT_PLACE;   /* 165절 가: ㉱의 네 걸음은 세우기 쪽이 제자리 */
     if (key === 'A') { const free = (v.scout || 0) >= 1;
       return [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(v.left != null && v.left > 0 ? v.left : C.lead != null ? C.lead : 8)} 주 뒤래요.`), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
         { pt: tab, must: () => pop() === 'raid', book: 'open', text: '「침공」 갈피를 눌러 주세요' },
@@ -756,6 +757,16 @@
     return [];
   }
   const t0 = () => getS().tut;
+  /* 165절 가 (V-33 · 42-487): 가리킬 것이 「침공」 책의 제 쪽에 있는데 그 쪽이 보이지 않으면(책이 닫힘 · 준비 쪽이 아니라 세우기 쪽이 열림) 지나가지 않고 그 걸음을 미뤄 둠(rtPark) — 그 쪽이 다시 보이면 그 걸음부터 이어짐.
+     미뤄 둔 동안 rt는 비움(다른 안내 · 다음 토막을 막지 않음) · 코앞(place)이 되면 버림. 제 쪽이 보이는데 그 칸만 없으면(보낼 사람이 없음 등) 예전대로 건넘 */
+  const RT_PREP = '.rt-L .rt-wvs', RT_PLACE = '.rt-R .rt-lns'; let rtPark = [];
+  const rtHome = S => vis(S.home || RT_PREP);
+  function rtHold() { rtPark.push({ key: rt.key, steps: rt.steps, i: rt.i, s: getS(), w: getS().week }); (T.parkLog = T.parkLog || []).push({ k: rt.key + ':' + rt.i, w: getS().week, t0: +clock.toFixed(1), t1: null }); rtEnd(); }
+  function rtResume(s) {   // 참이면 미뤄 둔 걸음을 다시 세움
+    if (!rtPark.length) return false; if ((s.raid || {}).st !== 'notice' || rtPark[0].s !== s) { rtPark = []; return false; }
+    const j = rtPark.findIndex(P => rtHome(P.steps[P.i])); if (j < 0) return false;
+    const P = rtPark.splice(j, 1)[0], L = (T.parkLog || []).filter(x => x.t1 == null && x.k === P.key + ':' + P.i).pop(); if (L) L.t1 = +clock.toFixed(1);
+    rt = { key: P.key, steps: P.steps, i: P.i, pt: null, wait: false, bookSeen: true }; return true; }
   function rtStart(s, t, key) { (t.seen = t.seen || {})['rt' + key] = s.week; rt = { key, steps: rtSteps(s, key), i: 0, pt: null, wait: false }; if (key === 'A' && (Gm.raidView(s) || {}).scout >= 1) t.seen.rtB = s.week; if (key === 'E2') t.seen.rtE1 = t.seen.rtE1 != null ? t.seen.rtE1 : s.week; if (key === 'D2') t.seen.rtD1 = t.seen.rtD1 != null ? t.seen.rtD1 : s.week; }
   function rtEnd() { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt = null; rtClick = false; unglow(); hint(null); const t = t0(); if (t && t.sitSel) t.sitSel = null; }
   function rtStep(s, t) {   // 한 프레임: 지금 걸음을 보이거나 넘김
@@ -777,6 +788,8 @@
     if (S.book && rt.bookSeen && !pop()) { rtEnd(); return; }   // 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄
     if (pop()) rt.bookSeen = true;
     if (S.must && S.must()) { nextStep(); return; }
+    if (!S.must && rt.pt && rtClick) { rtClick = false; nextStep(); return; }   /* 165절 가: 보이던 가리킴을 눌러 책이 닫힌 것(「방어선 보기」 등)은 넘긴 것 — 아래의 미룸보다 먼저 */
+    if (!S.must && /^(A|B|C|D1)$/.test(rt.key) && !rtHome(S)) { rtHold(); return; }   /* 165절 가 */
     const sel = S.pt(); if (!sel || !vis(sel)) { if (S.must && S.book === 'open') { if (rt.bookSeen && !pop()) { rtEnd(); return; } } else { nextStep(); return; } }
     if (!sel) return;
     { const el = vis(sel); if (el && !el.hasAttribute('data-rtpt')) { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); el.setAttribute('data-rtpt', '1'); } }   // 한 번에 한 곳만(고른 것이 여럿이면 처음 보이는 하나)
@@ -793,10 +806,11 @@
     const S = t.seen || {}, busy = root.UI.dlgBusy(), win = T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on'), p = pop(), DF = root.Defense, df = DF && DF.on && !(DF.viewOn && DF.viewOn());   /* 158절 다 (10-59 r1): 평소의 방어선 판(보기 · 건물 짓기)도 DF.on이라 침공 4주 전에 ㉱-8(D3 「왔어요! 싸우는 동안에는…」)이 나왔음 → 싸움(방어전)일 때만 df */
     const late = v.st === 'place' || v.st === 'live' || df || (v.k !== 0 && firstRes);   // 코앞 · 방어전 · 결과 창: 그 앞에 미뤄 둔 대화가 줄을 서 있어도(방어전 동안은 접혀 있음) 기다리지 않음 — 말은 줄의 맨 앞으로 들어감
     if ((busy && !late) || win) return false;
+    if (!df && rtResume(s)) { rtStep(s, t); return true; }   /* 165절 가 */
     let key = null;
     if (v.k !== 0) key = S.rtE2 == null && firstRes && vis('#defUi .dp-res') ? 'E2' : null;
     else if (v.st === 'notice' && S.rtA == null && !p && !df) key = 'A';
-    else if (v.st === 'notice' && S.rtA != null && S.rtB == null && (v.scout || 0) >= 1 && p === 'raid') key = 'B';
+    else if (v.st === 'notice' && S.rtA != null && S.rtB == null && (v.scout || 0) >= 1 && p === 'raid' && vis(RT_PREP)) key = 'B';   /* 165절 가: 세우기 쪽이 열려 있으면 준비 쪽으로 돌아올 때까지 기다림(대사까지) */
     else if (v.st === 'notice' && S.rtA != null && S.rtC == null && Gm.raidOpView && v.at != null && s.week >= v.at - (rtCfg(s).opLead != null ? rtCfg(s).opLead : 4) && (!p || p === 'raid') && !df) key = 'C';
     else if (v.st === 'notice' && S.rtA != null && S.rtD1 == null && v.lines && v.lines.open && (!p || p === 'raid') && !df) key = 'D1';
     else if (v.st === 'place' && S.rtD2 == null && p === 'raid') key = 'D2';
@@ -806,7 +820,7 @@
     if (!key) return false; rtStart(s, t, key); rtStep(s, t); return true;
   }
   T.rtOn = () => !!rt;
-  T.dbg = () => { const s = getS(), t = s && s.tut; return { guide: t && t.guide ? t.guide.k : null, glowSel, hint: hintEl && hintEl.classList.contains('on') ? hintEl.textContent : null, rt: rt ? rt.key + ':' + rt.i : null, upgAfter, upgShow, fortGo: !!fortGo, closing: !!(root.UI.bookClosing && root.UI.bookClosing()), fx: !!(root.BookFX && root.BookFX.busy), pop: pop(), win: !!(root.UI.winUp && root.UI.winUp()), busy: root.UI.dlgBusy() }; };   /* 161절 나 (ㄱ): 시험하는 손이 기록할 수 있게 — 안내의 속 상태(읽기만) */
+  T.dbg = () => { const s = getS(), t = s && s.tut; return { guide: t && t.guide ? t.guide.k : null, glowSel, hint: hintEl && hintEl.classList.contains('on') ? hintEl.textContent : null, rt: rt ? rt.key + ':' + rt.i : null, park: rtPark.map(P => P.key + ':' + P.i).join(' ') || null, upgAfter, upgShow, fortGo: !!fortGo, closing: !!(root.UI.bookClosing && root.UI.bookClosing()), fx: !!(root.BookFX && root.BookFX.busy), pop: pop(), win: !!(root.UI.winUp && root.UI.winUp()), busy: root.UI.dlgBusy() }; };   /* 161절 나 (ㄱ): 시험하는 손이 기록할 수 있게 — 안내의 속 상태(읽기만) */
   T.update = function (dt) {
     clock += dt;
     for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); f(); }
