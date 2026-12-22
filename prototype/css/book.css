@@ -2542,3 +2542,8 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rx-list.rx7 .rx-mi.no span{opacity:.5}.rx-list.rx7 .rx-mi.no em:not(.w){opacity:.6}.rx-list.rx7 .rx-mi.no em.w{color:#9a5b3a}
 .rq-nom .stx .rq7n{color:#9a5b3a;font-weight:400;font-size:13px}   /* 164절 가 (42-509): 예약됨 · 거절은 굵지 않은 갈색 */
 .bk-rq .rq-nom .nr .stx{white-space:nowrap}   /* 164절 가: 「예약 · 돌아오면 출발」이 두 줄로 꺾이지 않게(칸 너비는 그대로) */
+/* ===== 170절 (42-518 · 42-521): 한 사람의 예약은 하나 — 목록의 「예약됨: ○○」(본문의 빛) · 고른 줄 · 「보내기」 옆의 두 줄(단추의 높이 안) ===== */
+.rq-nom .stx .rq7s{font-weight:400;font-size:13px}
+.rq-nom .stx .rq7p{font-weight:700;font-size:13px}
+.bk-rq .rq-nom .nr.swp,.bk-rq .rq-nom .nr.swp:hover{background:#e4f3ee}
+#popBody .bk-rq .rq-act .rq-sw2{flex:none;font-size:13px!important;font-weight:400;line-height:17px;color:#7a6550;white-space:nowrap}

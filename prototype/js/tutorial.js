@@ -732,7 +732,7 @@
     const tab = () => pop() === 'raid' ? null : pop() ? '#bookSub button.rt-tab' : '[data-pop="req"]';
     const B24 = [{ pt: () => '.rt-L .rt-od', text: `이번에는 ${JO(fav, '이', '가')} 유리해요. 유리한 직업은 피해를 ${C.favor != null ? C.favor : 1.5}배로 줘요` },
       { pt: () => '[data-rdgo="fort"]', text: '돈이 남으면 방어 건물을 지을 수 있어요. 지은 건물은 져도 남아요' },
-      rtSay('smile', `침공까지 남은 동안 ${JO(fav, '을', '를')} 키워 두면 좋아요. 정찰을 더 보내면 몇 마리가 오는지도 알 수 있어요.`)];
+      Object.assign(rtSay('smile', `침공까지 남은 동안 ${JO(fav, '을', '를')} 키워 두면 좋아요. 정찰을 더 보내면 몇 마리가 오는지도 알 수 있어요.`), { skip: () => !!(Gm.raidBlocked && Gm.raidBlocked(getS())) })];   /* 169절 ① (42-519): 출발 금지 뒤(침공 1주 전부터)에는 마지막 말을 하지 않음 */
     const D36 = [{ pt: () => '.rt-R .rt-lns', text: '적은 1차, 2차, 3차의 차례로 와요. 3차를 넘으면 마을이 다쳐요' },
       { pt: () => '.rt-L .rt-ros', text: `사람을 누르고, 세울 칸을 눌러요. 한 선에 ${KN(C.lineMax != null ? C.lineMax : 4)} 명까지예요` },
       { pt: () => '.rt-od2', text: '세울 때마다 숫자가 바뀌어요. 초록이 길수록 좋아요' },
@@ -764,7 +764,7 @@
   const t0 = () => getS().tut;
   /* 165절 가 (V-33 · 42-487): 가리킬 것이 「침공」 책의 제 쪽에 있는데 그 쪽이 보이지 않으면(책이 닫힘 · 준비 쪽이 아니라 세우기 쪽이 열림) 지나가지 않고 그 걸음을 미뤄 둠(rtPark) — 그 쪽이 다시 보이면 그 걸음부터 이어짐.
      미뤄 둔 동안 rt는 비움(다른 안내 · 다음 토막을 막지 않음) · 코앞(place)이 되면 버림. 제 쪽이 보이는데 그 칸만 없으면(보낼 사람이 없음 등) 예전대로 건넘 */
-  const RT_PREP = '.rt-L .rt-wvs', RT_PLACE = '.rt-R .rt-lns'; let rtPark = [];
+  const RT_PREP = '.rt-L .rt-wvs', RT_PLACE = '.rt-R .rt-lns'; let rtPark = [], rtLast = null;
   const rtHome = S => vis(S.home || RT_PREP);
   function rtHold() { rtPark.push({ key: rt.key, steps: rt.steps, i: rt.i, s: getS(), w: getS().week }); (T.parkLog = T.parkLog || []).push({ k: rt.key + ':' + rt.i, w: getS().week, t0: +clock.toFixed(1), t1: null }); rtEnd(); }
   function rtResume(s) {   // 참이면 미뤄 둔 걸음을 다시 세움
@@ -776,9 +776,10 @@
   function rtEnd() { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt = null; rtClick = false; unglow(); hint(null); const t = t0(); if (t && t.sitSel) t.sitSel = null; }
   function rtStep(s, t) {   // 한 프레임: 지금 걸음을 보이거나 넘김
     if (!rt) return;
-    if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) rtEnd(); return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
+    if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) { if (v.st === 'notice' && root.Defense.viewOn && root.Defense.viewOn() && rt.steps.slice(rt.i).some(x => x.skip)) rtLast = { s, L: rt.steps.slice(rt.i).filter(x => x.say), key: rt.key };   /* 169절 ②: 「방어선 보기」로 판에 들어감 → 남은 말은 판에서 나온 뒤에 한 번 */ rtEnd(); } return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
     if (rt.wait) return;
     if (T.winOn || (root.UI.winUp && root.UI.winUp()) || (root.UI.dlgSince && root.UI.dlgSince() < 1.2)) { if (glowSel) unglow(); hint(null); rt.pt = null; rtClick = false; /* 167절 가-1: 거둔 동안의 누름은 셈하지 않음 */ if (t.sitSel) t.sitSel = null; return; }   /* 149절 다 · 대화가 막 닫혔으면 HUD가 제자리로 돌아올 때까지(1.2초 — 움직이는 단추를 밝히면 첫 누름이 빗나감: 사람처럼 두 판의 9주 「리퀘스트」) · 149절 다 (42-471 · 10-55의 9주): 이름 창 · 편지 · 승급 · 완료 카드가 떠 있으면 가리킴(반짝임 · 한 줄)을 거두고 기다림 — 닫으면 같은 걸음을 다시 밝힘(첫 누름이 먹게) */
+    while (rt.steps[rt.i] && rt.steps[rt.i].skip && rt.steps[rt.i].skip()) rt.i++;   /* 169절 ① */
     const S = rt.steps[rt.i]; if (!S) { if (rt.key === 'D1') (t.seen = t.seen || {}).rtD1ok = s.week; rtEnd(); return; }
     { /* 156절 나 (42-487 · 10-57 · 10-58 ④): 다음 가리킴(대사 · 「열기」 뒤의 첫 걸음)이 열린 책에 없으면 그 앞의 대사까지 함께 책이 닫힐 때까지 미룸 — 침공 쪽(raid)이 열려 있으면 예전대로(없는 칸은 건넘) */
       let j = rt.i; while (rt.steps[j] && rt.steps[j].say) j++;
@@ -812,6 +813,9 @@
     const S = t.seen || {}, busy = root.UI.dlgBusy(), win = T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on'), p = pop(), DF = root.Defense, df = DF && DF.on && !(DF.viewOn && DF.viewOn());   /* 158절 다 (10-59 r1): 평소의 방어선 판(보기 · 건물 짓기)도 DF.on이라 침공 4주 전에 ㉱-8(D3 「왔어요! 싸우는 동안에는…」)이 나왔음 → 싸움(방어전)일 때만 df */
     const late = v.st === 'place' || v.st === 'live' || df || (v.k !== 0 && firstRes);   // 코앞 · 방어전 · 결과 창: 그 앞에 미뤄 둔 대화가 줄을 서 있어도(방어전 동안은 접혀 있음) 기다리지 않음 — 말은 줄의 맨 앞으로 들어감
     if ((busy && !late) || win) return false;
+    if (rtLast && !(DF && DF.on)) {   /* 169절 ②: 판에서 나온 뒤 대화가 뜰 수 있는 첫 때(책으로 돌아온 때 · Esc로 나온 때 모두) — 출발 금지 뒤 · 침공이 바뀌면 하지 않음 */
+      const P = rtLast; rtLast = null; const L = P.s === s && v.st === 'notice' ? P.L.filter(x => !(x.skip && x.skip())) : [];
+      if (L.length) { root.UI.say(L.map(x => Object.assign({ once: 'RT:' + P.key, rt: true, urgent: true }, x.say)), { urgent: true, rt: true }); return true; } }
     if (!df && rtResume(s)) { rtStep(s, t); return true; }   /* 165절 가 */
     let key = null;
     if (v.k !== 0) key = S.rtE2 == null && firstRes && vis('#defUi .dp-res') ? 'E2' : null;

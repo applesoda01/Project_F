@@ -4113,13 +4113,13 @@
       meets: reqMeets(s, r, a), fee: scoutFee(s, r, a), other: (o => o ? reqName(s, o) : null)(reqOtherOf(s, r, a.id)), busy: reqBusy(s, a), chance: Math.round(reqChance(s, r, a) * 100), inParty: r.party.includes(a.id), refused: r.refused[a.id] === s.week, away: a.state === 'away', back: a.state === 'quest' && a.until <= s.week, owner: a.id === r.who }))
       .sort((x, y) => (y.owner - x.owner) || (y.inParty - x.inParty) || (y.meets - x.meets) || ((y.stat || 0) - (x.stat || 0)) || (x.id - y.id));
   }
-  function reqNominate(s, rid, aid) {   // 누르면 그 자리에서 수락 · 거절이 정해짐. 다시 누르면 파티에서 뺌
+  function reqNominate(s, rid, aid, sw) {   /* sw (170절): 다른 예약이 있는 사람을 바꿔 넣음 — 수락하면 앞 예약에서 빠짐 · 거절하면 앞 예약은 그대로 */   // 누르면 그 자리에서 수락 · 거절이 정해짐. 다시 누르면 파티에서 뺌
     const r = reqOf(s).open.find(x => x.id === rid), a = s.advs.find(x => x.id === aid); if (!r || !a || r.state !== 'open') return { ok: false, why: '지금은 바꿀 수 없습니다' };
     const d = NQ_BY[r.key]; if (!reqNominated(d)) return { ok: false, why: '지명이 필요 없는 리퀘스트입니다' };
     if (r.party.includes(aid)) { if (aid === r.who) return { ok: false, why: '의뢰한 본인은 꼭 함께 갑니다' }; r.party = r.party.filter(x => x !== aid); return { ok: true, removed: true }; }   // 2026-11-24 버그: 계절이 지나 잠겨도 파티에서 뺄 수는 있게 (잠금 검사보다 먼저)
     const lock = reqLock(s, r); if (lock) return { ok: false, why: lock };
     // 2026-11-16 예약 지명: 원정 중 · 부상 중인 모험가도 부탁할 수 있음(수락 판정 · 섭외비는 지금). '마을 밖'은 예전처럼 바로 부탁 가능(그 주 길드에 없을 뿐)
-    { const o = reqOtherOf(s, r, aid); if (o) return { ok: false, why: `${a.name}: 「${reqName(s, o)}」에 가기로 했어요` }; }   // 2026-11-19: 한 모험가가 두 리퀘스트에 들어가지 않게 (섭외비 두 번도 막음)
+    { const o = sw ? reqOf(s).open.find(o => o !== r && o.party.includes(aid) && (o.state === 'active' || o.who === aid)) : reqOtherOf(s, r, aid); if (o) return { ok: false, why: `${a.name}: 「${reqName(s, o)}」에 가기로 했어요` }; }   // 2026-11-19: 한 모험가가 두 리퀘스트에 들어가지 않게 (섭외비 두 번도 막음)
     if (r.refused[aid] === s.week) return { ok: false, why: '이번 주는 힘들 것 같아요' };
     if (r.party.length >= reqPR(r, d)[1]) return { ok: false, why: '파티가 꽉 찼어요' };
     if (s.gold < 0) return { ok: false, why: '돈이 모자라요' };   // 결정 7: 마이너스인 동안 지명 막힘
@@ -4128,10 +4128,11 @@
     if (fee) { s.gold -= fee; a.wallet += fee; s.month.scout = (s.month.scout || 0) - fee; s.month.scoutN = (s.month.scoutN || 0) + 1; }   // 결정 10: 섭외비는 부탁받은 모험가 지갑으로 (거절해도)   // 섭외비는 부탁하는 순간 나감 (거절당해도 돌려받지 않음)
     const yes = reqR(s) < reqChance(s, r, a) || !!r.tut;   // 튜토리얼 리퀘스트(FT0006)는 지명하면 꼭 수락
     if (yes && cActive(s, a)) { a.contract.calls.push(s.week); ctLog(a.contract, 'nom'); }
+    const left = sw && yes ? rsvLeave(s, a, r.id) : null;
     if (yes) r.party.push(aid); else r.refused[aid] = s.week;
     remember(s, a, 'nomin', { yes, giver: reqGiver(s, r), q: reqName(s, r) });   // 기억 (대사용)
     const L = yes ? ['맡겨 주세요!', '좋아요, 가죠.', '마스터 부탁이라면야.'] : ['이번엔 좀…', '죄송해요, 다음에요.', '그건 내키지 않네요.'];
-    return { ok: yes, asked: true, fee, line: L[Math.floor(reqR(s) * L.length)] };
+    return { ok: yes, asked: true, fee, line: L[Math.floor(reqR(s) * L.length)], left };
   }
   function reqSendWhy(s, r) {   // 보낼 수 없는 까닭 (없으면 null)
     const d = NQ_BY[r.key], party = reqPartyOf(s, r), lock = reqLock(s, r);
@@ -4580,33 +4581,57 @@
   const rsvFree = (s, a) => a.alive && a.state === 'town' && !a.train && a.sub !== 'prep' && !reqReserved0(s, a) && !(s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) && !bossPlanOf(s, a) && !reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id));
   const rsvPrepOf = (s, a) => s.raid && s.raid.prep ? s.raid.prep.find(p => p.rsv && p.aid === a.id) : null;
   const rsvHas = (s, a) => !!(a.trsv || rsvPrepOf(s, a));
-  function rsvLabel(s, a) {   // 이미 걸린 다른 일 — 「예약됨: 보스」의 글 · 마우스를 올리면 그 일의 이름
-    const P = rsvPrepOf(s, a); if (P) return { k: P.kind === 'op' ? '작전' : '정찰', nm: P.kind === 'op' ? OPS[P.key].name : '정찰' };
-    if (a.trsv) { const T = TRAIN_BY[a.trsv.k]; return { k: '수행', nm: T ? T.names[0] : '수행' }; }
-    if (bossPlanOf(s, a)) { const B = Object.values(s.boss || {}).find(B => (B.state === 'wait' || B.state === 'prep') && (B.plan || []).includes(a.id)); return { k: '보스', nm: (B && (B.name || (B.q && B.q.name))) || '보스' }; }
-    if (s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) return { k: '던전', nm: '던전' };
-    if (s.req && reqReserved0(s, a)) { const r = s.req.open.find(r => r.state === 'queued' && r.party.includes(a.id)); return { k: '리퀘스트', nm: r ? reqName(s, r) : '리퀘스트' }; }
-    return null; }
+  /* 170절 (결정 42-518 · 42-520 · 42-521 · K-64): 한 사람의 예약은 하나 — 예약 = 큰일의 고른 사람(B.plan) · 리퀘스트의 파티(「보내기」 앞뒤 모두) · 정찰 · 작전의 예약(R.prep의 rsv) · 수행의 예약(a.trsv).
+     지금 나가 있는 일은 예약이 아님(떠난 리퀘스트 active도) · own = 그 리퀘스트를 의뢰한 본인(빠질 수 없음) · 던전은 다섯 곳이 아니라 바꾸지 못함(V7은 던전이 꺼짐) */
+  function rsvAll(s, a, exReq) {
+    const L = [], R = s.raid; for (const p of (R && R.prep) || []) if (p.rsv && p.aid === a.id) L.push({ kind: 'prep', k: p.kind === 'op' ? '작전' : '정찰', nm: p.kind === 'op' ? OPS[p.key].name : '정찰', key: p.key || null, id: p.id, cost: p.cost || 0 });
+    if (a.trsv) { const T = TRAIN_BY[a.trsv.k]; L.push({ kind: 'train', k: '수행', nm: T ? T.names[0] : '수행', cost: a.trsv.cost || 0 }); }
+    for (const g in (s.boss || {})) { const B = s.boss[g]; if ((B.state === 'wait' || B.state === 'prep') && (B.plan || []).includes(a.id)) L.push({ kind: 'boss', k: '보스', nm: B.name || (B.q && B.q.name) || '보스', g, cost: 0 }); }
+    if (s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) L.push({ kind: 'dg', k: '던전', nm: '던전', own: true, cost: 0 });
+    if (s.req) for (const r of s.req.open) if (r.id !== exReq && (r.state === 'queued' || (r.state === 'open' && TV7(s))) && r.party.includes(a.id)) L.push({ kind: 'req', k: '리퀘스트', nm: reqName(s, r), id: r.id, own: r.who === a.id, cost: 0 });
+    return L; }
+  const rsvLabel = (s, a, exReq) => { const L = rsvAll(s, a, exReq); return L.find(x => x.own) || L[0] || null; };   // 이미 걸린 다른 일 — 「예약됨: 보스」의 글 · 마우스를 올리면 그 일의 이름
+  const rsvBackG = (s, a, exReq) => rsvAll(s, a, exReq).reduce((n, x) => n + x.cost, 0);   // 바꾸면 돌려받을 돈
+  const RO = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00, b = c >= 0 && c <= 11171 ? c % 28 : 0; return w + (b === 0 || b === 8 ? '로' : '으로'); };
+  function rsvLeave(s, a, exReq, to) {   /* to = 새 예약의 이름(「정찰」 · 「수행」 · 「이 일」) — 알림 · 기록의 글 */   // 앞 예약에서 빠짐 — 정찰 · 작전 · 수행은 낸 값을 돌려받고(지금의 취소 규칙) · 파티는 남은 사람으로 그대로 기다림(42-520)
+    const out = { back: 0, notes: [], k: null };
+    for (const x of rsvAll(s, a, exReq)) { if (x.own) continue; out.k = out.k || x.k;
+      if (x.kind === 'prep') { const R = s.raid; R.prep.splice(R.prep.findIndex(p => p.id === x.id), 1); s.gold += x.cost; s.month.gq = (s.month.gq || 0) + x.cost; out.back += x.cost; }
+      else if (x.kind === 'train') { delete a.trsv; s.gold += x.cost; s.month.train = (s.month.train || 0) + x.cost; if (s.stats.train) s.stats.train.gold -= x.cost; out.back += x.cost; }
+      else { const text = `「${x.nm}」의 파티에서 ${J(a.name, '이', '가')} 빠졌습니다`; out.notes.push(text);   // [임시 글]
+        if (x.kind === 'boss') { const B = s.boss[x.g]; B.plan = B.plan.filter(id => id !== a.id);
+          if (B.state === 'prep') { s.pend = (s.pend || []).filter(p => p.q !== B.q); for (const id of B.plan.concat([a.id])) { const z = s.advs.find(y => y.id === id); if (z && z.sub === 'prep') z.sub = 'idle'; } B.state = 'wait'; }   // 준비 중이었으면 남은 사람으로 다시 모임
+          log(s, text, 'req', { who: [a.name] }); if (!B.plan.length) { B.state = 'open'; B.plan = null; } }   // 한 명도 남지 않으면 「보내기」 전으로 [출발값]
+        else { const r = s.req.open.find(y => y.id === x.id); r.party = r.party.filter(id => id !== a.id); log(s, text, 'req', { who: [a.name] });
+          if (r.state === 'queued') { const why = reqSendWhy(s, r); if (why) { r.state = 'open'; delete r.auto; const w = `「${reqName(s, r)}」 지명 파티가 출발하지 못했습니다. (${why})`; out.notes.push(w); log(s, w, 'sys'); } } } } }   // 조건을 못 채우면 지금 규칙대로 「보내기」 전으로
+    if (out.k) { out.swap = `${a.name}의 ${out.k} 예약을 ${RO(to || '이 일')} 바꿨습니다${out.back ? ` · ${out.back}G를 돌려받았습니다` : ''}`; log(s, out.swap, 'main', { who: [a.name] }); }   // [임시 글]
+    return out; }
   const rsvAwayTxt = (s, a) => a.state === 'injured' ? '부상 중' : a.train ? (a.train.k === 'scout' ? (a.train.op ? '작전 중' : '정찰 중') : '수행 중') : '원정 중';   /* 163절 다: 「의뢰 중」 → 「원정 중」 */
   function rsvBackT(s, a) { if (a.train && a.train.k === 'scout') return a.train.until; return advBackT(s, a); }   // 가장 늦게 돌아올 때(원정은 기한까지의 어림)
   function prepCand(s, a) {   // 대비 의뢰의 사람 목록 한 줄의 꼴: now 지금 바로 · rsv 예약 · taken 예약됨 · no 못 감
-    const L = rsvLabel(s, a); if (L) return { mode: 'taken', txt: `예약됨: ${L.k}`, tip: L.nm };
-    if (rsvFree(s, a)) return { mode: 'now' };
+    const L = rsvLabel(s, a); if (L && L.own) return { mode: 'taken', txt: `예약됨: ${L.k}`, tip: L.nm };
+    if (L) { const u = prepCand0(s, a); return u.mode === 'no' ? u : { mode: 'chg', txt: `예약됨: ${L.k} — 변경`, tip: L.nm, L, hurt: u.hurt }; }   /* 170절 나: 바꿀 수 있음 · 「못 감」은 그대로 못 고름 */
+    return prepCand0(s, a); }
+  function prepCand0(s, a) {
+    if (a.state === 'town' && !a.train && a.sub !== 'prep' && !reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id))) return { mode: 'now' };
     const day = raidDayT(s), W = BPW(s);
     if (a.state === 'injured') { const h = Math.max(s.tick, a.untilT != null ? a.untilT : a.until * W); return h + W > day ? { mode: 'no', txt: `못 감 · 부상 ${Math.max(1, Math.ceil((h - s.tick) / W))}주`, w: 1 } : { mode: 'rsv', hurt: 1 }; }
     return rsvBackT(s, a) + W > day ? { mode: 'no', txt: '못 감 · 침공과 겹침', w: 1 } : { mode: 'rsv' }; }
-  function raidRsvWhy(s, kind, key, size, aid) {   // 예약을 걸 수 있는가 — null이면 됨 [임시 글]
+  function raidRsvWhy(s, kind, key, size, aid, sw) {   /* sw (170절): 앞 예약에서 빠진 뒤로 봄(바꾸기) */   // 예약을 걸 수 있는가 — null이면 됨 [임시 글]
     if (!RSVP(s)) return '예약을 쓰지 않는 판입니다'; const R = raidOf(s);
     if (R.st !== 'notice') return '침공 예고가 없습니다'; if (raidBlocked(s) || mainBlocked(s)) return '침공을 앞두고 있어 출발할 수 없습니다';
-    if (R.prep.length >= 2) return '침공 대비 의뢰는 동시에 2건까지입니다';
+    if (R.prep.filter(p => !(sw && p.rsv && p.aid === aid)).length >= 2) return '침공 대비 의뢰는 동시에 2건까지입니다';
     if (kind === 'scout') { if (R.scout >= 3) return '더 캘 것이 없습니다'; if (R.prep.some(p => p.kind === 'scout')) return '이미 나가 있습니다'; }
     else { const w = raidOpWhy(s, key, size, null); if (w && !/2건까지/.test(w)) return w; }
     const a = s.advs.find(x => x.id === aid); if (!a || !a.alive) return '갈 사람을 고르세요';
-    const c = prepCand(s, a); if (c.mode !== 'rsv') return c.mode === 'now' ? '지금 바로 보낼 수 있습니다' : c.txt;
-    const cost = kind === 'scout' ? (RC(s).scoutCost != null ? RC(s).scoutCost : 30) : opArr(s, 'opCost', [40, 80, 140])[size]; if (s.gold < cost) return '금고가 모자랍니다';
+    const c = prepCand(s, a); if (sw ? c.mode !== 'chg' : c.mode !== 'rsv') return c.mode === 'now' ? '지금 바로 보낼 수 있습니다' : c.txt;
+    const cost = kind === 'scout' ? (RC(s).scoutCost != null ? RC(s).scoutCost : 30) : opArr(s, 'opCost', [40, 80, 140])[size]; if (s.gold + (sw ? rsvBackG(s, a) : 0) < cost) return '금고가 모자랍니다';
     return null; }
-  function raidReserve(s, kind, key, size, aid) {
-    const why = raidRsvWhy(s, kind, key, size, aid); if (why) return { ok: false, why };
+  function raidSwap(s, kind, key, size, aid) {   /* 170절: 「바꾸기 nG」 — 앞 예약에서 빠지고(돈을 돌려받고) 새 예약의 값을 냄 · 길드에 있는 사람도 예약으로 두고 다음 박자에 떠남(rsvBeat) */
+    const why = raidRsvWhy(s, kind, key, size, aid, true); if (why) return { ok: false, why };
+    const a = s.advs.find(x => x.id === aid), out = rsvLeave(s, a, null, kind === 'op' ? OPS[key].name : '정찰'), o = raidReserve(s, kind, key, size, aid, true); return Object.assign(out, o); }
+  function raidReserve(s, kind, key, size, aid, force) {
+    const why = force ? null : raidRsvWhy(s, kind, key, size, aid); if (why) return { ok: false, why };
     const R = raidOf(s), a = s.advs.find(x => x.id === aid), cost = kind === 'scout' ? (RC(s).scoutCost != null ? RC(s).scoutCost : 30) : opArr(s, 'opCost', [40, 80, 140])[size];
     const P = kind === 'scout' ? scoutP(s, a, R.scout) : raidOpP(s, key, size, a), nm = kind === 'scout' ? '정찰' : OPS[key].name;
     s.gold -= cost; s.month.gq = (s.month.gq || 0) - cost;
@@ -4621,14 +4646,17 @@
     const text = auto ? `${who}의 ${nm} 예약이 취소되었습니다 · ${p.cost}G를 돌려받았습니다` : `${who}의 ${nm} 예약을 취소했습니다 · ${p.cost}G를 돌려받았습니다`;   // [임시 글]
     log(s, text, 'main', Object.assign({ who: [who] }, auto ? { rsvWhy: auto } : {})); if (auto) rsvNote(s, text);
     return { ok: true, cost: p.cost }; }
-  function trainRsvWhy(s, aid, k) {   // 수행의 예약 — null이면 됨
+  function trainRsvWhy(s, aid, k, sw) {   // 수행의 예약 — null이면 됨
     if (!RSV(s)) return 'off'; const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid); if (!C.on || !T) return 'off';
-    if (!a || !a.alive) return 'away'; if (a.trsv || rsvPrepOf(s, a) || reqReserved0(s, a) || bossPlanOf(s, a) || (s.dg && s.dg.plan && s.dg.plan.party.includes(a.id))) return 'taken';
-    if (a.state === 'injured') return 'hurt'; if (rsvFree(s, a)) return 'free';
-    const lv = trainLvOf(s, k); if (a.stats[T.stat] >= C.cap[lv - 1]) return 'cap'; if (s.gold < C.price[lv - 1]) return 'gold';
+    if (!a || !a.alive) return 'away'; { const X = rsvLabel(s, a); if (sw ? !X || X.own || a.trsv : X) return 'taken'; }
+    if (a.state === 'injured') return 'hurt'; if (!sw && rsvFree(s, a)) return 'free'; if (sw && a.train && a.train.k === k) return 'busy';
+    const lv = trainLvOf(s, k); if (a.stats[T.stat] >= C.cap[lv - 1]) return 'cap'; if (s.gold + (sw ? rsvBackG(s, a) : 0) < C.price[lv - 1]) return 'gold';
     return null; }
-  function trainReserve(s, aid, k) {
-    const why = trainRsvWhy(s, aid, k); if (why) return { ok: false, why };
+  function trainSwap(s, aid, k) {   /* 170절 */
+    const why = trainRsvWhy(s, aid, k, true); if (why) return { ok: false, why };
+    const a = s.advs.find(x => x.id === aid), out = rsvLeave(s, a, null, '수행'), o = trainReserve(s, aid, k, true); return Object.assign(out, o); }
+  function trainReserve(s, aid, k, force) {
+    const why = force ? null : trainRsvWhy(s, aid, k); if (why) return { ok: false, why };
     const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid), lv = trainLvOf(s, k), pr = C.price[lv - 1];
     s.gold -= pr; s.month.train = (s.month.train || 0) - pr; a.trsv = { k, cost: pr, lv, w: s.week };
     log(s, `${a.name}의 ${T.names[0]}${J(T.names[0], '을', '를').slice(T.names[0].length)} 예약했습니다. 돌아오면 시작합니다. (${pr}G)`, 'grow', { who: [a.name] });   // [임시 글]
@@ -5201,7 +5229,7 @@
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, nqPrice: (s, lv) => RPL(s) * lv, raidAutoPlace, mainPotPrice, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장
-  Object.assign(api, { bossTaken, rsvOn: RSV, rsvPrepOn: RSVP, prepCand, rsvLabel, rsvAwayTxt, raidRsvWhy, raidReserve, raidRsvCancel, trainRsvWhy, trainReserve, trainRsvCancel, rsvBeatT: s => rsvBeat(s), TRAIN, trainSeats, trainV7: TV7, trainLvOf, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
+  Object.assign(api, { rsvLeave, raidSwap, trainSwap, rsvBackG, bossTaken, rsvOn: RSV, rsvPrepOn: RSVP, prepCand, rsvLabel, rsvAwayTxt, raidRsvWhy, raidReserve, raidRsvCancel, trainRsvWhy, trainReserve, trainRsvCancel, rsvBeatT: s => rsvBeat(s), TRAIN, trainSeats, trainV7: TV7, trainLvOf, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
   function dishTownSet(s, name, on) { const D = s.dishTown = s.dishTown || {}, d = DISH.find(x => x.name === name); if (on) { if (tierOf(d) === 3) D[name] = true; else delete D[name]; } else D[name] = false; return true; }   // 5-25: 고급 요리는 처음 꺼짐이라 켤 때 true로 남김
   const dishTownOn = (s, d) => { const v = (s.dishTown || {})[d.name]; return v === true || (v !== false && tierOf(d) !== 3); };   // 66절 고-F: 요리마다 마을 사람에게 팔기 (처음 켜짐)
   Object.assign(api, { mealOrderOn: MO, tierOf, takeBowl, potStock, spiceBuy, martaGive, martaGiveWhy, martaLv, martaOf, MARTA_G1, MARTA_G2, signSet, signWhy, lackOf, mealCands, candPrice, dishTownOn, SPICE_IDS: [...SPICE] });   // 5-25 묶음 「라」
