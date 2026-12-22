@@ -2523,6 +2523,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 #popBody .tp7 .t7mut{font-size:13px;color:#7a6550;white-space:nowrap}
 /* 163절 라 (시안 ② ③): 수행 쪽 — 제목 아래 한 줄(13) · 카드는 26 아래로 · 「예약 취소」는 흰 단추 */
 #popBody .tp7 .t7ln{font-size:13px;color:#6b5540;height:14px;line-height:14px;white-space:nowrap}
+#popBody .tp7 .t7ln.no{color:#9a5b3a}   /* 181절 나: 못 하는 까닭의 빛 */
 #popBody .tp7 .t7b.t7x{background:linear-gradient(#fffaf0,#f1e3c8);border-color:#b79a6f;box-shadow:0 2px 0 #cdb690}
 /* 163절 다 (시안 prep_row_height ② · reserve_scout_v3): V7의 침공 대비 의뢰 — 한 칸 72(9 / 32 / 4 / 18 · 옆 18) · 단추 · 고르기 26 · 글 13 · 사람 목록 330 × 26 */
 .rx-list.rx7 .rx-row{padding:9px 18px}
@@ -2547,3 +2548,15 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rq-nom .stx .rq7p{font-weight:700;font-size:13px}
 .bk-rq .rq-nom .nr.swp,.bk-rq .rq-nom .nr.swp:hover{background:#e4f3ee}
 #popBody .bk-rq .rq-act .rq-sw2{flex:none;font-size:13px!important;font-weight:400;line-height:17px;color:#7a6550;white-space:nowrap}
+/* ===== 179절 (42-531 · 42-535 · 42-536 · 시안 V7_1222_aptitude_letter 1 · V7_1222_growth_type_chip 1): 적성 글자(칸 14 · 막대와 값 사이) · 성장형 딱지 — 켠 판(pot,on)에서만 ===== */
+.acd-st.ap .acd-sr{grid-template-columns:38px minmax(0,1fr) 14px 30px}
+.acd-st.ap .acd-sr .gw{grid-column:2/5}
+.acd-sr .apt{font-size:15px;font-weight:700;text-align:center;line-height:18px;color:#7a6550;cursor:default}
+.acd-sr .apA{color:#3d6b2c}.acd-sr .apB{color:#3a2a1b}.acd-sr .apC{color:#7a6550}.acd-sr .apD{color:#9a5b3a}.acd-sr .apq{color:#b3a48c}
+.acd-ac>.acd-gt{position:absolute;left:0;top:-1px;height:20px;display:flex;align-items:center}
+/* ===== 180절 (42-526 · 42-541 · 42-542): 침공의 날에 못 오는 사람 — 20 + 6 + 18 = 44 ===== */
+.rt-aw .rt-mut{margin-top:6px;line-height:18px}.rt-aw .rt-mut>span{white-space:nowrap}
+/* ===== 182절 나 · 다 (K-77 · K-78): 단추 오른쪽 글 두 줄 — 침공 알림 17 + 다른 글 17 = 34(줄의 높이 그대로) ===== */
+#popBody .bk-rq .rq-act .rq-a2{flex:none;display:flex;flex-direction:column}
+#popBody .bk-rq .rq-act .rq-a2 .rq-late{line-height:17px}
+#popBody .bk-rq .rq-r>.rq-act>.ux-btn{height:34px;box-sizing:border-box;padding-top:0;padding-bottom:0}   /* 「출발 취소」만 38이라 보낸 뒤 목록이 4.5 내려갔음 — 「보내기」와 같은 34 */
