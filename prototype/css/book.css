@@ -2497,3 +2497,48 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rs-r .who small{overflow:hidden;text-overflow:ellipsis}
 /* 모험가 카드 「능력치」 아랫줄: [아이콘 13] + 오른 양(그 단계의 빛) + 까닭 · 정체의 까닭만 #9a5b3a */
 .acd-sr .gw svg.gi2{vertical-align:-2.5px;margin-right:1px}.acd-sr .gw .w0{color:#9a5b3a}
+/* 162절 다 (결정 42-506 · 시안 V7_1221_train_page ①): V7 수행 쪽 — 오른쪽 쪽(.bk-r)의 왼쪽 위(화면 1050.72, 177.72)를 거꾸로 옮기고 zoom 1/1.12 → 안의 값은 1920 화면 px 그대로 */
+#popBody .bk-r.t7-r{overflow:visible;position:relative}
+#popBody .tp7{position:absolute;left:-1050.72px;top:-177.72px;width:1920px;height:1080px;zoom:.892857;pointer-events:none;font-family:var(--hf,"MaruBuri",serif);color:#3a2a1b;line-height:normal}
+#popBody .tp7 .t7pg{position:absolute;left:1064px;top:204px;width:606px;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
+#popBody .tp7 .t7h{font-size:17px;font-weight:700;color:#5a4028;display:flex;align-items:center;gap:8px;height:22px;white-space:nowrap}
+#popBody .tp7 .t7h small{font-weight:400;color:#8a745c;font-size:13px}
+#popBody .tp7 .t7h small b.t7o{color:#2f7f76;font-weight:700}
+#popBody .tp7 .t7card{background:rgba(255,251,242,.78);border:1px solid #d9c5a2;border-radius:10px;overflow:hidden}
+#popBody .tp7 .t7w{padding:9px 18px;border-top:1px solid #e3d3b6}
+#popBody .tp7 .t7w:first-child{border-top:0}
+#popBody .tp7 .t7l1{display:flex;align-items:center;gap:10px;height:32px}
+#popBody .tp7 .t7l1>b{font-size:15px;font-weight:700;white-space:nowrap}
+#popBody .tp7 .t7sp{flex:1}
+#popBody .tp7 .t7lv{font-style:normal;font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;background:#6b4a2e;white-space:nowrap}
+#popBody .tp7 .t7l2{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#6b5540;margin-top:4px;height:18px;white-space:nowrap}
+#popBody .tp7 .t7l2 i{font-style:normal;color:#8a745c;margin-left:6px}
+#popBody .tp7 .t7nx{color:#8a745c}
+#popBody .tp7 .t7b{font-family:inherit;font-size:13px;font-weight:600;color:#3a2a1b;height:26px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:8px;cursor:pointer;
+  background:linear-gradient(#fbe7a6,#e8bb5e);border:1.5px solid #a8782f;box-shadow:0 2px 0 #b98b3c;box-sizing:border-box}
+#popBody .tp7 .t7b:hover{filter:brightness(1.05)}
+#popBody .tp7 .t7b.off{opacity:.45;cursor:default;filter:none}
+#popBody .tp7 .t7why{font-size:13px;color:#9a5b3a;white-space:nowrap}
+#popBody .tp7 .t7on{font-size:13px;color:#6b5540;white-space:nowrap}#popBody .tp7 .t7on b{color:#2f7f76;font-weight:700}
+#popBody .tp7 .t7mut{font-size:13px;color:#7a6550;white-space:nowrap}
+/* 163절 라 (시안 ② ③): 수행 쪽 — 제목 아래 한 줄(13) · 카드는 26 아래로 · 「예약 취소」는 흰 단추 */
+#popBody .tp7 .t7ln{font-size:13px;color:#6b5540;height:14px;line-height:14px;white-space:nowrap}
+#popBody .tp7 .t7b.t7x{background:linear-gradient(#fffaf0,#f1e3c8);border-color:#b79a6f;box-shadow:0 2px 0 #cdb690}
+/* 163절 다 (시안 prep_row_height ② · reserve_scout_v3): V7의 침공 대비 의뢰 — 한 칸 72(9 / 32 / 4 / 18 · 옆 18) · 단추 · 고르기 26 · 글 13 · 사람 목록 330 × 26 */
+.rx-list.rx7 .rx-row{padding:9px 18px}
+.rx-list.rx7 .rx-r1{height:32px;min-height:32px}
+.rx-list.rx7 .rx-r2{margin-top:4px;height:18px;line-height:18px;white-space:nowrap}
+.rx-list.rx7 .rx-ctl{gap:12px}
+.rx-pg .rx-list.rx7 .bx-b{height:26px;font:600 13px/1 var(--hf,"MaruBuri",serif);padding:0 11px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap}
+.rx-pg .rx-list.rx7 .rx-dd>.bx-b{font:400 13px/1 var(--hf,"MaruBuri",serif);padding:0 10px}
+.rx-pg .rx-list.rx7 .rx-dd.on>.bx-b{padding:0 9.5px}
+.rx-list.rx7 .rx-menu{width:330px;min-width:330px;max-width:330px;top:calc(100% + 1px);padding:0}
+.rx-list.rx7 .rx-menu.up{top:auto;bottom:calc(100% + 1px)}
+.rx-list.rx7 .rx-mi{display:flex;justify-content:space-between;align-items:center;height:26px;padding:0 12px;box-sizing:border-box;font-size:13px;font-weight:400;opacity:1;white-space:nowrap;border-bottom:1px solid #eadcc2}
+.rx-list.rx7 .rx-mi:last-child{border-bottom:0}
+.rx-list.rx7 .rx-mi.on{background:#e4f3ee;font-weight:400}
+.rx-list.rx7 .rx-mi b{font-size:13px;font-weight:400}.rx-list.rx7 .rx-mi small{font-size:12.5px;color:#7a6550;margin-left:7px;margin-right:0}
+.rx-list.rx7 .rx-mi em{font-style:normal;font-size:13px;font-weight:400;color:#7a6550}.rx-list.rx7 .rx-mi em.w{color:#9a5b3a}
+.rx-list.rx7 .rx-mi.no span{opacity:.5}.rx-list.rx7 .rx-mi.no em:not(.w){opacity:.6}.rx-list.rx7 .rx-mi.no em.w{color:#9a5b3a}
+.rq-nom .stx .rq7n{color:#9a5b3a;font-weight:400;font-size:13px}   /* 164절 가 (42-509): 예약됨 · 거절은 굵지 않은 갈색 */
+.bk-rq .rq-nom .nr .stx{white-space:nowrap}   /* 164절 가: 「예약 · 돌아오면 출발」이 두 줄로 꺾이지 않게(칸 너비는 그대로) */
