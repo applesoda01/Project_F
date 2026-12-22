@@ -720,7 +720,7 @@
   const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : '')).replace(/다리에 방책을 세웠습니다/g, '다리의 방책을 보강했습니다');   /* 135절 나 (K-43): 방책 보강의 기록 글 · 방어 건물 「돌 방책」의 「다리 앞에 … 세웠습니다」는 그대로 */   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
   UI.opName = opNameFix;
   const opFxTxt = f => String(f).replace('1차에 닿은', '1차 방어선에 닿은').replace(/물결/g, '무리');   /* 138절 마-3 (VN-41): 이 화면의 글은 「무리」 */
-  let rxSz = {}, rxWho = {}, rxDD = null;   /* 고른 규모 · 사람(줄마다) · 열린 드롭다운 {k, t: 'sz' | 'who'} */
+  let rxSz = {}, rxWho = {}, rxMan = {}, rxDD = null;   /* 167절 나 (V-35): rxMan = 목록에서 직접 고른 줄 — 책을 닫거나 다른 쪽으로 가면 비움 */   /* 고른 규모 · 사람(줄마다) · 열린 드롭다운 {k, t: 'sz' | 'who'} */
   const rcfg = k => { const B = (root.GAME_DATA && root.GAME_DATA.balance && root.GAME_DATA.balance.raid) || {}, C = (s.cfg && s.cfg.raid) || {}; return C[k] != null ? C[k] : B[k]; };
   const rxNo = id => { const a = s.advs.find(x => x.id === id); if (!a || !a.alive) return '없음'; if (a.state === 'injured') return '부상'; if (a.train && a.train.k === 'scout') return a.train.op ? '작전 중' : '정찰 중'; if (a.train || a.state !== 'town' || a.sub === 'prep') return '의뢰 중'; return null; };   /* 134절 가: 사람 자체의 까닭(의뢰 중 · 부상 · 작전 중) */
   /* 163절 나 (42-499 ~ 42-501): V7은 나가 있는 사람도 목록에 — 「지금 바로」 → 「예약」 → 「예약됨 · 못 감」의 차례 · 묶음 안은 가망 · 그다음 명부의 차례 */
@@ -732,8 +732,9 @@
   function rx7Items(k, L, cur) {
     return L.map(({ x, a, c }) => { const ok = c.mode === 'now' || c.mode === 'rsv', txt = c.mode === 'now' ? `${x.p}% · 지금 바로` : c.mode === 'rsv' ? `${x.p}% · 예약 — ${c.hurt ? '나으면' : '돌아오면'} 출발` : c.txt;
       return `<button class="rx-mi${ok ? '' : ' no'}${cur && x.id === cur.x.id ? ' on' : ''}" data-rx="who:${k}:${x.id}" ${ok ? '' : 'disabled'}${c.tip ? ` title="${esc(c.tip)}"` : ''}><span><b>${esc(x.name)}</b><small>${esc(x.cls)} Lv ${x.lv}</small></span><em class="${c.w ? 'w' : ''}">${esc(txt)}</em></button>`; }).join(''); }
-  const rx7Pick = (k, L) => { const ok = o => o.c.mode === 'now' || o.c.mode === 'rsv'; return L.find(o => o.x.id === rxWho[k] && ok(o)) || L.find(o => o.c.mode === 'now') || L.find(o => o.c.mode === 'rsv') || null; };   /* 고른 사람이 없으면 가장 높은 「지금 바로」 · 없으면 예약의 맨 위 [출발값] */
-  const rx7Away = (a, c, what) => `${esc(josa(a.name, '은', '는'))} ${Gm.rsvAwayTxt(s, a)}입니다 — ${c.hurt ? '나으면' : '돌아오면'} ${what}`;
+  const rx7Pick = (k, L) => { const ok = o => o.c.mode === 'now' || o.c.mode === 'rsv'; return (rxMan[k] && L.find(o => o.x.id === rxWho[k] && ok(o))) || ((rxMan[k] = false), L.find(o => o.c.mode === 'now')) || L.find(o => o.c.mode === 'rsv') || null; };   /* 고른 사람이 없으면 가장 높은 「지금 바로」 · 없으면 예약의 맨 위 [출발값] */
+  const isPrep = a => a.state === 'town' && !a.train && a.sub === 'prep';
+  const rx7Away = (a, c, what) => { const pre = isPrep(a); return `${esc(josa(a.name, '은', '는'))} ${pre ? '원정을 떠날 준비 중' : Gm.rsvAwayTxt(s, a)}입니다 — ${c.hurt ? '나으면' : pre ? '다녀오면' : '돌아오면'} ${what}`; };   /* 167절 라 (V-37): 의뢰를 받고 떠날 준비 중인 사람은 [출발값] */
   function raidPageHtml(v) {
     const R = s.raid || {}, BPW = Gm.BPW(s), lead = rcfg('opLead') != null ? rcfg('opLead') : 4, pLead = rcfg('placeLead') != null ? rcfg('placeLead') : 30;
     const O = Gm.raidOpView ? Gm.raidOpView(s, null, 1) : null, SDK = [['wolf', 'wolf_alpha'], ['bat', 'batboss'], ['wraith', 'wraithboss']][v.k] || ['wolf', 'wolf_alpha'];
@@ -805,10 +806,11 @@
     const [a, k, x] = el.dataset.rx.split(':');
     if (a === 'dd') rxDD = rxDD && rxDD.k === k && rxDD.t === x ? null : { k, t: x };
     else if (a === 'sz') { rxSz[k] = +x; rxDD = null; }
-    else if (a === 'who') { rxWho[k] = +x; rxDD = null; }
+    else if (a === 'who') { rxWho[k] = +x; rxMan[k] = true; rxDD = null; }
     else if (a === 'cx') { rxDD = null; const o = Gm.raidRsvCancel(s, +k); toast(o.ok ? `예약을 취소했습니다 · ${o.cost}G를 돌려받았습니다.` : o.why, o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); }   /* 163절: 예약 취소 */
     else if (a === 'go' && rsvP() && rxWho[k] != null && (() => { const p = s.advs.find(y => y.id === rxWho[k]); return p && Gm.prepCand(s, p).mode === 'rsv'; })()) { rxDD = null; const p = s.advs.find(y => y.id === rxWho[k]), o = Gm.raidReserve(s, k === 'scout' ? 'scout' : 'op', k, rxSz[k] != null ? rxSz[k] : 1, p.id);
-      toast(o.ok ? `${josa(p.name, '이', '가')} 돌아오면 ${OPNM[k]}${josa(OPNM[k], '을', '를').slice(OPNM[k].length)} 떠납니다. (예약)` : o.why, o.ok ? 'grow' : 'warn'); if (o.ok) { rxWho[k] = null; hooks.changed(); } }   /* 163절: 예약 — 값은 지금 냄 */
+      const nm = k === 'scout' ? '정찰' : OPNM[k], hurt0 = p.state === 'injured', prep0 = isPrep(p);   /* 167절 마: 아랫줄과 같은 말 */
+      toast(o.ok ? `${josa(p.name, '이', '가')} ${prep0 ? '다녀오면' : hurt0 ? '나으면' : '돌아오면'} ${nm}${josa(nm, '을', '를').slice(nm.length)} 떠납니다. (예약)` : o.why, o.ok ? 'grow' : 'warn'); if (o.ok) { rxWho[k] = null; hooks.changed(); } }   /* 163절: 예약 — 값은 지금 냄 */
     else if (a === 'go') { rxDD = null; const o = k === 'scout' ? Gm.raidScout(s, rxWho.scout) : Gm.raidOp(s, k, rxSz[k] != null ? rxSz[k] : 1, k === 'opBar' ? null : rxWho[k]);
       toast(o.ok ? (k === 'opBar' ? '방책을 보강했습니다.' : `${OPNM[k]}에 보냈습니다. 한 주 뒤 돌아옵니다.`) : o.why, o.ok ? 'grow' : 'warn'); if (o.ok) { rxWho[k] = null; hooks.changed(); } }
     renderPopup();
@@ -972,7 +974,7 @@
         Rr += '<div class="rq-nl pk-scroll">';   /* 146절 나 (42-460): 모험가 줄만 굴림(머리줄은 서 있음 · 부품 12) */
         if (one && !rows.some(x => x.meets || x.inParty)) Rr += `<div class="nom-note">조건(${esc(d.req[0] >= 0 ? Gm.STATS[d.req[0]] : '주력 능력치')} ${d.req[1]} 이상)에 맞는 모험가가 아직 없어요.</div>`;   // 목록이 비었을 때만 (거절 · 다른 일은 줄의 상태 칸에 이미 보임 — 사용자 23:23)
         for (const x of shown) { const a = s.advs.find(z => z.id === x.id);
-          const st = trV7() ? (x.inParty ? (x.busy ? '<b class="ok">✔ 예약</b>' : '<b class="ok">✔ 함께 감</b>') : x.other ? `<span class="rq7n" title="${esc(x.other)}">예약됨: 리퀘스트</span>` : x.busy ? (x.busy === '부상' ? '예약 · 나으면 출발' : '예약 · 돌아오면 출발') : x.refused ? '<span class="rq7n">✖ 이번 주 거절</span>' : x.back ? '이번 주 귀환' : x.away ? '마을 밖' : '지금 바로')   /* 164절 가 (42-509) [「나으면」은 출발값] */
+          const st = trV7() ? (x.inParty ? (x.busy ? '<b class="ok">✔ 예약</b>' : '<b class="ok">✔ 함께 감</b>') : x.other ? `<span class="rq7n" title="${esc(x.other)}">예약됨: 리퀘스트</span>` : x.refused ? '<span class="rq7n">✖ 이번 주 거절</span>' : x.busy ? (x.busy === '부상' ? '예약 · 나으면 출발' : '예약 · 돌아오면 출발') : x.back ? '이번 주 귀환' : x.away ? '마을 밖' : '지금 바로')   /* 164절 가 (42-509) [「나으면」은 출발값] */
             : x.inParty ? (x.busy ? `<b class="ok">✔ 예약 (${x.busy})</b>` : '<b class="ok">✔ 함께 감</b>') : x.other ? `<b class="ng" title="「${esc(x.other)}」에 가기로 함">다른 리퀘스트</b>` : x.busy ? `${x.busy} · 예약 가능` : x.refused ? '<b class="ng">✖ 이번 주 거절</b>' : x.back ? '이번 주 귀환' : x.away ? '마을 밖' : '길드에 있음';
           Rr += `<button class="nr ${x.inParty ? 'in' : ''} ${x.refused || (x.other && !x.inParty) ? 'no' : ''}" data-rqnom="${x.id}"><span class="who"><span class="ux-face" style="${faceStyle(a, 34, 178, 17)}"></span><span><b>${esc(x.name)}</b><em>${esc(x.cls)} Lv ${x.lv}${ctTag(a)}</em></span></span><span class="sv">${d.req ? (x.meets ? '<i class="star">★</i>' : '') : ''}${x.stat != null ? x.stat : ''}</span><span>${x.attach}</span><span class="ch ${!x.owner && Gm.cActive(s, a) && Gm.cCallsLeft(s, a) > 0 ? 'ct' : ''}">${x.owner ? '본인' : x.chance + '%'}</span><span class="fee ${!x.inParty && x.fee > s.gold ? 'lack' : ''}">${x.inParty || !x.fee ? '—' : x.fee + 'G'}</span><span class="stx">${st}</span></button>`; }
         if (hid.length) Rr += `<button class="nr-more" data-rqmore="1">조건에 못 미치는 모험가 ${hid.length}명 ${rqNomMore ? '접기 ▴' : '보기 ▸'}</button>`;
@@ -1045,21 +1047,21 @@
     const act = B.state === 'away', plan = B.state === 'wait' || B.state === 'prep';
     if (plan) bossSel = (B.plan || []).slice();
     bossSel = bossSel.filter(id => s.advs.some(a => a.id === id && a.alive));
-    const party = bossSel.map(id => s.advs.find(a => a.id === id)), mx = 3, away = party.some(a => a.state !== 'town');
+    const party = bossSel.map(id => s.advs.find(a => a.id === id)), mx = 3, away = party.some(a => a.state !== 'town' || (trV7() && a.train));   /* 166절: 정찰 · 작전 중도 「돌아오면」 */
     R += `<div class="rq-party"><span class="pl">파티 ${party.length} / ${mx}</span>${party.map(a => `<span class="pmw" title="${esc(a.name)}"><span class="pm" style="${faceStyle(a, 21, 110, 10.5)}"></span><b>${esc(a.name)}</b></span>`).join('') || `<em>아래에서 1~${mx}명을 고르세요 (섭외비 없음 · 길드가 보냄)</em>`}</div>`;   // [임시 글]
     let btn;
     if (act) btn = '<span class="rq-note">원정 중 — 원정 목록에서 볼 수 있어요.</span>';   // [임시 글]
     else if (plan) btn = `<button class="ux-btn" data-bact="cancel">출발 취소</button><span class="rq-note">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>`;   // [임시 글] 33절 지시 1 — 던전과 같은 모양
     else btn = `<button class="ux-btn primary ${party.length ? '' : 'soft-off'}" data-bact="send">보내기 <small>(${away ? '모두 돌아오면 출발' : '준비를 마치면 출발'})</small></button>`;   // [임시 글]
-    { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1) : null;   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
+    { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1, null, trV7()) : null;   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
       R += `<div class="rq-act">${btn}${late ? `<span class="rq-note rq-late">${esc(late)}</span>` : ''}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 149절 라 (42-472): 「침공의 날까지 돌아오지 못합니다」는 단추 오른쪽 같은 줄(아래 줄이면 목록이 27 내려갔음) */
     if (!act) {
       R += `<div class="rq-nom ${plan ? 'off' : ''}"><div class="nh"><span>모험가</span><span>주력</span><span>애착</span><span></span><span></span><span>상태</span></div><div class="rq-nl pk-scroll">`;   /* 146절 나: 모험가 줄만 굴림 */
-      const rows = s.advs.filter(a => a.alive).sort((x, y) => (bossSel.includes(y.id) - bossSel.includes(x.id)) || (trV7() ? (!bossSel.includes(x.id) && Gm.reqReserved(s, x)) - (!bossSel.includes(y.id) && Gm.reqReserved(s, y)) : 0) || (y.lv - x.lv) || (x.id - y.id));   /* 164절 나: V7은 못 고르는 줄만 맨 아래 */
+      const rows = s.advs.filter(a => a.alive).sort((x, y) => (bossSel.includes(y.id) - bossSel.includes(x.id)) || (trV7() ? (!bossSel.includes(x.id) && Gm.bossTaken(s, x)) - (!bossSel.includes(y.id) && Gm.bossTaken(s, y)) : 0) || (y.lv - x.lv) || (x.id - y.id));   /* 164절 나: V7은 못 고르는 줄만 맨 아래 */
       for (const a of rows) {
-        const inP = bossSel.includes(a.id), rq = !inP && Gm.reqReserved(s, a);
-        const L7 = trV7() && rq ? (Gm.rsvLabel(s, a) || (a.train ? { t: a.train.k === 'scout' ? (a.train.op ? '작전 중' : '정찰 중') : '수행 중' } : { k: '리퀘스트', nm: '리퀘스트' })) : null;   /* 164절 가: 「다른 일」 → 「예약됨: …」 · 나가 있는 수행은 「수행 중」 */
-        const stx = trV7() ? (inP ? (a.state === 'town' ? '<b class="ok">✔ 함께 감</b>' : '<b class="ok">✔ 예약</b>') : L7 ? (L7.t ? `<span class="rq7n">${L7.t}</span>` : `<span class="rq7n" title="${esc(L7.nm)}">예약됨: ${L7.k}</span>`) : a.state === 'quest' ? '예약 · 돌아오면 출발' : a.state === 'injured' ? '예약 · 나으면 출발' : a.state === 'away' ? '마을 밖' : '지금 바로')
+        const inP = bossSel.includes(a.id), rq = !inP && Gm.bossTaken(s, a);
+        const L7 = trV7() && rq ? (Gm.rsvLabel(s, a) || { k: '리퀘스트', nm: '리퀘스트' }) : null;   /* 164절 가: 「다른 일」 → 「예약됨: …」 · 166절: 수행 · 정찰 · 작전 중은 고를 수 있음(「예약 · 돌아오면 출발」) */
+        const stx = trV7() ? (inP ? (a.state === 'town' && !a.train ? '<b class="ok">✔ 함께 감</b>' : '<b class="ok">✔ 예약</b>') : L7 ? `<span class="rq7n" title="${esc(L7.nm)}">예약됨: ${L7.k}</span>` : a.state === 'quest' || a.train ? '예약 · 돌아오면 출발' : a.state === 'injured' ? '예약 · 나으면 출발' : a.state === 'away' ? '마을 밖' : '지금 바로')
           : inP ? (a.state === 'town' ? '<b class="ok">✔ 함께 감</b>' : `<b class="ok">✔ 예약 (${a.state === 'injured' ? '부상' : '원정 중'})</b>`) : rq ? '<b class="ng">다른 일</b>' : a.state === 'quest' ? '원정 중 · 예약 가능' : a.state === 'injured' ? '부상 · 예약 가능' : a.state === 'away' ? '마을 밖' : '길드에 있음';   // 던전과 같은 글 (사용자 13:57)
         R += `<button class="nr ${inP ? 'in' : ''} ${rq ? 'no' : ''}" data-bnom="${a.id}"><span class="who"><span class="ux-face" style="${faceStyle(a, 34, 178, 17)}"></span><span><b>${esc(a.name)}</b><em>${esc(a.cls)} Lv ${a.lv}${ctTag(a)}</em></span></span><span class="sv">${Math.round(Gm.finalStat(s, a, a.core))}</span><span>${Math.round(a.attach)}</span><span></span><span></span><span class="stx">${stx}</span></button>`;
       }
@@ -1070,7 +1072,7 @@
   function bossNom(aid) {
     { const B = (s.boss || {})[String(rqSel).slice(1)]; if (B && B.state !== 'open') return; }
     const i = bossSel.indexOf(aid), a = s.advs.find(x => x.id === aid); bossMsg = '';
-    if (i >= 0) bossSel.splice(i, 1); else if (!a) return; else if (Gm.reqReserved(s, a)) bossMsg = `${a.name}: 다른 리퀘스트에 가기로 했습니다.`; else if (bossSel.length >= 3) bossMsg = '셋까지 보낼 수 있습니다.'; else bossSel.push(aid);   // [임시 글]
+    if (i >= 0) bossSel.splice(i, 1); else if (!a) return; else if (Gm.bossTaken(s, a)) bossMsg = `${a.name}: 다른 리퀘스트에 가기로 했습니다.`; else if (bossSel.length >= 3) bossMsg = '셋까지 보낼 수 있습니다.'; else bossSel.push(aid);   // [임시 글]
     renderPopup();
   }
   function bossAct(k) {
@@ -1187,7 +1189,7 @@
     { const k = lkOfPop(name); if (k && !lkOpen(k)) return; if (k) lkSeen(k); }   // 2026-11-23 메뉴 잠금: 잠긴 장은 열지 않음 · 처음 열면 NEW 뗌   // 2026-11-20: 소재 판매는 소재 관리에 합침
     if (name === 'sell' && !s.built['판매창구']) { toast('판매 창구를 먼저 지어야 합니다. (로비의 판매 창구를 눌러 설치)', 'info'); return; }
     if (name === 'car' && s && (Gm.carOn(s) || rareHere())) { carSeen = (Gm.carOn(s) ? Gm.carHere(s) : []).map(c => c.id + ':' + s.car[c.id].until).concat(rareHere() ? ['rare:' + s.rare.until] : []).join(','); setTimeout(carBadge, 0); }
-    const wasOpen = q('#popBack').classList.contains('open'), prev = popup;
+    const wasOpen = q('#popBack').classList.contains('open'), prev = popup; if (name !== prev) rxMan = {};   /* 167절 나 */
     if (!bookHold) { bookHold = true; bookSp = curSp; hooks.setSpeed && hooks.setSpeed(0); document.body.classList.add('bookOn'); }   // 책을 펼치면 일시정지 + HUD 숨김 (2026-11-16)
     if (earFrom && name !== earFrom.pop) earFrom = null;   /* 134절 다-2 */
     gTipHide();   /* 134절 라-1 (K-29) */
@@ -1215,7 +1217,7 @@
   UI.closeFx = function () { if (root.BookFX && popup) { closingBk = true; root.BookFX.closeCover(() => UI.close()); } else UI.close(); };   // 책끈 · Esc · 바깥 누르기 = 표지 덮으며 닫기
   let bookHold = false, bookSp = 1;   // 책이 펼쳐진 동안 시간 정지: 닫으면 펼치기 전 속도로
   UI.autoPop = null;   /* 105절 덧붙임 (P-40): 게임이 저절로 연 책(월말 결산 · 상단) — 열린 동안 튜토리얼의 어두운 덮개를 띄우지 않음 · 닫으면 지움 */
-  UI.close = function () { closingBk = false; UI.autoPop = null; earFrom = null; gTipHide();   /* 134절 다-2 · 라-1 (K-29) */ if (advView === 'guest' || advView === 'dismiss') { advView = 'detail'; nwDraft = null; }   // 화-31: 손님 · 방출 쪽은 닫으면 명부로
+  UI.close = function () { closingBk = false; rxMan = {}; UI.autoPop = null; earFrom = null; gTipHide();   /* 134절 다-2 · 라-1 (K-29) */ if (advView === 'guest' || advView === 'dismiss') { advView = 'detail'; nwDraft = null; }   // 화-31: 손님 · 방출 쪽은 닫으면 명부로
     setTimeout(() => { if (!popup && dlgLater.length) { const L = dlgLater.splice(0); for (const x of L) UI.say(x); } }, 350); if (bookHold) { bookHold = false; document.body.classList.remove('bookOn'); hooks.setSpeed && hooks.setSpeed(bookSp); } mTipHide(); const kt = document.getElementById('kToast'); if (kt) kt.classList.remove('on'); popup = null; q('#popBack').classList.remove('open'); stage.ui.querySelectorAll('[data-pop]').forEach(b => b.classList.remove('on')); };
   // 2026-12-07 P-9 가(책 부록 H · S-7): 책을 다시 그리면 쪽의 스크롤이 맨 위로 돌아감 — 「소재 건네기」처럼 쪽 아래에서 누르는 것은 누를 때마다 바뀐 수가 화면 밖으로 밀렸음
   //   → 다시 그리기 전의 스크롤(두 쪽 · 설비 격자)을 적어 두었다가 그린 뒤 되돌림. 같은 장을 다시 그릴 때만 씀(대장간 · 물약 상점의 창에는 해당하는 칸이 없어 아무 일도 하지 않음)
@@ -2350,7 +2352,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const away = RS && !lab && a.state !== 'injured' && a.alive && wk(TRAIN_KS[0]) !== 'free';   // 나가 있음 → 예약
     let line = '';
     if (lab) line = `${esc(josa(a.name, '은', '는'))} ${esc(lab.k)}에 예약되어 있습니다`;   /* 163절 라 [출발값] */
-    else if (away) line = `${esc(josa(a.name, '은', '는'))} ${Gm.rsvAwayTxt(s, a)}입니다 — 돌아오면 수행을 시작합니다`;
+    else if (away) line = rx7Away(a, {}, '수행을 시작합니다');
     let R = `<div class="tp7"><div class="t7pg"><div class="t7h">수행 <small>${train7Who(a)}</small></div>${line ? `<div class="t7ln">${line}</div>` : ''}<div class="t7card">`;
     for (const T of trList()) { const lv = trLv(T.k), n = trN(T.k), top = lv >= (C.v7Lv || 3), cur = Math.floor(a.stats[T.stat] || 0), nm = STAT_NM[T.stat];
       let why = trWhy(a, T.k), act, l2 = `${nm} +${C.gain[lv - 1]} · 한 주 · ${nm} ${C.cap[lv - 1]} 아래일 때<i>지금 ${cur}</i>`;
@@ -2369,7 +2371,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function train7Html() { return advsBookHtml(a => train7Right(a)).replace('class="bk2 bk-av ros-b', 'class="bk2 bk-av ros-b tp7-b'); }   /* 162절 다: 왼쪽 = 명부 그대로(누르면 고름) */
   function trainClick(e) {
     if (e.target.closest('[data-t7off]')) return true;   /* 162절 다: 흐린 단추 */
-    { const rv = e.target.closest('[data-t7rv]'); if (rv) { const [aid, k] = rv.dataset.t7rv.split(':'), p = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k), o = Gm.trainReserve(s, +aid, k); toast(o.ok ? `${josa(p.name, '이', '가')} 돌아오면 ${T.names[0]}${josa(T.names[0], '을', '를').slice(T.names[0].length)} 시작합니다. (예약)` : (TR_WHY[o.why] || o.why), o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }   /* 163절 라: 예약 */
+    { const rv = e.target.closest('[data-t7rv]'); if (rv) { const [aid, k] = rv.dataset.t7rv.split(':'), p = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k), o = Gm.trainReserve(s, +aid, k); toast(o.ok ? `${josa(p.name, '이', '가')} ${isPrep(p) ? '다녀오면' : '돌아오면'} ${T.names[0]}${josa(T.names[0], '을', '를').slice(T.names[0].length)} 시작합니다. (예약)` : (TR_WHY[o.why] || o.why), o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }   /* 163절 라: 예약 */
     { const cx = e.target.closest('[data-t7cx]'); if (cx) { const o = Gm.trainRsvCancel(s, +cx.dataset.t7cx); toast(o.ok ? `예약을 취소했습니다 · ${o.cost}G를 돌려받았습니다.` : o.why, o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }
     const pb = e.target.closest('[data-trp]'); if (pb) { trAid = +pb.dataset.trp; renderPopup(); return true; }
     const sb = e.target.closest('[data-trs]'); if (!sb) return false;

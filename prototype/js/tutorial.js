@@ -675,7 +675,7 @@
     document.addEventListener('click', clickHook, true);
     /* 133절 나-1 (VN-1 · 7 · 42-382): 「(눌러서 넘기기)」 · 「(눌러서 끝)」 꼴의 걸음은 화면 어디를 눌러도 넘어감 — 밝힌 칸을 누르면 그 칸이 그대로 눌리고(그 클릭이 넘김), 그 밖은 걸음만 넘기고 아래의 것은 누르지 않음 · 걸음이 뜬 뒤 0.4초는 누름을 받지 않음 [출발값] (130절 마의 수수료 걸음을 넓힘) */
     const TAP_MS = 400; let tapEat = false, tapKey = '', tapT0 = 0;
-    const tapNow = () => { const s = getS(), t = s && s.tut, g = t && t.guide; if (!g || !TAPS[g.k]) return null; return TAPS[g.k](g); };
+    const tapNow = () => { const s = getS(), t = s && s.tut, g = t && t.guide; if (!g || !TAPS[g.k] || root.UI.dlgBusy() || T.winOn || (root.UI.winUp && root.UI.winUp())) return null; return TAPS[g.k](g); };   /* 167절 가-1: 대화 · 창이 떠 있으면(가리킴도 거둔 때) 누름이 안내를 넘기지 않음 */
     document.addEventListener('pointerdown', e => { tapEat = false; const tp = tapNow(); if (!tp) return; const now = performance.now();
       if (now - tapT0 < TAP_MS) { e.stopPropagation(); e.preventDefault(); tapEat = true; return; }
       if (e.target.closest && e.target.closest(tp.sel)) return; e.stopPropagation(); e.preventDefault(); tapEat = true; tp.go(); }, true);
@@ -719,7 +719,12 @@
   const JO = (w, a, b) => w + (jong(w) ? a : b);
   const vis = sel => { if (!sel) return null; const el = [...document.querySelectorAll(sel)].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); return el || null; };
   let rt = null, rtClick = false;
-  document.addEventListener('pointerdown', () => { if (rt && rt.pt) rtClick = true; }, true);   // 「가리킴」은 어디를 눌러도 다음으로(누른 곳의 일은 그대로 함)
+  /* 167절 가-1 (V-34): 대화 창이 떠 있으면 「어디를 눌러도 다음으로」 가는 걸음은 기다림 — 대화를 넘기는 누름이 안내를 함께 넘기지 않게.
+     talkUp = 대화 창이 실제로 보임 · talkWait = 보이거나 장면 사이의 쉼(침공 동안 접어 둔 대화는 기다리지 않음 · 줄이 4초 넘게 뜨지 않으면 더 기다리지 않음 — 갇히지 않게) */
+  const talkUp = () => { const d = document.getElementById('dlg'); return !!(d && d.classList.contains('open') && layer().classList.contains('dlgOn')); };
+  let talkT = null;
+  function talkWait() { if (talkUp()) { talkT = null; return true; } if (!root.UI.dlgBusy() || raidNow()) { talkT = null; return false; } if (talkT == null) talkT = clock; return clock - talkT < 4; }
+  document.addEventListener('pointerdown', () => { if (rt && rt.pt && glowSel && !talkUp()) rtClick = true; }, true);   // 「가리킴」은 어디를 눌러도 다음으로(누른 곳의 일은 그대로 함)
   const rtCfg = s => (Gm.RC ? Gm.RC(s) : {}) || {};
   function rtSay(face, text) { return { say: { name: '리나', face, text } }; }
   function rtSteps(s, key) {
@@ -773,7 +778,7 @@
     if (!rt) return;
     if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) rtEnd(); return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
     if (rt.wait) return;
-    if (T.winOn || (root.UI.winUp && root.UI.winUp()) || (root.UI.dlgSince && root.UI.dlgSince() < 1.2)) { if (glowSel) unglow(); hint(null); return; }   /* 149절 다 · 대화가 막 닫혔으면 HUD가 제자리로 돌아올 때까지(1.2초 — 움직이는 단추를 밝히면 첫 누름이 빗나감: 사람처럼 두 판의 9주 「리퀘스트」) · 149절 다 (42-471 · 10-55의 9주): 이름 창 · 편지 · 승급 · 완료 카드가 떠 있으면 가리킴(반짝임 · 한 줄)을 거두고 기다림 — 닫으면 같은 걸음을 다시 밝힘(첫 누름이 먹게) */
+    if (T.winOn || (root.UI.winUp && root.UI.winUp()) || (root.UI.dlgSince && root.UI.dlgSince() < 1.2)) { if (glowSel) unglow(); hint(null); rt.pt = null; rtClick = false; /* 167절 가-1: 거둔 동안의 누름은 셈하지 않음 */ if (t.sitSel) t.sitSel = null; return; }   /* 149절 다 · 대화가 막 닫혔으면 HUD가 제자리로 돌아올 때까지(1.2초 — 움직이는 단추를 밝히면 첫 누름이 빗나감: 사람처럼 두 판의 9주 「리퀘스트」) · 149절 다 (42-471 · 10-55의 9주): 이름 창 · 편지 · 승급 · 완료 카드가 떠 있으면 가리킴(반짝임 · 한 줄)을 거두고 기다림 — 닫으면 같은 걸음을 다시 밝힘(첫 누름이 먹게) */
     const S = rt.steps[rt.i]; if (!S) { if (rt.key === 'D1') (t.seen = t.seen || {}).rtD1ok = s.week; rtEnd(); return; }
     { /* 156절 나 (42-487 · 10-57 · 10-58 ④): 다음 가리킴(대사 · 「열기」 뒤의 첫 걸음)이 열린 책에 없으면 그 앞의 대사까지 함께 책이 닫힐 때까지 미룸 — 침공 쪽(raid)이 열려 있으면 예전대로(없는 칸은 건넘) */
       let j = rt.i; while (rt.steps[j] && rt.steps[j].say) j++;
@@ -785,6 +790,7 @@
     const nextStep = () => { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt.i++; rt.pt = null; rtClick = false; unglow(); hint(null); if (t.sitSel) t.sitSel = null; };
     if (S.say) { let n = 0; while (rt.steps[rt.i + n] && rt.steps[rt.i + n].say) n++; const L = rt.steps.slice(rt.i, rt.i + n).map(x => Object.assign(rt.again ? { rt: true, urgent: true } : { once: 'RT:' + rt.key, rt: true, urgent: true }, x.say)); rt.again = false;   /* 156절 나: 미뤘다가 다시 하는 대사는 「한 번만」 표시 없이 */ rt.wait = true; root.UI.say(L.concat([{ fn: () => { if (rt) { rt.wait = false; rt.i += n - 1; nextStep(); } } }]), { urgent: true, rt: true }); return; }   // 이어진 말은 한 장면으로(다른 대화가 사이에 끼지 않게)
     if (S.open) { if (!pop()) root.UI.open('raid'); nextStep(); return; }   // ㉰-1 · ㉱-1 뒤: 책이 닫혀 있으면 침공 갈피를 바로 엶
+    if (talkWait()) { if (glowSel) unglow(); hint(null); rt.pt = null; rtClick = false; if (t.sitSel) t.sitSel = null; return; }   /* 167절 가-1: 다른 대화가 책 위에 뜨면 가리킴을 거두고 기다림 → 끝나면 같은 걸음을 다시 밝힘 */
     if (S.book && rt.bookSeen && !pop()) { rtEnd(); return; }   // 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄
     if (pop()) rt.bookSeen = true;
     if (S.must && S.must()) { nextStep(); return; }
@@ -819,6 +825,7 @@
     else if (S.rtE2 == null && firstRes && vis('#defUi .dp-res')) key = 'E2';
     if (!key) return false; rtStart(s, t, key); rtStep(s, t); return true;
   }
+  const PLACE0 = '[data-rtauto]:not([disabled])'; let place0 = false;   /* 167절 가-2 */
   T.rtOn = () => !!rt;
   T.dbg = () => { const s = getS(), t = s && s.tut; return { guide: t && t.guide ? t.guide.k : null, glowSel, hint: hintEl && hintEl.classList.contains('on') ? hintEl.textContent : null, rt: rt ? rt.key + ':' + rt.i : null, park: rtPark.map(P => P.key + ':' + P.i).join(' ') || null, upgAfter, upgShow, fortGo: !!fortGo, closing: !!(root.UI.bookClosing && root.UI.bookClosing()), fx: !!(root.BookFX && root.BookFX.busy), pop: pop(), win: !!(root.UI.winUp && root.UI.winUp()), busy: root.UI.dlgBusy() }; };   /* 161절 나 (ㄱ): 시험하는 손이 기록할 수 있게 — 안내의 속 상태(읽기만) */
   T.update = function (dt) {
@@ -852,6 +859,9 @@
         return;
       }
       if (upgHold()) { /* 154절 나: 접수대 안내 동안은 침공의 튜토리얼도 기다림 */ } else if (rtTick(s, t)) return;   /* 141절 가: 침공의 튜토리얼 */
+      { const on = (s.raid || {}).st === 'place' && pop() === 'raid' && !Object.values(s.raid.place || {}).some(v => v != null) && !talkUp() && !(root.UI.winUp && root.UI.winUp()) && !!vis(PLACE0);   /* 167절 가-2 (V-34): 침공 날 세우기 쪽에 세운 사람이 0명이면 「알아서 세우기」를 빛냄(㉱를 이미 보았어도) · 한 명이라도 세우면 거둠 */
+        if (on) { place0 = true; if (glowSel !== PLACE0) glow(PLACE0); else paintGlow(); hint('먼저 모험가를 세워요'); return; }   // [임시 글 · 출발값]
+        if (place0) { place0 = false; if (glowSel === PLACE0) unglow(); hint(null); } }
       if (t.ph === 'upg' && Gm.upg(s, '접수대') && !root.UI.dlgBusy()) { t.ph = null; say('FT0007', 2); }
       if (!t.guide && !t.req2Done && req2Of(s) && !blockedNow() && !asked(s, 'req2')) { ask(s, 'req2'); root.UI.say(REQ2L.concat([{ fn: () => { if (!t.guide) t.guide = { k: 'req2' }; } }])); return; }   /* 133절 나-2: 리나의 두 줄 → 안내 */   // 3차 5: 튜토리얼 다음 2명 리퀘스트도 안내
       if (t.guide && GUIDE_OFF[t.guide.k]) { t.guide = null; t.sitSel = null; unglow(); hint(null); }   // 튜-화-E: 끈 안내의 여러 단계 안내가 저장에 남아 있으면 거둠(빛남 · 한 줄 안내도 함께)
