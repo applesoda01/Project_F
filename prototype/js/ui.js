@@ -1041,7 +1041,7 @@
   let bossSel = [], bossMsg = '';
   /* 170절 다 (42-521): 큰일 · 리퀘스트의 목록 — 예약이 있는 사람은 첫 누름 = 고르기만(nomPk) · 둘째 누름 = 바꿈 */
   const swSt = (L, pk) => pk ? '<b class="rq7p">다시 누르면 바꿈</b>' : `<span class="rq7s" title="${esc(opNameFix(L.nm))}">예약됨: ${L.k}</span>`;
-  const lvNote = (P, L) => !P.length ? '' : `<span class="rq-note rq-sw2" title="${esc(P.map(a => opNameFix(L(a).nm)).join(' · '))}">${P.length > 2 ? '보내면 세 사람이 앞 예약에서 빠집니다' : P.map(a => `보내면 ${esc(josa(a.name, '은', '는'))} ${L(a).k}에서 빠집니다`).join('<br>')}</span>`;   /* 172절 가 · 175절 */
+  const lvNote = (P, L) => !P.length ? '' : `<span class="rq-note rq-sw2" title="${esc(P.map(a => (P.length > 1 ? a.name + ' — ' : '') + opNameFix(L(a).nm)).join(' · '))}">${P.length > 1 ? `보내면 ${P.length > 2 ? '세' : '두'} 사람이 앞 예약에서 빠집니다` : `보내면 ${esc(josa(P[0].name, '은', '는'))} ${L(P[0]).k}에서 빠집니다`}</span>`;   /* 183절 가 (K-80): 두 사람부터 한 줄 · 누가 어디에서 빠지는지는 title */   /* 172절 가 · 175절 */
   /* 182절 나 · 다 (K-77 · K-78): 단추 오른쪽의 글은 두 줄(17 × 2 = 34)까지 — 침공 알림이 먼저, 다른 글은 그 아래 */
   const act2 = (late, rest) => !late ? rest : !rest ? `<span class="rq-note rq-late">${esc(late)}</span>` : `<span class="rq-a2"><span class="rq-note rq-late">${esc(late)}</span>${rest}</span>`;
   const goWhen = (P, end) => P.length && P.every(a => a.state === 'injured') ? `나으면 ${end}` : `돌아오면 ${end}`;   /* 182절 가: 다친 사람만 기다리면 「나으면」 [출발값 · 임시 글] */
@@ -1078,15 +1078,16 @@
     const lvA = trV7() && !act && !plan ? bossSel.map(id => s.advs.find(a => a.id === id)).filter(a => Gm.rsvLabel(s, a)) : [];   /* 172절 가: 파티에 들었지만 앞 예약이 남은 사람 — 「보내기」 때 빠짐 */
     const lv2 = lvNote(lvA, a => Gm.rsvLabel(s, a));
     const party = bossSel.map(id => s.advs.find(a => a.id === id)), mx = 3, pre7 = a => trV7() && isPrep(a) && B.state !== 'prep' && !act,   /* 174절 나 (V-39): 의뢰를 받고 떠날 준비 중인 사람은 다녀온 뒤에 옴 → 「예약 · 돌아오면 출발」 */
-      away = party.some(a => a.state !== 'town' || (trV7() && a.train) || pre7(a));   /* 166절: 정찰 · 작전 중도 「돌아오면」 */
+      away = party.some(a => a.state !== 'town' || (trV7() && a.train) || pre7(a)),   /* 166절: 정찰 · 작전 중도 「돌아오면」 */
+      hurt7 = trV7() && away && party.every(a => a.state === 'injured' || (a.state === 'town' && !a.train && !pre7(a)));   /* 183절 나: 다친 사람만 기다림 → 「나으면」 */
     R += `<div class="rq-party"><span class="pl">파티 ${party.length} / ${mx}</span>${party.map(a => `<span class="pmw" title="${esc(a.name)}"><span class="pm" style="${faceStyle(a, 21, 110, 10.5)}"></span><b>${esc(a.name)}</b></span>`).join('') || `<em>아래에서 1~${mx}명을 고르세요 (섭외비 없음 · 길드가 보냄)</em>`}</div>`;   // [임시 글]
     let btn;
     if (act) btn = '<span class="rq-note">원정 중 — 원정 목록에서 볼 수 있어요.</span>';   // [임시 글]
     else if (plan) btn = `<button class="ux-btn" data-bact="cancel">출발 취소</button><span class="rq-note">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>`;   // [임시 글] 33절 지시 1 — 던전과 같은 모양
-    else btn = `<button class="ux-btn primary ${party.length ? '' : 'soft-off'}" data-bact="send">보내기 <small>(${away ? '모두 돌아오면 출발' : '준비를 마치면 출발'})</small></button>`;   // [임시 글]
+    else btn = `<button class="ux-btn primary ${party.length ? '' : 'soft-off'}" data-bact="send">보내기 <small>(${hurt7 ? '나으면 출발' : away ? '모두 돌아오면 출발' : '준비를 마치면 출발'})</small></button>`;   // [임시 글]
     { const late = !act && party.length && Gm.raidLate ? Gm.raidLate(s, bossSel, 1, null, trV7() && B.state !== 'prep') : null;   /* 182절: 준비 중(prep)은 바로 이 큰일의 준비 — 앞 일로 한 번 더 세지 않음 */   /* 111-2 ①: 막지 않고 알림 [임시 글 · 규칙이 줌] */
       const pick = nom2(swL, '이 일에');
-      if (trV7() && !act) { const bt = plan ? '<button class="ux-btn" data-bact="cancel">출발 취소</button>' : btn, rest = plan ? `<span class="rq-note rq-sw2">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>` : lv2;
+      if (trV7() && !act) { const bt = plan ? '<button class="ux-btn" data-bact="cancel">출발 취소</button>' : btn, rest = plan ? `<span class="rq-note rq-sw2">${B.state === 'prep' ? '모두 모여 떠날 준비를 하고 있어요.' : hurt7 ? '나으면 준비를 마치고 출발해요.' : away ? '모두 돌아오면 준비를 마치고 출발해요.' : '곧 준비를 마치고 출발해요.'}</span>` : lv2;
         R += `<div class="rq-act">${bt}${pick || act2(late, rest)}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 182절 나 · 다 */
       else R += `<div class="rq-act">${btn}${pick || lv2 || (late ? `<span class="rq-note rq-late">${esc(late)}</span>` : '')}<span class="rq-msg">${esc(bossMsg)}</span></div>`; }   /* 149절 라 (42-472): 「침공의 날까지 돌아오지 못합니다」는 단추 오른쪽 같은 줄(아래 줄이면 목록이 27 내려갔음) */
     if (!act) {

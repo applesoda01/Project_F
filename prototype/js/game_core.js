@@ -4652,7 +4652,7 @@
     if (a.state === 'town' && !a.train && a.sub !== 'prep' && !reqOf(s).open.some(r => r.state === 'active' && r.party.includes(a.id))) return { mode: 'now' };
     const day = raidDayT(s), W = BPW(s);
     if (a.state === 'injured') { const h = Math.max(s.tick, a.untilT != null ? a.untilT : a.until * W); return h + W > day ? { mode: 'no', txt: `못 감 · 부상 ${Math.max(1, Math.ceil((h - s.tick) / W))}주`, w: 1 } : { mode: 'rsv', hurt: 1 }; }
-    return rsvBackT(s, a) + W > day ? { mode: 'no', txt: '못 감 · 침공과 겹침', w: 1 } : { mode: 'rsv' }; }
+    return rsvBackPrep(s, a) + W > day ? { mode: 'no', txt: '못 감 · 침공과 겹침', w: 1 } : { mode: 'rsv' }; }   /* 183절 다 (K-81): 준비 중인 사람은 맡은 의뢰를 다녀오는 시간까지(기한) — 수행의 예약(181절)과 같은 셈 */
   function raidRsvWhy(s, kind, key, size, aid, sw) {   /* sw (170절): 앞 예약에서 빠진 뒤로 봄(바꾸기) */   // 예약을 걸 수 있는가 — null이면 됨 [임시 글]
     if (!RSVP(s)) return '예약을 쓰지 않는 판입니다'; const R = raidOf(s);
     if (R.st !== 'notice') return '침공 예고가 없습니다'; if (raidBlocked(s) || mainBlocked(s)) return '침공을 앞두고 있어 출발할 수 없습니다';
