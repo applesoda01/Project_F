@@ -811,6 +811,7 @@
   function rtEnd() { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt = null; rtClick = false; unglow(); hint(null); const t = t0(); if (t && t.sitSel) t.sitSel = null; }
   function rtStep(s, t) {   // 한 프레임: 지금 걸음을 보이거나 넘김
     if (!rt) return;
+    if (rt.key === 'D2' && !rt.wait && (Gm.raidView(s) || {}).st !== 'place') { rtEnd(); return; }   /* 174절 가 (V-38): 「시작」을 누른 뒤에는 세우기 안내의 남은 걸음과 말(「왔어요!…」)을 버림 */
     if (/^(A|B|C|D1)$/.test(rt.key)) { const v = Gm.raidView(s) || {}; if (v.st !== 'notice' || (root.Defense && root.Defense.on)) { if (!rt.wait) { if (v.st === 'notice' && root.Defense.viewOn && root.Defense.viewOn() && rt.steps.slice(rt.i).some(x => x.skip)) rtLast = { s, L: rt.steps.slice(rt.i).filter(x => x.say), key: rt.key };   /* 169절 ②: 「방어선 보기」로 판에 들어감 → 남은 말은 판에서 나온 뒤에 한 번 */ rtEnd(); } return; } }   // 코앞 · 방어전이 되면 앞의 토막은 거둠(㉱-7 · ㉲가 나오게)
     if (rt.wait) return;
     if (T.winOn || (root.UI.winUp && root.UI.winUp()) || (root.UI.dlgSince && root.UI.dlgSince() < 1.2)) { if (glowSel) unglow(); hint(null); rt.pt = null; rtClick = false; /* 167절 가-1: 거둔 동안의 누름은 셈하지 않음 */ if (t.sitSel) t.sitSel = null; return; }   /* 149절 다 · 대화가 막 닫혔으면 HUD가 제자리로 돌아올 때까지(1.2초 — 움직이는 단추를 밝히면 첫 누름이 빗나감: 사람처럼 두 판의 9주 「리퀘스트」) · 149절 다 (42-471 · 10-55의 9주): 이름 창 · 편지 · 승급 · 완료 카드가 떠 있으면 가리킴(반짝임 · 한 줄)을 거두고 기다림 — 닫으면 같은 걸음을 다시 밝힘(첫 누름이 먹게) */
