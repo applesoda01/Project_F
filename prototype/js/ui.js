@@ -740,6 +740,7 @@
   const swLine = (a, L, to) => `<span title="${esc(opNameFix(L.nm))}">${esc(`${josa(a.name, '은', '는')} ${L.k}에 예약되어 있습니다 — 누르면 ${L.k}에서 빠지고 ${josa(to, '을', '를')} 예약합니다`)}</span>`;
   function swToast(o) { for (const x of o.notes || []) toast(opNameFix(x), 'warn'); if (o.swap) toast(opNameFix(o.swap), 'grow'); }   /* 빠진 파티의 알림 → 바꾼 알림 */
   const isPrep = a => a.state === 'town' && !a.train && a.sub === 'prep';
+  const rsvLateTx = a => a && Gm.rsvEstT && Gm.rsvEstT(s, a) != null ? ' · 늦으면 예약이 취소되고 돈을 돌려받습니다' : '';   /* 190절 가: 돌아오는 때를 어림으로 센 사람(준비 중 · 원정 중)의 예약 줄 [임시 글] — 대비 의뢰는 「예약됨」 줄에만(예약 앞의 줄은 글이 목록의 폭을 넘음) */
   const rx7Away = (a, c, what) => { const pre = isPrep(a); return `${esc(josa(a.name, '은', '는'))} ${pre ? '원정을 떠날 준비 중' : Gm.rsvAwayTxt(s, a)}입니다 — ${c.hurt ? '나으면' : pre ? '다녀오면' : '돌아오면'} ${what}`; };   /* 167절 라 (V-37): 의뢰를 받고 떠날 준비 중인 사람은 [출발값] */
   function raidPageHtml(v) {
     const R = s.raid || {}, BPW = Gm.BPW(s), lead = rcfg('opLead') != null ? rcfg('opLead') : 4, pLead = rcfg('placeLead') != null ? rcfg('placeLead') : 30;
@@ -767,7 +768,7 @@
     OPK6.forEach((k, i) => {
       if (k === 'scout') {
         const out = (R.prep || []).find(p => p.kind === 'scout');
-        if (out && out.rsv) { const a = s.advs.find(x => x.id === out.aid); h += row(k, i, 'out rsv', `<em class="rx-out">예약됨</em><button class="bx-b" data-rx="cx:${out.id}">예약 취소</button>`, `${esc(josa(a ? a.name : '', '이', '가'))} 돌아오면 출발 · 가망 ${Math.round(out.p * 100)}% · ${out.cost}G 냄`); return; }   /* 163절 다 ④ */
+        if (out && out.rsv) { const a = s.advs.find(x => x.id === out.aid); h += row(k, i, 'out rsv', `<em class="rx-out">예약됨</em><button class="bx-b" data-rx="cx:${out.id}">예약 취소</button>`, `${esc(josa(a ? a.name : '', '이', '가'))} 돌아오면 출발 · 가망 ${Math.round(out.p * 100)}% · ${out.cost}G 냄${rsvLateTx(a)}`); return; }   /* 163절 다 ④ */
         if (out) { const a = s.advs.find(x => x.id === out.aid), back = Math.max(0, Math.ceil((out.until - s.tick) / BPW)); h += row(k, i, 'out', '<em class="rx-out">나가 있음</em>', `${esc(josa(a ? a.name : '', '이', '가'))} 가는 중 · ${back ? back + '주 뒤' : '곧'} 돌아옴 · 가망 ${Math.round(out.p * 100)}%`); return; }
         if (v.scout >= 3) { h += row(k, i, 'done', '<em class="rx-ok">✓ 해냄</em>', '3 / 3 · 다 알아냈습니다'); return; }
         const rw = v.scoutWhy; if (rw && !/모자랍니다|2건까지/.test(rw)) { h += row(k, i, 'no', `<em class="rx-why">${esc(rw)}</em>`, `${v.scout} / 3 · 다음에 알아낼 것: ${NEXT[v.scout + 1]}`); return; }
@@ -782,7 +783,7 @@
       const K = O && O.list.find(x => x.key === k); if (!K) { h += row(k, i, 'no', '<em class="rx-why">사전 작전이 꺼져 있습니다</em>', ''); return; }
       const fxs = z => `${opFxTxt(K.fx)} ${K.unit === '+' ? '+' + K.sizes[z].fx : '−' + K.sizes[z].fx + '%'}`;
       const out = (O.prep || []).find(p => p.key === k);
-      if (out && out.rsv) { h += row(k, i, 'out rsv', `<em class="rx-out">예약됨</em><button class="bx-b" data-rx="cx:${out.rsv}">예약 취소</button>`, `${esc(josa(out.who || '', '이', '가'))} 돌아오면 출발 · ${SZN[out.size]} · 가망 ${out.p}% · ${out.cost}G 냄`); return; }   /* 163절 다 ④ */
+      if (out && out.rsv) { h += row(k, i, 'out rsv', `<em class="rx-out">예약됨</em><button class="bx-b" data-rx="cx:${out.rsv}">예약 취소</button>`, `${esc(josa(out.who || '', '이', '가'))} 돌아오면 출발 · ${SZN[out.size]} · 가망 ${out.p}% · ${out.cost}G 냄${rsvLateTx(s.advs.find(x => x.id === out.aid))}`); return; }   /* 163절 다 ④ */
       if (out) { h += row(k, i, 'out', '<em class="rx-out">나가 있음</em>', `${esc(josa(out.who || '', '이', '가'))} 가는 중 · ${SZN[out.size]} · ${out.back ? out.back + '주 뒤' : '곧'} 돌아옴 · 가망 ${out.p}%`); return; }
       if (K.done) { const z = ((R.ops || {})[k] || {}).size || 0; h += row(k, i, 'done', '<em class="rx-ok">✓ 해냄</em>', `${fxs(z)} (${SZN[z]})`); return; }
       const failed = (R.olog || []).filter(o => o.key === k && !o.ok).pop(), fa = failed ? s.advs.find(x => x.id === failed.aid) : null;
@@ -2409,7 +2410,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const sk = lab && !lab.own ? k => Gm.trainRsvWhy(s, a.id, k, true) : null, canS = sk && !['hurt', 'away', 'off', 'taken'].includes(sk(TRAIN_KS[0]));   /* 170절 나: 바꾸기 */
     if (canS) line = swLine(a, lab, '수행');
     else if (lab) line = `${esc(josa(a.name, '은', '는'))} ${esc(lab.k)}에 예약되어 있습니다`;   /* 163절 라 [출발값] */
-    else if (away) line = rx7Away(a, {}, '수행을 시작합니다');
+    else if (away) line = rx7Away(a, {}, '수행을 시작합니다') + (isPrep(a) ? '' : rsvLateTx(a));   /* 190절 가: 준비 중(1박자)일 때는 줄이 606을 넘어 붙이지 않음 — 곧 「원정 중」이 되며 붙음 */
     const rb = a.alive && !a.trsv && !(lab && lab.own) && a.state !== 'injured' && TRAIN_KS.some(k => (lab ? sk(k) : away ? wk(k) : trWhy(a, k)) === 'raid');   /* 181절 나: 침공과 겹치는 수행은 막음 — 한 줄 + 단추 다섯 흐림 */
     if (rb) line = `${esc(josa(a.name, '은', '는'))} 지금 수행을 떠나면 침공의 날까지 돌아오지 못합니다 — 침공이 끝난 뒤에 보낼 수 있습니다`;   // [임시 글]
     let R = `<div class="tp7"><div class="t7pg"><div class="t7h">수행 <small>${train7Who(a)}</small></div>${line ? `<div class="t7ln${rb ? ' no' : ''}">${line}</div>` : ''}<div class="t7card">`;
