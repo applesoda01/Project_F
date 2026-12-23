@@ -867,7 +867,7 @@
   function rtPlace(v) {
     const X = v.lines, wait = !!X.wait, skyOn = !!(Gm.SKY2ON && Gm.SKY2ON(s)), skyW = skyOn && (v.waves || []).some(w => w.sky);
     const desc = ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
-    const ro = v.roster, nP = ro.filter(r => r.line != null).length, nOk = ro.filter(r => r.ready).length, none = !nOk;
+    const ro = v.roster, nP = ro.filter(r => r.line != null && r.ready).length, nX = ro.filter(r => r.line != null && !r.ready).length, naT = nX ? ` · 못 옴 ${nX}명` : '', nOk = ro.filter(r => r.ready).length, none = !nOk;
     if (rtSel != null && !ro.some(r => r.id === rtSel && r.ready)) rtSel = null;
     const why = id => Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음';
     const sk = r => { if (!SK2ON_()) return ''; const a = s.advs.find(x => x.id === r.id); if (!a) return ''; Gm.sk2Ensure(s, a); const N = Gm.SK2C(s).slots || 2, K = a.sk2 || [];
@@ -875,12 +875,13 @@
     const fv = r => r.fav ? '<span class="fv">유리</span>' : '';
     const row = r => { const no = !r.ready, put = r.line != null; return `<button class="rt-pp${put ? ' put' : ''}${rtSel === r.id ? ' on' : ''}${no ? ' no' : ''}" data-rtp="${r.id}" ${no ? 'disabled' : ''}><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv}</small>${fv(r)}<span class="sp"></span>${no ? `<small class="rt-why">${esc(why(r.id) || '그날 없음')}</small>` : sk(r) + (put ? `<span class="at">${r.line + 1}차</span>` : '')}</button>`; };
     const L = `<div class="rx-pg rt-L rt-pl">${rtHead(v, [`${wait ? '지금 옵니다' : v.left + '주 뒤'} · ${v.k + 1}번째 침공 · ${v.big ? '규모가 크다' : '규모가 작다'}`, v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))}` : '정찰하면 유리한 직업이 보입니다'])}
-      <div class="rt-sec"><b>모험가</b><small>유리한 사람부터 · 세운 ${nP}명 · 모두 ${ro.length}명</small></div><div class="rt-ros">${ro.map(row).join('')}</div><span class="rt-sp"></span>
+      <div class="rt-sec"><b>모험가</b><small>유리한 사람부터 · 세운 ${nP}명${naT} · 모두 ${ro.length}명</small></div><div class="rt-ros">${ro.map(row).join('')}</div><span class="rt-sp"></span>
       <div class="rt-mut">${none ? '그날 설 수 있는 모험가가 없습니다' : '사람을 누르고 → 세울 칸을 누릅니다 · 선에 선 사람을 누르면 빠집니다'}</div>${wait ? '' : '<i class="bk-earmk" hidden data-ear="rdplace" data-to="침공 준비로"></i>'}</div>`;
     const showN = !!X.brk && nP > 0, sel = rtSel != null ? ro.find(r => r.id === rtSel) : null;
     const reach = r => { if (!skyOn || r.line !== 2 || !Gm.sky2Reach) return ''; const a = s.advs.find(x => x.id === r.id), k = a ? Gm.sky2Reach(s, a) : null, T = { ok: ['닿음', '#3d6b2c'], skill: ['스킬로만', '#9a6a1c'], half: ['일반은 일부', '#9a6a1c'], none: ['닿지 않음', '#9a3b26'] }[k]; return T ? ` <span style="color:${T[1]}">· ${T[0]}</span>` : ''; };
     const ln = L2 => { const on = ro.filter(r => r.line === L2); let tg = !!(sel && sel.line !== L2 && on.length < X.max);
-      const slots = Array.from({ length: X.max }, (_, k) => { const r = on[k]; if (r) return `<button class="sl in" data-rtx="${r.id}" title="누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv} ${fv(r)}${reach(r)}</small></button>`; if (tg) { tg = false; return `<button class="sl tg" data-rtl="${L2}">여기에 세움</button>`; } return '<span class="sl em">빈 칸</span>'; }).join('');
+      const slots = Array.from({ length: X.max }, (_, k) => { const r = on[k]; if (r && !r.ready) return `<button class="sl in na" data-rtx="${r.id}" title="${esc(((v.absent || []).find(x => x.id === r.id) || {}).why || '그날 없음')} · 누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>못 옴</small></button>`;   /* 184절 가 (V-42): 자리는 그대로 · 나으면 다시 섬 [임시 글] */
+        if (r) return `<button class="sl in" data-rtx="${r.id}" title="누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv} ${fv(r)}${reach(r)}</small></button>`; if (tg) { tg = false; return `<button class="sl tg" data-rtl="${L2}">여기에 세움</button>`; } return '<span class="sl em">빈 칸</span>'; }).join('');
       const b = showN ? X.brk[L2] : null, pc = b == null ? '' : `<span class="pc ${b >= 60 ? 'hi' : b >= 30 ? 'mid' : 'lo'}">뚫릴 확률 ${b}%</span>`;
       return `<div class="rt-ln"><div class="t"><b>${esc(X.names[L2])}</b><small>${desc[L2]}</small>${pc}</div><div class="slots">${slots}</div></div>`; };
     const D = X.dist, od = showN && D ? `<div class="rt-od2"><div class="od"><b>대비도</b><span class="bar3"><u style="width:${D.full}%;background:#7d9a4e"></u><u style="width:${D.narrow}%;background:#d8b04a"></u><u style="width:${D.lose}%;background:#9a3b26"></u></span></div><div class="lg"><span><i style="background:#7d9a4e"></i>마을이 안 다치고 이김 ${D.full}%</span><span><i style="background:#d8b04a"></i>마을이 다치고 이김 ${D.narrow}%</span><span><i style="background:#9a3b26"></i>짐 ${D.lose}%</span></div></div>`
@@ -888,7 +889,7 @@
     const bw = wait && !none && !nP ? '한 명 이상 세워야 시작할 수 있습니다' : null;
     const R = `<div class="rx-pg rt-R rt-pl"><div class="rt-sec rt-h17"><b>방어선에 세우기</b><small>선마다 ${X.max}명까지 · 한 사람은 한 선에만</small><span class="rt-sp"></span>${wait ? '<span class="rt-note">몬스터가 코앞입니다</span>' : ''}</div>
       <div class="rt-lns">${[0, 1, 2].map(ln).join('')}</div>${od}<span class="rt-sp"></span>
-      <div class="rt-bt"><button class="bx-b" data-rtauto="1" ${none || !X.open ? 'disabled' : ''}>알아서 세우기</button><span class="rt-mut">세운 ${nP}명 · 남은 ${Math.max(0, nOk - nP)}명</span>${wait ? `${bw ? `<span class="rx-why">${bw}</span>` : ''}<button class="bx-b go rt-go" data-rpbegin="1" ${bw ? `disabled title="${bw}"` : ''}>${none ? '그대로 맞음' : '시작'}</button>` : ''}</div></div>`;
+      <div class="rt-bt"><button class="bx-b" data-rtauto="1" ${none || !X.open ? 'disabled' : ''}>알아서 세우기</button><span class="rt-mut">세운 ${nP}명${naT} · 남은 ${Math.max(0, nOk - nP)}명</span>${wait ? `${bw ? `<span class="rx-why">${bw}</span>` : ''}<button class="bx-b go rt-go" data-rpbegin="1" ${bw ? `disabled title="${bw}"` : ''}>${none ? '그대로 맞음' : '시작'}</button>` : ''}</div></div>`;
     return { L, R };
   }
   function raidTabHtml() {
@@ -2906,7 +2907,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     h += `<div class="acd-h"><div class="acd-pc"><div class="ux-portrait sm${starCls(a)}"><i style="${faceStyle(a, 104, 250, 56)}"></i>${buffIco(a, 2)}</div><b>Lv ${a.lv}</b></div>`
       + `<div class="acd-c r1">${titleDD(a)}</div><div class="acd-wal r1" title="모험가 소지금 (식사·물약·장비 구매에 씀)">소지금<i></i><b>${fmt(Math.round(a.wallet || 0))}G</b></div>`
       + `<div class="acd-c acd-nm r2"><b class="anm">${a.name}</b>${starTag(a)}<span class="cl">${STAGE[a.stage]} ${path}</span></div>`
-      + `<div class="acd-c r3">${stTag(a)}</div><div class="acd-c acd-trs av-trt r4">${tr('모험심', Gm.RISK[a.risk], TRAIT_TXT.risk[a.risk])}${tr('소비', Gm.SPEND[a.spend], TRAIT_TXT.spend[a.spend])}${tr('사교', Gm.SOCIAL[a.social], TRAIT_TXT.social[a.social])}</div>`
+      + `<div class="acd-c r3">${stTag(a)}</div><div class="acd-c acd-trs av-trt r4${(Gm.RISK[a.risk] + Gm.SPEND[a.spend] + Gm.SOCIAL[a.social]).length > 6 ? ' tt' : ''}">${tr('모험심', Gm.RISK[a.risk], TRAIT_TXT.risk[a.risk])}${tr('소비', Gm.SPEND[a.spend], TRAIT_TXT.spend[a.spend])}${tr('사교', Gm.SOCIAL[a.social], TRAIT_TXT.social[a.social])}</div>`
       + `<div class="acd-bars">${bars}</div></div>`;
     /* 다. 까닭 + 단추 — 까닭(또는 좋아하는 선물)은 「선물」 단추의 위 · 사이 18 */
     const gfOff = Gm.giftGive && a.state !== 'town', gfId = gfOff ? ((Gm.GIFTS || []).find(g => ((s.gifts || {})[g.id] || 0) > 0) || (Gm.GIFTS || [])[0] || {}).id : null;

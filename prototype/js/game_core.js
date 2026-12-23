@@ -4786,7 +4786,8 @@
     const P = s.raid.place || {}, n = Object.keys(P).filter(id => P[id] === L && +id !== aid).length; if (n >= RLV(s, 'lineMax', 4)) return `한 선에는 ${RLV(s, 'lineMax', 4)}명까지입니다`;
     return null;
   }
-  function raidPlace(s, aid, L) { const why = raidPlaceWhy(s, aid, L); if (why) return { ok: false, why }; const P = s.raid.place = s.raid.place || {}; if (L == null) delete P[aid]; else P[aid] = L; s.raid.odds = raidPredict(s); return { ok: true }; }   /* 세울 때마다 대비도를 다시 셈 */   // 한 사람은 한 선에만 (옮기면 바뀜)
+  function raidPlace(s, aid, L) { const off = L == null && s.raid && (s.raid.place || {})[aid] != null && raidPlaceOpen(s);   /* 184절 가 (V-42): 세워 둔 사람은 못 오게 되었어도 뺄 수 있음 */
+    const why = off ? null : raidPlaceWhy(s, aid, L); if (why) return { ok: false, why }; const P = s.raid.place = s.raid.place || {}; if (L == null) delete P[aid]; else P[aid] = L; s.raid.odds = raidPredict(s); return { ok: true }; }   /* 세울 때마다 대비도를 다시 셈 */   // 한 사람은 한 선에만 (옮기면 바뀜)
   function raidBegin(s) { const R = s.raid; if (!R || R.st !== 'place') return { ok: false, why: '배치를 기다리는 침공이 없습니다' }; if (!raidPlacedN(s) && raidDefs(s, true).length) return { ok: false, why: '한 명 이상 세워야 시작할 수 있습니다' }; raidStart(s); return { ok: true, empty: !raidPlacedN(s) }; }   // 42-229: 「시작」 · 112-1 (M-16): 세울 수 있는 사람이 0명이면 아무도 서지 않은 채 시작 — 봇의 길(raidRun)과 같은 규칙으로 「피해」
   function raidAutoPlace(s, defs, C) {   // [임시] 화면이 없는 판: 유리한 직업을 3차부터, 나머지를 1차 → 2차 → 3차로 고르게(선마다 lineMax명까지)
     const M = RLV(s, 'lineMax', 4), L = [[], [], []], fav = defs.filter(a => C.fav && C.fav.includes(a.core)).sort((x, y) => y.lv - x.lv), rest = defs.filter(a => !fav.includes(a)).sort((x, y) => y.lv - x.lv), P = {};
