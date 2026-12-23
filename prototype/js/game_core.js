@@ -2997,6 +2997,7 @@
     const T = Math.ceil(Math.max(...P.map(a => a.lob.t)) - 1e-9), sh = T - x.startT;
     x.goT = T; x.startT = T; x.deadT += sh; x.back = Math.floor(x.deadT / BPW(s));
   }
+  const lobServer = (s, eid) => s.advs.some(b => b.lob && [b.lob.cur].concat(b.lob.run).some(z => z && z.k === 'serve' && z.eid === eid));   // 186절: 이 응대를 맡은 사람이 아직 로비에 있는가
   function lobStepAll(s) {   // 박자마다: 끝난 단계를 마치고 다음 단계를 시작 — 응대의 줄이 풀리면 다시(더 움직일 것이 없을 때까지)
     const T = s.tick, D = lobS(s).desk; let moved = true, guard = 0;
     while (moved && guard++ < 50) {
@@ -3005,7 +3006,8 @@
         for (let g = 0; g < 40; g++) {
           if (L.cur) {
             if (L.cur.k === 'serve' && L.cur.t1 == null) { const e = D.q.find(z => z.id === L.cur.eid); if (e && e.t1 != null) L.cur.t1 = e.t1; }
-            if (L.cur.k === 'waitFor' && L.cur.t1 == null) { const e = D.q.find(z => z.id === L.cur.eid); if (e && e.t1 != null) L.cur.t1 = Math.max(L.cur.t0, e.t1); }
+            if (L.cur.k === 'waitFor' && L.cur.t1 == null) { const e = D.q.find(z => z.id === L.cur.eid); if (e && e.t1 != null) L.cur.t1 = Math.max(L.cur.t0, e.t1);
+              else if (!e && TV7(s) && !lobServer(s, L.cur.eid)) L.cur.t1 = Math.max(L.cur.t0, T); }   /* 186절 (1호-18 ㉡ · V-43 · 42-566): 보고할 대표가 떠났으면(수행 · 정찰 · 작전) 그 자리에서 마친 것으로 — V7의 판에서만 */
             if (L.cur.t1 == null || L.cur.t1 > T) break;
             lobEnd(s, a); moved = true;
           }
