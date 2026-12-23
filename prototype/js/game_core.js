@@ -4441,7 +4441,7 @@
     { name: '망령', foe: '망령', boss: '우두머리 망령', fav: [2, 3], sd: 'wraith', bsd: 'wraithboss' }];
   const raidOf = s => (s.raid = s.raid || { k: 0, st: 'wait', at: null, base: null, nw: null, n: 0, scout: 0, prep: [], res: [], inv: [], odds: null });   // st: wait → notice → live → (다음 침공의 wait | done)
   const raidBlocked = s => { const R = s.raid; return !!(R && R.st === 'notice' && R.at - s.week <= (RC(s).block != null ? RC(s).block : 1)); };   // 침공 1주 전: 모든 출발 금지
-  function raidCfg(s, k, n) {   // 그 침공의 표 — 끝 침공의 MAIN_CFG에서 차례 · 배율 · 유리한 직업만 바꿈 [임시 — 차례의 표]
+  function raidCfg(s, k, n) { if (RTON(s)) return rtCfg(s, k, n);   /* 187절 */   // 그 침공의 표 — 끝 침공의 MAIN_CFG에서 차례 · 배율 · 유리한 직업만 바꿈 [임시 — 차례의 표]
     const R = raidOf(s), C = RC(s); k = k != null ? k : R.k; n = n != null ? n : R.n; const K = RAID_K[k] || RAID_K[0], sc = (C.scale || [1, 1, 1])[k] || 1, bh = C.bossHp != null ? C.bossHp : 5, ba = C.bossAtk != null ? C.bossAtk : 3;
     const W = [{ mon: 'mon_04', n: Math.max(1, n), hp: sc, atk: sc, name: K.foe }, { mon: 'mon_04', n: Math.max(1, Math.round(n * 1.5)), hp: sc, atk: sc, name: K.foe }, { mon: 'mon_05', n: 1, hp: sc * bh, atk: sc * ba, boss: true, name: K.boss }];
     if (K.sd) { W[0].sd = W[1].sd = K.sd; W[2].sd = K.bsd; }
@@ -4474,7 +4474,7 @@
   function raidOddsBeat(s, R) {   // 112-5 (결정 42-269): 「세울 수 있는 사람」의 묶음이 바뀐 박자(떠남 · 돌아옴 · 다침 · 정찰)에도 대비도를 다시 셈 — 주가 바뀔 때는 raidWeekly가 셈
     const k = raidDefKey(s); if (R.dk == null) { R.dk = k; return; } if (R.dk === k) return; R.dk = k; R.odds = raidPredict(s); }
   function raidPredict(s, n) {   // 그 침공을 지금의 길드로 n번 모의한 승률 — 게임 난수(s.R)를 쓰지 않음 (mainPredict의 꼴)
-    if (!COMBAT) return 0; const defs = raidDefs(s, true); if (!defs.length) return 0; const C = raidCfg(s);
+    if (!COMBAT) return 0; if (RTON(s)) return rtPredict(s, n);   /* 187절 */ const defs = raidDefs(s, true); if (!defs.length) return 0; const C = raidCfg(s);
     let a = (((s.seed >>> 0) ^ 0x2A1D5EED) + s.week * 7919) >>> 0, win = 0;
     const R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
     if (C.lines) { const P = raidPredLines(s, n, R); raidOf(s).pred = P; return P.win; }   /* 109절 4: 방어선의 싸움으로 모의 */
@@ -4489,7 +4489,7 @@
       const due = R.k === 0 ? s.week + 1 >= (C.first != null ? C.first : 16) - lead && aliveAdvs(s).length >= (C.need != null ? C.need : 5) : s.week >= R.at - lead;   // 첫 침공의 문턱: 등록 모험가 need명 — 모자라면 예고가 미뤄짐
       if (due) {
         R.st = 'notice'; R.nw = s.week; if (RLV(s, 'trapNeed', 0)) R.trapN = 0;   /* 126절 마: 예고마다 새로 셈 */ if (R.k === 0) { R.at = s.week + lead; R.base = R.at; }
-        R.n = aliveAdvs(s).length; R.prep = []; R.seen = false;
+        R.n = aliveAdvs(s).length; R.prep = []; R.seen = false; if (RTON(s)) rtNotice(s, R);   /* 187절 라: 네 방향의 어려움 · 우두머리를 시드로 */
         const inv = R.inv.length ? R.inv.reduce((t, v) => t + v, 0) / R.inv.length : 0; R.scout = PLON(s) && R.inv.length && inv >= (C.scoutFree != null ? C.scoutFree : 3) ? 1 : 0;   // [임시] 조사를 많이 편성한 길드는 단계 1에서
         log(s, `${R.at - s.week}주 뒤 마을에 몬스터가 몰려온다는 소문이 돕니다. 무엇이 오는지는 아직 모릅니다.${R.scout ? ' (조사를 꾸준히 한 덕에 상대를 미리 압니다)' : ''}`, 'main');   // [임시 글]
       }
@@ -4502,13 +4502,13 @@
     }
     R.odds = raidPredict(s); R.dk = raidDefKey(s);   // 대비도 — 주가 바뀔 때 다시 셈 · 112-5: 그때의 사람 묶음
   }
-  function raidStart(s) {   // 화면에서 보는 침공 (끝 침공의 mainStart와 같은 꼴)
+  function raidStart(s) { if (RTON(s)) { const w = raidOf(s).st === 'place'; rtRaid(s); if (w) stepWeekTail(s); return; }   /* 187절: 싸움터의 화면은 다음 절 — 그 자리에서 끝까지 셈 */   // 화면에서 보는 침공 (끝 침공의 mainStart와 같은 꼴)
     if (RC(s).lines) { const R = raidOf(s); R.st = 'live'; R.run = raidLineRun(s, raidPlaceFor(s)); log(s, `${raidCfg(s).kind.name}가 숲에서 나타났습니다! 방어선 셋에 ${R.run.ids.length}명이 섭니다.`, 'main'); return; }   /* 109절 [임시 글] */
     const R = raidOf(s), defs = reqSorted(raidDefs(s));
     R.st = 'live'; R.run = { ids: defs.map(a => a.id), wave: 0, castle: 0, down: [], hp: {}, dn: {}, pots: {}, bought: 0, segs: null };
     log(s, `${raidCfg(s).kind.name}가 마을로 쳐들어옵니다! 모험가 ${defs.length}명이 다리를 지킵니다.`, 'main');   // [임시 글]
   }
-  function raidRun(s) {   // 자동 처리(봇 · 재는 도구): 한 번에 끝까지
+  function raidRun(s) { if (RTON(s)) return rtRaid(s);   /* 187절 */   // 자동 처리(봇 · 재는 도구): 한 번에 끝까지
     if (RC(s).lines) { const R = raidOf(s); R.st = 'live'; R.run = raidLineRun(s, raidPlaceFor(s)); let g = 0; while (R.st === 'live' && g++ < 10) raidLineNext(s, true); return; }   /* 109절: 방어선 셋으로 한 번에 */
     const C = raidCfg(s), defs = raidDefs(s), r = mainFight(s, defs, s.R, C);
     if (r.U) for (const u of r.U) hpBack(s, u.a, u.hp, u.maxHp, u.mp, u.maxMp, u.down);
@@ -4517,10 +4517,11 @@
   function raidFinish(s, defs, win, wave, down, castle) {   // 107절 2: 완승 · 신승 · 피해
     const R = raidOf(s), C = RC(s), K = raidCfg(s), dead = battleHurt(s, defs, win, down, K, K.title);
     const kind = win ? (castle ? 'narrow' : 'full') : 'lose', res = { k: R.k, week: s.week, kind, name: K.kind.name, win, wave, castle, down: down.size, n: defs.length, gold: 0, fame: 0, trust: 0, pop: 0, dead };
-    if (R.run && R.run.lines) res.lines = raidLineSum(s, R.run);   /* 109절 4: 선마다 한 줄 · 방책 · 마을의 남은 내구 */
+    if (R.run && R.run.rt) { res.lines = R.run.sum; res.rt = R.run.rt; }   /* 187절 */ else if (R.run && R.run.lines) res.lines = raidLineSum(s, R.run);   /* 109절 4: 선마다 한 줄 · 방책 · 마을의 남은 내구 */
     if (kind === 'full') { res.gold = C.winGold != null ? C.winGold : 300; res.fame = C.winFame != null ? C.winFame : 3; res.trust = C.winTrust != null ? C.winTrust : 2; }
     else if (kind === 'narrow') res.gold = C.narrowGold != null ? C.narrowGold : 150;
     else { res.pop = Math.floor(s.pop * (C.popLoss != null ? C.popLoss : 0.05)); s.pop -= res.pop; }
+    if (K.reward != null && K.reward !== 1) for (const k of ['gold', 'fame', 'trust']) res[k] = Math.round(res[k] * K.reward);   /* 187절 라 (42-550): 어려움에 따라 왕궁의 금 · 명성 · 신뢰 */
     if (res.gold) { s.gold += res.gold; s.month.reqIn = (s.month.reqIn || 0) + res.gold; (s.month.reqs = s.month.reqs || []).push({ n: K.title, g: res.gold }); }
     if (res.fame) s.fame = (s.fame || 0) + res.fame; if (res.trust) s.trust = Math.min(100, s.trust + res.trust);
     log(s, kind === 'full' ? `${K.kind.name}를 다리 앞에서 막아 냈습니다! 완승 — 왕궁이 ${res.gold}G · 명성 +${res.fame} · 신뢰 +${res.trust}를 내렸습니다.` : kind === 'narrow' ? `영주의 성까지 밀렸지만 ${K.kind.name}를 막아 냈습니다. 신승 — 왕궁이 ${res.gold}G를 내렸습니다.` : `${K.kind.name}를 막지 못했습니다. 마을이 피해를 입어 인구 −${res.pop}명.`, 'main');   // [임시 글]
@@ -4528,6 +4529,7 @@
     for (const p of R.prep) { const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train; }
     if (ROPS(s)) res.ops = Object.keys(R.ops || {}).filter(k => R.ops[k].done).map(k => OPS[k].name);   /* 110절 3: 「잘된 것」의 재료 */
     for (const p of R.prep) { const a = s.advs.find(x => x.id === p.aid); if (a && a.train && a.train.k === 'scout') delete a.train; }
+    if (K.rt) { log(s, rtLordLine(s), 'main'); delete R.rt; }   /* 187절 라: 막지 않은 세 방향 */
     delete R.run; R.result = res; R.res.push(res); R.k++; R.prep = []; R.scout = 0; R.odds = null; R.n = 0; if (R.ops) R.ops = {}; if (R.olog) R.olog = [];   /* 110절: 끈 판의 상태 모양은 그대로 */
     const cnt = C.count != null ? C.count : 3; if (R.k >= cnt) R.st = 'done'; else { R.st = 'wait'; R.at = R.base + R.k * (C.gap != null ? C.gap : 16); }   // 다시 도전 없음 — 다음 침공은 첫째의 날에서 gap주마다
   }
@@ -4758,7 +4760,7 @@
   const ftVal = (s, id, lv) => { const L = lv != null ? lv : ftLv(s, id); return L > 0 ? (ftArr(s, FT_KEY[id])[L - 1] || 0) : 0; };   // 망루 = 피해 배율의 덧 · 방책 · 방벽 = 내구의 덧
   const barMaxOf = s => RLV(s, 'barHp', 100) + ftVal(s, 'ft_bar'), townMaxOf = s => RLV(s, 'townHp', 100) + ftVal(s, 'ft_wall');
   function ftWhy(s, id) {   // 사지 못하는 까닭 한 줄 (null이면 삼)
-    if (!FTON(s) || !FT_NAME[id]) return '지금은 지을 수 없습니다'; const R = s.raid, lv = ftLv(s, id);
+    if (!FTON(s) || !FT_NAME[id]) return '지금은 지을 수 없습니다'; if (id === 'ft_tower' && RTON(s)) return '망루는 건설 자리에 짓습니다';   /* 187절 마 [임시 글] */ const R = s.raid, lv = ftLv(s, id);
     if (R && (R.st === 'place' || R.st === 'live')) return '방어전 중에는 지을 수 없습니다';
     if (lv >= 3) return '더 올릴 수 없습니다'; const c = ftArr(s, 'cost')[lv]; if (s.gold < c) return `${Math.ceil(c - s.gold)}G 모자랍니다`; return null;
   }
@@ -4776,7 +4778,7 @@
   }
   function ftBot(s) {   // 봇(도구용): 예고가 떠 있고 금고가 (값 + botSpare)을 넘으면 한 주에 하나 — 낮은 레벨부터 · 같으면 방벽 → 방책 → 망루 [임시]
     if (!FTON(s) || !s.raid || s.raid.st !== 'notice') return; const F = s.fort = s.fort || {}; if (F.botW === s.week) return; const spare = FTC(s).botSpare != null ? FTC(s).botSpare : 200;
-    const id = ['ft_wall', 'ft_bar', 'ft_tower'].filter(k => ftLv(s, k) < 3).sort((x, y) => ftLv(s, x) - ftLv(s, y))[0]; if (!id) return;
+    const id = ['ft_wall', 'ft_bar', 'ft_tower'].filter(k => ftLv(s, k) < 3 && !(k === 'ft_tower' && RTON(s))).sort((x, y) => ftLv(s, x) - ftLv(s, y))[0]; if (!id) return;
     if (s.gold > ftArr(s, 'cost')[ftLv(s, id)] + spare && ftBuy(s, id).ok) F.botW = s.week;
   }
   const raidPlacedN = s => { const P = (s.raid && s.raid.place) || {}, ok = new Set(raidDefs(s, true).map(a => a.id)); return Object.keys(P).filter(id => ok.has(+id)).length; };
@@ -4870,6 +4872,83 @@
       fixNeed: RLV(s, 'barFixMat', 4), fixGot: s.mats.mat_hunt_F || 0, fixAdd: RLV(s, 'barFix', 30), fixNo: barFixNo(s, run),   /* 122절 가-4 */
       next: nx ? { name: nx.name, n: nx.n, boss: !!nx.boss, sky: (R.scout || 0) >= 2 ? !!nx.sky : null } : null };
   }
+  // ---------- 187절 침공의 새 규칙 (결정 42-546 ~ 42-571) — 스위치 raid,rt [임시 이름] · 0이면 아래의 어느 줄도 타지 않음 · ?v7=1도 켜지 않음(화면이 다음 절) ----------
+  //   싸움의 셈은 combat.js의 CB.RT(0.1초 박자) · 여기는 떼 · 방향 · 건물 · 봇 · 끝의 처리. 값은 balance.csv의 rt,… [출발값]
+  const RTV = s => Object.assign({}, (GD.balance || {}).rt || {}, s.cfg.rt || {}), RTON = s => !!(RC(s).rt && RC(s).lines && RON(s) && CB.RT);
+  const RT_DIR = ['북', '동', '남', '서'], RT_DIFF = ['쉬움', '보통', '어려움', '매우 어려움'];
+  const RT_HERD = [   // 다. 네 방향의 떼(42-565 · 42-567) — 무리 셋(둘이면 반씩) · 우두머리는 침공마다 하나
+    { name: '숲의 짐승', w: [['들개'], ['늑대', '들개'], ['멧돼지', '늑대']], boss: ['우두머리 늑대', '숲의 흑곰', '엄니 대장', '외눈 들개'] },
+    { name: '바위 언덕과 하늘', w: [['까치', '돌슬라임'], ['박쥐', '돌슬라임'], ['박쥐', '까치']], boss: ['우두머리 박쥐', '큰부리까마귀'] },   // [임시 이름]
+    { name: '늪과 무덤', w: [['슬라임'], ['슬라임', '망령'], ['망령']], boss: ['우두머리 망령', '마석 슬라임', '천 년 거북'] },
+    { name: '길의 무리', w: [['도적'], ['고블린', '도적'], ['산적', '고블린']], boss: ['산적 두목', '고블린 대장', '그림자 도적'] }];
+  const RT_TR = { '들개': 'fast', '늑대': 'fast', '도적': 'fast', '박쥐': 'fly', '까치': 'fly', '우두머리 박쥐': 'fly', '큰부리까마귀': 'fly', '망령': 'half', '우두머리 망령': 'half', '멧돼지': 'hard', '돌슬라임': 'hard', '산적': 'hard' };   // 특성 — 모든 우두머리는 단단함이 함께
+  const rtRng = (a) => { a = a >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+  const rtSeed = (s, k, m) => ((s.seed >>> 0) ^ Math.imul(k + 1, 0x9E3779B1) ^ m) >>> 0;   // 침공마다의 제 난수 — 게임 난수(s.R)를 쓰지 않음(방향 · 지원이 달라도 그 뒤의 판이 흔들리지 않게)
+  function rtDeal(s, k) {   // 라: 어려움 넷을 네 방향에 하나씩 섞음 · 방향마다 우두머리
+    const r = rtRng(rtSeed(s, k, 0x187A)), V = RTV(s), d = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return { diff: V.diff > 0 ? [0, 1, 2, 3].map(() => V.diff - 1) : d, boss: RT_HERD.map(H => Math.floor(r() * H.boss.length)), dir: null };
+  }
+  function rtNotice(s, R) { R.rt = rtDeal(s, R.k); }
+  const rtOf = s => { const R = raidOf(s); return R.rt || rtDeal(s, R.k); };
+  const rtDirDef = (s, X) => { const V = RTV(s); return V.dir > 0 ? V.dir - 1 : Math.max(0, X.diff.indexOf(1)); };   // 정해 주지 않으면 「보통」인 방향
+  const rtDir = s => { const X = rtOf(s); return X.dir != null ? X.dir : rtDirDef(s, X); };
+  function rtPick(s, d) {   // 예고 때 한 번 — 고른 뒤에는 바꾸지 못함
+    const R = s.raid; if (!RTON(s) || !R || R.st !== 'notice' || !R.rt) return { ok: false, why: '고를 침공이 없습니다' }; if (R.rt.dir != null) return { ok: false, why: '이미 골랐습니다' }; if (!(d >= 0 && d < 4)) return { ok: false, why: '없는 방향입니다' };
+    R.rt.dir = d; log(s, `${RT_DIR[d]}쪽을 맡기로 했습니다 — ${RT_HERD[d].name} · ${RT_DIFF[R.rt.diff[d]]}.`, 'main'); return { ok: true }; }   // [임시 글]
+  const rtLordLine = s => { const d = rtDir(s); return `${RT_DIR.filter((x, i) => i !== d).join(' · ')}쪽은 영주의 군이 막아 냈습니다.`; };   // [임시 글]
+  function rtCfg(s, k, n) {   // 그 침공의 표 — raidCfg의 꼴(제목 · 떼 · 무리)에 어려움을 곱함
+    const R = raidOf(s), C = RC(s), V = RTV(s); k = k != null ? k : R.k; n = n != null ? n : R.n; const X = rtOf(s), d = rtDir(s), H = RT_HERD[d], df = X.diff[d], sc = (C.scale || [1, 1, 1])[k] || 1, mN = V.diffMul[df], M4 = (GD.content.monsters || []).find(m => m.id === 'mon_04'), M5 = (GD.content.monsters || []).find(m => m.id === 'mon_05');
+    const O = R.ops || {}, E = (key, dv) => O[key] && O[key].done ? (opArr(s, key, dv)[O[key].size] || 0) : 0, nest = E('opNest', [0.08, 0.15, 0.25]), van = E('opVan', [0.15, 0.3, 0.5]), weak = E('opWeak', [0.1, 0.2, 0.35]);   // 사전 작전은 지금의 뜻 그대로
+    const W = H.w.map((names, i) => ({ names, name: names.join(' · '), n: Math.max(1, Math.round(n * V.count[i] * mN * (1 - nest) * (i === 0 ? 1 - van : 1))), hp: M4.hp * sc * V.hpShare[i] * mN, atk: M4.atk * sc }));
+    const bn = H.boss[X.boss[d]]; W.push({ names: [bn], name: bn, n: 1, boss: true, hp: M5.hp * sc * (C.bossHp != null ? C.bossHp : 5) * mN * (1 - weak), atk: M5.atk * sc * (C.bossAtk != null ? C.bossAtk : 3) });
+    return Object.assign({}, MAIN_CFG, { waves: W, foeScale: 1, fav: null, title: `작은 침공 「${H.name}」`, kind: { name: H.name, foe: H.w[0][0], boss: bn }, lines: true, rt: true, dir: d, diff: df, reward: V.reward[df] });
+  }
+  function rtFoes(W, V) {   // 무리 하나 → 적의 줄 (둘이면 번갈아)
+    return Array.from({ length: W.n }, (_, i) => { const nm = W.names[i % W.names.length], tr = RT_TR[nm] || null, fly = tr === 'fly', c = W.boss ? 3 : fly ? 2 : tr === 'fast' ? 0 : 1;
+      return { name: nm, hp: W.hp, atk: W.atk, boss: !!W.boss, fly, half: tr === 'half', hard: tr === 'hard' || !!W.boss, def: V.hardDef, sp: V.foeSp[c], cd0: V.foeCd[c] }; }); }
+  // 마. 건설 자리 일곱: s.rtb = { 자리: { id, lv, paid } } — 켠 판에서 처음 지을 때 만듦
+  const RT_B = { tower: { name: '망루', cost: 'towerCost' }, mage: { name: '마법탑', cost: 'mageCost' }, trap: { name: '가시 함정', cost: 'trapCost' }, heal: { name: '치유소', cost: 'healCost' } }, RT_BK = ['tower', 'mage', 'trap', 'heal'];   // [임시 이름]
+  const rtLvCap = s => Math.min(3, (s.grade || 0) + 1);   // 42-569: F급 Lv 1 · E급 Lv 2 · D급 이상 Lv 3
+  const rtCost = (s, id, lv) => RTV(s)[RT_B[id].cost][lv - 1], RT_LOCK = s => s.raid && (s.raid.st === 'place' || s.raid.st === 'live');
+  function rtBuildWhy(s, slot, id) {   // 짓기(빈 자리) · 올리기(id 없음) — null이면 됨 [임시 글]
+    if (!RTON(s)) return '지금은 지을 수 없습니다'; if (!(slot >= 0 && slot < 7)) return '없는 자리입니다'; if (RT_LOCK(s)) return '방어전 중에는 지을 수 없습니다'; const X = (s.rtb || {})[slot];
+    if (id != null) { if (!RT_B[id]) return '없는 건물입니다'; if (X) return '이미 건물이 있습니다'; } else { if (!X) return '빈 자리입니다'; if (X.lv >= 3) return '더 올릴 수 없습니다'; if (X.lv >= rtLvCap(s)) return `길드 등급이 모자랍니다 (지금은 Lv ${rtLvCap(s)}까지)`; }
+    const c = rtCost(s, id != null ? id : X.id, id != null ? 1 : X.lv + 1); return s.gold < c ? `${Math.ceil(c - s.gold)}G 모자랍니다` : null; }
+  function rtBuild(s, slot, id) {
+    const why = rtBuildWhy(s, slot, id); if (why) return { ok: false, why }; const S = s.rtb = s.rtb || {}, X = S[slot] || (S[slot] = { id, lv: 0, paid: 0 }), c = rtCost(s, X.id, X.lv + 1), nm = RT_B[X.id].name;
+    s.gold -= c; X.lv++; X.paid += c; s.month.build = (s.month.build || 0) - c; (s.month.builds = s.month.builds || []).push({ f: `${nm} Lv ${X.lv}`, c });
+    log(s, X.lv === 1 ? `건설 자리 ${slot + 1}에 ${nm}${J(nm, '을', '를').slice(nm.length)} 세웠습니다. (${c}G)` : `건설 자리 ${slot + 1}의 ${nm}${J(nm, '을', '를').slice(nm.length)} Lv ${X.lv}${X.lv === 3 ? '으로' : '로'} 올렸습니다. (${c}G)`, 'build'); return { ok: true, lv: X.lv, cost: c }; }   // [임시 글]
+  function rtRaze(s, slot) {   // 허물기: 지은 값(올린 값까지)의 절반
+    const X = (s.rtb || {})[slot]; if (!RTON(s) || !X) return { ok: false, why: '허물 건물이 없습니다' }; if (RT_LOCK(s)) return { ok: false, why: '방어전 중에는 허물 수 없습니다' }; const back = Math.floor(X.paid * RTV(s).raze), nm = RT_B[X.id].name;
+    delete s.rtb[slot]; s.gold += back; s.month.build = (s.month.build || 0) + back; log(s, `건설 자리 ${slot + 1}의 ${nm}${J(nm, '을', '를').slice(nm.length)} 허물었습니다. (${back}G를 돌려받음)`, 'build'); return { ok: true, back }; }   // [임시 글]
+  function rtBot(s) {   // 봇: 방향 고르기 · 예고가 뜬 뒤 금고가 (값 + botSpare)을 넘으면 한 주에 하나 — 1 ~ 5번 자리부터 · 넷을 돌아가며 · 빈 자리가 없으면 낮은 레벨부터
+    const R = s.raid; if (!R || R.st !== 'notice') return; if (R.rt && R.rt.dir == null) rtPick(s, rtDirDef(s, R.rt)); const V = RTV(s), G = s.rtBot = s.rtBot || { w: null, n: 0 }; if (V.bot === 0 || G.w === s.week) return;
+    const S = s.rtb || {}, spare = FTC(s).botSpare != null ? FTC(s).botSpare : 200; let e = -1; for (let i = 0; i < 7; i++) if (!S[i]) { e = i; break; }
+    if (e >= 0) { const id = RT_BK[G.n % 4]; if (s.gold > rtCost(s, id, 1) + spare && rtBuild(s, e, id).ok) { G.w = s.week; G.n++; } return; }
+    const u = [0, 1, 2, 3, 4, 5, 6].filter(i => S[i].lv < rtLvCap(s)).sort((x, y) => S[x].lv - S[y].lv || x - y)[0]; if (u != null && s.gold > rtCost(s, S[u].id, S[u].lv + 1) + spare && rtBuild(s, u).ok) G.w = s.week; }
+  function rtSpec(s, P) {   // 싸움 하나의 재료 — 사람은 지금의 unitOf 그대로
+    const V0 = RTV(s), C = raidCfg(s), O = raidOf(s).ops || {}, lines = [[], [], []]; for (const id in P) { const a = s.advs.find(x => x.id === +id); if (a && a.alive) lines[P[id]].push(a); }
+    const V = Object.assign({}, V0, { downRegen: RLV(s, 'downRegen', 0.05), rise: RLV(s, 'reviveAt', 0.4), restHeal: MAIN_CFG.rest, townHit: RLV(s, 'townHit', 8), barHit: RLV(s, 'barHit', 2), ambush: RLV(s, 'ambush', 2) });
+    const units = [].concat(...lines.map((A, L) => A.map(a => Object.assign(unitOf(s, a, 0), { id: a.id, L }))));
+    return { V, C, lines, units, waves: C.waves.map((W, i) => ({ foes: rtFoes(W, V), iv: V.iv[i] })), blds: Object.keys(s.rtb || {}).map(k => ({ slot: +k, id: s.rtb[k].id, lv: s.rtb[k].lv })), bar: barStart(s), barMax: Math.max(barMaxOf(s), barStart(s)), town: townMaxOf(s), trapCut: O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0 };
+  }
+  function rtFight(s, P, Rs, Rf) {   // 바. 지원: 여덟 가운데 셋(시드) → 봇은 그 가운데 하나(시드) · Rs = 지원의 난수 · Rf = 싸움의 난수
+    const Sp = rtSpec(s, P), offers = []; Sp.pick = () => { const L = CB.RT.SUP.slice(), o = []; for (let i = 0; i < 3; i++) o.push(L.splice(Math.floor(Rs() * L.length), 1)[0]); offers.push(o); return o[Math.floor(Rs() * 3)]; };
+    const b = CB.RT.run(Sp, Rf); b.offers = offers; b.spec = Sp; return b; }
+  function rtPredict(s, n) {   // 대비도 — 화면(api.live)에서만 셈: 봇의 판단에는 쓰이지 않음
+    const R = raidOf(s); if (!api.live || !raidDefs(s, true).length) return null; const P = raidPlaceFor(s, true), N = n || MAIN_CFG.autoTrials, o = { full: 0, narrow: 0, lose: 0, brk: [0, 0, 0] }, r = rtRng(rtSeed(s, R.k, 0x0DD5 + s.week));
+    for (let i = 0; i < N; i++) { const b = rtFight(s, P, r, r); if (!b.win) o.lose++; else if (b.townHit) o.narrow++; else o.full++; for (let L = 0; L < 3; L++) if (b.broken[L] != null) o.brk[L]++; }
+    R.pred = { win: (o.full + o.narrow) / N, full: o.full / N, narrow: o.narrow / N, lose: o.lose / N, brk: o.brk.map(v => v / N), place: P }; return R.pred.win; }
+  function rtRaid(s) {   // 침공 하나를 끝까지 (봇 · 도구 · 화면이 생기기 전의 화면)
+    const R = raidOf(s), P = raidPlaceFor(s); R.st = 'live'; if (R.rt && R.rt.dir == null) R.rt.dir = rtDirDef(s, R.rt); const b = rtFight(s, P, rtRng(rtSeed(s, R.k, 0x5A99)), rtRng(rtSeed(s, R.k, 0xF167))), C = b.spec.C, T = b.st, r1 = x => Math.round(x * 10) / 10;
+    for (const u of b.units) hpBack(s, u.a, u.hp, u.maxHp, null, null, u.down);
+    const nm = L => b.spec.lines[L].map(a => a.name), D = T.dmg, all = D.line[0] + D.line[1] + D.line[2] + D.tower + D.mage + D.trap + D.volley;
+    R.run = { ids: b.units.map(u => u.id), sum: { lines: [0, 1, 2].map(L => ({ name: LINE_NAME[L], who: nm(L), broke: b.broken[L], kills: T.kills[L] })), bar: Math.max(0, Math.round(b.bar)), town: b.town, townMax: townMaxOf(s) },
+      rt: { dir: C.dir, diff: C.diff, boss: C.kind.boss, foes: C.waves.map(w => w.n), t: r1(b.t), waveT: T.waveT.map(r1), stall: b.stall, arrive: T.arrive, kills: T.kills, leak: T.leak, bldKill: T.bldKill, dmg: { line: D.line.map(Math.round), tower: Math.round(D.tower), mage: Math.round(D.mage), trap: Math.round(D.trap), volley: Math.round(D.volley) }, bldShare: all ? Math.round((D.tower + D.mage + D.trap) / all * 1000) / 1000 : 0, downN: T.downN, downL: T.downL, brokenT: T.brokenT.map(v => v == null ? null : r1(v)), barT: T.barT == null ? null : r1(T.barT), heal: Math.round(T.heal), offers: b.offers, picks: b.picks, blds: b.spec.blds.map(x => [x.slot + 1, x.id, x.lv]), units: b.spec.lines.map(A => A.map(a => a.core)), gold: Math.round(s.gold), grade: s.grade } };
+    raidFinish(s, b.units.map(u => u.a), b.win, b.win ? C.waves.length : b.wi, new Set(b.units.filter(u => u.fell).map(u => u.id)), b.townHit > 0 ? 1 : 0); return b; }
+  function rtView(s) {   // 다음 절의 화면이 읽을 재료
+    if (!RTON(s)) return null; const R = raidOf(s), X = rtOf(s); return { dirs: RT_DIR.map((d, i) => ({ i, name: d, herd: RT_HERD[i].name, diff: X.diff[i], diffName: RT_DIFF[X.diff[i]], reward: RTV(s).reward[X.diff[i]] })), dir: X.dir, can: R.st === 'notice' && !!R.rt && X.dir == null, cap: rtLvCap(s),
+      slots: CB.RT.map.slots.map((p, i) => { const b = (s.rtb || {})[i] || null; return { i, x: p[0], y: p[1], b: b && { id: b.id, name: RT_B[b.id].name, lv: b.lv, back: Math.floor(b.paid * RTV(s).raze) }, upWhy: b ? rtBuildWhy(s, i) : null }; }) }; }
   function raidView(s) {   // 107절 5: 화면이 읽는 문 하나 — 정찰 단계마다 「보여도 되는 것」만 줌
     if (!RON(s)) return null; const R = raidOf(s), C = RC(s);
     const v = { st: R.st, k: R.k, count: C.count != null ? C.count : 3, at: R.at, left: R.at != null ? R.at - s.week : null, n: R.n, scout: R.scout, big: R.n >= 7, blocked: raidBlocked(s), last: R.res.length ? R.res[R.res.length - 1] : null,
@@ -5029,7 +5108,7 @@
     if (FACM) { botAg(s); botFac(s); }   // 56절 봇-A · 봇-B: 경영 · 마음 봇이 소재를 건네고 시설을 놓음 (57절: 한스에게도)
     if ((kind === 'manage' || kind === 'heart') && FACM) botDeco(s);   // 57절 봇-B · 결정 40-8 (5-28): 마음 봇도 벤치를 놓음 — 봇의 손뿐
     if (FACM && F2ON(s) && (kind === 'manage' || kind === 'heart')) f2Bot(s);
-    if (kind === 'manage' || kind === 'heart') ftBot(s);   /* 117절 봇: 방어 건물 (fort,on 판만) */   /* 113절 봇: 훈련 시설 · 레벨 (허수아비 놓기도 여기에 합침) */
+    if (kind === 'manage' || kind === 'heart') { ftBot(s); if (RTON(s)) rtBot(s); }   /* 187절: 방향 고르기 · 건설 자리의 건물 */   /* 117절 봇: 방어 건물 (fort,on 판만) */   /* 113절 봇: 훈련 시설 · 레벨 (허수아비 놓기도 여기에 합침) */
     if (FACM) botTrain(s, kind);   // 61절 봇-A · 봇-B
     botPrize(s);   // 62절 5장
     if (NWQ(s)) {
@@ -5281,6 +5360,7 @@
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
   Object.assign(api, { SK2D, SK2_SRC, SK2_WHY, SK2_TN, SK2_TAG, sk2Icon, SK2ON, SK2C, sk2Ensure, skillAdd, skillNext, sk2Cnt, sk2Env });   /* 115절 */
+  Object.assign(api, { RTON, RTcore: CB && CB.RT, rtPick, rtBuildWhy, rtBuild, rtRaze, rtView, rtSpecT: rtSpec, rtFightT: rtFight, rtRngT: rtRng, RT_DIR, RT_DIFF, RT_HERD, RT_TR, RT_B, rtLvCap });   /* 187절 */
   Object.assign(api, { f2MonthT: s => f2Month(s), f2BeatT: s => f2Beat(s), f2Pick, F2ON, f2View, f2LvWhy, f2LvUp, f2Upkeep, f2Gain, f2Of, F2_NEW, F2_STNM, reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   Object.assign(api, { SKY2ON, SK2Y, sky2Reach });   /* 119절 */
