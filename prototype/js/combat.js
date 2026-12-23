@@ -438,10 +438,10 @@
       // spec: { V(rt의 값), units: [{ id, L, …unit() }], waves: [{ foes: [{ mon, name, hp, atk, tr }], iv }], blds: [{ slot, id, lv }], bar, barMax, town, trapCut, ambush, crit … , pick(k, ofs) → 고른 지원 }
       function begin(spec) {
         const V = spec.V, b = { V, t: 0, wi: -1, phase: 'pre', timer: V.pre, q: [], foes: [], fid: 0, bar: spec.bar, barMax: spec.barMax, town: spec.town, broken: [null, null, null], mods: { arrow: 1, magic: 1, boss: 1 }, volley: 0, volleyOn: false, cheerOn: false, cheerNext: false, picks: [], done: false, win: false, stall: false, townHit: 0,
-          st: { kills: [0, 0, 0], leak: [0, 0, 0], arrive: [0, 0, 0], dmg: { line: [0, 0, 0], tower: 0, mage: 0, trap: 0, volley: 0 }, heal: 0, downN: 0, downL: [0, 0, 0], bossT: [0, 0, 0], waveT: [], bldKill: 0, barT: null, brokenT: [null, null, null] } };
+          st: { kills: [0, 0, 0], leak: [0, 0, 0], arrive: [0, 0, 0], dmg: { line: [0, 0, 0], tower: 0, mage: 0, trap: 0, volley: 0 }, heal: 0, downN: 0, downL: [0, 0, 0], pots: 0, potHp: 0, fixN: 0, bossT: [0, 0, 0], waveT: [], bldKill: 0, barT: null, brokenT: [null, null, null] } };
         b.units = spec.units.map(u => Object.assign({}, u, { mp0: u.mp, cd: 0.3, kind: KIND[u.core], first: true, fw: true }));
         b.blds = (spec.blds || []).map((x, i) => ({ slot: x.slot, id: x.id, lv: x.lv, cd: 0.5 + i * 0.3, p: SLOT[x.slot], line: SLOTLINE[x.slot], in: reach(SLOT[x.slot], V.range), v: (x.id === 'heal' ? V.heal : V[x.id])[x.lv - 1] || 0 }));
-        b.waves = spec.waves; b.trapCut = spec.trapCut || 0; b.pick = spec.pick || null; return b;
+        b.waves = spec.waves; b.trapCut = spec.trapCut || 0; b.pick = spec.pick || null; b.prep = spec.prep || null; return b;
       }
       const posOf = f => f.fly && f.state === 'fly' ? skyAt(f.u) : f.fly ? SKY[1] : at(f.s);
       const inR = (B, f) => f.fly ? Math.hypot(posOf(f)[0] - B.p[0], posOf(f)[1] - B.p[1]) <= (B.r || 95) : !!B.in[Math.max(0, Math.min(B.in.length - 1, Math.round(f.s)))];
@@ -502,15 +502,18 @@
         let g = tau || (tank && R() < b.V.tank ? tank : live[Math.floor(R() * live.length)]);
         if (!tau && g.hp < g.maxHp * 0.3) { const cv = live.find(q => q !== g && q.cover && q.hp >= q.maxHp * q.cover); if (cv) g = cv; }
         if (g.sk2 && g.sk2.includes('r_p') && R() < SK2V('rDodge', 0.15)) { f.frost = false; return; }
-        const v = Math.max(0, f.atk * (1 + (R() * 2 - 1) * C.dmgVar) * (f.frost ? SK2V('mFrost', 0.75) : 1) - g.def) * (b.guard && b.guard[f.L] ? SK2V('cGuard', 0.85) : 1); f.frost = false; hurtU(b, g, v);
+        const v = Math.max(0, f.atk * (1 + (R() * 2 - 1) * C.dmgVar) * (f.frost ? SK2V('mFrost', 0.75) : 1) - g.def) * (b.guard && b.guard[f.L] ? SK2V('cGuard', 0.85) : 1); f.frost = false; hurtU(b, g, v); sip(b, g);
       }
       function support(b, id) {   // 바. 고른 지원 하나
         const V = b.V; b.picks.push(id);
         if (id === 'arrow') b.mods.arrow *= 1 + V.supArrow; else if (id === 'holy') b.mods.magic *= 1 + V.supHoly; else if (id === 'mark') b.mods.boss *= 1 + V.supMark; else if (id === 'volley') b.volley = V.supVolley; else if (id === 'cheer') b.cheerNext = true;
         else if (id === 'aid') { for (const u of b.units) if (!u.down) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * V.supAid); } else if (id === 'bar') { if (b.broken[1] == null) b.bar = b.barMax; } else if (id === 'wall') b.town += V.supWall;
       }
+      function sip(b, u) {   // 194절 나: 물약 — 지금의 싸움과 같은 법(맞은 뒤 체력이 그 사람의 사용선 아래면 한 병 · 최대 체력의 몫만큼 · 쓰러지면 마시지 못함)
+        if (u.down || !(u.pots > 0) || !(u.hp < u.maxHp * u.potLine)) return; u.pots--; u.usedP = (u.usedP || 0) + 1; b.st.pots++; const w = u.hp; u.hp = Math.min(u.maxHp, u.hp + u.maxHp * (b.V.potHeal != null ? b.V.potHeal : C.potionHeal[0])); b.st.potHp += u.hp - w; }
+      const resume = b => { if (b.phase === 'hold') { b.phase = 'rest'; b.timer = 0; } };   // 194절 나: 정비를 마치면 다음 무리
       function step(b, R) {
-        const V = b.V, dt = V.step; if (b.done) return; b.t += dt; let i;
+        const V = b.V, dt = V.step; if (b.done || b.phase === 'hold') return; b.t += dt; let i;
         if (b.phase !== 'wave') { b.timer -= dt;
           if (b.timer <= 1e-9) { b.wi++; const W = b.waves[b.wi]; W.foes.forEach((e, k) => b.q.push({ at: b.t + 0.3 + k * W.iv, e })); b.phase = 'wave'; b.w0 = b.t; b.cheerOn = b.cheerNext; b.cheerNext = false; b.volleyOn = b.volley > 0; b.guard = [false, false, false];
             for (const u of b.units) { u.first = true; u.fw = true; u.mp = u.mp0; }   /* MP는 무리마다 처음 값(지금의 셈과 같음) */
@@ -519,9 +522,10 @@
           while (b.q.length && b.q[0].at <= b.t) { const e = b.q.shift().e; b.foes.push(Object.assign({}, e, { id: b.fid++, maxHp: e.hp, s: 0, u: 0, L: -1, state: e.fly ? 'fly' : 'move', cd: e.cd0 * R(), pass: [false, false, false], fightT: 0, bar: false, trapped: false })); }
           if (!b.q.length && !b.foes.length) { b.st.waveT.push(b.t - b.w0);
             if (b.wi === b.waves.length - 1) { b.done = true; b.win = true; return; }
-            b.phase = 'rest'; b.timer = V.rest; b.cheerOn = false;
+            b.phase = V.prep ? 'hold' : 'rest'; b.timer = V.prep ? 0 : V.rest; b.cheerOn = false;   /* 194절 나: 정비로 멈춤(시계도 섬) — 4.4초 쉬던 것을 대신함 */
             for (const u of b.units) { if (b.broken[u.L] != null) continue; if (u.down) { u.down = false; u.hp = u.maxHp * V.rise; } else u.hp = Math.min(u.maxHp, u.hp + u.maxHp * V.restHeal); }   /* 무리 사이: 뚫리지 않은 선만 (지금의 정비와 시안이 같음) */
-            if (b.pick) support(b, b.pick(b)); } }
+            if (b.pick) support(b, b.pick(b));   /* 194절 가: 지원 — rt,sup 0이면 pick이 없음 */
+            if (V.prep) { if (b.prep) { b.prep(b); resume(b); } return; } } }
         const slowOf = f => b.blds.some(B => B.id === 'trap' && !f.fly && B.in[Math.max(0, Math.min(B.in.length - 1, Math.round(f.s)))]);
         let wait = 0; for (const f of b.foes) if (f.state === 'bar') wait++;
         for (i = 0; i < b.foes.length; i++) { const f = b.foes[i]; if (f.hp <= 0) continue;
@@ -563,7 +567,7 @@
         if (b.town <= 0) { b.town = 0; b.done = true; b.win = false; } else if (b.t > V.maxT) { b.done = true; b.win = false; b.stall = true; }
       }
       function run(spec, R) { const b = begin(spec); let n = 0; while (!b.done && n++ < 20000) step(b, R); return b; }
-      return { begin, step, run, support, SUP, map: { len: LEN, row: ROW, line: LS, bar: BS, wall: WS, slots: SLOT, slotLine: SLOTLINE, at, reach, PT, SKY } };
+      return { begin, step, run, resume, support, SUP, map: { len: LEN, row: ROW, line: LS, bar: BS, wall: WS, slots: SLOT, slotLine: SLOTLINE, at, reach, PT, SKY } };
     })();
     return { ok: !!C, C, unit, fight, RT, fightX, begin, step, end, predict, gear, defaultGear, WEAPON, ARMOR, ACC, QK, DG, monUnit, wavesOf, fleeWin, estimate, estimateRuns, estSeed };
   }

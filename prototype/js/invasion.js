@@ -267,7 +267,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     const linaP = lt ? `<p class="iv-lina"><b>리나</b> “${lt}”</p>` : '';
     const body = ok
       ? `<p><b>길드가 E급으로 승급했습니다!</b></p><p>보상 ${fmt(R.gold)}G · 명성 +${R.fame} · 모험가 관리소를 지을 수 있습니다</p>${R.castle || R.down ? `<p>${R.castle ? '영주의 성까지 밀렸지만 다시 일어나 막아 냈습니다. ' : ''}${R.down ? `쓰러진 모험가 ${R.down}명은 부상으로 쉽니다.` : ''}</p>` : ''}`   // 2026-11-17: 0명이면 줄을 숨김
-      : `<p>인구 −${R.pop}명 · 신뢰도 −${R.trust}</p>${R.dead && R.dead.length ? `<p><b>${R.dead.join(', ')}</b> — 돌아오지 못했습니다</p>` : ''}<p>${R.retry}주 뒤 리퀘스트 장에서 다시 도전할 수 있습니다.</p>`;
+      : `<p>인구 −${R.pop}명</p>${R.dead && R.dead.length ? `<p><b>${R.dead.join(', ')}</b> — 돌아오지 못했습니다</p>` : ''}<p>${R.retry}주 뒤 리퀘스트 장에서 다시 도전할 수 있습니다.</p>`;
     ui.querySelector('.iv-slot').innerHTML = `<div class="iv-panel iv-res ${ok ? 'win' : 'lose'}"><h3>${ok ? '다리를 지켜 냈습니다!' : '영주의 성이 무너졌습니다'}</h3>${body}${linaP}<button class="iv-go" data-iv="end">확인</button></div>`;
     if (ok && root.UI && root.UI.gradeUp) { /* 승급 카드는 확인 뒤 */ }
   }
@@ -276,7 +276,7 @@ body.invOn #hudBR,body.invOn #hudTR,body.invOn #townUi .plate,body.invOn #logBox
     say(ok ? 'iv_win' : 'iv_lose', null, 0, true);
     const lt = ok ? '해냈어요, 마스터! 마을이 무사해요.' : '다들 돌아와서 다행이에요… 다음엔 꼭 막아요.'; if (root.UI && root.UI.chat) root.UI.chat('리나', lt, 'lina');   /* 107절 [임시 글]: 끝 침공의 리나 대사(승급 이야기)는 쓰지 않음 */
     const linaP = lt ? `<p class="iv-lina"><b>리나</b> “${lt}”</p>` : '', H = { full: '완승!', narrow: '신승', lose: '피해' }[R.kind] || '';
-    const body = R.kind === 'full' ? `<p>다리 앞에서 모두 막아 냈습니다.</p><p>왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame} · 신뢰 +${R.trust}</p>`
+    const body = R.kind === 'full' ? `<p>다리 앞에서 모두 막아 냈습니다.</p><p>왕궁의 보상 <b>${fmt(R.gold)}G</b> · 명성 +${R.fame}</p>`
       : R.kind === 'narrow' ? `<p>영주의 성까지 밀렸지만 다시 일어나 막아 냈습니다.</p><p>왕궁의 보상 <b>${fmt(R.gold)}G</b></p>`
       : `<p>막지 못했습니다. 마을이 피해를 입었습니다.</p><p>인구 −${R.pop}명</p>${R.dead && R.dead.length ? `<p><b>${R.dead.join(', ')}</b> — 돌아오지 못했습니다</p>` : ''}`;
     const down = R.down ? `<p>쓰러진 모험가 ${R.down}명은 한동안 쉬어야 합니다.</p>` : '';
