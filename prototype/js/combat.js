@@ -88,7 +88,7 @@
       const X = opt.x || null, normal = E.filter(e => !e.boss), bosses = E.filter(e => e.boss), gs = X && X.bar && X.bar.hp > 0 ? X.bar.limit : groupMax(g), waves = [];   /* 109절 2: 방어선의 싸움(opt.x)만 — 방책이 서 있으면 한 번에 limit마리 */   // 물결은 적의 순번(i)으로 적음 (저장할 수 있게)
       for (let k = 0; k < normal.length; k += gs) waves.push(normal.slice(k, k + gs).map(e => e.i));
       for (const b of bosses) waves.push([b.i]);
-      return { P, E, waves, g, potHeal: C.potionHeal[g], retreat: C.retreatHp[leaderRisk], maxRounds: opt.maxRounds || 0,
+      return { P, E, waves, g, potHeal: C.potionHeal[opt.potG != null ? opt.potG : g], retreat: C.retreatHp[leaderRisk], maxRounds: opt.maxRounds || 0,
         totalMax: P.reduce((t, u) => t + u.maxHp, 0), round: 0, wi: 0, open: false, selfChecked: false, result: null, done: waves.length === 0, log: opt.log ? [] : null, ...(X ? { x: X } : {}) };   /* 109절: opt.x를 주지 않으면 상태의 모양도 지금 그대로 */
     }
 
@@ -223,7 +223,7 @@
       st.waves = keep.concat([cur.concat(...norm)], boss); push({ t: 'barBroken' });
     }
     function fightX(units, enemies, g, R, wantLog, X) {   // 109절 2: 방어선 하나의 싸움 — 물러남 · 30바퀴 제한 없이 「모두 쓰러지거나 다 잡을 때까지」. X = { ambush, bar: { hp, limit, hit }, downRegen, reviveAt } (바뀐 방책의 내구는 X.bar.hp에 남음)
-      const rnd = R || mulberry(20261111), st = begin(units, enemies, g, 2, { log: wantLog, maxRounds: 0, x: X }); st.retreat = 0;
+      const rnd = R || mulberry(20261111), st = begin(units, enemies, g, 2, { log: wantLog, maxRounds: 0, x: X, potG: 0 }); st.retreat = 0;   /* 197절 가 (1호-23 ㉠): 침공의 g는 한 번에 싸우는 적의 수라 물약의 등급은 따로 — F급(30%) */
       let guard = 0; while (!st.done && guard++ < 3000) step(st, rnd); if (!st.done) { st.result = 'stall'; st.done = true; }
       const r = end(st); for (const u of r.units) if (units[u.k]) u.a = units[u.k].a; return r;
     }
@@ -236,9 +236,9 @@
     }
 
     // 옛 길: 한 번 부르면 끝까지 (30라운드에서 물러남). 리퀘스트 · 던전 · 침공 · 상단 호위와 지금의 게시판 의뢰가 씀
-    function fight(units, enemies, g, R, leaderRisk, wantLog) {
+    function fight(units, enemies, g, R, leaderRisk, wantLog, potG) {
       const rnd = R || mulberry(20261111);
-      const st = begin(units, enemies, g, leaderRisk, { log: wantLog, maxRounds: C.maxRounds });
+      const st = begin(units, enemies, g, leaderRisk, { log: wantLog, maxRounds: C.maxRounds, potG });
       while (!st.done) step(st, rnd);
       const r = end(st); for (const u of r.units) if (units[u.k]) u.a = units[u.k].a;   // 옛 길을 부르는 곳은 u.a를 읽으므로 돌려줄 때 다시 붙임
       return r;
@@ -438,7 +438,7 @@
       // spec: { V(rt의 값), units: [{ id, L, …unit() }], waves: [{ foes: [{ mon, name, hp, atk, tr }], iv }], blds: [{ slot, id, lv }], bar, barMax, town, trapCut, ambush, crit … , pick(k, ofs) → 고른 지원 }
       function begin(spec) {
         const V = spec.V, b = { V, t: 0, wi: -1, phase: 'pre', timer: V.pre, q: [], foes: [], fid: 0, bar: spec.bar, barMax: spec.barMax, town: spec.town, broken: [null, null, null], mods: { arrow: 1, magic: 1, boss: 1 }, volley: 0, volleyOn: false, cheerOn: false, cheerNext: false, picks: [], done: false, win: false, stall: false, townHit: 0,
-          st: { kills: [0, 0, 0], leak: [0, 0, 0], arrive: [0, 0, 0], dmg: { line: [0, 0, 0], tower: 0, mage: 0, trap: 0, volley: 0 }, heal: 0, downN: 0, downL: [0, 0, 0], pots: 0, potHp: 0, fixN: 0, bossT: [0, 0, 0], waveT: [], bldKill: 0, barT: null, brokenT: [null, null, null] } };
+          st: { peak: 0, kills: [0, 0, 0], leak: [0, 0, 0], arrive: [0, 0, 0], dmg: { line: [0, 0, 0], tower: 0, mage: 0, trap: 0, volley: 0 }, heal: 0, downN: 0, downL: [0, 0, 0], pots: 0, potHp: 0, fixN: 0, bossT: [0, 0, 0], waveT: [], bldKill: 0, barT: null, brokenT: [null, null, null] } };
         b.units = spec.units.map(u => Object.assign({}, u, { mp0: u.mp, cd: 0.3, kind: KIND[u.core], first: true, fw: true }));
         b.blds = (spec.blds || []).map((x, i) => ({ slot: x.slot, id: x.id, lv: x.lv, cd: 0.5 + i * 0.3, p: SLOT[x.slot], line: SLOTLINE[x.slot], in: reach(SLOT[x.slot], V.range), v: (x.id === 'heal' ? V.heal : V[x.id])[x.lv - 1] || 0 }));
         b.waves = spec.waves; b.trapCut = spec.trapCut || 0; b.pick = spec.pick || null; b.prep = spec.prep || null; return b;
@@ -520,6 +520,7 @@
             for (let L = 0; L < 3; L++) { const c = b.units.find(u => u.L === L && !u.down && u.sk2 && u.sk2.includes('c_a') && u.mp >= SK2V('cGuardMp', 15)); if (c) { c.mp -= SK2V('cGuardMp', 15); b.guard[L] = true; } } }
         } else {
           while (b.q.length && b.q[0].at <= b.t) { const e = b.q.shift().e; b.foes.push(Object.assign({}, e, { id: b.fid++, maxHp: e.hp, s: 0, u: 0, L: -1, state: e.fly ? 'fly' : 'move', cd: e.cd0 * R(), pass: [false, false, false], fightT: 0, bar: false, trapped: false })); }
+          if (b.foes.length > b.st.peak) b.st.peak = b.foes.length;   /* 196절 라: 한 화면에 함께 선 적의 가장 많은 수 */
           if (!b.q.length && !b.foes.length) { b.st.waveT.push(b.t - b.w0);
             if (b.wi === b.waves.length - 1) { b.done = true; b.win = true; return; }
             b.phase = V.prep ? 'hold' : 'rest'; b.timer = V.prep ? 0 : V.rest; b.cheerOn = false;   /* 194절 나: 정비로 멈춤(시계도 섬) — 4.4초 쉬던 것을 대신함 */
