@@ -407,6 +407,7 @@
   }
   // ---------- 117절 나-1: 평소의 방어선 판(보기) — 싸움 없이 열어 건물을 짓는 곳 · 열린 동안 시간이 섬 ----------
   function openView(s) {
+    if (root.RaidField && root.GuildGame.RTON && root.GuildGame.RTON(s)) return root.RaidField.openBuild(s);   /* 198절 다: 새 침공의 판은 건설 화면으로(침공 쪽의 「건물 짓기」 · 마을의 방어선 단추 모두) */
     const G = root.GuildGame; if (DF.on || !s || !G.FTON || !G.FTON(s)) return false; if (s.raid && (s.raid.st === 'place' || s.raid.st === 'live')) return false;
     DF.on = true; st = { s, view: true, t: 0, actors: new Map(), foes: [], q: [], ev: [], ei: 0, nums: [], banner: null, sp: 1, phase: 'view', total: 0, title: '', camGoal: null, bar: G.barMaxOf(s), barMax: G.barMaxOf(s), town: G.townMaxOf(s), townMax: G.townMaxOf(s), broken: [null, null, null], wave: 0, hov: null, selFt: null };
     st.prevSpeed = hooks.getSpeed ? hooks.getSpeed() : 1; if (hooks.setSpeed) hooks.setSpeed(0);

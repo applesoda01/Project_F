@@ -93,6 +93,7 @@
   Gm.live = true;   // 게임 화면: 침공은 마을 화면에서 차례마다 보여 줌 (검증 · 시뮬레이터는 한 번에 처리)
   if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });
   if (window.Defense) Defense.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 109절 나: 방어선 셋의 방어전
+  if (window.RaidField) RaidField.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 198절
   Expedition.init(stage, () => s); // 원정 현황 패널 + 미니 뷰 (expedition.js)
   const q = sel => stage.ui.querySelector(sel);
   q('#dWeek').onclick = () => { step(); UI.hud(); };
@@ -252,6 +253,7 @@
 
   // ---------- 루프 ----------
   const TRIP_PEEK = /[?&]trip=1/.test(location.search);   // 5-78: 원정의 시계를 미리 보기 — 주소에 ?trip=1을 붙인 판만 trip,door 1 (사람의 새 게임 · 저장에는 켜지 않음 — 켜는 때는 사용자가 정함)
+  const RT1 = /[?&]rt=1/.test(location.search);   // 198절: 새 침공(raid,rt)을 미리 보기 — 주소에 &rt=1을 붙인 V7 판만(새 게임 · 불러온 저장). 붙이지 않으면 꺼진 채 [임시 이름]
   let tenEl = null;   // 5-80 ①: 켠 판(원정의 시계 + 나눌 점수)이면 왼쪽 아래 구석에 「10분 판」 [임시 글] — 저장에 함께 남으므로 주소 없이 이어 해도 보임
   function tenTag() { const on = !!(s && s.cfg && s.cfg.trip && s.cfg.trip.door && s.cfg.hand && s.cfg.hand.on);
     if (!tenEl) { if (!on) return; tenEl = document.createElement('div'); tenEl.id = 'tenTag'; tenEl.textContent = '10분 판 [임시 글]'; tenEl.style.cssText = 'position:absolute;left:112px;bottom:6px;z-index:30;font:700 13px var(--hf,"MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid #ffd75e;border-radius:9px;padding:2px 9px;pointer-events:none'; }
@@ -259,11 +261,12 @@
   function frame(now) {
     tenTag();
     if (TRIP_PEEK && s && s.cfg && !(s.cfg.trip && s.cfg.trip.door)) s.cfg.trip = Object.assign({}, s.cfg.trip, { door: 1 });
+    if (RT1 && s && s.cfg && s.cfg.raid && s.cfg.raid.on && !s.cfg.raid.rt) s.cfg.raid = Object.assign({}, s.cfg.raid, { rt: 1 });
     const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
     if (started) s.playSec = (s.playSec || 0) + dt;   // 플레이 시간(초): 일시정지 중에도 흐름, 저장에 함께 기록됨
     // 2026-11-19 사용자 결정: 아래 대화창(리퀘스트 · 리나 · 침공 등)이 떠 있는 동안 게임 시계를 멈춤. 배속 버튼은 그대로, 대화가 끝나면 쓰던 배속으로 다시 흐름
     // 2026-11-19 사용자 결정(책 V2 7장 대조): 마을 화면에 들어가 있는 동안도 시계 멈춤 — 침공 중(Invasion.on)에는 흐름
-    const run = (UI.dlgBusy && UI.dlgBusy()) || (Town.active && !(window.Invasion && Invasion.on)) || (s.tut && s.tut.pause) || (Tutorial.sitHold && Tutorial.sitHold()) || (UI.rqWait && UI.rqWait()) ? 0 : speed;   /* 141절 마-2 (42-425): 부탁의 대사가 기다리는 동안(완료 카드 · 열린 책 · 다른 대화 뒤) */   // 105절 답 2: 튜토리얼 · 점수 안내가 시간을 세운 동안(t.pause)은 배속 키를 눌러도 한 박자도 흐르지 않음(전: 다음 장면에 다시 세우기 전 한 박자가 흘렀음)
+    const run = (UI.dlgBusy && UI.dlgBusy()) || (Town.active && !(window.Invasion && Invasion.on)) || (s.tut && s.tut.pause) || (Tutorial.sitHold && Tutorial.sitHold()) || (UI.rqWait && UI.rqWait()) || (window.RaidField && RaidField.busy()) /* 198절: 영주의 제안 · 건설 화면 동안 */ ? 0 : speed;   /* 141절 마-2 (42-425): 부탁의 대사가 기다리는 동안(완료 카드 · 열린 책 · 다른 대화 뒤) */   // 105절 답 2: 튜토리얼 · 점수 안내가 시간을 세운 동안(t.pause)은 배속 키를 눌러도 한 박자도 흐르지 않음(전: 다음 장면에 다시 세우기 전 한 박자가 흘렀음)
     const bm = BEAT_MS(), W = Gm.BPW(s), wf = Math.min(1, ((s.tick || 0) % W + acc / bm) / W);   // 주 막대 = (그 주에서 지난 박자 + 쌓인 몫) ÷ 70
     if (run > 0) { acc += dt * 1000 * run; let hud = false; while (acc >= bm) { acc -= bm; if (step()) hud = true; if ((s.main && s.main.state === 'live') || (s.raid && (s.raid.st === 'live' || s.raid.st === 'place'))) { acc = 0; break; } } if (hud) UI.hud(); }
     UI.weekBar(wf);
@@ -272,6 +275,7 @@
     // 화면 속 동작 빠르기: 배속이 오르면 함께 빨라지되 최대 3배 (일시정지면 멈춤 — 기본 튜토리얼 동안은 멈춰 있어도 모험가가 걸어 들어오고 나감)
     const as = speed === 0 && !Tutorial.active() ? 0 : Math.min(3, Math.max(1, speed * 0.6)), adt = dt * as;
     if (window.Invasion) Invasion.check(s);
+    if (window.RaidField) RaidField.check(s);   // 198절
     if (window.Defense) Defense.check(s);   // 109절 나
     Lobby.update(s, dt); Lina.update(adt); Director.update(adt, Gm.TD && Gm.TD(s) ? dt * run : undefined); UI.update(dt); Tutorial.update(dt); Town.wf = wf; Town.still = still || reduce || !Snd.opt.fx; Town.update(s, dt); Snd.update(s, dt);   // 5-78 (결정 42-171 · 42-172): 원정의 시계 판은 로비의 움직임이 배속 그대로(dt × 배속) · 말풍선 · 리나의 말은 지금 시계(adt) 그대로
     const g = stage.begin();

@@ -353,7 +353,7 @@
   const FT_PT = '[data-ftpt]';   /* 156절 가 (42-487 · 10-58 ④): 「업그레이드」를 눌러 접수대 안내가 끝나도(done) 그 책이 닫힐 때까지 기다림(저장에 남지 않음 — 불러오면 책이 닫혀 있음) */
   const upgHold = () => { const s = getS(), t = s && s.tut; if (upgAfter && !pop()) upgAfter = false; return !!(t && ((t.guide && t.guide.k === 'upgDesk' && pop() === 'fac') || (upgAfter && pop()))); };
   T.holdDlg = upgHold;   /* 149절 나 (42-470): 침공의 코앞(세우기) · 싸움 · 결과 창 동안 */
-  const blockedNow = () => !!(root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
+  const blockedNow = () => !!((root.RaidField && root.RaidField.busy()) || root.UI.dlgBusy() || pop() || T.winOn || (root.UI.winUp && root.UI.winUp()) || document.querySelector('#nmPop.on, #placeLay.on') || raidNow());   /* 149절 나: 침공 동안에는 상황 안내를 새로 걸지 않음(다음 주에 다시 봄) */   /* 105절 덧붙임 (P-40 · 결정 42-204 · 42-96 · 42-104): 가로막는 것(대화 · 책 · 월말 결산 · 창 · 이름 창 · 놓기)이 떠 있으면 새 안내를 걸지 않음 — 상황 안내 · 점수 안내 · 2명 리퀘스트 안내가 이 한 줄을 읽음 */
   const planOn = s => !!(Gm.PLON && Gm.PLON(s));   /* 106절 4 (V7 · plan,on · 결정 42-218): 리나가 「의뢰」 장을 한 번 짚음 */
   const REQ2L = [{ name: '리나', face: 'smile', text: '마스터, 새 리퀘스트가 왔어요. 이번 일은 혼자서는 버거워서, 두 명이 함께 가야 해요.' }, { name: '리나', face: 'serious', text: '리퀘스트 장에서 두 명을 지명해 보내 주세요.' }];   /* 133절 나-2 [임시 글] */
   const ASKED = new WeakMap(), asked = (s, k) => !!(ASKED.get(s) || {})[k], ask = (s, k) => { const o = ASKED.get(s) || {}; o[k] = 1; ASKED.set(s, o); };   /* 132절 (V-15 · 42-384): 한 판(불러온 state 하나)에서 한 번 걸었으면 다시 걸지 않음 — 저장에 남지 않으므로 대사 중에 저장 → 불러오면(새 state) 다시 걸림(P-39 그대로) */
@@ -763,31 +763,33 @@
   const rtCfg = s => (Gm.RC ? Gm.RC(s) : {}) || {};
   function rtSay(face, text) { return { say: { name: '리나', face, text } }; }
   function rtSteps(s, key) {
-    const C = rtCfg(s), v = Gm.raidView(s) || {}, BPW = Gm.BPW ? Gm.BPW(s) : 70, fav = (v.favCls || []).join(' · ') || '전사', nm = v.name || '정체 모를 적';
+    const C = rtCfg(s), v = Gm.raidView(s) || {}, BPW = Gm.BPW ? Gm.BPW(s) : 70, fav = (v.favCls || []).join(' · ') || '전사', nm = v.name || '정체 모를 적', RTN = !!v.rt;   /* 198절: 새 침공 — 영주의 사자가 먼저 알림 · 유리한 직업이 없음(글은 [임시 글]) */
     const tab = () => pop() === 'raid' ? null : pop() ? '#bookSub button.rt-tab' : '[data-pop="req"]';
-    const B24 = [{ pt: () => '.rt-L .rt-od', text: `이번에는 ${JO(fav, '이', '가')} 유리해요. 유리한 직업은 피해를 ${C.favor != null ? C.favor : 1.5}배로 줘요` },
+    const B24 = RTN ? [{ pt: () => '.rt-L .rt-od', text: '대비도예요. 지금의 길드로 맞았을 때를 보여 줘요. 길수록 좋아요' }, { pt: () => '[data-rdgo="fort"]', text: '여기서 방어 건물을 지어요. 지은 건물은 져도 남아요' },
+      Object.assign(rtSay('smile', '침공까지 남은 동안 사람을 키우고 건물을 지어 두면 좋아요. 정찰을 더 보내면 몇 마리가 오는지도 알 수 있어요.'), { skip: () => !!(Gm.raidBlocked && Gm.raidBlocked(getS())) })]
+      : [{ pt: () => '.rt-L .rt-od', text: `이번에는 ${JO(fav, '이', '가')} 유리해요. 유리한 직업은 피해를 ${C.favor != null ? C.favor : 1.5}배로 줘요` },
       { pt: () => '[data-rdgo="fort"]', text: '돈이 남으면 방어 건물을 지을 수 있어요. 지은 건물은 져도 남아요' },
       Object.assign(rtSay('smile', `침공까지 남은 동안 ${JO(fav, '을', '를')} 키워 두면 좋아요. 정찰을 더 보내면 몇 마리가 오는지도 알 수 있어요.`), { skip: () => !!(Gm.raidBlocked && Gm.raidBlocked(getS())) })];   /* 169절 ① (42-519): 출발 금지 뒤(침공 1주 전부터)에는 마지막 말을 하지 않음 */
-    const D36 = [{ pt: () => '.rt-R .rt-lns', text: '적은 1차, 2차, 3차의 차례로 와요. 3차를 넘으면 마을이 다쳐요' },
+    const D36 = [{ pt: () => '.rt-R .rt-lns', text: '적은 1차, 2차, 3차의 차례로 와요. 3차를 넘으면 마을이 다쳐요', skip: () => RTN /* 198절: 라의 대사가 같은 말을 함 */ },
       { pt: () => '.rt-L .rt-ros', text: `사람을 누르고, 세울 칸을 눌러요. 한 선에 ${KN(C.lineMax != null ? C.lineMax : 4)} 명까지예요` },
       { pt: () => '.rt-od2', text: '세울 때마다 숫자가 바뀌어요. 초록이 길수록 좋아요' },
       { pt: () => '[data-rtauto]', text: '어려우면 이 단추에 맡겨도 돼요. 나중에 손으로 바꿀 수 있어요' }];
     for (const x of D36) x.home = RT_PLACE;   /* 165절 가: ㉱의 네 걸음은 세우기 쪽이 제자리 */
     if (key === 'A') { const free = (v.scout || 0) >= 1;
-      return [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(v.left != null && v.left > 0 ? v.left : C.lead != null ? C.lead : 8)} 주 뒤래요.`), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
+      return [...(RTN ? [] : [rtSay('worried', `마스터, 마을 밖에서 몬스터가 몰려온다는 소문이 돌아요. ${KN(v.left != null && v.left > 0 ? v.left : C.lead != null ? C.lead : 8)} 주 뒤래요.`)]), rtSay('smile', '책에 붉은 「침공」 갈피가 생겼어요. 같이 열어 봐요.'),
         { pt: tab, must: () => pop() === 'raid', book: 'open', text: '「침공」 갈피를 눌러 주세요' },
         { pt: () => '.rt-L .rx-band', text: `지금은 여기예요. ${KN(C.opLead != null ? C.opLead : 4)} 주 전부터 대비 의뢰를 내고, ${KN(Math.max(1, Math.ceil((C.placeLead != null ? C.placeLead : BPW) / BPW)))} 주 전부터 모험가를 세워요` },
-        { pt: () => '.rt-L .rt-wvs', text: free ? '무엇이 오는지는 벌써 알아요. 정찰하면 더 알게 돼요' : '아직 무엇이 오는지 몰라요. 정찰하면 하나씩 알게 돼요' },
+        { pt: () => '.rt-L .rt-wvs', text: RTN && !free ? '어느 무리에 무엇이 섞여 오는지는 아직 몰라요. 정찰하면 하나씩 알게 돼요' : free ? '무엇이 오는지는 벌써 알아요. 정찰하면 더 알게 돼요' : '아직 무엇이 오는지 몰라요. 정찰하면 하나씩 알게 돼요' },
         ...(free ? [] : [{ pt: () => { const b = document.querySelector('[data-rx="go:scout"]'); return b && !b.disabled ? '[data-rx="go:scout"]' : null; }, must: () => !!((s.raid.prep || []).some(p => p.kind === 'scout')), book: 1, text: '정찰을 한 번 보내 볼까요? 갈 사람을 고르고 「보내기」를 눌러요' }]),
         ...(free ? B24 : []), rtSay('smile', '오늘은 여기까지예요. 정찰이 돌아오면 무엇이 오는지 알 수 있어요.')]; }
-    if (key === 'B') return [rtSay('surprised', `정찰이 돌아왔어요! ${nm}${jong(nm) ? '이래요' : '래요'}.`), ...B24];
+    if (key === 'B') return [rtSay('surprised', RTN ? '정찰이 돌아왔어요! 첫째와 둘째 무리를 알아냈어요.' : `정찰이 돌아왔어요! ${nm}${jong(nm) ? '이래요' : '래요'}.`), ...B24];
     if (key === 'C') return [rtSay('smile', '마스터, 이제 침공 대비 의뢰를 낼 수 있어요.'), { open: 1 },
       { pt: () => '.rt-R .rx-list', text: `적을 줄이거나 방책을 튼튼하게 하는 일이에요. 한 번에 ${KN(v.slots || 2)} 건까지 낼 수 있어요` },
       { pt: () => document.querySelector('[data-rxrow="opTrap"] .rx-dd') ? '[data-rxrow="opTrap"] .rx-dd' : '.rt-R .rx-row:not([data-rxrow="scout"]) .rx-dd', text: '크게 걸수록 효과가 크지만 돈이 더 들어요. 못 해내도 돈은 돌아오지 않아요' },
       rtSay('smile', '다 하지 않아도 괜찮아요. 금고를 보고 골라요.')];
     if (key === 'D1') return [rtSay('worried', '한 주 남았어요. 이제 방어선에 모험가를 세울 수 있어요.'), { open: 1 },
       { pt: () => { const b = document.querySelector('[data-rdgo="place"]'); return document.querySelector('.rt-lns') ? null : b && !b.disabled ? '[data-rdgo="place"]' : null; }, must: () => !!document.querySelector('.rt-lns'), book: 1, text: '「모험가 세우기」를 눌러 주세요' }, ...D36];
-    if (key === 'D2') return [...(t0().seen.rtD1ok != null ? [] : D36), rtSay('worried', '왔어요! 다 세웠으면 「시작」을 눌러요. 싸우는 동안에는 손을 쓸 수 없어요.')];
+    if (key === 'D2') return [...(t0().seen.rtD1ok != null ? [] : D36), Object.assign(rtSay('worried', '왔어요! 다 세웠으면 「시작」을 눌러요. 싸우는 동안에는 손을 쓸 수 없어요.'), RTN ? { late: 1 } : null)];
     if (key === 'D3') return [rtSay('worried', '왔어요! 싸우는 동안에는 손을 쓸 수 없어요. 무리 사이에 정비할 수 있어요.')];   /* 142절 차 (42-431): 미리 세워 바로 싸움이 된 판에서만 — ㉱-7(D2)과 한 판에 하나만 */
     if (key === 'E1') return [rtSay('smile', '첫째 무리를 막았어요! 다음 무리가 오기 전에 숨을 돌려요.'),
       { pt: () => '#defUi [data-df="pot"]', text: '다친 사람에게 물약을 쥐여 줄 수 있어요. 체력이 낮아지면 스스로 마셔요' },
@@ -825,7 +827,7 @@
         rt.bookSeen = false; rt.pt = null; document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); if (glowSel) unglow(); hint(null); if (t.sitSel) t.sitSel = null; return; }
       rt.hold = 0; }
     const nextStep = () => { document.querySelectorAll('[data-rtpt]').forEach(x => x.removeAttribute('data-rtpt')); rt.i++; rt.pt = null; rtClick = false; unglow(); hint(null); if (t.sitSel) t.sitSel = null; };
-    if (S.say) { let n = 0; while (rt.steps[rt.i + n] && rt.steps[rt.i + n].say) n++; const L = rt.steps.slice(rt.i, rt.i + n).map(x => Object.assign(rt.again ? { rt: true, urgent: true } : { once: 'RT:' + rt.key, rt: true, urgent: true }, x.say)); rt.again = false;   /* 156절 나: 미뤘다가 다시 하는 대사는 「한 번만」 표시 없이 */ rt.wait = true; root.UI.say(L.concat([{ fn: () => { if (rt) { rt.wait = false; rt.i += n - 1; nextStep(); } } }]), { urgent: true, rt: true }); return; }   // 이어진 말은 한 장면으로(다른 대화가 사이에 끼지 않게)
+    if (S.say) { let n = 0; while (rt.steps[rt.i + n] && rt.steps[rt.i + n].say) n++; const L = rt.steps.slice(rt.i, rt.i + n).map(x => Object.assign(rt.again ? { rt: true, urgent: true } : { once: 'RT:' + rt.key, rt: true, urgent: true }, x.say, x.late ? { stale: () => (Gm.raidView(getS()) || {}).st !== 'place' } : null)); /* 198절: 새 침공은 「시작」 뒤에 남은 말을 버림 */ rt.again = false;   /* 156절 나: 미뤘다가 다시 하는 대사는 「한 번만」 표시 없이 */ rt.wait = true; root.UI.say(L.concat([{ fn: () => { if (rt) { rt.wait = false; rt.i += n - 1; nextStep(); } } }]), { urgent: true, rt: true }); return; }   // 이어진 말은 한 장면으로(다른 대화가 사이에 끼지 않게)
     if (S.open) { if (!pop()) root.UI.open('raid'); nextStep(); return; }   // ㉰-1 · ㉱-1 뒤: 책이 닫혀 있으면 침공 갈피를 바로 엶
     if (talkWait()) { if (glowSel) unglow(); hint(null); rt.pt = null; rtClick = false; if (t.sitSel) t.sitSel = null; return; }   /* 167절 가-1: 다른 대화가 책 위에 뜨면 가리킴을 거두고 기다림 → 끝나면 같은 걸음을 다시 밝힘 */
     if (S.book && rt.bookSeen && !pop()) { rtEnd(); return; }   // 꼭 눌러야 하는 걸음도 책을 닫으면 그 토막을 끝냄
@@ -842,6 +844,8 @@
     if (!S.must && rtClick) { rtClick = false; nextStep(); }
   }
   function rtTick(s, t) {   // 참이면 이 프레임은 침공의 튜토리얼이 씀
+    if (root.RaidField && Gm.RTON && Gm.RTON(s) && !root.RaidField.busy() && root.RaidField.wait(s)) return false;   /* 198절: 방향을 고르기 전에는 시작하지 않음(다른 안내는 막지 않음) */
+    if (root.RaidField && root.RaidField.busy()) { if (glowSel) unglow(); hint(null); if (rt) { rt.pt = null; rtClick = false; } if (t.sitSel) t.sitSel = null; return true; }   /* 198절: 영주의 제안 · 건설 화면이 끝날 때까지 기다림 */
     if (rt) { rtStep(s, t); return true; }
     if (t.guide && t.guide.k === 'upgDesk' && !t.guide.bk && clock - upgT0 < 1) return false;   /* 156절 가 (10-58 ④): 접수대 안내가 선 뒤 책 「시설」이 열리기 전의 틈(한두 프레임)에 침공 ㉮가 시작되던 것 — 안내는 하나씩 · 1초 뒤에도 책이 안 열렸으면 막지 않음(영영 기다리지 않게) */
     if (!Gm.raidView || !s.raid) return false; const v = Gm.raidView(s); if (!v) return false; const firstRes = (s.raid.res || []).length === 1;   // 첫 침공에만(둘째부터는 하나도 나오지 않음) — 결과 창은 침공의 차례(k)가 이미 넘어간 뒤라 「결과가 하나뿐」으로 가름
