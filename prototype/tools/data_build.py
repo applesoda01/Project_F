@@ -509,7 +509,7 @@ if os.path.exists(os.path.join(DATA, 'tutorial.csv')):
         if not r['대사']: err('tutorial.csv', ln, '대사가 비었습니다'); continue
         if r['화자'] == '리나' and r['표정'] not in FACES: err('tutorial.csv', ln, f"리나 표정 '{r['표정']}' 은 {' '.join(FACES)} 중 하나여야 합니다")
         for v in re.findall(r'\{([^}]+)\}', r['대사'] + r['화자']):
-            if v not in ('전사', '모험가'): err('tutorial.csv', ln, f"{{{v}}} 는 쓸 수 없습니다 (전사 · 모험가)")
+            if v not in (('방향', '주', '레벨') if re.match(r'^FT004\d$', tid) else ('전사', '모험가')): err('tutorial.csv', ln, f"{{{v}}} 는 쓸 수 없습니다 (전사 · 모험가 / FT004x는 방향 · 주 · 레벨)")   # 198절 사: 새 침공의 대사
         try: part, order = int(r['구간']), float(r['순서'])
         except ValueError: err('tutorial.csv', ln, '구간 · 순서는 숫자여야 합니다'); continue
         tutorial.setdefault(tid, {}).setdefault(part, []).append((order, {'name': r['화자'], 'face': r['표정'], 'text': r['대사']}))
