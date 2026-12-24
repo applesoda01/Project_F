@@ -850,7 +850,9 @@
   const raidDot = () => raidTabOn() && popup !== 'raid' && rtKey() !== rtSeen;   /* 예고가 처음 뜬 때 · 세울 수 있게 된 때 · 코앞 */
   const RT_ORD = ['첫째', '둘째', '셋째'];
   const RT_SD = { '들개': 'dog', '늑대': 'wolf', '멧돼지': 'boar', '까치': 'magpie', '돌슬라임': 'rock', '박쥐': 'bat', '슬라임': 'slime', '망령': 'wraith', '도적': 'thief', '고블린': 'goblin', '산적': 'bandit' }, rtPip = d => `<span class="rt-pip">${'●'.repeat(d + 1)}<i>${'●'.repeat(3 - d)}</i></span>`;   /* 198절 라 */
-  let rtOddT = null; const rtOddLater = () => { clearTimeout(rtOddT); const s0 = s; rtOddT = setTimeout(() => { rtOddT = null; if (s !== s0) return; Gm.rtOdds(s); if (popup === 'raid') renderPopup(); }, 300); };   /* 198절 바: 옮긴 뒤 0.3초 쉬었다가 한 번 [출발값] */
+  let rtOddT = null; const rtOddLater = () => { clearTimeout(rtOddT); const s0 = s, t0 = performance.now(), J1 = Gm.rtPredJob(s);   /* 198절 바 · 203절 마 (K-105): 누른 뒤 0.3초에 막대가 바뀜 — 그동안 한 판씩 나눠서 셈 · 그 사이 또 옮기면 처음부터 [출발값] */
+    const go = () => { if (s !== s0 || !s.raid || (s.raid.st !== 'notice' && s.raid.st !== 'place')) { rtOddT = null; return; } for (const t1 = performance.now(); J1 && J1.win == null;) if (!J1.step() && performance.now() - t1 > 60) { rtOddT = setTimeout(go, 0); return; } rtOddT = setTimeout(() => { rtOddT = null; if (s !== s0) return; if (s.raid && (s.raid.st === 'notice' || s.raid.st === 'place')) s.raid.odds = J1 ? J1.win : null; if (popup === 'raid') renderPopup(); }, Math.max(0, 300 - (performance.now() - t0))); };
+    rtOddT = setTimeout(go, 0); };
   function rtParts(v) { const h = raidPageHtml(v), cut = (a, b) => h.slice(h.indexOf(a) + a.length, h.indexOf(b)); return { band: cut('<!--§B-->', '<!--§M-->'), rows: cut('<!--§R-->', '<!--§F-->'), foot: cut('<!--§F-->', '<!--§E-->') }; }
   function rtHead(v, meta) { return `<div class="rx-hd rt-hd"><b>${v.name ? esc(v.name) : '정체 모를 적'}</b><span class="rx-hr">${meta.map(x => `<span>${x}</span>`).join('')}</span></div>`; }
   function rtPrep(v) {

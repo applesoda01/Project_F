@@ -33,7 +33,7 @@
   function along(d) { const m = M(), D = m.dist, P = m.path; d = Math.max(0, Math.min(D[D.length - 1], d)); let k = 1; while (k < D.length - 1 && d > D[k]) k++; const a = P[k - 1], b = P[k], L = D[k] - D[k - 1], w = (d - D[k - 1]) / L, a2 = P[Math.max(0, k - 2)], b2 = P[Math.min(P.length - 1, k + 1)], tx = b2[0] - a2[0], ty = b2[1] - a2[1], n = Math.hypot(tx, ty) || 1; return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, tx / n, ty / n]; }
   const nearD = p => { const m = M(); let k = 0, e = 1e9; m.path.forEach((q, i) => { const h = Math.hypot(q[0] - p[0], q[1] - p[1]); if (h < e) { e = h; k = i; } }); return m.dist[k]; };
   const off = (q, lat) => [q[0] - q[3] * lat, q[1] + q[2] * lat, q[2]];   // 길을 가로질러 lat만큼
-  const LAT = [-11, 11, -33, 33], hash = i => { const x = Math.sin((i + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const LAT = [-11, 11, -33, 33], LATB = [-15, 15, -45, 45], BARAX = [0.842, -0.539] /* 뒤집은 방책이 뻗은 쪽 */, hash = i => { const x = Math.sin((i + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   // ---------- 나-3. 방어선에 서는 법: 앞줄 근접 · 뒷줄 원거리 · 가로로 셋까지 · 사람 사이 49 · 앞뒤 42 · 방어선의 좌표가 앞줄의 가운데 ----------
   const STAND = { gap: 49, row: 42, max: 3 };
   function stand(L, U, melee) {   // → Map(id → [x, y, flip])
@@ -44,7 +44,7 @@
   const now = () => st.t;
   function begin(s) {
     const b = Gm.rtLive(s), K = root.Defense && root.Defense.kit; if (!b || !K || RB.on) return false; const v = Gm.raidView(s), V = b.V;
-    RB.on = true; root.Defense.on = true; st = { s, b, t: 0, acc: 0, sp: 1, ph: 'play', foes: new Map(), dead: [], units: new Map(), nums: [], fx: [], ban: null, wi: -1, v, hold: 0, healT: 0, trapT: 0, lineD: M().line.map(nearD), wall: Gm.ftLv(s, 'ft_wall') > 0, barD: Gm.RTcore.map.bar /* 멈추는 자리는 규칙의 방책 자리 그대로 */, prev: hooks.getSpeed ? hooks.getSpeed() : 1 }; if (hooks.setSpeed) hooks.setSpeed(0);
+    RB.on = true; root.Defense.on = true; st = { s, b, t: 0, acc: 0, sp: 1, ph: 'play', foes: new Map(), dead: [], units: new Map(), nums: [], fx: [], ban: null, wi: -1, v, hold: 0, healT: 0, trapT: 0, lineD: M().line.map(nearD), wall: Gm.ftLv(s, 'ft_wall') > 0, prev: hooks.getSpeed ? hooks.getSpeed() : 1 }; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI.close) root.UI.close(); if (root.Town && root.Town.active) root.Town.close(); ui = K(); ui.querySelectorAll('.df-mini, .rb-next').forEach(e => e.remove()); { const n = document.createElement('div'); n.className = 'rb-next'; ui.appendChild(n); }
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'rbCv'; cv.width = VW; cv.height = VH; cv.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6'; stage.ui.appendChild(cv); g = cv.getContext('2d'); const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty); ui.addEventListener('click', onClick); }
     cv.style.display = 'block'; document.body.classList.add('invOn'); FXN.forEach(n => im('assets/expedition/fx/' + n + '.png'));
@@ -60,13 +60,13 @@
   const waveNm = i => i === st.b.waves.length - 1 ? '우두머리' : `${ORD[i]} 무리`;
   // ---------- 적의 자리 ----------
   function place() {   // 이 프레임의 보이는 자리(목표) — 걷는 적은 길의 폭 안에서 흩어지고, 싸우는 적은 선 앞에 네 줄로
-    const b = st.b, G = {}, frac = b.phase === 'hold' || b.done ? 0 : Math.min(1, st.acc / 0.1), row = Gm.RTcore.map.row;
-    const slot = (key, f) => { const A = G[key] = G[key] || []; A.push(f); return A.length - 1; };
+    const b = st.b, frac = b.phase === 'hold' || b.done ? 0 : Math.min(1, st.acc / 0.1), row = Gm.RTcore.map.row;
+    const X = Gm.RTcore.map; X.seat(b);   // 203절 나: 막힌 적 · 싸우는 적의 자리는 규칙(combat.js)의 식 하나로 — 건물도 이 자리로 사거리를 잼
     for (const f of b.foes) { const o = st.foes.get(f.id); if (!o) continue; const wide = (hash(f.id) * 2 - 1) * 32; let p, lift = 0;
       if (f.fly && f.state === 'fly') { const u = Math.min(1, f.u + f.sp * 0.1 * frac / 56), A = M().sky[0], B = M().sky[1]; p = [A[0] + (B[0] - A[0]) * u + wide * 0.9, A[1] + (B[1] - A[1]) * u + wide * 0.3, 1]; lift = 46; }
       else if (f.state === 'dive') { p = off(along(st.lineD[2] + (M().dist[M().dist.length - 1] - st.lineD[2]) * Math.min(1, f.d / Math.max(1, Gm.RTcore.map.wall - Gm.RTcore.map.line[2]))), wide); lift = 46; }
-      else if (f.state === 'fight') { const n = f.boss ? 0 : slot('L' + f.L + (f.fly ? 'f' : ''), f); p = off(along(st.lineD[f.L] - (f.boss ? 66 : 50 + 34 * Math.floor(n / 4)) - (f.fly ? 14 : 0)), f.boss ? 0 : LAT[n % 4]); lift = f.fly ? 46 : 0; }
-      else if (f.state === 'bar') { const n = slot('bar', f); p = off(along(st.barD - 46 - 32 * Math.floor(n / 4)), LAT[n % 4]); }
+      else if (f.state === 'fight') { p = off(along(X.frontS(f) - (f.fly ? 14 : 0)), f.boss ? 0 : LAT[f.vn % 4]); lift = f.fly ? 46 : 0; }
+      else if (f.state === 'bar') { const q = along(X.frontS(f)), c = LATB[f.vn % 4]; p = [q[0] + BARAX[0] * c, q[1] + BARAX[1] * c, q[2]]; }   /* 203절 가: 넓어진 방책을 따라 늘어섬 */
       else { const d = f.s + f.sp * row * 0.1 * frac, left = Gm.RTcore.map.wall - d; p = off(along(d), f.boss ? 0 : wide * (st.wall ? Math.max(0.15, Math.min(1, left / 200)) : 1)); o.gate = st.wall && left < 70; }   /* 202절: 마을 방벽을 지었으면 문으로 모여 들어가고, 벽 뒤에 든 적은 벽에 가려짐(그림만) */   // 201절: 규칙의 거리 = 그림의 px
       o.tx = p[0]; o.ty = p[1]; o.dir = p[2]; o.lift = lift; o.f = f; o.mode = f.state;
       if (o.x == null) { o.x = p[0]; o.y = p[1]; } }
@@ -111,19 +111,19 @@
   function bldFx(dt) {   // 늘 듣는 건물 둘: 치유소는 1초마다 고치는 선의 다친 사람에게 초록 빛 · 가시 함정은 밟는 적의 발밑에 먼지
     const b = st.b; st.healT += dt; st.trapT += dt;
     if (st.healT > 1) { st.healT = 0; for (const B of b.blds) if (B.id === 'heal') for (const a of st.units.values()) if (a.u.L === B.line && !a.u.down && a.u.hp < a.u.maxHp - 0.5) { a.glow = 0.5; fx({ k: 'pic', n: 'star_07', col: '#9dffb0', x: a.x, y: a.y - 40, s: 26, d: 0.5 }); } }
-    if (st.trapT > 0.35) { st.trapT = 0; for (const B of b.blds) if (B.id === 'trap') { const A = b.foes.filter(f => !f.fly && B.in[Math.max(0, Math.min(B.in.length - 1, Math.round(f.s)))]); A.slice(0, 4).forEach(f => { const o = st.foes.get(f.id); if (o && o.x != null) { o.flash = 0.12; fx({ k: 'pic', n: 'whitePuff08', col: '#d8b98a', x: o.x, y: o.y - 3, s: 26, d: 0.35 }); } }); } }
+    if (st.trapT > 0.35) { st.trapT = 0; for (const B of b.blds) if (B.id === 'trap') { const A = b.foes.filter(f => !f.fly && Gm.RTcore.map.inB(B, f)); A.slice(0, 4).forEach(f => { const o = st.foes.get(f.id); if (o && o.x != null) { o.flash = 0.12; fx({ k: 'pic', n: 'whitePuff08', col: '#d8b98a', x: o.x, y: o.y - 3, s: 26, d: 0.35 }); } }); } }
   }
   // ---------- 그리기 ----------
   const oc = document.createElement('canvas'), og = oc.getContext('2d');
   function flipPic(i, x, y, w, h) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(i, 0, 0, w, h); g.restore(); }   // 202절: 방책 · 방벽은 좌우로 뒤집음
   function bldPic(k, p, holes) {   // 나-6: 건물을 따로 그린 뒤 가려진 사람의 자리마다 둥글게 지움 — holes = [[x, y, 안, 밖]]
-    const a = F().ART[k], i = im(F().src(a[0], st.s)); if (!ready(i)) return; const w = a[1] / 2, h = a[2] / 2, x = p[0] - w / 2, y = p[1] - h + a[3] / 2; if (F().FLIP[k]) { flipPic(i, x, y, w, h); return; } if (!holes.length) { g.drawImage(i, x, y, w, h); return; }
+    const a = F().ART[k], i = im(F().src(a[0], st.s)); if (!ready(i)) return; const [x, y, w, h] = F().box(k, p); if (F().FLIP[k]) { flipPic(i, x, y, w, h); return; } if (!holes.length) { g.drawImage(i, x, y, w, h); return; }
     oc.width = Math.ceil(w); oc.height = Math.ceil(h); og.globalCompositeOperation = 'source-over'; og.drawImage(i, 0, 0, w, h); og.globalCompositeOperation = 'destination-out';
-    for (const [hx, hy, r0, r1] of holes) { const q = og.createRadialGradient(hx - x, hy - y, r0, hx - x, hy - y, r1); q.addColorStop(0, `rgba(0,0,0,${1 - PEEK.left})`); q.addColorStop(1, 'rgba(0,0,0,0)'); og.fillStyle = q; og.beginPath(); og.arc(hx - x, hy - y, r1, 0, 7); og.fill(); }
+    for (const [hx, hy, r0, r1, left] of holes) { const q = og.createRadialGradient(hx - x, hy - y, r0, hx - x, hy - y, r1); q.addColorStop(0, `rgba(0,0,0,${1 - (left || PEEK.left)})`); q.addColorStop(1, 'rgba(0,0,0,0)'); og.fillStyle = q; og.beginPath(); og.arc(hx - x, hy - y, r1, 0, 7); og.fill(); }
     g.drawImage(oc, x, y); }
-  const PEEK = { r: 40, fade: 16, left: 0.12, chest: 32, bar: 50 }; RB.PEEK = PEEK;
+  const PEEK = { r: 40, fade: 16, left: 0.12, chest: 32 }; RB.PEEK = PEEK;
   function holesOf(k, p) { const a = F().ART[k], w = a[1] / 2, h = a[2] / 2, y0 = p[1] - h + a[3] / 2, o = [], R = PEEK.r + PEEK.fade; for (const u of st.units.values()) { const cx = u.x, cy = u.y - PEEK.chest; if (u.y < p[1] && Math.abs(cx - p[0]) < w / 2 + 20 && cy > y0 - 20 && cy < p[1]) o.push([cx, cy, PEEK.r, R]); }
-    const B = M().bar; if (k !== 'bar' && k !== 'bar0' && B[1] < p[1] && Math.abs(B[0] - p[0]) < w / 2 + 45 && B[1] - 20 > y0 - 40) o.push([B[0], B[1] - 20, PEEK.bar, PEEK.bar + PEEK.fade]); return o; }
+    const H = F().holeOf(k, p), Z = F().HOLE; if (H) o.push([H[0], H[1], Z.r, Z.r + Z.fade, Z.left]); return o; }
   function gbar(x, y, w, k, col) { g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, k)), 5); }
   const shade = (x, y, rx, ry, a) => { g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.restore(); };
   function draw() {
@@ -131,7 +131,7 @@
     const has = {}; for (const B of b.blds) has[B.slot] = B; const m = M();
     g.lineWidth = 2; g.strokeStyle = 'rgba(255,246,224,.6)'; m.slots.forEach((p, i) => { if (!has[i]) { g.beginPath(); g.ellipse(p[0], p[1], 34, 20, 0, 0, 7); g.stroke(); } });   // 나-4: 빈 건설 자리 = 옅은 테
     const L = []; for (const B of b.blds) { const p = m.slots[B.slot]; L.push({ y: p[1], d: () => bldPic(B.id, p, holesOf(B.id, p)) }); }
-    { const lv = Gm.ftLv(s, 'ft_bar'), k = lv ? 'bar' : 'bar0', p = m.bar, i = im(`assets/defense/bar_broken${/winter/.test(F().src('bar_ok', s)) ? '_winter' : ''}.png`); L.push({ y: p[1], d: () => { if (b.bar > 0) bldPic(k, p, []); else if (ready(i)) flipPic(i, p[0] - 46, p[1] - 61, 92, 85.5); } }); if (Gm.ftLv(s, 'ft_wall')) L.push({ y: m.wall[1], d: () => bldPic('wall', m.wall, []) }); }
+    { const lv = Gm.ftLv(s, 'ft_bar'), k = lv ? 'bar' : 'bar0', p = m.bar, i = im(`assets/defense/bar_broken${/winter/.test(F().src('bar_ok', s)) ? '_winter' : ''}.png`); L.push({ y: p[1], d: () => { if (b.bar > 0) bldPic(k, p, []); else if (ready(i)) { const z = F().SC.broken; flipPic(i, p[0] - 46 * z, p[1] - 61 * z, 92 * z, 85.5 * z); } } }); if (Gm.ftLv(s, 'ft_wall')) L.push({ y: m.wall[1], d: () => bldPic('wall', m.wall, []) }); }
     for (const o of [...st.dead, ...st.foes.values()]) if (o.x != null) L.push({ y: o.gate ? Math.min(o.y, m.wall[1] - 1) : o.y, d: () => drawFoe(o) }); for (const a of st.units.values()) L.push({ y: a.y, d: () => drawUnit(a) });
     L.sort((p, q) => p.y - q.y); for (const o of L) o.d();
     for (const o of st.foes.values()) if (o.x != null && !o.gate && o.f.hp < o.f.maxHp) gbar(o.x, o.y - o.lift - o.h * 1.15, o.boss ? 70 : 34, o.f.hp / o.f.maxHp, '#d0453a');
@@ -176,7 +176,7 @@
     const SAY = { full: ['세 무리를 모두 막았습니다', '마을은 다치지 않았습니다'], narrow: ['막아 냈지만 마을이 다쳤습니다', `마을 ${fmt(LS.town)} / ${fmt(LS.townMax)}`], lose: ['막지 못했습니다', `마을이 피해를 입었습니다${R.pop ? ` · 인구 −${R.pop}명` : ''}`] }[R.kind], lord = '나머지 세 곳은 영주의 군이 막아 냈습니다';
     const card = (k, v) => `<div class="card"><small>${k}</small><b>${v}</b></div>`, k3 = (t, n) => `<span class="k">${t} <b>${n}</b></span>`;
     const row = (l, i) => `<div class="lr"><b>${N[i]}</b>${l.who.length ? `<span>${l.who.map(esc).join(' · ')}</span>${l.broke == null ? '<span class="ok">버팀</span>' : '<span class="bad">뚫림</span>'}${k3('잡은 수', X.kills[i])}${k3('넘긴 수', X.leak[i])}` : '<span class="mut">아무도 세우지 않음</span><span class="mut">—</span><span class="k mut">—</span><span class="k mut">—</span>'}</div>`;
-    const bl = X.blds.length ? `<span>${X.blds.map(x => `${BN[x[1]]} Lv ${x[2]}`).join(' · ')}</span><span class="mut">—</span>${k3('잡은 수', X.bldKill)}<span class="k mut">—</span>` : '<span class="mut">지은 건물 없음</span><span class="mut">—</span><span class="k mut">—</span><span class="k mut">—</span>';
+    const bl = X.blds.length ? `<span>${X.blds.map(x => `<span class="nb">${BN[x[1]]} Lv ${x[2]}</span>`).join(' · ')}</span><span class="mut">—</span>${k3('잡은 수', X.bldKill)}<span class="k mut">—</span>` : '<span class="mut">지은 건물 없음</span><span class="mut">—</span><span class="k mut">—</span><span class="k mut">—</span>';
     const g2 = (k, a, m) => `<div><span>${k}<small>${fmt(a)} / ${fmt(m)}</small></span><i><u style="width:${Math.round(Math.max(0, Math.min(1, a / Math.max(1, m))) * 100)}%"></u></i></div>`;
     const good = [], bad = [], boss = /^우두머리/.test(bn) ? bn : '우두머리 ' + bn, gift = X.blds.find(x => x[3]), lk = X.leak.map((n, i) => [n, i]).sort((a, b) => b[0] - a[0])[0];
     if (X.bossBy != null) good.push(typeof X.bossBy === 'number' ? `${jo(boss, '을', '를')} ${N[X.bossBy]}에서 쓰러뜨렸습니다.` : `${jo(boss, '을', '를')} ${jo(BN[X.bossBy] || '건물', '이', '가')} 쓰러뜨렸습니다.`);
@@ -196,7 +196,7 @@
     if (k === 'pot') { Gm.rtPot(st.s, st.b, +t.dataset.id, +t.dataset.n); if (root.UI.hud) root.UI.hud(); prep(); } else if (k === 'fix') { const r = Gm.rtFix(st.s, st.b); if (!r.ok) root.UI.toast(r.why, 'warn'); prep(); }
     else if (k === 'go') { ui.querySelector('.df-slot').innerHTML = ''; st.ph = 'play'; st.hold = 0; Gm.rtLiveGo(st.s); } else if (k === 'end') finish(); }
   const CSS = `#defUi .rb-next{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:27px;padding:0 15px;border-radius:7px;background:rgba(34,22,13,.85);color:#f0e2c8;font:400 14px/27px var(--hf,"MaruBuri",serif);white-space:nowrap}#defUi .rb-next b{font-weight:400}#defUi .rb-next em{font-style:normal;font-weight:700;color:#ffc9b8}
-#defUi .rb-nx em{font-style:normal;color:#9a3b26}#defUi .rb-res .rw{grid-template-columns:repeat(3,1fr)}#defUi .rb-res .lr{grid-template-columns:140px 1fr 56px 86px 86px}#defUi .rb-res .two div,#defUi .rb-res .lr span{word-break:keep-all}#defUi .rb-res .pip{letter-spacing:2px;font-size:13px;color:#9a3b26}#defUi .rb-res .pip i{display:inline;height:auto;background:none;margin:0;font-style:normal;color:#cdbb9a}`;
+#defUi .rb-nx em{font-style:normal;color:#9a3b26}#defUi .rb-res .rw{grid-template-columns:repeat(3,1fr)}#defUi .rb-res .lr{grid-template-columns:140px 1fr 56px 86px 86px}#defUi .rb-res .two div,#defUi .rb-res .lr span{word-break:keep-all}#defUi .rb-res .nb{white-space:nowrap}#defUi .rb-res .dp-go.okb{height:45px}#defUi .rb-res .pip{letter-spacing:2px;font-size:13px;color:#9a3b26}#defUi .rb-res .pip i{display:inline;height:auto;background:none;margin:0;font-style:normal;color:#cdbb9a}`;
   RB.init = (a, b, h) => { stage = a; getS = b; hooks = h || {}; Gm.rtScreen = true; }; RB.begin = begin; RB._st = () => st; RB._draw = () => draw();
   root.RaidBattle = RB;
 })(this);

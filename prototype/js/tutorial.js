@@ -781,7 +781,7 @@
         { pt: () => '.rt-L .rx-band', text: `지금은 여기예요. ${KN(C.opLead != null ? C.opLead : 4)} 주 전부터 대비 의뢰를 내고, ${KN(Math.max(1, Math.ceil((C.placeLead != null ? C.placeLead : BPW) / BPW)))} 주 전부터 모험가를 세워요` },
         { pt: () => '.rt-L .rt-wvs', text: RTN && !free ? '어느 무리에 무엇이 섞여 오는지는 아직 몰라요. 정찰하면 하나씩 알게 돼요' : free ? '무엇이 오는지는 벌써 알아요. 정찰하면 더 알게 돼요' : '아직 무엇이 오는지 몰라요. 정찰하면 하나씩 알게 돼요' },
         ...(free ? [] : [{ pt: () => { const b = document.querySelector('[data-rx="go:scout"]'); return b && !b.disabled ? '[data-rx="go:scout"]' : null; }, must: () => !!((s.raid.prep || []).some(p => p.kind === 'scout')), book: 1, text: '정찰을 한 번 보내 볼까요? 갈 사람을 고르고 「보내기」를 눌러요' }]),
-        ...(free ? B24 : []), rtSay('smile', '오늘은 여기까지예요. 정찰이 돌아오면 무엇이 오는지 알 수 있어요.')]; }
+        ...(free ? B24 : []), rtSay('smile', RTN ? '오늘은 여기까지예요. 정찰이 돌아오면 적의 수와 특성을 더 자세히 알 수 있어요.' /* 203절 라 ⑤ */ : '오늘은 여기까지예요. 정찰이 돌아오면 무엇이 오는지 알 수 있어요.')]; }
     if (key === 'B') return [rtSay('surprised', RTN ? '정찰이 돌아왔어요! 첫째와 둘째 무리를 알아냈어요.' : `정찰이 돌아왔어요! ${nm}${jong(nm) ? '이래요' : '래요'}.`), ...B24];
     if (key === 'C') return [rtSay('smile', '마스터, 이제 침공 대비 의뢰를 낼 수 있어요.'), { open: 1 },
       { pt: () => '.rt-R .rx-list', text: `적을 줄이거나 방책을 튼튼하게 하는 일이에요. 한 번에 ${KN(v.slots || 2)} 건까지 낼 수 있어요` },
