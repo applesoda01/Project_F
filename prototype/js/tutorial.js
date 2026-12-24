@@ -858,12 +858,13 @@
       if (L.length) { root.UI.say(L.map(x => Object.assign({ once: 'RT:' + P.key, rt: true, urgent: true }, x.say)), { urgent: true, rt: true }); return true; } }
     if (!df && rtResume(s)) { rtStep(s, t); return true; }   /* 165절 가 */
     let key = null;
-    if (v.k !== 0) key = S.rtE2 == null && firstRes && vis('#defUi .dp-res') ? 'E2' : null;
+    if (v.k !== 0) key = !(Gm.RTON && Gm.RTON(s)) && S.rtE2 == null && firstRes && vis('#defUi .dp-res') ? 'E2' : null;
     else if (v.st === 'notice' && S.rtA == null && !p && !df) key = 'A';
     else if (v.st === 'notice' && S.rtA != null && S.rtB == null && (v.scout || 0) >= 1 && p === 'raid' && vis(RT_PREP)) key = 'B';   /* 165절 가: 세우기 쪽이 열려 있으면 준비 쪽으로 돌아올 때까지 기다림(대사까지) */
     else if (v.st === 'notice' && S.rtA != null && S.rtC == null && Gm.raidOpView && v.at != null && s.week >= v.at - (rtCfg(s).opLead != null ? rtCfg(s).opLead : 4) && (!p || p === 'raid') && !df) key = 'C';
     else if (v.st === 'notice' && S.rtA != null && S.rtD1 == null && v.lines && v.lines.open && (!p || p === 'raid') && !df) key = 'D1';
     else if (v.st === 'place' && S.rtD2 == null && p === 'raid') key = 'D2';
+    else if (v.rt || (Gm.RTON && Gm.RTON(s))) key = null;   /* 199절 마: 새 침공은 방어전 · 정비 · 결과의 말이 따로 있음(FT0044 ~ FT0046) */
     else if ((v.st === 'live' || df) && S.rtD2 == null && S.rtD3 == null && S.rtE1 == null && !vis('#defUi .dp-pn')) key = 'D3';   /* 142절 차: 싸움이 시작될 때(정비 창 · 결과 창이 뜨기 전) */
     else if ((v.st === 'live' || df) && S.rtE1 == null && vis('#defUi .dp-pn:not(.dp-res)')) key = 'E1';
     else if (S.rtE2 == null && firstRes && vis('#defUi .dp-res')) key = 'E2';

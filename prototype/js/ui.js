@@ -871,7 +871,7 @@
   }
   function rtPlace(v) {
     const rt = v.rt, X = v.lines, wait = !!X.wait, skyOn = !!(Gm.SKY2ON && Gm.SKY2ON(s)), skyW = skyOn && (v.waves || []).some(w => w.sky);
-    const desc = rt ? ['숲에서 나온 적을 가장 먼저 받습니다', '돌 방책이 서 있는 동안 적이 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
+    const desc = rt ? ['숲에서 나온 적을 가장 먼저 받습니다', '돌 방책이 서 있는 동안 우두머리가 아니면 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
     const ro = v.roster, nP = ro.filter(r => r.line != null && r.ready).length, nX = ro.filter(r => r.line != null && !r.ready).length, naT = nX ? ` · 못 옴 ${nX}명` : '', nOk = ro.filter(r => r.ready).length, none = !nOk;
     if (rtSel != null && !ro.some(r => r.id === rtSel && r.ready)) rtSel = null;
     const why = id => Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음';
@@ -888,7 +888,7 @@
       const slots = Array.from({ length: X.max }, (_, k) => { const r = on[k]; if (r && !r.ready) return `<button class="sl in na" data-rtx="${r.id}" title="${esc(((v.absent || []).find(x => x.id === r.id) || {}).why || '그날 없음')} · 누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>못 옴</small></button>`;   /* 184절 가 (V-42): 자리는 그대로 · 나으면 다시 섬 [임시 글] */
         if (r) return `<button class="sl in" data-rtx="${r.id}" title="누르면 이 선에서 빠집니다"><b>${esc(r.name)}</b><small>${esc(r.cls)} Lv ${r.lv}${ml(r)} ${fv(r)}${reach(r)}</small></button>`; if (tg) { tg = false; return `<button class="sl tg" data-rtl="${L2}">여기에 세움</button>`; } return '<span class="sl em">빈 칸</span>'; }).join('');
       const b = showN ? X.brk[L2] : null, pc = rt ? `<span class="pc hd">붙잡는 수 ${X.hold[L2]}</span>` /* 198절 마-4 */ : b == null ? '' : `<span class="pc ${b >= 60 ? 'hi' : b >= 30 ? 'mid' : 'lo'}">뚫릴 확률 ${b}%</span>`;
-      return `<div class="rt-ln"><div class="t"><b>${esc(X.names[L2])}</b><small>${desc[L2]}</small>${pc}</div><div class="slots">${slots}</div></div>`; };
+      return `<div class="rt-ln"><div class="t"><b>${esc(X.names[L2])}</b><small>${desc[L2]}</small>${pc}</div>${rt && L2 === 2 && rt.sky && !on.some(r => r.ready && !r.melee) ? '<div class="rt-sky0">나는 적을 맞힐 사람이 없습니다</div>' : '' /* 199절 가 */}<div class="slots">${slots}</div></div>`; };
     const D = X.dist, od = showN && D ? `<div class="rt-od2${rt && rtOddT ? ' wt' : ''}"><div class="od"><b>대비도</b><span class="bar3"><u style="width:${D.full}%;background:#7d9a4e"></u><u style="width:${D.narrow}%;background:#d8b04a"></u><u style="width:${D.lose}%;background:#9a3b26"></u></span></div><div class="lg"><span><i style="background:#7d9a4e"></i>마을이 안 다치고 이김 ${D.full}%</span><span><i style="background:#d8b04a"></i>마을이 다치고 이김 ${D.narrow}%</span><span><i style="background:#9a3b26"></i>짐 ${D.lose}%</span></div></div>`
       : `<div class="rt-od2"><div class="od"><b>대비도</b><span class="bar3"></span></div><div class="lg rt-mut">${!X.brk ? (rt ? '정찰하면 대비도가 보입니다' : '정찰하면 선마다 뚫릴 확률이 보입니다') : '아직 아무도 세우지 않았습니다'}</div></div>`;   /* 138절 나-3 (V-23): 0명이면 숫자를 감춤 [임시 글] */
     const bw = wait && !none && !nP ? '한 명 이상 세워야 시작할 수 있습니다' : null;

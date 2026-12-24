@@ -93,6 +93,7 @@
   Gm.live = true;   // 게임 화면: 침공은 마을 화면에서 차례마다 보여 줌 (검증 · 시뮬레이터는 한 번에 처리)
   if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });
   if (window.Defense) Defense.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 109절 나: 방어선 셋의 방어전
+  if (window.RaidBattle) RaidBattle.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 199절
   if (window.RaidField) RaidField.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 198절
   Expedition.init(stage, () => s); // 원정 현황 패널 + 미니 뷰 (expedition.js)
   const q = sel => stage.ui.querySelector(sel);

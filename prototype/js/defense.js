@@ -422,12 +422,14 @@
   DF.bannerOn = () => !!(st && st.banner && now() < st.banner.t1);   /* 161절 가: 처음의 띠 글(「여기서 방어 건물을 짓습니다」)이 떠 있는가 — 튜토리얼이 그 뒤에 「짓기」를 빛냄 */
   DF.check = function (s) {   // 화면의 고리가 프레임마다: 작은 침공이 방어선 판으로 열리면 시작 · 배치를 기다리면 배치 화면을 엶
     if (!s || !s.raid) return; const G = root.GuildGame;
-    if (!DF.on && s.raid.st === 'live' && s.raid.run && s.raid.run.lines) begin(s);
+    if (!DF.on && s.raid.st === 'live' && root.RaidBattle && G.RTON && G.RTON(s)) root.RaidBattle.begin(s);   /* 199절: 새 침공의 방어전 */
+    else if (!DF.on && s.raid.st === 'live' && s.raid.run && s.raid.run.lines) begin(s);
     else if (s.raid.st === 'place' && root.UI && root.UI.raidPlaceOpen && !(root.UI.popupName && root.UI.popupName())) root.UI.raidPlaceOpen();
   };
   DF.view = () => st ? { t: st.t, cam: cam.t, camXY: camXY(cam.t), phase: st.phase, actors: [...st.actors.values()].map(a => ({ id: a.id, L: a.L, x: a.x, y: a.y, hp: a.hp, down: a.down })), foes: st.foes.filter(f => !f.dead && f.alpha > 0.2).map(f => ({ x: f.x, y: f.y, sky: f.sky })), bar: st.bar, town: st.town, broken: st.broken.slice(), imgOk } : null;   // 시험용: 화면이 그린 것
   DF._prep = () => { if (st && st.phase === 'prep') showPrep(); };   // 시험용: 정비 창을 다시 그림
   DF.init = function (st0, getState, h) { stage = st0; getS = getState; hooks = h || {}; };
+  DF.kit = () => { st = null; build(); cv.style.display = 'none'; return ui; };   // 199절: 위 띠 · 속도 단추 · 창의 틀만 빌려줌(판은 raidbattle.js가 그림)
   DF.B = B; DF.BOARD = BOARD;
   root.Defense = DF;
 })(this);
