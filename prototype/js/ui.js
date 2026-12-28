@@ -713,14 +713,14 @@
   function raidCardHtml(v) {   /* 107절 5 · 시안 03-2: 리퀘스트 장의 침공 카드 (던전 카드의 꼴) [임시 글] */
     const odd = v.odds != null ? v.odds : null;
     return `<button class="rq-dg ${rqSel === 'raid' ? 'on' : ''}" data-rq="raid" style="border:2px dashed #c9a46a"><span class="tx"><span class="t1"><i class="gv" style="background:#9a3b26">침공</i>${v.name ? esc(v.name) : '무언가 몰려옵니다'}<small>${v.left}주 뒤${v.blocked ? ' · 출발 금지' : ''} · ${v.rt ? (v.rt.dir != null ? v.rt.diffName : '방향을 고르지 않음') : v.big ? '규모가 크다' : '규모가 작다'}</small></span>
-      <span class="pb"><u style="width:${odd != null ? odd : 0}%"></u></span><small>${odd != null ? `대비도 ${odd}` : '정찰하면 대비도가 보입니다'}</small></span></button>`;
+      <span class="pb"><u style="width:${odd != null ? odd : 0}%${v.rt && odd != null ? `;background:${rtOddC(odd)}` : ''}"></u></span><small>${odd != null ? `대비도 ${v.rt ? rtOddTx(odd) : odd}` : '정찰하면 대비도가 보입니다'}</small></span></button>`;
   }
   /* 134절 가 (VN-28 · VN-24 · K-17 · 결정 42-389 · 42-394): 리퀘스트의 침공 쪽을 한 장으로 — 머리 · 때의 띠 · 차례와 대비도 · 대비 의뢰 여섯 줄(늘 같은 자리) · 아래 단추 셋.
      규칙은 지금의 함수(raidScout · raidOp · raidOpWhy · raidOpView · raidView)를 그대로 부름 — 화면만. 이름 여섯은 화면에서만 바꿈(기록 · 상태의 글은 OPNM으로 바꾸어 보임 — 해시가 그대로이게) [임시 글] */
   const OPNM = { scout: '정찰하기', opVan: '선발대 보내기', opNest: '둥지 불태우기', opWeak: '약점 캐기', opTrap: '함정 설치', opBar: '방책 보강하기' };
   const OPK6 = ['scout', 'opVan', 'opNest', 'opWeak', 'opTrap', 'opBar'], OPNUM = ['①', '②', '③', '④', '⑤', '⑥'], SZN = ['작게', '보통', '크게'];
   const OPNM_OLD = { '선발대 치기': '선발대 보내기', '함정 깔기': '함정 설치', '방책 세우기': '방책 보강하기' }, OPJ = { 을: '를', 이: '가', 은: '는', 과: '와' };
-  const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : '')).replace(/다리에 방책을 세웠습니다/g, '다리의 방책을 보강했습니다');   /* 135절 나 (K-43): 방책 보강의 기록 글 · 방어 건물 「돌 방책」의 「다리 앞에 … 세웠습니다」는 그대로 */   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
+  const opNameFix = x => String(x).replace(/(선발대 치기|함정 깔기|방책 세우기)(을|은|과)?/g, (m, n, j) => OPNM_OLD[n] + (j ? OPJ[j] || j : '')).replace(/다리에 방책을 세웠습니다/g, `${Gm.RTON && s && Gm.RTON(s) ? '길목' : '다리'}의 방책을 보강했습니다`);   /* 135절 나 (K-43): 방책 보강의 기록 글 · 방어 건물 「돌 방책」의 「다리 앞에 … 세웠습니다」는 그대로 */   /* 134절 가: 기록 · 알림에 나오는 옛 이름 → 새 이름(화면에서만 · 규칙의 글은 그대로) — 새 이름은 모두 모음으로 끝나 조사도 맞춤 */
   UI.opName = opNameFix;
   const opFxTxt = f => String(f).replace('1차에 닿은', '1차 방어선에 닿은').replace(/물결/g, '무리');   /* 138절 마-3 (VN-41): 이 화면의 글은 「무리」 */
   let rxSz = {}, rxWho = {}, rxMan = {}, rxDD = null;   /* 167절 나 (V-35): rxMan = 목록에서 직접 고른 줄 — 책을 닫거나 다른 쪽으로 가면 비움 */   /* 고른 규모 · 사람(줄마다) · 열린 드롭다운 {k, t: 'sz' | 'who'} */
@@ -862,10 +862,10 @@
     const wv = (w, i) => rt ? (w.name ? `<div class="rt-w rm"><b>${RT_ORD[i]} 무리</b>${w.tr.length > 1 ? `<em class="tr t2">${w.tr.join(' · ')}</em>` /* 특성이 둘이면 한 줄에 들지 않아 오른쪽 위로 */ : ''}<i class="rt-mon" style="background-image:${img(w)}"></i><span class="nm">${esc(w.name)}${w.n != null ? ' ×' + w.n : ''}${w.tr.length === 1 ? ` <em class="tr">${w.tr[0]}</em>` : ''}</span></div>` : `<div class="rt-w rm"><b>${RT_ORD[i]} 무리</b><i class="rt-sil"><i style="background-image:${img(w)}"></i></i><em>?</em><span class="nm un">정찰 ${i < 2 ? 1 : 3}단계에서</span></div>`)   /* 198절 라-3 */
       : w.name ? `<div class="rt-w"><b>${RT_ORD[i]} 무리</b><i class="rt-mon" style="background-image:${img(w)}"></i><span class="nm">${esc(w.name)}${w.n != null && !w.boss ? ' ×' + w.n : ''}</span></div>`
       : `<div class="rt-w"><b>${RT_ORD[i]} 무리</b><i class="rt-sil"><i style="background-image:${img(w)}"></i></i><em>?</em><span class="nm un">정찰 ${w.boss ? 3 : 1}단계에서</span></div>`;
-    const favx = rcfg('favor') != null ? rcfg('favor') : 1.5, oc = v.odds == null ? 'transparent' : v.odds >= 60 ? '#7d9a4e' : v.odds >= 40 ? '#d8b04a' : '#9a3b26';
+    const favx = rcfg('favor') != null ? rcfg('favor') : 1.5, oc = v.odds == null ? 'transparent' : rt ? rtOddC(v.odds) : v.odds >= 60 ? '#7d9a4e' : v.odds >= 40 ? '#d8b04a' : '#9a3b26';
     const L = `<div class="rx-pg rt-L">${rtHead(v, [`${v.left}주 뒤 · ${v.k + 1}번째 침공 · ${rt ? `어려움 ${rtPip(rt.diff)}${rtLong ? '' : ` · ${rwd}`}` : v.big ? '규모가 크다' : '규모가 작다'}`, `${rtLong ? rwd + ' · ' : ''}정찰 <i class="rx-dots">${[0, 1, 2].map(i => i < v.scout ? '●' : '○').join('')}</i> ${v.scout} / 3`])}${P.band}
       <div class="rt-sec"><b>몰려오는 무리</b><small>${rt && v.boss ? `우두머리: <em class="tr">${esc(v.boss.name)}</em> · 체력 ${fmt(v.boss.hp)}` : '정찰하면 하나씩 알아냅니다'}</small></div><div class="rt-wvs">${(rt ? v.waves.filter(w => !w.boss) : v.waves).map(wv).join('')}</div>
-      <div class="rt-od"><div class="rt-sec"><b>대비도</b><small>${v.odds != null ? `${v.odds} · 지금의 길드로 맞았을 때` : '정찰하면 보입니다'}</small></div><i class="rt-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${oc}"></u></i><div class="rt-mut">${rt ? (rt.traits.length ? `알아낸 특성: ${rt.traits.map(t => `<b class="tr">${t.name}</b> — ${t.txt}`).join(' · ')}` : '정찰 2단계에서 특성을 알아냅니다') /* 198절 라-4 */ : v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))} — 이 침공에서 주는 피해가 ${favx}배입니다${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 유리한 직업이 보입니다'}</div></div>
+      <div class="rt-od"><div class="rt-sec"><b>대비도</b><small>${v.odds != null ? `${rt ? rtOddTx(v.odds) : v.odds} · 지금의 길드로 맞았을 때` : '정찰하면 보입니다'}</small></div><i class="rt-bar"><u style="width:${v.odds != null ? v.odds : 0}%;background:${oc}"></u></i><div class="rt-mut">${rt ? (rt.traits.length ? `알아낸 특성: ${rt.traits.map(t => `<b class="tr">${t.name}</b> — ${t.txt}`).join(' · ')}` : '정찰 2단계에서 특성을 알아냅니다') /* 198절 라-4 */ : v.favCls ? `유리한 직업: ${esc(v.favCls.join(' · '))} — 이 침공에서 주는 피해가 ${favx}배입니다${v.lack ? ` · <span class="rx-why">${esc(v.lack)}</span>` : ''}` : '정찰하면 유리한 직업이 보입니다'}</div></div>
       ${(v.absent || []).length ? `<div class="rt-aw"><div class="rt-sec"><b>침공의 날에 못 오는 사람</b><small>${v.roster.length}명 가운데 ${v.absent.length}명</small></div><div class="rt-mut">${v.absent.map(x => `<span>${esc(x.name)} <em class="rx-why">— ${esc(x.why)}</em></span>`).join(' · ')}</div></div>` : ''}
       <span class="rt-sp"></span>${P.foot}</div>`;   /* [임시 글] 정찰 전의 두 줄 · 180절 (42-526 · 시안 V7_1222_raid_absent_line): 못 오는 사람은 있을 때만 한 칸(44) */
     const R = `<div class="rx-pg rt-R">${P.rows}</div>`;
@@ -873,10 +873,10 @@
   }
   function rtPlace(v) {
     const rt = v.rt, X = v.lines, wait = !!X.wait, skyOn = !!(Gm.SKY2ON && Gm.SKY2ON(s)), skyW = skyOn && (v.waves || []).some(w => w.sky);
-    const desc = rt ? ['숲에서 나온 적을 가장 먼저 받습니다', '돌 방책이 서 있는 동안 우두머리가 아니면 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
+    const desc = rt ? ['길에 들어선 적을 가장 먼저 받습니다' /* 204절 나 ① */, '돌 방책이 서 있는 동안 우두머리가 아니면 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
     const ro = v.roster, nP = ro.filter(r => r.line != null && r.ready).length, nX = ro.filter(r => r.line != null && !r.ready).length, naT = nX ? ` · 못 옴 ${nX}명` : '', nOk = ro.filter(r => r.ready).length, none = !nOk;
     if (rtSel != null && !ro.some(r => r.id === rtSel && r.ready)) rtSel = null;
-    const why = id => Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음';
+    const why = id => { const x = rt && (s.advs.find(a => a.id === id) || {}).state === 'injured' && (v.absent || []).find(q => q.id === id); return x ? x.why /* 205절 다 ① (K-109): 다친 사람은 이 판에 이미 있는 글 「부상 N주」 */ : Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음'; };
     const sk = r => { if (!SK2ON_()) return ''; const a = s.advs.find(x => x.id === r.id); if (!a) return ''; Gm.sk2Ensure(s, a); const N = Gm.SK2C(s).slots || 2, K = a.sk2 || [];
       return Array.from({ length: N }, (_, i) => { const k = K[i]; if (!k) return '<i class="rt-ske"></i>'; const D = Gm.SK2D[k.id]; return `<span class="rt-sk" title="${esc(D.n)} — ${Gm.SK2_TN[D.t]} · ${esc(D.e)}">${sk2Img(k.id)}</span>`; }).join(''); };
     const fv = r => r.fav ? '<span class="fv">유리</span>' : '', ml = r => rt ? ` · ${r.melee ? '근접' : '원거리'}` : '';   /* 198절 마-2 */
@@ -1192,8 +1192,11 @@
     hooks.changed && hooks.changed(); renderPopup();
   }
   // 2026-11-19 계약 표시 (사용자: 디자인은 Claude 에게 · 칸 크기가 바뀌지 않게) — 직업 · Lv 줄 끝에 작은 남색 꼬리표, 점 = 남은 '거절 없는 지명' (4주 2번)
+  const ODDS = { cut: [0.7, 0.4], nm: ['여유', '팽팽', '위험'] }, oddsK = P => P >= ODDS.cut[0] ? 0 : P >= ODDS.cut[1] ? 1 : 2;   /* 204절 가 (42-642): 승산 칩과 새 침공의 대비도가 함께 쓰는 낱말과 경계 [임시] */
+  const rtOddTx = n => `${ODDS.nm[oddsK(n / 100)]} ${n}%`;   /* 「위험 0%」 */
+  const rtOddC = n => ['#7d9a4e', '#d8b04a', '#9a3b26'][oddsK(n / 100)];   /* 205절 다 (K-105): 대비도 막대의 색 — 낱말과 같은 경계(70 · 40) · 준비 쪽과 리퀘스트 책의 침공 카드 · 새 침공만 */
   function powTag(P) {   // 2026-11-19 사용자 확정: 전투는 확률이 아니라 실제 전투로 결과가 남 → % 대신 승산 칩 (모의 전투 30번 이긴 비율, 경계 70 · 40% [임시])
-    const k = P >= 0.7 ? 0 : P >= 0.4 ? 1 : 2, nm = ['여유', '팽팽', '위험'][k], cl = ['ok', 'mid', 'bad'][k], d = ['●●●', '●●○', '●○○'][k];
+    const k = oddsK(P), nm = ODDS.nm[k], cl = ['ok', 'mid', 'bad'][k], d = ['●●●', '●●○', '●○○'][k];
     return `<span class="rq-pow ${cl}" title="모의 전투 30번 중 약 ${Math.round(P * 30)}번 이김">승산 <b>${nm}</b><i>${d}</i></span>`;
   }
   function buffIco(a, pt) {   // 2026-11-19 요리 버프 아이콘 (이번 원정 동안)

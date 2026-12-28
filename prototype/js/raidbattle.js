@@ -160,7 +160,7 @@
   }
   // ---------- 다. 정비 창 (138절의 틀 그대로) ----------
   function prep() {
-    const b = st.b, s = st.s, gold = s.gold, pr = Gm.rtPotPrice(), nx = b.wi + 1, need = Gm.barFixMat(s), got = s.mats.mat_hunt_F || 0, no = Gm.rtFixNo(b), heal = Math.round((b.V.potHeal || 0.3) * 100), DESC = ['숲에서 나온 적을 가장 먼저 받습니다', null, '마지막 선 · 나는 적은 여기로 바로 옵니다'];
+    const b = st.b, s = st.s, gold = s.gold, pr = Gm.rtPotPrice(), nx = b.wi + 1, need = Gm.barFixMat(s), got = s.mats.mat_hunt_F || 0, no = Gm.rtFixNo(b), heal = Math.round((b.V.potHeal || 0.3) * 100), DESC = ['길에 들어선 적을 가장 먼저 받습니다', null, '마지막 선 · 나는 적은 여기로 바로 옵니다'];
     const tip = `물약 1개 · ${pr}G|금고 ${fmt(gold)}G → ${fmt(gold - pr)}G\n체력이 낮아지면 스스로 마십니다 · 최대 체력의 ${heal}% 회복 · 한 사람 3개까지`;
     const unit = u => { const k = u.hp / Math.max(1, u.maxHp), a = u.a || {}, p = u.pots || 0, why = p >= 3 ? '한 사람 3개까지' : gold < pr ? '금고가 모자랍니다' : null, add = lab => `<button class="sb2${lab === '+' ? ' st' : ''}" data-rb="pot" data-id="${u.id}" data-n="1" ${why ? `disabled title="${why}"` : `title="${esc(tip)}"`}>${lab}</button>`;
       return `<div class="u${u.down ? ' dn' : ''}"><div class="n"><b>${esc(a.name)}</b><small>${esc(a.cls)} Lv ${a.lv}</small>${u.down ? '<span class="dnx">쓰러짐</span>' : ''}</div><div class="h"><i><u class="${k < 0.75 ? 'lo' : ''}" style="width:${Math.round(Math.max(0, Math.min(1, k)) * 100)}%"></u></i>${fmt(u.hp)} / ${fmt(u.maxHp)}</div><div class="p"><span class="mut">물약${p ? '' : ' 0'}</span><span class="pb">${p ? `<button class="sb2 st" data-rb="pot" data-id="${u.id}" data-n="-1" title="물약 1개를 되돌립니다 · ${pr}G를 돌려받습니다">−</button><b>${p}</b>${add('+')}` : add('+ 물약')}</span></div></div>`; };

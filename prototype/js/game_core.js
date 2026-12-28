@@ -4492,7 +4492,7 @@
         R.st = 'notice'; R.nw = s.week; if (RLV(s, 'trapNeed', 0)) R.trapN = 0;   /* 126절 마: 예고마다 새로 셈 */ if (R.k === 0) { R.at = s.week + lead; R.base = R.at; }
         R.n = aliveAdvs(s).length; R.prep = []; R.seen = false; if (RTON(s)) rtNotice(s, R);   /* 187절 라: 네 방향의 어려움 · 우두머리를 시드로 */
         const inv = R.inv.length ? R.inv.reduce((t, v) => t + v, 0) / R.inv.length : 0; R.scout = PLON(s) && R.inv.length && inv >= (C.scoutFree != null ? C.scoutFree : 3) ? 1 : 0;   // [임시] 조사를 많이 편성한 길드는 단계 1에서
-        log(s, `${R.at - s.week}주 뒤 마을에 몬스터가 몰려온다는 소문이 돕니다. 무엇이 오는지는 아직 모릅니다.${R.scout ? ' (조사를 꾸준히 한 덕에 상대를 미리 압니다)' : ''}`, 'main');   // [임시 글]
+        log(s, `${R.at - s.week}주 뒤 마을에 몬스터가 몰려온다는 소문이 돕니다. ${RTON(s) ? '영주의 사자가 로비에서 기다립니다.' /* 204절 나 ③ */ : '무엇이 오는지는 아직 모릅니다.'}${R.scout ? ' (조사를 꾸준히 한 덕에 상대를 미리 압니다)' : ''}`, 'main');   // [임시 글]
       }
     }
     if (R.st !== 'notice') return;
@@ -4563,7 +4563,7 @@
       if (p.kind === 'op') { raidOpBack(s, R, p, a); continue; }   /* 110절: 작전에서 돌아옴 */
       const P = scoutP(s, a, R.scout), ok = s.R() < P;
       if (ok) R.scout = Math.min(3, R.scout + 1);
-      log(s, ok ? `${J(a.name, '이', '가')} 정찰에서 돌아왔습니다 — ${['', '무엇이 오는지 알아냈습니다', '몇 마리씩 오는지 알아냈습니다', '우두머리를 보고 왔습니다'][R.scout]}.` : `${J(a.name, '이', '가')} 정찰에서 돌아왔지만 새로 알아낸 것이 없습니다.`, 'main', { who: [a.name] });   // [임시 글]
+      log(s, ok ? `${J(a.name, '이', '가')} 정찰에서 돌아왔습니다 — ${['', RTON(s) ? '첫째 · 둘째 무리를 알아냈습니다' /* 204절 나 ④ */ : '무엇이 오는지 알아냈습니다', RTON(s) ? '무리마다 몇 마리인지와 특성을 알아냈습니다' /* 205절 다 ② */ : '몇 마리씩 오는지 알아냈습니다', RTON(s) ? '셋째 무리와 우두머리를 보고 왔습니다' /* 205절 다 ③ */ : '우두머리를 보고 왔습니다'][R.scout]}.` : `${J(a.name, '이', '가')} 정찰에서 돌아왔지만 새로 알아낸 것이 없습니다.`, 'main', { who: [a.name] });   // [임시 글]
       (R.slog = R.slog || []).push({ w: s.week, aid: a.id, ok, p: Math.round(P * 100), to: R.scout }); }
   }
   // ---------- 110절 V7 4단계: 사전 작전 다섯 (docs/book-v7/src/improve/03-invasion-prep.md 4장 · 결정 42-227 · 42-260 · 42-263) — 스위치 raid,ops [임시 이름] ----------
@@ -4777,7 +4777,7 @@
   function ftBuy(s, id) {   // 짓기 · 올리기: 금고에서 값 — 조건 없음
     const why = ftWhy(s, id); if (why) return { ok: false, why }; const lv = ftLv(s, id), c = ftArr(s, 'cost')[lv], F = s.fort = s.fort || {};
     s.gold -= c; s.month.build = (s.month.build || 0) - c; (s.month.builds = s.month.builds || []).push({ f: `${FT_NAME[id]} Lv ${lv + 1}`, c }); F[id] = lv + 1;
-    log(s, lv === 0 ? `${['숲 어귀에', '다리 앞에', '마을 어귀에'][FT_LINE[id]]} ${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} 세웠습니다. (${c}G)` : `${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} Lv ${lv + 1}${lv + 1 === 3 ? '으로' : '로'} 올렸습니다. (${c}G)`, 'build');   // [임시 글]
+    log(s, lv === 0 ? `${['숲 어귀에', RTON(s) ? '길목에' /* 204절 나 ⑤ */ : '다리 앞에', '마을 어귀에'][FT_LINE[id]]} ${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} 세웠습니다. (${c}G)` : `${FT_NAME[id]}${J(FT_NAME[id], '을', '를').slice(FT_NAME[id].length)} Lv ${lv + 1}${lv + 1 === 3 ? '으로' : '로'} 올렸습니다. (${c}G)`, 'build');   // [임시 글]
     if (s.raid && s.raid.st === 'notice') s.raid.odds = raidPredict(s); return { ok: true, lv: lv + 1, cost: c };
   }
   const ftFx = (s, id, lv) => { const v = ftVal(s, id, lv); return lv <= 0 ? '없음' : id === 'ft_tower' ? `1차 선의 아군이 주는 피해 +${Math.round(v * 100)}%` : id === 'ft_bar' ? `방책의 처음 내구 +${v} (${RLV(s, 'barHp', 100) + v})` : `마을의 내구 +${v} (${RLV(s, 'townHp', 100) + v})`; };   // [임시 글]
@@ -5003,7 +5003,7 @@
   // 198절: 화면이 읽는 것 — 완승의 보상(raidFinish와 같은 셈) · 특성의 이름과 한 줄 · 정찰의 단계마다 보이는 것
   const rtPrize = (s, df) => { const C = RC(s), m = RTV(s).reward[df]; return { gold: Math.round((C.winGold != null ? C.winGold : 300) * m), fame: Math.round((C.winFame != null ? C.winFame : 3) * m) }; };
   const RT_TRN = { fast: ['빠름', '걸음과 공격이 빠름'], fly: ['비행', '3차로 바로 옵니다. 근접은 닿지 않고 화살에 약합니다'] /* 199절 가 */, half: ['무기 반감', '칼과 화살이 절반만 통함, 마법에 약함'], hard: ['단단함', '칼과 화살이 덜 통함'] };   // [임시 글]
-  const RT_LINE = ['1차 숲길', '2차 굽이길', '3차 마을 어귀'];   // 198절 마-3 [임시 이름]
+  const RT_LINE = ['1차 바깥 길', '2차 방책 뒤', '3차 마을 어귀'];   // 198절 마-3 · 204절 나 ② (42-643) · 205절 나 (42-646 · K-108): 방향마다 맵이 달라져도 그대로 쓰는 이름 [임시 이름]
   const rtEnsure = s => { const R = s.raid; if (RTON(s) && R && R.st === 'notice' && !R.rt) rtNotice(s, R); };   // 예고가 뜬 뒤에 켠 판(시험): 같은 시드의 네 방향을 채움
   const rtOdds = s => { if (RTON(s) && s.raid && (s.raid.st === 'notice' || s.raid.st === 'place')) s.raid.odds = raidPredict(s); };   // 방향 · 건물 · 세운 자리가 바뀐 뒤 화면이 부름(대비도만 — 게임 난수를 쓰지 않음)
   function rtScout(s, v, R, K) {   // 198절 바: 정찰의 단계 — 0 방향 · 떼 · 몬스터의 종류 · 어려움 · 보상 / 1 첫째 · 둘째 무리와 대비도 / 2 무리마다의 수와 특성 / 3 셋째 무리와 우두머리(K-93)
