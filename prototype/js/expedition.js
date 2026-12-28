@@ -123,9 +123,9 @@
   let tipId = null, mX = -1, mY = -1;   // 5-67 P-20: 풍선을 띄운 줄의 원정(q.id) · 마지막 마우스 자리(새로 그린 줄 위에 마우스가 있는지 — :hover는 마우스가 움직여야 바뀜)
   document.addEventListener('mousemove', ev => { mX = ev.clientX; mY = ev.clientY; }, { passive: true });
   function render() {
-    const s = getS(), E = entries(), panel = ui.querySelector('#hudExp'), TRs = trainees(s);
-    ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length + TRs.length})`;
-    panel.style.display = E.length || TRs.length ? '' : 'none';
+    const s = getS(), E = entries(), panel = ui.querySelector('#hudExp'), TRs = trainees(s), SCs = scouts(s);
+    ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length + TRs.length + SCs.length})`;
+    panel.style.display = E.length || TRs.length || SCs.length ? '' : 'none';
     const tipWas = tipId; tipId = null; list.innerHTML = '';   // 5-67 P-20: 줄을 통째로 새로 만들므로, 풍선을 띄운 줄(tipId)이 다시 그려지면 그 줄에 붙여 그대로 두고 · 없으면(원정이 끝나 사라짐 · 목록이 빔) 아래에서 끔
     E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || backTk(a) - backTk(b) || a.x.back - b.x.back).forEach(e => {   /* 139절 12: 먼저 돌아오는 사람이 위 */
       const x = e.x, q = x.q, party = x.party.map(id => advOf(s, id)).filter(Boolean), lead = party[0];
@@ -159,6 +159,10 @@
       r.className = 'row nwr trr' + (sel === 'tr' + a.id ? ' sel' : ''); r.dataset.id = 'tr' + a.id;
       r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? T.names[(a.train.lv || 1) - 1] : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${trEnd(getS(), a)}</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
       r.onclick = () => openTrain(a.id); list.appendChild(r); }
+    for (const a of SCs) { const op = a.train.op, r = document.createElement('div');   /* 209절 바-4 (VN-63 · 42-658): 정찰 · 대비 의뢰에 나간 사람도 한 줄 — 누르면 리퀘스트 책의 「침공」 쪽 (미니뷰 없음) */
+      r.className = 'row nwr trr'; r.dataset.id = 'sc' + a.id;
+      r.innerHTML = `<div class="badge">${op ? '작' : '정'}</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">${esc(op ? (Gm.OPS && Gm.OPS[op] ? root.UI.opName(Gm.OPS[op].name) : '작전') : '정찰')}</span></div><div class="l2"><span class="left">${scBack(s, a)}</span><span class="risk r-safe">${op ? '작전 중' : '정찰 중'}</span></div>`;   // [임시 글]
+      r.onclick = () => { root.UI.open('raid'); setTimeout(() => { const el = document.querySelector(`[data-rxrow="${op || 'scout'}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0); }; list.appendChild(r); }
     if (tipId == null) tip.style.display = 'none';   // 5-67 P-20: 올려 둔 줄이 사라졌거나 목록이 비면 풍선도 끔
   }
   const DAYB = s => (Gm.BPW ? Gm.BPW(s) : 70) / 7;   // 하루 = 한 주의 7분의 1
@@ -240,6 +244,8 @@
   // ---------- 113절 나-3 (결정 42-272): 수행의 미니뷰 — 새 의뢰의 「일 칸」의 꼴을 빌림 ----------
   //   위 띠: 이름 · 레벨 · 「수행 · 그 수행의 이름」 · 남은 날 네모 일곱(하루가 지나면 하나씩 참) · 오를 능력과 양 / 무대: 장소(원정의 배경을 빌림) · 대상(일 칸의 그림을 빌림) · 되풀이 동작 · 줄지 않고 하루마다 차는 막대 · 7일째에 「힘 +2」
   const trainees = s => (Gm.F2ON && s && Gm.F2ON(s)) ? s.advs.filter(a => a.alive && a.state === 'train' && a.train && a.train.k !== 'scout') : [];
+  const scouts = s => s ? s.advs.filter(a => a.alive && a.state !== 'injured' && a.train && a.train.k === 'scout') : [];
+  const scBack = (s, a) => wkWord(wkN(s, a.train.until || 0));
   const trTk = a => (Gm.TRAIN || []).find(t => t.k === a.train.k);
   const trDays = (s, a) => { const W = Gm.BPW ? Gm.BPW(s) : 70, n = Math.max(1, (s.cfg.train && s.cfg.train.beats) || W), t0 = a.train.until - n; return Math.max(0, Math.min(7, Math.floor((s.tick - t0) / (n / 7)))); };
   const TR_PLACE = ['forest', 'trail', 'ruins', 'outskirts', 'ruins'], TR_TGT = ['n_biglog', 'o_rock', 'o_r_column', 'o_r_urn', 'n_chest'];   // 갈래마다 [임시] — 그림이 나오기 전에는 원정의 배경 · 일 칸의 대상을 빌림
@@ -276,6 +282,7 @@
       g.font = '700 12px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; /* 141절 바-3: 막대 위의 「d / 7일」을 뺌 */ }
     if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
     if (a && a.train) v.got = can;
+    { const m = v.doneAt || d >= 7 ? '수행 끝! 길드로 돌아갑니다' : `${T ? T.names[lv - 1] : '수행'} 중${'.'.repeat(1 + Math.floor(v.t * 2) % 3)}`, el = ui.querySelector('#expMsg'); if (el && el.textContent !== m) el.textContent = m; }   /* 209절 가 (V-47): 수행의 미니뷰도 아래 글을 스스로 씀 — 전에는 앞서 보던 의뢰의 마지막 글이 남았음 [임시 글] */
   }
   function close() { sel = null; view = null; if (!ev) return; ev.classList.remove('vis'); setTimeout(() => { if (!view) ev.classList.remove('nw'); }, 200); setTimeout(() => { if (!view) ev.classList.remove('on'); }, 200); ui.querySelector('#hudExp').classList.remove('small'); render(); }
   X.close = close;
@@ -1082,7 +1089,7 @@
     const all = new Set(s.active.map(x => x.q.id));
     for (const [id, x] of known) if (!now.has(id)) { if (!all.has(id) && !tdS(s)) { ghosts.set(id, { x, doneAt: clock }); rets.set(id, stepClock); } changed = true; }   /* 귀환했을 때만 '귀환' 표시 · 105절 답: 켠 판은 화면이 따로 남기는 「귀환」(2.2초 · 12초)을 두지 않음 — 끝 장면은 규칙의 x.endWait 동안만 */
     if (tdS(s)) { const ew = s.active.filter(x => x.endWait).map(x => x.q.id).join(','); if (ew !== X.ew0) { X.ew0 = ew; changed = true; } }
-    { const tk = trainees(s).map(a => a.id + ':' + trDays(s, a)).join(','); if (tk !== X.tk0) { X.tk0 = tk; changed = true; } }   /* 113절 나-3: 수행 중인 줄 · 하루마다 */
+    { const tk = trainees(s).map(a => a.id + ':' + trDays(s, a)).join(',') + '|' + scouts(s).map(a => a.id + ':' + (a.train.op || '') + scBack(s, a)).join(','); if (tk !== X.tk0) { X.tk0 = tk; changed = true; } }   /* 113절 나-3: 수행 중인 줄 · 하루마다 */
     for (const [id, c] of rets) if (stepClock - c > RET_MAX + 1) rets.delete(id);
     for (const id of now.keys()) if (!known.has(id)) changed = true;
     known.clear(); for (const [id, x] of now) known.set(id, x);

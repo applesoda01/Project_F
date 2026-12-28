@@ -1747,7 +1747,10 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 /* 134절 다-1: 「의뢰」 쪽의 게시판 편성 */
 .pl-box{padding:4px 10px;margin-bottom:8px}
 .pl-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:15px}.pl-row>b{min-width:76px;font-weight:700}.pl-row>small{min-width:30px;color:#7a5c3c}.pl-row>small.pl-cap{min-width:56px}
-.pl-n{display:flex;align-items:center;gap:6px}.pl-n>b{min-width:22px;text-align:center;font-size:17px}
+.pl-hd{position:relative;height:23px}.pl-hd>small{position:absolute;top:0;line-height:28px;color:#7a5c3c;white-space:nowrap}   /* 206절 다 (VN-55): 머리글 넷 — 아래 줄의 이름 · 능력 · 숫자의 가운데 · 첫 요율 단추에 맞춤 */
+.pl-hd>small:nth-child(1){left:0}.pl-hd>small:nth-child(2){left:84px}.pl-hd>small:nth-child(3){left:202.8px;transform:translateX(-50%)}.pl-hd>small:nth-child(4){left:calc(100% - 178.8px)}
+.pl-n{display:flex;align-items:center;gap:6px;margin-left:36px}   /* 209절 바-6 (42-659): 「성장하는 능력」과 「칸 수」의 사이를 벌림 — 칸 수의 덩어리를 오른쪽으로 36(1920에서 40) */
+.pl-n>b{min-width:22px;text-align:center;font-size:17px}
 .pl-n .bx-b,.pl-fee .bx-b{padding:3px 9px;font-size:14px;box-shadow:none}
 .pl-fee{display:flex;gap:4px;margin-left:auto}
 .bx-b.is-no{opacity:.45}
@@ -2258,7 +2261,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 #popBody .bk-bd div.ux-h { font-size: 15.179px !important; }
 #popBody .bk-bd div.ux-h > small { font-size: 13.393px !important; }
 #popBody .bk-bd div.pl-row > b { font-size: 13.393px !important; }
-#popBody .bk-bd div.pl-row > small { font-size: 12.5px !important; }
+#popBody .bk-bd div.pl-row > small, #popBody .bk-bd div.pl-hd > small { font-size: 12.5px !important; }
 #popBody .bk-bd button.bx-b { font-size: 11.607px !important; }
 #popBody .bk-bd span.pl-n > b { font-size: 14.286px !important; }
 #popBody .bk-bd button.bx-b.is-no { font-size: 11.607px !important; }
@@ -2541,6 +2544,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rx-list.rx7 .rx-mi b{font-size:13px;font-weight:400}.rx-list.rx7 .rx-mi small{font-size:12.5px;color:#7a6550;margin-left:7px;margin-right:0}
 .rx-list.rx7 .rx-mi em{font-style:normal;font-size:13px;font-weight:400;color:#7a6550}.rx-list.rx7 .rx-mi em.w{color:#9a5b3a}
 .rx-list.rx7 .rx-mi.no span{opacity:.5}.rx-list.rx7 .rx-mi.no em:not(.w){opacity:.6}.rx-list.rx7 .rx-mi.no em.w{color:#9a5b3a}
+.rq-nom .stx .rq7r{color:#b5452f;font-weight:700;font-size:13px}.bk-rq .rq-nom .nr .ch.rf{opacity:.45}   /* 209절 나 (V-48): 이번 주에 거절한 사람 */
 .rq-nom .stx .rq7n{color:#9a5b3a;font-weight:400;font-size:13px}   /* 164절 가 (42-509): 예약됨 · 거절은 굵지 않은 갈색 */
 .bk-rq .rq-nom .nr .stx{white-space:nowrap}   /* 164절 가: 「예약 · 돌아오면 출발」이 두 줄로 꺾이지 않게(칸 너비는 그대로) */
 /* ===== 170절 (42-518 · 42-521): 한 사람의 예약은 하나 — 목록의 「예약됨: ○○」(본문의 빛) · 고른 줄 · 「보내기」 옆의 두 줄(단추의 높이 안) ===== */
@@ -2568,6 +2572,11 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .rt-w.rm .rt-mon,.rt-w.rm .rt-sil{width:181px}.rt-w.rm .rt-mon,.rt-w.rm .rt-sil>i{background-size:1449.5px 311.5px;background-position:0 -47.4px}   /* 새 침공의 몬스터 열하나는 그림의 크기가 달라 발과 머리에 맞춤(보이는 키 92) */
 .rt-w>em.t2{left:auto;right:10px;top:8px;transform:none;font-size:14px;font-weight:400;color:#9a3b26;text-shadow:none}
 .rt-pip{letter-spacing:2px;color:#9a3b26}.rt-pip i{font-style:normal;color:#cdbb9a}
+/* 209절 바-2 (VN-61 · 42-656): 영주의 일꾼이 남은 동안 「건물 짓기」 — 테두리가 1.6초마다 숨쉬고 빛 줄기가 2.4초마다 지나감. 길잡이의 .tutGlow(굵은 노란 둘레)와 다르게 얇은 금빛 [출발값] */
+.rt-L .rx-foot .rt-giftb{position:relative;overflow:hidden;border-color:#c8962e;animation:rtGiftB 1.6s ease-in-out infinite}
+.rt-L .rx-foot .rt-giftb::after{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(100deg,transparent,rgba(255,236,170,.95),transparent);transform:translateX(-110%);animation:rtGiftS 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes rtGiftB{0%,100%{box-shadow:0 2px 0 #cdb690,0 0 2px 0 rgba(226,170,50,.25)}50%{box-shadow:0 2px 0 #cdb690,0 0 8px 2px rgba(226,170,50,.75)}}
+@keyframes rtGiftS{0%{transform:translateX(-110%)}45%,100%{transform:translateX(310%)}}
 .rt-L .rx-foot small.rt-gift{color:#2f7f76;font-weight:700}
 .rt-ln .pc.hd{color:#3a2a1b}
 .rt-od2.wt .bar3,.rt-od2.wt .lg{opacity:.45}

@@ -266,7 +266,7 @@
   // 처음 화면: 마을에 있는 모험가를 바로 앉혀 둔다
   D.init = function (s) { D.s = s; D.wk = s.week;   // P-8: 불러온 주를 기억 (첫 기록에서 한꺼번에 끝내지 않게)
     D.custK = ((((s.stats || {}).cust || {}).by || {}).kitchen) || 0; D.keepSeenAll(s);
-    if (tdOn(s)) { D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); for (const x of s.active) tdTrip(s, x); if (s.advs.some(a => a.lob)) { ruleSync(s, true); return; } }   // 규칙이 아직 아무도 쥐지 않았으면(막 켠 판) 아래처럼 앉혀 두고, 규칙이 쥐면 ruleSync가 넘겨받음   // 5-78: 규칙의 자리 · 단계를 그대로(불러온 판도 같은 박자부터)
+    if (tdOn(s)) { D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); D.quest = new Map(); D.pty = new Map(); D.scs = new Set(); for (const x of s.active) tdTrip(s, x); if (s.advs.some(a => a.lob)) { ruleSync(s, true); return; } }   // 규칙이 아직 아무도 쥐지 않았으면(막 켠 판) 아래처럼 앉혀 두고, 규칙이 쥐면 ruleSync가 넘겨받음   // 5-78: 규칙의 자리 · 단계를 그대로(불러온 판도 같은 박자부터)
     for (const a of s.advs) if (a.alive && a.state === 'town' && !a.tutIn) {   // 5-83 나: 「아직 문 밖」(a.tutIn)은 튜토리얼 장면이 들임
       const ac = actor(a, INSIDE); const st = freeSeat(ac);
       if (st) { const sp0 = standPos(ac, st); ac.seat = st; ac.x = sp0.x; ac.y = sp0.y; ac.pose = 'sit'; ac.lab = restLab(ac.a); startSit(ac, st, 'idle'); } else settle(ac);
@@ -309,12 +309,36 @@
   //   지금 박자 = s.tick + Director.bf(박자 사이의 몫) → 걷는 사람은 칸을 박자로 이어 그림(배속 그대로). 말풍선 · 대화 · 앉는 움직임만 화면의 것
   const GMx = () => root.GuildGame;
   const tdOn = s => !!(s && GMx() && GMx().TD && GMx().TD(s));
-  D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); D.done0 = new Map();   // 사람마다 지난 단계 · 원정 uid → 의뢰 id · 시작한 응대 · 떠날 때 해낸 수
+  D.tdk = new Map(); D.uidQ = new Map(); D.desk = new Set(); D.done0 = new Map(); D.pty = new Map(); D.scs = new Set();   // 사람마다 지난 단계 · 원정 uid → 의뢰 id · 시작한 응대 · 떠날 때 해낸 수
   const cellPt = c => { const p = P(c[0], c[1]); return { x: p[0], y: p[1] }; };
   const seatOf = sp => sp && sp.k === 'seat' ? D.seats.find(z => z.cell[0] + ',' + z.cell[1] + z.side === sp.key) || null : null;
   const qOfUid = (s, uid) => { const x = uid != null && s.active.find(y => y.uid === uid); return x ? x.q.id : D.uidQ.get(uid); };
-  function tdTrip(s, x) { if (!x || x.uid == null) return; D.uidQ.set(x.uid, x.q.id); if (!D.done0.has(x.uid)) D.done0.set(x.uid, Object.fromEntries(x.party.map(id => [id, ((s.advs.find(a => a.id === id) || {}).done) || 0]))); }
+  function tdTrip(s, x) { if (!x || x.uid == null) return; D.uidQ.set(x.uid, x.q.id); D.pty.set(x.uid, x.party.slice()); if (!D.done0.has(x.uid)) D.done0.set(x.uid, Object.fromEntries(x.party.map(id => [id, ((s.advs.find(a => a.id === id) || {}).done) || 0]))); }
   const TD_LAB = { go: '의뢰 수주 중', back: '보고 중', greet: '등록 중', drink: '주문 중' };
+  /* 208절 가 (V-46 · 42-650): 규칙은 수행을 누른 때 바로 보내 그 사람을 로비에서 뺌(a.lob = null) — 화면은 하던 「돌아와 보고」를 끝까지 마친 뒤 문으로 내보냄(규칙 · 값은 그대로 · 그림만).
+     b = { uid, lead 보고하는 사람인가, line 이미 접수대 앞인가, slot 줄의 칸, inn 문 안까지 왔는가 } — 규칙이 그 응대를 이미 줄에 세웠으면(bk + uid) 그 끝을 기다리고, 아니면 화면이 리나의 응대를 부름 */
+  const isSc = a => !!(a.alive && (a.state === 'town' || a.state === 'away') && a.train && a.train.k === 'scout'), scLab = a => { const o = a.train && a.train.op, G = GMx(); return o ? (G.OPS && G.OPS[o] ? root.UI.opName(G.OPS[o].name) : '작전') : '정찰'; };
+  D.quest = new Map();   // 사람 → 마지막으로 본 원정의 uid(예약한 수행이 돌아온 그 박자에 시작되어 로비에 한 번도 서지 않은 사람을 앎)
+  const deskE = uid => { const Dk = D.s && GMx().lobbyDesk(D.s); return Dk ? Dk.q.find(e => e.id === 'bk' + uid) || null : null; };
+  function tdReport(ac, a, b, lab) {
+    const now = () => D.s.tick - 1 + (D.bf || 0), LM = root.GAME_DATA.lobbyMap, at = i => { const k = Math.min(i, LM.lineMax); return cellPt([LM.line0[0] + LM.lineStep[0] * k, LM.line0[1] + LM.lineStep[1] * k]); };
+    ac.rd = false; ac.tasks = []; ac.out = true; ac.bk = null; ac.rep = b.uid; ac.repLead = !!b.lead; ac.lab = b.line ? '보고 중' : '귀환 중';
+    { const q = D.uidQ.get(b.uid); if (q != null) setParty(ac, q); }
+    if (!b.line) {
+      if (!b.inn) enter(ac);
+      T(ac, 'do', { fn: () => { let i = b.slot; if (i == null) { const S = (D.s.lob || {}).slots || [], used = new Set([...D.actors.values()].filter(o => o !== ac && o.repI != null).map(o => o.repI)); let ahead = D.s.advs.filter(z => z.lob && (z.lob.run || []).some(q => q.k === 'slot')).length; i = 0; while (S[i] != null || used.has(i) || ahead-- > 0) i++; }   /* 곧 줄에 설 사람들의 칸은 비워 둠(규칙은 앞의 빈 칸부터 줌) — 겹쳐 서지 않게 */ ac.repI = i; ac.tasks.unshift({ k: 'walk', to: at(i) }, { k: 'face', dir: 'back' }); } });
+      LAB(ac, '보고 중');
+    }
+    T(ac, 'do', { fn: () => {
+      const e = deskE(b.uid);
+      if (e && (!b.lead || e.aid === a.id)) { ac.tasks.unshift({ k: 'hold', fn: () => { const z = deskE(b.uid); return !z || (z.t1 != null && z.t1 <= now()); }, max: 60 }); return; }
+      if (!b.lead) { ac.tasks.unshift({ k: 'hold', fn: () => { const z = deskE(b.uid); return z ? z.t1 != null && z.t1 <= now() : ![...D.actors.values()].some(o => o !== ac && o.rep === b.uid && o.repLead); }, max: 60 }); return; }
+      const d0 = D.done0.get(b.uid), ok = !!(d0 && (a.done || 0) > (d0[a.id] || 0)), G = GMx();
+      ac.tasks.unshift({ k: 'lina', job: { win: 'quest', mode: ok ? 'happy' : 'talk', text: Speech.lina(ok ? 'lina_success' : 'lina_fail'), dur: Math.max(0.3, (G.upg(D.s, '접수대') ? LM.serveUp : LM.serve) * 30 / 70 / (D.kr || 1)) }, line: Speech.line(a, ok ? 'success' : 'fail') });
+    } });
+    T(ac, 'do', { fn: () => { if (ac.pq != null) clearParty(ac, ac.pq); ac.rep = null; ac.repI = null; ac.repLead = false; } });
+    leave(ac, lab || '수행');
+  }
   function tdDesk(s, Tn) {   // 리나의 응대가 시작되는 박자: 리나의 동작 · 말 · 그 사람의 한마디 · 게시판의 종이를 뗌 / 끝나는 박자: 파티의 대화
     const Dk = GMx().lobbyDesk(s); if (!Dk) return;
     for (const e of Dk.q) {
@@ -322,6 +346,7 @@
       const a = s.advs.find(b => b.id === e.aid), ac = D.actors.get(e.aid);
       if (!D.desk.has(e.id + ':s')) { D.desk.add(e.id + ':s'); if (e.t1 != null && e.t1 < Tn - 2) continue;   // 불러온 판의 지난 응대는 다시 보이지 않음
         const dur = Math.max(0.3, (e.t1 - e.t0) * 30 / 70 / (D.kr || 1));   // 리나의 동작은 글 시계로 돎 — 규칙의 응대 박자와 같은 길이가 되게
+        if (a && isSc(a) && (e.kind === 'drink' || e.kind === 'greet')) continue;   /* 209절 바-3: 화면에서는 나가 있는 사람 — 리나가 빈 자리에 응대하지 않게 */
         if (e.kind === 'go') { const uid = +String(e.id).slice(2), qid = qOfUid(s, uid); Lina.request({ mode: 'paper', text: Speech.lina('lina_depart'), dur, onStart: () => { if (qid != null && root.Lobby && root.Lobby.Board) root.Lobby.Board.take(qid); } }); if (ac && a) say(ac, Speech.line(a, 'accept'), 1.6); }
         else if (e.kind === 'back') { const uid = +String(e.id).slice(2), d0 = D.done0.get(uid), ok = !!(a && d0 && (a.done || 0) > (d0[a.id] || 0)); Lina.request({ mode: ok ? 'happy' : 'talk', text: Speech.lina(ok ? 'lina_success' : 'lina_fail'), dur }); if (ac && a) say(ac, Speech.line(a, ok ? 'success' : 'fail'), 1.6); if (ac) ac.bkOk = ok; }
         else if (e.kind === 'greet') { Lina.request({ mode: 'wave', text: Speech.lina('lina_first'), dur }); if (ac && a) say(ac, Speech.line(a, 'first'), 1.6); }
@@ -340,9 +365,26 @@
     const G = GMx(), Tn = s.tick - 1 + (D.bf || 0), held = new Map();   /* 105절 답 2 (P-38): 화면의 지금 = 규칙이 마지막으로 셈한 박자 + 박자 사이의 몫 — stepBeat는 박자 k를 s.tick = k로 셈하고 끝에 k + 1로 올리므로, 그 결과(떠남 · 끊음 · 돌아옴이 k에 시작)는 화면의 k부터 그려야 맞음(전: k + 1부터 그려 1박자 늦게 알고 뜀) */
     for (const a of s.advs) {
       const L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
+      if (a.state === 'quest') { const x = s.active.find(y => (y.party || []).includes(a.id)); if (x && x.uid != null) D.quest.set(a.id, x.uid); }
+      else if (D.quest.has(a.id)) { const uid = D.quest.get(a.id); D.quest.delete(a.id); if ((isSc(a) || !L && a.state === 'train') && !ac && !first && a.alive && D.uidQ.has(uid)) { const x0 = (D.pty.get(uid) || []).map(id => s.advs.find(z => z.id === id)).find(z => z && z.alive && z.state !== 'injured'); ac = actor(a, EXIT); tdReport(ac, a, { uid, lead: x0 === a, line: false, slot: null, inn: false }, isSc(a) ? scLab(a) : null); if (isSc(a)) { ac.sw = true; D.scs.add(a.id); } continue; } }   /* 208절 가: 예약한 수행이 돌아온 그 박자에 시작된 사람 — 들어와 보고하고 나감 */
+      /* 209절 바-3 (V-52): 정찰 · 대비 의뢰(작전)에 나간 사람 — 규칙에서는 길드에 있는 사람(state 'town')이라 로비의 자리를 그대로 쥐고 있어, 예약한 일이 시작되면 다른 자리로 뛰거나 한 주 내내 앉아 있었음 → 화면은 하던 것을 마치고 문으로 걸어 나간 뒤 돌아올 때까지 그리지 않음(규칙 · 값은 그대로) */
+      if (isSc(a)) {
+        if (ac && first) { release(ac); D.actors.delete(a.id); }
+        else if (ac && !ac.sw && !ac.tw) { ac.sw = true; ac.rv = false; ac.hold = false; if (ac.rd && ac.bk) tdReport(ac, a, ac.bk, scLab(a)); else { ac.rd = false; ac.tasks = []; if (ac.sp && ac.sp.mode === 'up') ac.sp = null; leave(ac, scLab(a)); } }
+        D.scs.add(a.id); D.tdk.delete(a.id); continue; }
+      if (D.scs.has(a.id)) {   // 돌아온 때: 문으로 들어와 규칙이 쥔 자리까지 걸어감
+        D.scs.delete(a.id); if (!first && a.alive && a.state === 'town' && L && L.ph !== 'out') { if (!ac) ac = actor(a, EXIT); else release(ac); ac.sp = null; ac.pose = 'stand'; ac.sw = false; ac.rv = true; ac.rd = false; ac.out = false; ac.tasks = []; ac.lab = '귀환 중'; enter(ac);
+          let n = 0; const go = () => { const z = G.lobbyOf(s, a.id), to = z && z.ph !== 'out' ? cellPt(z.ph === 'walk' ? z.to : z.pos) : null; if (to && n++ < 6 && Math.hypot(to.x - ac.x, to.y - ac.y) > 12) ac.tasks.unshift({ k: 'walk', to }, { k: 'do', fn: go }); else ac.rv = false; }; T(ac, 'do', { fn: go }); } }
+      if (ac && ac.rv) {   // 걸어 들어오는 동안: 규칙이 쥔 자리에 닿으면(또는 문가에서 마주치면) 규칙에 넘김 · 그사이 규칙이 새 원정으로 이미 문을 나갔으면 돌아서 나감 — 자리로 뛰지 않게
+        if (ac.rv === 2) { if (a.alive && (a.state === 'quest' || a.state === 'town') && (!L || L.ph === 'out')) continue; ac.rv = false; }
+        else if (!a.alive || !L || a.state === 'injured') ac.rv = false;
+        else if (L.ph === 'out') { ac.rv = 2; ac.tasks = []; leave(ac, '출발'); continue; }
+        else { const z = cellPt((G.lobbyOf(s, a.id) || L).pos); if (Math.hypot(z.x - ac.x, z.y - ac.y) > 40) continue; ac.rv = false; } }
+      if (!L && ac && ac.rd && ac.bk && a.alive && a.state === 'train' && !ac.out) { tdReport(ac, a, ac.bk); continue; }   /* 208절 가 */
       if (!L) { if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } else if (ac && ac.rd && a.alive && a.state === 'train' && !ac.out) { ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, '수행'); } continue; }   /* 114-8 (113절 가-6): 수행에 나간 사람(규칙의 로비에서 빠짐)은 문으로 걸어 나감 — 전에는 그 자리에 남아 보였음 */   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
       if (L.ph === 'out') { if (L.tutIn && ac && (ac.tw || ac.twEnd)) continue;   /* 130절 나 (V-2): 다 걸어 들어온 뒤 「다 들어옴」(0.4초 뒤)까지 규칙은 아직 문 밖이라 사람을 지웠다가 다시 그렸음(깜빡임) — 들어온 사람은 그대로 둠 */ if (ac) { release(ac); D.actors.delete(a.id); } D.tdk.delete(a.id); continue; }
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos); ac = actor(a, p0); }
+      ac.bk = L.busy === 'back' && L.uid != null ? { uid: L.uid, lead: !!(a.lob && [a.lob.cur].concat(a.lob.run || []).some(z => z && z.k === 'serve' && z.kind === 'back')), line: L.ph === 'serve' || L.ph === 'waitFor', slot: L.slot != null ? L.slot : null, inn: L.slot != null || !(L.ph === 'walk' && L.to && L.to[0] === root.GAME_DATA.lobbyMap.doorIn[0] && L.to[1] === root.GAME_DATA.lobbyMap.doorIn[1]) } : null;   /* 208절 가: 지금 하는 「돌아와 보고」의 자리 — 수행을 보내면 여기서 이어 마침 */
       ac.twEnd = null;
       if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
       if (ac.hold) continue;   /* 114-8: 메뉴가 떠 있는 동안 화면의 그 사람만 그 자리에 — 규칙의 로비의 일은 그대로 흐르고, 닫으면 규칙의 자리로 이어 그림 */
@@ -488,9 +530,10 @@
     const key = a.idleW >= (s.week - 1) && TAP_IDLE[a.idle] ? a.idle : 'rest', rows = TAP_IDLE[key]; return [pick(rows)[a.social != null ? a.social : 1], 'note'];
   }
   const ptHit = (ac, p) => { const R = ac.ptR; return !!(R && !ac.off && ac.a && ac.a.alive && Math.floor(ac.a.pts || 0) > 0 && p.x >= R.x - 8 && p.x <= R.x + R.w + 8 && p.y >= R.y - 8 && p.y <= R.y + R.h + 8); };   // 살리기 화-2 ①: 명찰 곁 「★+N」(누르는 넓이는 글자보다 8점씩 넉넉히)
-  D.hitAt = function (p) { let best = null, bd = 1e9; if (!p) return null;
+  D.hitAt = function (p, town) { let best = null, bd = 1e9; if (!p) return null;
     for (const ac of D.actors.values()) if (ptHit(ac, p)) return ac;
-    for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive || a.state !== 'town' || ac.tasks.some(k => k.k === 'leave')) continue;
+    const any = !town && !!(root.UI && root.UI.advAny && root.UI.advAny());   /* 208절 나 (VN-57 · 42-651): 머리 위 메뉴가 있는 판은 로비에 보이는 사람이면 누구나 — 접수대 앞에서 떠나려는 사람 · 문으로 나가는 사람도 */
+    for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive || (!any && a.state !== 'town') || ac.tasks.some(k => k.k === 'leave')) continue;
       if (Math.abs(p.x - ac.x) > 40 || p.y < headY(ac) - 14 || p.y > ac.y + 8) continue; const d = Math.abs(p.x - ac.x) + Math.abs(p.y - (ac.y - 70)) * 0.5; if (d < bd) { bd = d; best = ac; } }
     return best; };
   D.tap = function (p) {   // p: 게임 좌표
@@ -499,7 +542,8 @@
     if (root.Town && root.Town.active) return false;
     for (const ac of D.actors.values()) { const R = ac.gbR; if (R && ac.gb > D.t && !ac.off && p.x >= R.x - 4 && p.x <= R.x + R.w + 4 && p.y >= R.y - 4 && p.y <= R.y + R.h + 4) { ac.gb = 0; if (root.UI.openGift) root.UI.openGift(ac.id); return true; } }   // 5-59: 머리 위 「선물」 단추 → 선물하기 창(그 사람이 맨 위)
     for (const ac of D.actors.values()) if (ptHit(ac, p)) { if (root.UI && root.UI.openPts) root.UI.openPts(ac.id); return true; }   // 살리기 화-2 ①: 「★+N」을 누르면 그 사람의 「점수 나누기」 쪽이 바로
-    const best = D.hitAt(p);
+    { const m = D.hitAt(p); if (m && m.a.state !== 'town' && root.UI && root.UI.advMenu && root.UI.advMenu(m)) return true; }   /* 208절 나: 떠나려는 · 나가는 사람도 같은 메뉴 — 메뉴를 띄울 수 없는 때(길잡이 등)는 아래의 한 줄 그대로 */
+    const best = D.hitAt(p, true);
     if (!best) {   /* 139절 7 (VN-30): 리나에게 응대받는 중 · 나가는 중인 사람을 누르면 메뉴가 뜨지 않는 까닭을 머리 위에 한 줄(1초) [임시 글 · 출발값] */
       let nb = null, bd2 = 1e9; for (const ac of D.actors.values()) { const a = ac.a; if (ac.off || !a || !a.alive) continue; if (Math.abs(p.x - ac.x) > 40 || p.y < headY(ac) - 14 || p.y > ac.y + 8) continue; const d = Math.abs(p.x - ac.x) + Math.abs(p.y - (ac.y - 70)) * 0.5; if (d < bd2) { bd2 = d; nb = ac; } }
       if (!nb) return false; const lina = (nb.tasks || []).some(k => k.k === 'lina'), out = (nb.tasks || []).some(k => k.k === 'leave') || nb.a.state !== 'town';
