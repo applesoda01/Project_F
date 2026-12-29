@@ -458,7 +458,7 @@
         if (f.hard && kind !== 'magic' && kind !== 'trap' && !(o && o.pierce)) d = Math.max(1, d - f.def);
         const real = Math.min(f.hp, d); f.hp -= d; if (b.log && src !== 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, by: b.by, k: b.byK, c: b.byC, die: f.hp <= 0 });   /* 199절: 화면이 읽는 일 — log가 있을 때만(셈과 난수는 그대로) */
         if (typeof src === 'number') b.st.dmg.line[src] += real; else b.st.dmg[src] += real;
-        if (f.hp <= 0) { f.state = 'dead'; if (typeof src === 'number') b.st.kills[src]++; else b.st.bldKill++; if (f.boss) b.st.bossBy = src;   /* 199절 라: 우두머리를 쓰러뜨린 곳 */ if (b.log && src === 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, die: true }); }
+        if (f.hp <= 0) { if (f.boss && f.state === 'bar') b.st.bossOut = 'dead'; f.state = 'dead'; if (typeof src === 'number') b.st.kills[src]++; else b.st.bldKill++; if (f.boss) b.st.bossBy = src;   /* 199절 라: 우두머리를 쓰러뜨린 곳 */ if (b.log && src === 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, die: true }); }
       }
       function hurtU(b, u, v) { if (u.down) return; u.hp -= v; if (u.hp <= 0) { u.hp = 0; u.down = true; u.fell = true; b.st.downN++; b.st.downL[u.L]++; if (b.log) b.log.push({ t: 'down', u: u.id }); if (!up(b, u.L) && b.broken[u.L] == null) { b.broken[u.L] = b.wi; b.st.brokenT[u.L] = b.t; if (b.log) b.log.push({ t: 'broken', L: u.L }); } } }
       const near2 = (b, list, t0, pos) => { const P = pos || posOf, p = P(t0), r = b.V.areaRow * ROW; return list.filter(f => f.hp > 0 && (f === t0 || gd(P(f), p) <= r)); };
@@ -530,24 +530,26 @@
             if (b.pick) support(b, b.pick(b));   /* 194절 가: 지원 — rt,sup 0이면 pick이 없음 */
             if (V.prep) { if (b.prep) { b.prep(b); resume(b); } return; } } }
         seat(b); const slowOf = f => b.blds.some(B => B.id === 'trap' && !f.fly && inB(B, f));
+        const FR = V.barFront > 0 ? V.barFront : Infinity;   /* 214절 가 (42-675): 방책은 앞줄(맨 앞 네 자리)만 침 — vn은 seat가 바퀴마다 다시 매기므로 앞이 쓰러지면 뒤가 올라옴 · 우두머리는 줄과 따로 맨 앞(vn 0) */
         let wait = 0; for (const f of b.foes) if (f.state === 'bar') wait++;
+        if (b.bar > 0 && b.st.barT == null && b.foes.some(f => f.state === 'bar' && !f.boss && f.hp > 0)) b.st.barHitT = (b.st.barHitT || 0) + dt;   /* 재는 값: 졸개가 방책을 친 때 */
         for (i = 0; i < b.foes.length; i++) { const f = b.foes[i]; if (f.hp <= 0) continue;
           if (!f.fly && b.blds.length) { let dps = 0; for (const B of b.blds) if (B.id === 'trap' && inB(B, f)) dps += B.v; if (dps) { hurt(b, f, dps * dt, 'trap', 'trap'); if (f.hp <= 0) continue; } }
           const sp = f.sp * ROW * dt * (b.blds.length && slowOf(f) ? 1 - V.trapSlow : 1);
           if (f.state === 'fly') { f.u += sp / (SKYROW * ROW); if (f.u >= 1) { f.u = 1; b.st.arrive[2]++; b.st.flyIn = (b.st.flyIn || 0) + 1; if (up(b, 2)) { f.state = 'fight'; f.L = 2; } else { f.state = 'dive'; b.st.leak[2]++; f.d = 0; } } }
           else if (f.state === 'dive') { f.d += sp; if (f.d >= WS - LS[2]) { b.town -= V.townHit; b.townHit += V.townHit; f.state = 'gone'; if (b.log) b.log.push({ t: 'town', d: V.townHit }); } }
-          else if (f.state === 'bar') { b.bar -= V.barHit * dt; if (b.bar <= 0) { b.bar = 0; if (b.log && b.st.barT == null) b.log.push({ t: 'bar' }); if (b.st.barT == null) b.st.barT = b.t; }
-            if (b.bar <= 0 || !up(b, 1) || held(b, 1) + 1 <= Math.min(V.barPass, hold(b, 1))) { f.state = 'move'; f.bar = true; wait--; } }
+          else if (f.state === 'bar') { if (f.boss) b.st.bossBar = (b.st.bossBar || 0) + dt; if ((f.vn || 0) < FR) b.bar -= V.barHit * dt; if (b.bar <= 0) { b.bar = 0; if (b.log && b.st.barT == null) b.log.push({ t: 'bar' }); if (b.st.barT == null) { b.st.barT = b.t; b.st.barBy = f.boss ? 'boss' : 'mob'; } }
+            if (b.bar <= 0 || !up(b, 1) || held(b, 1) + 1 <= Math.min(V.barPass, hold(b, 1))) { if (f.boss) b.st.bossOut = b.bar <= 0 ? 'break' : 'fall'; f.state = 'move'; f.bar = true; wait--; } }
           else if (f.state === 'fight') {
             if (!up(b, f.L)) { b.st.leak[f.L]++; f.pass[f.L] = true; if (f.fly) { f.state = 'dive'; f.d = 0; } else f.state = 'move'; f.L = -1; continue; }
-            if (f.boss) { b.st.bossT[f.L] += dt; if (f.L < 2) { f.fightT += dt; if (f.fightT > V.bossT) { b.st.leak[f.L]++; f.pass[f.L] = true; f.state = 'move'; f.L = -1; f.fightT = 0; continue; } } }
+            if (f.boss) { b.st.bossT[f.L] += dt; if (f.L < 2 && V.bossT > 0 /* 212절 (42-669 · VN-66): 0 = 밀고 지나가지 않음 — 그 선의 사람이 모두 쓰러질 때까지 싸움 */) { f.fightT += dt; if (f.fightT > V.bossT) { b.st.leak[f.L]++; f.pass[f.L] = true; f.state = 'move'; f.L = -1; f.fightT = 0; continue; } } }
             f.cd -= dt; if (f.cd <= 0) { f.cd = f.cd0; foeHit(b, f, R); } }
           else {   // move
             f.s += sp;
             if (b.trapCut && !f.trapped && f.s >= LS[0] - 2.3 * ROW) { f.trapped = true; f.hp *= 1 - b.trapCut; }   /* 대비 의뢰 「함정 깔기」의 지금 규칙: 1차에 닿은 땅의 적 */
-            if (b.bar > 0 && !f.bar && f.s >= BS && up(b, 1)) {   // 마. 돌 방책: 부서지기 전에는 지나가지 못함(묶음 04 5절) · 우두머리는 밀고 지나감(시안) · barPass > 0이면 시안의 셈(그만큼은 지나가 2차에서 싸움)
-              if (f.boss || (wait === 0 && held(b, 1) + 1 <= Math.min(V.barPass, hold(b, 1)))) f.bar = true; else { f.state = 'bar'; f.s = BS - Math.floor(wait / 4) * 1.8 * ROW; wait++; continue; } }
-            if (b.bar > 0 && !f.bar && f.s >= BS && !up(b, 1)) { b.bar = 0; if (b.st.barT == null) b.st.barT = b.t; }   /* 122절: 2차에 설 사람이 없으면 방책도 무너짐 */
+            if (b.bar > 0 && !f.bar && f.s >= BS && up(b, 1)) {   // 마. 돌 방책: 부서지기 전에는 지나가지 못함(묶음 04 5절) · 우두머리도 방책 앞에서 방책을 침(212절 · 42-670 — rt,bossT가 0보다 크면 앞의 규칙대로 밀고 지나감) · barPass > 0이면 시안의 셈(그만큼은 지나가 2차에서 싸움)
+              if ((f.boss && V.bossT > 0) || (wait === 0 && held(b, 1) + 1 <= Math.min(V.barPass, hold(b, 1)))) f.bar = true; else { f.state = 'bar'; f.s = BS - Math.floor(wait / 4) * 1.8 * ROW; wait++; continue; } }
+            if (b.bar > 0 && !f.bar && f.s >= BS && !up(b, 1)) { b.bar = 0; if (b.st.barT == null) { b.st.barT = b.t; b.st.barBy = 'fall'; } }   /* 122절: 2차에 설 사람이 없으면 방책도 무너짐 */
             for (let L = 0; L < 3; L++) { if (f.pass[L]) continue; const stop = LS[L] - 2.3 * ROW, e = held(b, L);
               if (f.s >= stop - Math.floor(e / 4) * 1.5 * ROW) { if (!f['a' + L]) { f['a' + L] = true; b.st.arrive[L]++; }
                 if (up(b, L) && (f.boss || e + 1 <= hold(b, L))) { f.state = 'fight'; f.L = L; f.fightT = 0; } else if (f.s >= stop) { f.pass[L] = true; b.st.leak[L]++; } }

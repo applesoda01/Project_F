@@ -873,7 +873,7 @@
   }
   function rtPlace(v) {
     const rt = v.rt, X = v.lines, wait = !!X.wait, skyOn = !!(Gm.SKY2ON && Gm.SKY2ON(s)), skyW = skyOn && (v.waves || []).some(w => w.sky);
-    const desc = rt ? ['길에 들어선 적을 가장 먼저 받습니다' /* 204절 나 ① */, '돌 방책이 서 있는 동안 우두머리가 아니면 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
+    const desc = rt ? ['길에 들어선 적을 가장 먼저 받습니다' /* 204절 나 ① */, '돌 방책이 서 있는 동안 적이 지나가지 못합니다', '마지막 선 · 나는 적은 여기로 바로 옵니다'] /* 198절 마-3 */ : ['무리마다 각자의 첫 공격 ×2', '방책이 서 있는 동안 적이 한 번에 3마리만', '마지막 선 — 넘은 적은 마을을 칩니다' + (skyW ? ' · 비행 — 전사 · 도적은 스킬로만 닿습니다' : '')];
     const ro = v.roster, nP = ro.filter(r => r.line != null && r.ready).length, nX = ro.filter(r => r.line != null && !r.ready).length, naT = nX ? ` · 못 옴 ${nX}명` : '', nOk = ro.filter(r => r.ready).length, none = !nOk;
     if (rtSel != null && !ro.some(r => r.id === rtSel && r.ready)) rtSel = null;
     const why = id => { const x = rt && (s.advs.find(a => a.id === id) || {}).state === 'injured' && (v.absent || []).find(q => q.id === id); return x ? x.why /* 205절 다 ① (K-109): 다친 사람은 이 판에 이미 있는 글 「부상 N주」 */ : Gm.raidPlaceWhy ? Gm.raidPlaceWhy(s, id, null) : '그날 없음'; };

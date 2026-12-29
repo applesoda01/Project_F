@@ -66,7 +66,7 @@
       if (f.fly && f.state === 'fly') { const u = Math.min(1, f.u + f.sp * 0.1 * frac / 56), A = M().sky[0], B = M().sky[1]; p = [A[0] + (B[0] - A[0]) * u + wide * 0.9, A[1] + (B[1] - A[1]) * u + wide * 0.3, 1]; lift = 46; }
       else if (f.state === 'dive') { p = off(along(st.lineD[2] + (M().dist[M().dist.length - 1] - st.lineD[2]) * Math.min(1, f.d / Math.max(1, Gm.RTcore.map.wall - Gm.RTcore.map.line[2]))), wide); lift = 46; }
       else if (f.state === 'fight') { p = off(along(X.frontS(f) - (f.fly ? 14 : 0)), f.boss ? 0 : LAT[f.vn % 4]); lift = f.fly ? 46 : 0; }
-      else if (f.state === 'bar') { const q = along(X.frontS(f)), c = LATB[f.vn % 4]; p = [q[0] + BARAX[0] * c, q[1] + BARAX[1] * c, q[2]]; }   /* 203절 가: 넓어진 방책을 따라 늘어섬 */
+      else if (f.state === 'bar') { const q = along(X.frontS(f)), c = f.boss ? 0 /* 212절: 혼자 오는 우두머리는 방책의 가운데 앞 */ : LATB[f.vn % 4]; p = [q[0] + BARAX[0] * c, q[1] + BARAX[1] * c, q[2]]; }   /* 203절 가: 넓어진 방책을 따라 늘어섬 */
       else { const d = f.s + f.sp * row * 0.1 * frac, left = Gm.RTcore.map.wall - d; p = off(along(d), f.boss ? 0 : wide * (st.wall ? Math.max(0.15, Math.min(1, left / 200)) : 1)); o.gate = st.wall && left < 70; }   /* 202절: 마을 방벽을 지었으면 문으로 모여 들어가고, 벽 뒤에 든 적은 벽에 가려짐(그림만) */   // 201절: 규칙의 거리 = 그림의 px
       o.tx = p[0]; o.ty = p[1]; o.dir = p[2]; o.lift = lift; o.f = f; o.mode = f.state;
       if (o.x == null) { o.x = p[0]; o.y = p[1]; } }
