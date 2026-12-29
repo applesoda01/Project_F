@@ -556,7 +556,7 @@
   const TV7_MAX = s => TC(s).v7Lv || 3, TV7_BOT = s => TC(s).v7Bot || 2;   /* 162절: 단계의 끝 · 봇이 한꺼번에 보내는 수 [출발값] */
   const trainLvN = (s, k) => Math.min(TV7_MAX(s), 1 + Math.floor((((s.trainN || {})[k]) || 0) / (TC(s).upN || 10)));   /* 162절 가: 그 수행을 마친 횟수(길드 전체)로 정해지는 단계 */
   const trainLvOf = (s, k) => { const L = s.trainLv = s.trainLv || {}, v = L[k] || 1; return TV7(s) ? Math.max(v, trainLvN(s, k)) : v; };   /* 162절 가 [출발값]: 예전 저장 = max(지금 단계, 1 + 횟수/10의 몫 · 3까지) */
-  const trainNm = (s, T, lv) => TV7(s) ? T.names[0] : T.names[lv - 1];   /* 162절 가: V7은 이름이 바뀌지 않음(1단계 이름 · 단계는 배지) */
+  const trainNm = (s, T, lv) => T.names[Math.min(T.names.length, Math.max(1, lv || 1)) - 1];   /* 210절 자 (K-116 · 42-671): V7도 그 단계의 이름(2단계면 「바위 지기」 · 162절 가의 「첫 이름 그대로」를 바꿈) — 이름이 둘뿐이라 3단계는 둘째 이름 */
   const trainSeats = s => TC(s).on ? (F2ON(s) ? F2V(s, 'trainSeats', 2) : placedN(s, 'dummy')) : 0;   // 허-B · 113절 가-6: 허수아비와 상관없이 fac2,trainSeats명
   const trainBusyN = s => s.advs.filter(a => a.alive && a.train && a.train.k !== 'scout').length;   /* 107절 3: 정찰은 수행의 자리를 쓰지 않음 */
   /* 181절 가 (42-543 · K-72): 침공과 겹치는 수행은 막음 — go 박자에 떠나면 침공의 박자보다 뒤에 끝나는가(V7 판 · 침공의 날이 잡혀 있을 때만 · 끝나는 박자 = 침공의 박자면 섬) */
@@ -594,7 +594,7 @@
       log(s, `${J(a.name, '이', '가')} ${nm}${J(nm, '을', '를').slice(nm.length)} 마쳤습니다. (${STATS[T.stat]} ${trainGainTxt(got, C.gain[lv - 1])})`, 'grow', { who: [a.name] });   // [임시 글] · 65절 나: 수는 정수로 (셈은 그대로)
       const E = s.trainEnd = s.trainEnd || []; E.push({ id: a.id, k: T.k, gain: got, full: C.gain[lv - 1], w: s.week }); if (E.length > 20) E.shift();
       if (TV7(s)) { const L = s.trainLv = s.trainLv || {}, was = Math.max(L[T.k] || 1, Math.min(TV7_MAX(s), 1 + Math.floor((N[T.k] - 1) / (C.upN || 10)))), now = Math.max(was, trainLvN(s, T.k)); if (now > was) { L[T.k] = now;   /* 162절 가: 10번째를 마친 때 오름 · 이미 나가 있는 사람은 보낸 때의 단계 그대로 */
-        log(s, `${J(T.names[0], '이', '가')} ${now}단계로 자랐습니다. (한 번에 +${C.gain[now - 1]} · ${C.price[now - 1]}G · ${C.cap[now - 1]}까지)`, 'grow', { done: true });   // [임시 글]
+        const n0 = trainNm(s, T, was), n1 = trainNm(s, T, now); log(s, `${J(n0, '이', '가')} ${now}단계${n1 !== n0 ? ` 「${n1}」` : ''}로 자랐습니다. (한 번에 +${C.gain[now - 1]} · ${C.price[now - 1]}G · ${C.cap[now - 1]}까지)`, 'grow', { done: true });   // [임시 글]
         const U = s.trainUp = s.trainUp || []; U.push({ k: T.k, lv: now, w: s.week }); if (U.length > 20) U.shift(); } }
       const st = s.stats.train = s.stats.train || { n: 0, gold: 0, by: {} }; st.n++; st.by[T.k] = (st.by[T.k] || 0) + 1;
     }
@@ -4670,7 +4670,7 @@
      지금 나가 있는 일은 예약이 아님(떠난 리퀘스트 active도) · own = 「보내기」를 누른 리퀘스트를 의뢰한 본인(빠질 수 없음 · 172절 나: 「보내기」 전의 본인은 예약으로 세지 않음) · 던전은 다섯 곳이 아니라 바꾸지 못함(V7은 던전이 꺼짐) */
   function rsvAll(s, a, exReq) {
     const L = [], R = s.raid; for (const p of (R && R.prep) || []) if (p.rsv && p.aid === a.id) L.push({ kind: 'prep', k: p.kind === 'op' ? '작전' : '정찰', nm: p.kind === 'op' ? OPS[p.key].name : '정찰', key: p.key || null, id: p.id, cost: p.cost || 0 });
-    if (a.trsv) { const T = TRAIN_BY[a.trsv.k]; L.push({ kind: 'train', k: '수행', nm: T ? T.names[0] : '수행', cost: a.trsv.cost || 0 }); }
+    if (a.trsv) { const T = TRAIN_BY[a.trsv.k]; L.push({ kind: 'train', k: '수행', nm: T ? trainNm(s, T, a.trsv.lv) : '수행', cost: a.trsv.cost || 0 }); }
     for (const g in (s.boss || {})) { const B = s.boss[g]; if ((B.state === 'wait' || B.state === 'prep') && (B.plan || []).includes(a.id)) L.push({ kind: 'boss', k: '보스', nm: B.name || (B.q && B.q.name) || '보스', g, cost: 0 }); }
     if (s.dg && s.dg.plan && s.dg.plan.party.includes(a.id)) L.push({ kind: 'dg', k: '던전', nm: '던전', own: true, cost: 0 });
     if (s.req) for (const r of s.req.open) if (r.id !== exReq && (r.state === 'queued' || (r.state === 'open' && TV7(s) && r.who !== a.id)) && r.party.includes(a.id)) L.push({ kind: 'req', k: '리퀘스트', nm: reqName(s, r), id: r.id, own: r.who === a.id, cost: 0 });
@@ -4756,7 +4756,7 @@
     const why = force ? null : trainRsvWhy(s, aid, k); if (why) return { ok: false, why };
     const C = TC(s), T = TRAIN_BY[k], a = s.advs.find(x => x.id === aid), lv = trainLvOf(s, k), pr = C.price[lv - 1];
     s.gold -= pr; s.month.train = (s.month.train || 0) - pr; a.trsv = { k, cost: pr, lv, w: s.week };
-    log(s, `${a.name}의 ${T.names[0]}${J(T.names[0], '을', '를').slice(T.names[0].length)} 예약했습니다. 돌아오면 시작합니다. (${pr}G)`, 'grow', { who: [a.name] });   // [임시 글]
+    log(s, `${a.name}의 ${J(trainNm(s, T, lv), '을', '를')} 예약했습니다. 돌아오면 시작합니다. (${pr}G)`, 'grow', { who: [a.name] });   // [임시 글]
     const st = s.stats.train = s.stats.train || { n: 0, gold: 0, by: {} }; st.gold += pr;
     return { ok: true, price: pr }; }
   function trainRsvCancel(s, aid, auto) {
@@ -4785,7 +4785,7 @@
       const C = TC(s), T = TRAIN_BY[a.trsv.k], lv = trainLvOf(s, T.k); if (a.stats[T.stat] >= C.cap[lv - 1]) { trainRsvCancel(s, a.id, 'cap'); continue; }   // ⓓ
       const r = a.trsv; delete a.trsv; a.train = { k: T.k, lv, until: s.tick + (C.beats || BPW(s)), paid: r.cost };   // 걸 때와 단계가 달라졌으면 효과 · 높이는 시작할 때의 단계 · 값은 낸 그대로
       if (F2ON(s)) { a.state = 'train'; a.sub = 'idle'; a.until = s.week + 1; lobLeave(s, a); }
-      log(s, `${J(a.name, '이', '가')} 돌아와 바로 ${T.names[0]}${J(T.names[0], '을', '를').slice(T.names[0].length)} 시작했습니다. (${lv}단계 · ${STATS[T.stat]} +${C.gain[lv - 1]})`, 'grow', { who: [a.name] }); }   // [임시 글]
+      log(s, `${J(a.name, '이', '가')} 돌아와 바로 ${J(trainNm(s, T, lv), '을', '를')} 시작했습니다. (${lv}단계 · ${STATS[T.stat]} +${C.gain[lv - 1]})`, 'grow', { who: [a.name] }); }   // [임시 글]
   }
   function raidOpView(s, key, size) {   // 화면의 재료: 작전마다 · 규모마다 값 · 효과 · 사람마다 성공 확률과 까닭
     if (!ROPS(s)) return null; const R = raidOf(s), cost = opArr(s, 'opCost', [40, 80, 140]);
@@ -5044,7 +5044,7 @@
     for (const u of b.units) { hpBack(s, u.a, u.hp, u.maxHp, null, null, u.down); s.stats.potions += u.usedP || 0; }
     const nm = L => b.spec.lines[L].map(a => a.name), D = T.dmg, all = D.line[0] + D.line[1] + D.line[2] + D.tower + D.mage + D.trap + D.volley;
     R.run = { ids: b.units.map(u => u.id), sum: { lines: [0, 1, 2].map(L => ({ name: RT_LINE[L], who: nm(L), broke: b.broken[L], kills: T.kills[L] })), bar: Math.max(0, Math.round(b.bar)), town: b.town, townMax: townMaxOf(s) },
-      rt: { dir: C.dir, diff: C.diff, boss: C.kind.boss, foes: C.waves.map(w => w.n), t: r1(b.t), peak: T.peak, waveT: T.waveT.map(r1), stall: b.stall, arrive: T.arrive, kills: T.kills, leak: T.leak, bldKill: T.bldKill, dmg: { line: D.line.map(Math.round), tower: Math.round(D.tower), mage: Math.round(D.mage), trap: Math.round(D.trap), volley: Math.round(D.volley) }, bldShare: all ? Math.round((D.tower + D.mage + D.trap) / all * 1000) / 1000 : 0, downN: T.downN, downL: T.downL, brokenT: T.brokenT.map(v => v == null ? null : r1(v)), barT: T.barT == null ? null : r1(T.barT), heal: Math.round(T.heal), potBuy: T.potBuy || 0, pots: T.pots, potHp: Math.round(T.potHp), fixN: T.fixN, offers: b.offers, picks: b.picks, blds: b.spec.blds.map(x => x.gift ? [x.slot + 1, x.id, x.lv, 1] : [x.slot + 1, x.id, x.lv]) /* 199절: 넷째 값 1 = 영주의 일꾼이 지음 */, bossT: T.bossT.map(r1), bossBar: r1(T.bossBar || 0), bossOut: T.bossOut || null, barBy: T.barBy || null, barHitT: r1(T.barHitT || 0) /* 214절: 재는 값 — 우두머리가 방책 앞에서 어떻게 되었는가(break · fall · dead) · 방책을 부순 쪽 · 졸개가 친 때 */, bossBy: T.bossBy != null ? T.bossBy : null, flyIn: T.flyIn || 0, townHit: b.townHit, units: b.spec.lines.map(A => A.map(a => a.core)), gold: Math.round(s.gold), grade: s.grade } };
+      rt: { dir: C.dir, diff: C.diff, boss: C.kind.boss, foes: C.waves.map(w => w.n), t: r1(b.t), peak: T.peak, waveT: T.waveT.map(r1), stall: b.stall, arrive: T.arrive, kills: T.kills, leak: T.leak, bldKill: T.bldKill, dmg: { line: D.line.map(Math.round), tower: Math.round(D.tower), mage: Math.round(D.mage), trap: Math.round(D.trap), volley: Math.round(D.volley) }, bldShare: all ? Math.round((D.tower + D.mage + D.trap) / all * 1000) / 1000 : 0, downN: T.downN, downL: T.downL, brokenT: T.brokenT.map(v => v == null ? null : r1(v)), barT: T.barT == null ? null : r1(T.barT), heal: Math.round(T.heal), potBuy: T.potBuy || 0, pots: T.pots, potHp: Math.round(T.potHp), fixN: T.fixN, offers: b.offers, picks: b.picks, blds: b.spec.blds.map(x => x.gift ? [x.slot + 1, x.id, x.lv, 1] : [x.slot + 1, x.id, x.lv]) /* 199절: 넷째 값 1 = 영주의 일꾼이 지음 */, bossT: T.bossT.map(r1), bossBar: r1(T.bossBar || 0), bossOut: T.bossOut || null, barBy: T.barBy || null, barHitT: r1(T.barHitT || 0) /* 214절: 재는 값 — 우두머리가 방책 앞에서 어떻게 되었는가(break · fall · dead) · 방책을 부순 쪽 · 졸개가 친 때 */, bossBy: T.bossBy != null ? T.bossBy : null, bossAt: T.bossAt != null ? T.bossAt : null, flyIn: T.flyIn || 0, townHit: b.townHit, units: b.spec.lines.map(A => A.map(a => a.core)), gold: Math.round(s.gold), grade: s.grade } };
     raidFinish(s, b.units.map(u => u.a), b.win, b.win ? C.waves.length : b.wi, new Set(b.units.filter(u => u.fell).map(u => u.id)), b.townHit > 0 ? 1 : 0); return b; }
   // 198절: 화면이 읽는 것 — 완승의 보상(raidFinish와 같은 셈) · 특성의 이름과 한 줄 · 정찰의 단계마다 보이는 것
   const rtPrize = (s, df) => { const C = RC(s), m = RTV(s).reward[df]; return { gold: Math.round((C.winGold != null ? C.winGold : 300) * m), fame: Math.round((C.winFame != null ? C.winFame : 3) * m) }; };
@@ -5468,7 +5468,7 @@
   Object.assign(api, { botStep, nqOrder, nqOrderWhy, nqPrice: (s, lv) => RPL(s) * lv, raidAutoPlace, mainPotPrice, bossSend, bossSendWhy, bossCancel, bossTick, autoBoss, bossCheck, makePaper, boardFill, nqPick, nqEst, nqStatus, nqLaunchT: (s, q, party) => nqLaunch(s, q, party), nqUnitsT: (s, party, x) => nqUnits(s, party, x), qkSkipT: (s, a) => qkSkip(s, a), mainWeeklyT: s => mainWeekly(s), mainRunT: s => mainRun(s), launchPartyT: (s, q, party, pp) => launchParty(s, q, party, pp), reqQuestT: (s, r) => reqQuest(s, r), returnsT: (s, mode) => returns(s, mode), facWagesT: s => facWages(s), prepPayFacT: (s, m, id, price) => prepPayFac(s, m, id, price), nqBeatT: s => nqBeat(s), nqEnd });   // 2026-11-27 바닥 5: 시험 도구용
   Object.assign(api, { attachStep, attachInfo, ASTEP, wishOf60 });   // 60절 7장
   Object.assign(api, { itemUse, pickTake, rareInfo, rareWhy, rareGive, bossPrizeT: (s, b) => bossPrize(s, b) });   // 62절 8장
-  Object.assign(api, { potOn: POT, potView, POT_TYPE, potMulT: potMul, bossSwapSend, reqSwapSend, rsvLeave, raidSwap, trainSwap, rsvBackG, bossTaken, rsvOn: RSV, rsvPrepOn: RSVP, rsvEstT, prepCand, rsvLabel, rsvAwayTxt, raidRsvWhy, raidReserve, raidRsvCancel, trainRsvWhy, trainReserve, trainRsvCancel, rsvBeatT: s => rsvBeat(s), TRAIN, trainSeats, trainV7: TV7, trainLvOf, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
+  Object.assign(api, { trainNm, potOn: POT, potView, POT_TYPE, potMulT: potMul, bossSwapSend, reqSwapSend, rsvLeave, raidSwap, trainSwap, rsvBackG, bossTaken, rsvOn: RSV, rsvPrepOn: RSVP, rsvEstT, prepCand, rsvLabel, rsvAwayTxt, raidRsvWhy, raidReserve, raidRsvCancel, trainRsvWhy, trainReserve, trainRsvCancel, rsvBeatT: s => rsvBeat(s), TRAIN, trainSeats, trainV7: TV7, trainLvOf, trainWhy, trainSend, mileGive, milePending, trainTickT: s => trainTick(s), trialOpenT: (s, a) => trialOpen(s, a, 1) });   // 61절 8장
   function dishTownSet(s, name, on) { const D = s.dishTown = s.dishTown || {}, d = DISH.find(x => x.name === name); if (on) { if (tierOf(d) === 3) D[name] = true; else delete D[name]; } else D[name] = false; return true; }   // 5-25: 고급 요리는 처음 꺼짐이라 켤 때 true로 남김
   const dishTownOn = (s, d) => { const v = (s.dishTown || {})[d.name]; return v === true || (v !== false && tierOf(d) !== 3); };   // 66절 고-F: 요리마다 마을 사람에게 팔기 (처음 켜짐)
   Object.assign(api, { mealOrderOn: MO, tierOf, takeBowl, potStock, spiceBuy, martaGive, martaGiveWhy, martaLv, martaOf, MARTA_G1, MARTA_G2, signSet, signWhy, lackOf, mealCands, candPrice, dishTownOn, SPICE_IDS: [...SPICE] });   // 5-25 묶음 「라」

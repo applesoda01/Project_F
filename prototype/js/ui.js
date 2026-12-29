@@ -388,8 +388,11 @@
         if (L.rq.ev === 'ok' && Gm.NQ_BY[L.rq.key].type === 'town') ls = ls.concat(rqLinesOf(L.rq.key, 'req2', L.rq.who));
         if (ls.length && (L.rq.ev === 'req' || L.rq.ev === 'req2')) { const o = (R0.open || []).find(r => r.key === L.rq.key), oid = o ? o.id : null, ost = o ? o.stage : null, stale = () => { const n = (Gm.reqOf(s).open || []).find(r => r.id === oid); return oid == null || !n || n.stage !== ost || /done|ok/.test(n.state || ''); }; ls = ls.map(x => Object.assign({}, x, { stale })); }   /* 139절 5 (V-22): 부탁의 대사가 다른 대화에 밀려 그 사이 해낸 뒤라면 내지 않음 [출발값] */
         if (ls.length && L.rq.ev === 'req') { const o = (R0.open || []).find(r => r.key === L.rq.key), oid = o ? o.id : null; if (oid != null && !rqHide.has(oid)) { rqHide.add(oid); ls = ls.concat([{ fn: () => { rqHide.delete(oid); if (popup === 'req') renderPopup(); else UI.reqBadge(); } }]); } }   /* 141절 마 (V-22 · 42-424): 부탁의 대사가 끝난 뒤에 목록 · 건수 · 붉은 점에 올림(규칙의 열림 · 기한은 그대로) · 마-2 (42-425): 그동안 시계는 섬(UI.rqWait) */
-        if (ls.length) { if (L.rq.ev === 'req' && (rqdQ.length || rqdOn || rqAfter.length)) rqAfter.push(ls); else UI.say(ls); }   // 2026-11-23 버그 10: 완료 카드가 남아 있으면 새 리퀘스트 대사는 카드가 닫힌 뒤
-        if (L.rq.ev === 'ok2' || L.rq.ev === 'ok_y2' || (L.rq.ev === 'ok' && Gm.NQ_BY[L.rq.key] && Gm.NQ_BY[L.rq.key].type !== 'town')) rqdShow(L);   // 완료 카드 (대사가 끝나면 뜸)
+        const card = L.rq.ev === 'ok2' || L.rq.ev === 'ok_y2' || (L.rq.ev === 'ok' && Gm.NQ_BY[L.rq.key] && Gm.NQ_BY[L.rq.key].type !== 'town');   // 완료 카드가 뜨는 일
+        /* 210절 가 (V-54): 부탁마다 한 덩어리 — 그 의뢰인의 대사 → 그 부탁의 완료 카드 → (닫힘) → 다음 대사. 카드를 대사 줄의 끝에 달아(fn) 차례가 섞이지 않음 · 뒤의 대사는 카드가 닫힐 때까지 기다림(dlgHold의 winUp)
+           책에서 바로 끝낸 것(납품 · 돈 내기)도 같은 차례가 되도록 그 대사를 책 위에 바로 냄 */
+        if (ls.length && card) UI.say(ls.concat([{ fn: () => rqdShow(L) }]), popup ? { urgent: true } : null); else if (ls.length) UI.say(ls);
+        if (card && !ls.length) rqdShow(L);   // 대사가 없는 부탁은 카드만
         if (popup === 'req') renderPopup(); else UI.reqBadge();
       }
       logStag.push([L.text, L.kind]); // 로그박스로 흘려보냄 (알림은 전직 제안만 따로 띄움) — 2026-11-23 빈 시간 3: 한꺼번에 말고 주 앞부분에 나눠서
@@ -488,7 +491,7 @@
   let carOpenQ = false, carSeen = '';   // 2026-11-20 사용자: 상단 도착 대화가 끝나면 상단 화면을 한 번 열고, 하단 경영 메뉴에 '상단' + 빨간 점
   const rqHide = new Set();   /* 141절 마: 부탁의 대사를 기다리는 리퀘스트(id) — 화면에만 있는 표(저장하지 않음 · 불러온 판은 바로 보임) */
   UI.rqWait = () => rqHide.size > 0 && !raidHold();   /* 141절 마-2: 부탁의 대사가 기다리는 동안 시계를 세움 — 침공의 세우기 · 싸움 동안은 쓰지 않음 */
-  const RQD_MS = 4500, rqdQ = [], rqAfter = []; let rqdEl = null, rqdTimer = 0, rqdOn = false;
+  const RQD_MS = 4500, RQD_OUT = 300, rqdQ = []; let rqdEl = null, rqdTimer = 0, rqdOn = false, rqdOff = -1e9;   /* RQD_OUT: 210절 가 — 카드가 사라지는 0.2초가 다 지난 뒤에 다음 것(대사 · 완료 창) */
   function rqdFace(key, who) {   // 의뢰인 얼굴: NPC 초상(눈 위치 기준으로 잘라 냄) 또는 모험가 SD 얼굴
     const d = Gm.NQ_BY[key]; if (!d) return '';
     const a = who != null ? s.advs.find(x => x.id === who) : null;
@@ -502,7 +505,7 @@
   function rqdShow(L) { rqdQ.push(L); }
   function rqdNext() {
     clearTimeout(rqdTimer); const L = rqdQ.shift();
-    if (!L) { rqdOn = false; if (rqdEl) rqdEl.classList.remove('on'); while (rqAfter.length) UI.say(rqAfter.shift()); return; }
+    if (!L) { if (rqdOn) rqdOff = performance.now(); rqdOn = false; if (rqdEl) rqdEl.classList.remove('on'); return; }
     const d = Gm.NQ_BY[L.rq.key]; if (!d) { rqdNext(); return; }
     if (!rqdEl) { rqdEl = document.createElement('div'); rqdEl.id = 'rqdLay'; stage.ui.appendChild(rqdEl); rqdEl.addEventListener('pointerdown', () => rqdNext()); }
     rqdOn = true;
@@ -1277,6 +1280,8 @@
   UI.popupName = () => popup;   // 2026-11-18 튜토리얼: 지금 펼친 장
   UI.repop = () => { if (popup) renderPopup(); };   // 지금 장을 다시 그림 (튜토리얼이 재료를 준 뒤 등)
   UI.dlgBusy = () => !!(Dlg.cur || Dlg.lines.length || Dlg.gap > 0);
+  UI.dlgOwn = () => dlgPass();   // 210절 마: 다음 말이 안내 자신의 말인가
+  UI.dlgUp = () => !!(Dlg.cur && Dlg.wait <= 0 && q('#dlg').classList.contains('open'));   /* 210절 마: 대화 창이 실제로 보임(줄만 서 있는 것은 아님) */
   UI.dlgSince = () => (performance.now() - (Dlg.closedAt || 0)) / 1000;   /* 149절 다: 대화 창이 닫힌 뒤 지난 초 — 아래 HUD가 제자리로 돌아오는 데 1.2초(index.html #hudBR · #hudTR transition .3s + .9s) */
   let closingBk = false;   /* 158절 나 (10-59): 표지를 덮는 연출(약 0.7초 · 느린 PC는 더) 동안에도 책(popup)은 열려 있는 것으로 셈 → 그동안 「책을 닫아 주세요」 · 반짝임이 남아 「첫 누름이 먹지 않음」처럼 보였음 — 닫기를 누른 때부터 「닫히는 중」 */
   UI.bookClosing = () => !!(popup && closingBk);
@@ -2386,8 +2391,9 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   const TR_WHY = { nodummy: '허수아비가 없습니다', full: '빈 자리가 없습니다', away: '길드에 없습니다', hurt: '부상 중입니다', busy: '이미 수행 중입니다', cap: '높이에 닿았습니다', gold: '금고가 모자랍니다', off: '수행이 꺼져 있습니다', raid: '침공의 날까지 돌아오지 못합니다' };   // [임시 글]
   const trWhy = (a, k) => Gm.trainWhy(s, a.id, k);
   const DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레'];
+  const trNm = (T, lv) => Gm.trainNm ? Gm.trainNm(s, T, lv) : T.names[0];   /* 210절 자 (K-116): 어느 자리나 그 단계의 이름 */
   const trDo = a => a.train && a.train.k === 'scout' ? (a.train.op ? '작전 중' : '정찰 중') : '수행 중';   /* 209절 바-5 (V-53): 정찰 · 대비 의뢰에 나간 사람도 규칙에서는 수행과 같은 칸(a.train)을 씀 — 보이는 글은 여기 한곳에서 [임시 글] */
-  function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? T.names[trV7() ? 0 : (a.train.lv || 1) - 1] : trDo(a).slice(0, 2)} · ${trWk(a)}`; }
+  function trLeft(a) { const T = trList().find(x => x.k === a.train.k), d = Math.max(1, Math.ceil((a.train.until - (s.tick || 0)) / Math.max(1, trC().beats / 7))); return `${T ? trNm(T, a.train.lv) : trDo(a).slice(0, 2)} · ${trWk(a)}`; }
   const trWk = a => { const W = Gm.BPW ? Gm.BPW(s) : 70, k = Math.floor(Math.max(0, (a.train.until || 0) - 1) / W) - s.week; return k <= 0 ? '이번 주에 끝남' : k === 1 ? '다음 주에 끝남' : `${k}주 뒤에 끝남`; };   /* 141절 바-4 (K-52): 「하루 · 이틀 … 남음」 → 끝나는 주 [임시 글] */
   UI.trLeft = a => a && a.train ? trLeft(a) : '';
   let trAid = null;
@@ -2441,26 +2447,26 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
       else if (why === 'busy') act = off(a.train && a.train.k === 'scout' ? `${trDo(a)}입니다` : '이미 수행 중입니다');
       else if (why) act = `<span class="t7why">${esc(TR7_WHY(a, T, C, lv)[why] || TR_WHY[why] || why)}</span>`;
       else act = `<button class="t7b" data-trs="${a.id}:${T.k}">보내기 ${pr}G</button>`;
-      R += `<div class="t7w"><div class="t7l1"><b>${esc(T.names[0])}</b><em class="t7lv">${lv}단계</em><span class="t7sp"></span>${act}</div>`
+      R += `<div class="t7w"><div class="t7l1"><b>${esc(trNm(T, lv))}</b><em class="t7lv">${lv}단계</em><span class="t7sp"></span>${act}</div>`
         + `<div class="t7l2"><span>${l2}</span><span class="t7nx">${top ? '가장 높은 단계' : `다음 단계까지 ${Math.max(0, Math.min((C.upN || 10) - 1, n - (lv - 1) * (C.upN || 10)))} / ${C.upN || 10}`}</span></div></div>`; }
     return R + `</div><div class="t7mut">누가 다녀오든 같은 수행을 ${C.upN || 10}번 마치면 단계가 오릅니다 · ${C.v7Lv || 3}단계까지 · 한 사람은 한 번에 하나</div></div></div>`; }   // [임시 글]
   function train7Html() { return advsBookHtml(a => train7Right(a)).replace('class="bk2 bk-av ros-b', 'class="bk2 bk-av ros-b tp7-b'); }   /* 162절 다: 왼쪽 = 명부 그대로(누르면 고름) */
   function trainClick(e) {
     if (e.target.closest('[data-t7off]')) return true;   /* 162절 다: 흐린 단추 */
     { const sw = e.target.closest('[data-t7sw]'); if (sw) { const [aid, k] = sw.dataset.t7sw.split(':'), o = Gm.trainSwap(s, +aid, k); if (o.ok) { swToast(o); hooks.changed(); } else toast(TR_WHY[o.why] || o.why, 'warn'); renderPopup(); return true; } }   /* 170절 나 */
-    { const rv = e.target.closest('[data-t7rv]'); if (rv) { const [aid, k] = rv.dataset.t7rv.split(':'), p = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k), o = Gm.trainReserve(s, +aid, k); toast(o.ok ? `${josa(p.name, '이', '가')} ${isPrep(p) ? '다녀오면' : '돌아오면'} ${T.names[0]}${josa(T.names[0], '을', '를').slice(T.names[0].length)} 시작합니다. (예약)` : (TR_WHY[o.why] || o.why), o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }   /* 163절 라: 예약 */
+    { const rv = e.target.closest('[data-t7rv]'); if (rv) { const [aid, k] = rv.dataset.t7rv.split(':'), p = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k), o = Gm.trainReserve(s, +aid, k); toast(o.ok ? `${josa(p.name, '이', '가')} ${isPrep(p) ? '다녀오면' : '돌아오면'} ${josa(trNm(T, trLv(k)), '을', '를')} 시작합니다. (예약)` : (TR_WHY[o.why] || o.why), o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }   /* 163절 라: 예약 */
     { const cx = e.target.closest('[data-t7cx]'); if (cx) { const o = Gm.trainRsvCancel(s, +cx.dataset.t7cx); toast(o.ok ? `예약을 취소했습니다 · ${o.cost}G를 돌려받았습니다.` : o.why, o.ok ? 'info' : 'warn'); if (o.ok) hooks.changed(); renderPopup(); return true; } }
     const pb = e.target.closest('[data-trp]'); if (pb) { trAid = +pb.dataset.trp; renderPopup(); return true; }
     const sb = e.target.closest('[data-trs]'); if (!sb) return false;
     const [aid, k] = sb.dataset.trs.split(':'), a = s.advs.find(x => x.id === +aid), T = trList().find(x => x.k === k);
-    { const nm = T.names[trLv(k) - 1], r = Gm.trainSend(s, +aid, k); if (r && r.ok === false) toast(TR_WHY[r.why] || r.why || '보내지 못했습니다.', 'warn'); else { toast(`${josa(a.name, '을', '를')} ${nm}에 보냈습니다.`, 'info'); hooks.changed(); } }   // 61절 trainSend
+    { const nm = trNm(T, trLv(k)), r = Gm.trainSend(s, +aid, k); if (r && r.ok === false) toast(TR_WHY[r.why] || r.why || '보내지 못했습니다.', 'warn'); else { toast(`${josa(a.name, '을', '를')} ${nm}에 보냈습니다.`, 'info'); hooks.changed(); } }   // 61절 trainSend
     renderPopup(); return true;
   }
   const trSeen = new WeakSet();
   function trNotes() {   // 화-27 ④ ⑤: s.trainEnd · s.trainUp → 알림
     for (const e of (s.trainEnd || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const a = s.advs.find(x => x.id === e.id), T = trList().find(x => x.k === e.k); if (a && T) toast(`${a.name} — ${STAT_NM[T.stat]} ${Gm.trainGainTxt ? Gm.trainGainTxt(e.gain, e.full != null ? e.full : e.gain) : '+' + Math.round(e.gain)} (수행을 마침)`, 'grow'); }   // 65절 나: 정수로
     for (const e of (s.rsvNote || [])) { if (trSeen.has(e)) continue; trSeen.add(e); toast(e.t, 'warn'); }   /* 163절: 예약이 저절로 취소됨 */
-    for (const e of (s.trainUp || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const T = trList().find(x => x.k === e.k); if (T) toast(trV7() ? `${josa(T.names[0], '이', '가')} ${e.lv || 2}단계로 자랐습니다.` : `${STAT_NM[T.stat]}의 수행이 「${T.names[(e.lv || 2) - 1]}」로 자랐습니다.`, 'unlock'); }   /* 162절 가: V7은 이름 그대로 · 단계만 */
+    for (const e of (s.trainUp || [])) { if (trSeen.has(e)) continue; trSeen.add(e); const T = trList().find(x => x.k === e.k); if (T) toast(trV7() ? `${josa(trNm(T, (e.lv || 2) - 1), '이', '가')} ${e.lv || 2}단계${trNm(T, e.lv || 2) !== trNm(T, (e.lv || 2) - 1) ? ` 「${trNm(T, e.lv || 2)}」` : ''}로 자랐습니다.` : `${STAT_NM[T.stat]}의 수행이 「${T.names[(e.lv || 2) - 1]}」로 자랐습니다.`, 'unlock'); }   /* 162절 가: V7은 이름 그대로 · 단계만 */
   }
   UI.trSeenAll = st => { for (const e of [...((st || {}).trainEnd || []), ...((st || {}).trainUp || []), ...((st || {}).rsvNote || [])]) trSeen.add(e); };
   function giftPage(a) {
@@ -2692,7 +2698,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (cmd === 'reset') { ctDraft = Object.assign({ aid: a.id }, D); renderPopup(); return; }
     if (cmd === 'go') { const r = Gm.contractPropose(s, a.id, { weeks: ctDraft.weeks, rate: ctDraft.rate, pay: ctDraft.pay, sup: ctDraft.sup });
       if (r.ok) { UI.say([{ name: a.name, face: 'smile', text: r.line, adv: a }, { name: '리나', face: 'smile', text: `${a.name} 씨와 ${a.contract && a.contract.next ? '계약을 갱신했어요' : '계약을 맺었어요'}!` }], { urgent: true }); advView = 'detail'; hooks.changed(); bookSync('advs'); }   // 2026-11-20 사용자: 알림 대신 대화
-      else if (r.line) { if (!UI.dlgBusy()) UI.say([{ name: a.name, face: 'smile', text: r.line, adv: a }], { urgent: true }); } else toast(r.why, 'warn');   /* 133절 나-4 (V-9): 거절의 대사가 떠 있는 동안 다시 눌러도 같은 대사를 쌓지 않음(그래서 계약 뒤에 쌓인 거절이 나오지 않음) */   // 2026-11-23 버그 12: 버튼에 대한 바로 반응이라 책이 열려 있어도 바로 보여 줌
+      else if (r.line) { if (!UI.dlgUp()) UI.say([{ name: a.name, face: 'smile', text: r.line, adv: a }], { urgent: true }); } else toast(r.why, 'warn');   /* 133절 나-4 (V-9): 거절의 대사가 떠 있는 동안 다시 눌러도 같은 대사를 쌓지 않음(그래서 계약 뒤에 쌓인 거절이 나오지 않음) */   // 2026-11-23 버그 12: 버튼에 대한 바로 반응이라 책이 열려 있어도 바로 보여 줌
       renderPopup(); return; }
     const [k, v] = cmd.split(':'), max = { pay: C.payMax, sup: C.supMax }[k];
     if (v === '+' || v === '-') ctDraft[k] = Math.max(0, Math.min(max, ctDraft[k] + (v === '+' ? C.step : -C.step)));
@@ -2782,7 +2788,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     const promo = new Set((s.proposals || []).map(p => p.id));
     let h = '<div class="av"><div class="av-list">';
     for (const a of list) { const pc = pty.get(a.id) && pty.get(a.id).col; h += `<button class="ux-row ${openAdv === a.id ? 'on' : ''} ${stOf(a) === 'injured' || stOf(a) === 'quest' ? stOf(a) : ''} ${pc ? 'pty' : ''} ${promo.has(a.id) ? 'promo' : ''}" data-adv="${a.id}"${pc ? ` style="--pc:${pc}"` : ''}><span class="ux-face${starCls(a)}" style="${faceStyle(a, 44, 230, 22)}"><i class="dot ${stOf(a)}"></i>${promo.has(a.id) ? '<i class="star" title="전직 제안">★</i>' : ''}${buffIco(a, 1)}</span>
-      <span><span class="nm">${a.name}</span><span class="sub">${a.cls} · ${ST_TXT[stOf(a)]}</span></span><span class="rt"><b>Lv ${a.lv}</b></span></button>`; }
+      <span><span class="nm">${a.name}</span><span class="sub">${a.cls} · ${trV7() && a.train ? trDo(a) : ST_TXT[stOf(a)]}</span></span><span class="rt"><b>Lv ${a.lv}</b></span></button>`; }
     const a = s.advs.find(x => x.id === openAdv);
     return h + '</div><div class="av-main">' + (a ? advDetail(a) : '<div class="ux-empty">모험가가 없습니다.</div>') + '</div><div class="qtip avtip" id="avTip"></div></div>';
   }
@@ -2794,9 +2800,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   function advTipHtml(a) {
     const k = stOf(a), w = Math.max(0, a.until - s.week), promo = (s.proposals || []).find(p => p.id === a.id);
     let h = `<div class="t1"><span class="ux-face" style="${faceStyle(a, 36, 190, 18)};width:40px;height:40px"></span><b>${a.name}</b><span class="ux-muted">${a.cls} Lv ${a.lv}</span></div>`;
-    h += `<div class="st ${k}">● ${ST_TXT[k]}</div>`;
+    const tr = trV7() && a.train;   /* 210절 카 (V-58): 카드의 표(stTag)와 같은 글 — 정찰 · 작전 · 수행 */
+    h += `<div class="st ${tr ? 'quest' : k}">● ${tr ? (a.train.k === 'scout' ? `${trDo(a)} · ${trWk(a).replace('에 끝남', '')} 귀환` : `${trDo(a)} · ${trWk(a)}`) : ST_TXT[k]}</div>`;
     { const q = qkOf(a); if (q) h += `<div class="row qk-row">${qkTip(q)}</div>`; }
-    if (k === 'quest') {
+    if (tr) { const T = trList().find(x => x.k === a.train.k); if (T) h += `<div class="row"><b>${esc(trNm(T, a.train.lv))}</b> <span class="ux-muted">${a.train.lv || 1}단계</span></div>`; else if (a.train.op && OPNM[a.train.op]) h += `<div class="row"><b>${esc(OPNM[a.train.op])}</b></div>`; }
+    else if (k === 'quest') {
       const x = s.active.find(e => e.party.includes(a.id));
       if (x) {
         const T = QT[x.q.tid], d = danger(T, x.q.g), mates = x.party.filter(id => id !== a.id).map(id => (s.advs.find(b => b.id === id) || {}).name).filter(Boolean);
@@ -4008,7 +4016,7 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
   //   이름 짓기(#nmPop) · 왕국의 편지(#royLay) · 계약 결산과 길드 승급 카드(.gupG) · 모험가 승급 카드(#gupLay) · 리퀘스트 완료 카드(#rqdLay). 새 창을 지으면 여기에 더함
   //   대화의 장면이 시작될 때(첫 줄 대기)와 장면 사이 쉼에서 이것이 참이면 책이 열려 있을 때와 같이 미룸 → 창이 닫힌 뒤에 대화가 뜸(전: 계약 결산 카드 · 이름 창 뒤에서 대화가 함께 떴음)
   const WIN_UP = '#nmPop.on, #royLay, .gupG, #gupLay.on, #rqdLay.on, #rtOf.on';   /* #rtOf: 198절 영주의 제안 */
-  const winUp = () => !!document.querySelector(WIN_UP); UI.winUp = winUp;   // 103절 ③: 떠오르는 글(actors.js)도 이것을 읽음
+  const winUp = () => performance.now() - rqdOff < RQD_OUT || !!document.querySelector(WIN_UP); UI.winUp = winUp;   // 103절 ③: 떠오르는 글(actors.js)도 이것을 읽음
   // 112-4 (111-3 · 결정 42-267): 방어선의 작은 침공 — 배치 화면부터 결과 창을 닫을 때까지 대화창을 띄우지 않고 줄을 세워 둠(raid,lines 판만 · 끝 침공 · 107절의 한 곳 싸움은 그대로)
   const raidHold = () => !!(s && s.raid && (s.raid.st === 'place' || (s.raid.st === 'live' && s.raid.run && s.raid.run.lines) || (root.Defense && root.Defense.on)));
   UI.raidHold = raidHold;
@@ -4016,7 +4024,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
        시계가 대화를 기다리며 멈추고(42-425) 대화 창은 닫혀 있어 「멈춘 것처럼」 보였음(판마다 7 ~ 8번). urgent 줄(침공 튜토리얼의 rt 줄 · 기본 튜토리얼 동안)만 책 위에 바로 떴음(p3의 「왔어요!」).
        → 책은 더 막지 않음: 대기열에 든 대사는 책이 열려 있어도 책 위에 뜸(책은 닫지 않음). 책이 열린 동안 새로 시작되는 대화(UI.say → dlgLater)는 그대로 닫을 때 보임.
      149절 다 (42-471): 가로막는 창(이름 창 · 편지 · 승급 · 완료 카드 — WIN_UP)은 urgent 줄도 기다림 → 그 창을 닫은 뒤에 대사가 뜸 */
-  const dlgHold = () => (raidHold() && !dlgRt()) || winUp() || !!(root.Tutorial && root.Tutorial.holdDlg && root.Tutorial.holdDlg());   /* 154절 나 (42-483): 접수대 안내가 「시설」을 연 동안은 대사가 기다림 */
+  const dlgPass = () => { const L = Dlg.cur || Dlg.lines.find(x => !x.brk && !x.fn); return !!(L && (L.rt || L.pass)); };   /* 210절 마: 안내 자신의 말(rt · 맺음말 · 바로 답하는 말)은 기다리지 않음 */
+  const dlgHold = () => (raidHold() && !dlgRt()) || winUp() || rqdQ.length > 0 || !!stage.ui.querySelector('.rq-stamp') || (!!(root.RaidField && root.RaidField.busy()) && !dlgRt()) /* 210절 마: 영주의 제안 · 건설 화면 동안 */ || (!!(root.Tutorial && root.Tutorial.holdDlg && root.Tutorial.holdDlg()) && !dlgPass());   /* 154절 나 (42-483): 접수대 안내가 「시설」을 연 동안은 대사가 기다림 */
   UI.dlgFlush = function () { if (popup || raidHold() || !dlgLater.length) return; const L = dlgLater.splice(0); for (const x of L) UI.say(x); };   /* 112-4: 결과 창을 닫으면(defense.js finish) 미뤄 둔 대사를 뜬 순서대로 */
   UI.say = function (lines, opt) { // [{face:'smile', text:'…'}, …]
     if (lines && lines.length) lines = lines.filter(L => !(L.stale && L.stale()));   /* 139절 5 */
@@ -4024,7 +4033,8 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (opt && opt.urgent) lines = lines.map(L => Object.assign({}, L, { urgent: true }));   // 줄마다 표시해 둬야 첫 줄 대기(Dlg.wait)에서 dlgHold 가 알아봄
     if (raidHold() && !Dlg.open && !(opt && opt.rt)) { dlgLater.push(lines); return; }   /* 112-4: 방어전 동안은 줄에 (글은 그때의 것 그대로) */
     if (popup && !(opt && opt.urgent) && !dlgUrgent() && !Dlg.open) { dlgLater.push(lines); UI.reqBadge && UI.reqBadge(); return; }
-    if (opt && opt.front && Dlg.cur && Dlg.wait > 0 && !q('#dlg').classList.contains('open')) { const L = Dlg.cur; if (L.once) dlgOnce.delete(L.once + '|' + L.text); L.said = 1; Dlg.lines.unshift(L); Dlg.cur = null; Dlg.open = false; Dlg.wait = 0; }   /* 209절 라: 아직 보이지 않은 첫 줄(기다리는 중)은 줄로 되돌림 */
+    if (opt && (opt.front || opt.rt || opt.urgent) && root.Tutorial && root.Tutorial.holdDlg && root.Tutorial.holdDlg()) { opt = Object.assign({}, opt, { front: true }); lines = lines.map(L => L.fn || L.brk ? L : Object.assign({}, L, { pass: true })); if (!Dlg.cur) Dlg.gap = 0; /* 보이지 않는 줄의 쉼을 기다리지 않고 바로 */ }   /* 210절 마: 안내가 다른 대사를 붙잡아 둔 동안의 제 말은 줄 선 것보다 먼저 */
+    if (opt && (opt.front || opt.rt) && Dlg.cur && Dlg.wait > 0 && !q('#dlg').classList.contains('open')) { const L = Dlg.cur; if (L.once) dlgOnce.delete(L.once + '|' + L.text); L.said = 1; Dlg.lines.unshift(L); Dlg.cur = null; Dlg.open = false; Dlg.wait = 0; }   /* 209절 라: 아직 보이지 않은 첫 줄(기다리는 중)은 줄로 되돌림 */
     if (opt && (opt.rt || opt.front /* 209절 라 (V-50): 한 가지 일의 맺음말은 줄 선 다른 대사보다 먼저 */) && Dlg.lines.length) {   /* 141절 가: 침공의 튜토리얼의 말은 줄을 선 다른 대화(책 뒤에서 기다리는 것 포함)보다 먼저 — 지금 장면이 끝난 뒤에 */
       if (Dlg.cur) { let i = Dlg.lines.findIndex(x => x.brk); if (i < 0) i = Dlg.lines.length; Dlg.lines.splice(i, 0, { brk: true }, ...lines); } else Dlg.lines.unshift(...lines, { brk: true });
     } else {
@@ -4126,11 +4136,11 @@ ${attNextTxt(a)} [임시 글]"><em>${I.name || '방랑자'}</em><i class="trk"><
     if (advMenuOk() && !Dlg.cur && !Dlg.lines.length && !popup && !rH && !rF && s.tut && !(s.tut.seen || {}).advMenu && advTipOk() && gwOk('advMenu')) {   /* 130절 가 (V-1): 첫 만남 뒤 · 누를 수 있는 사람이 서거나 앉아 있음 · 튜토리얼이 가리키지 않음 */ (s.tut.seen = s.tut.seen || {}).advMenu = 1; UI.say([{ name: '리나', face: 'smile', text: '모험가를 눌러 보세요. 선물을 주거나 수행을 보낼 수 있어요.' }]); }   /* 114-8: 처음 한 번의 안내 [임시 글] */   /* 112-4: 방어전 동안은 이름 창 · 완료 카드 · 대화 뒤의 일 · 상단의 책도 기다림 */
     nmIdle = UI.dlgBusy() || rH || rF ? 0 : nmIdle + dt; if (nmQ.length && !(nmEl && nmEl.classList.contains('on')) && nmIdle > 0.6) nmNext();   // 5-62 나-0: 미뤄 둔 이름 창 — 대화가 닫히고 0.6초 뒤(대화가 이어 붙는 틈에 끼지 않게) [임시]
     popPlq();   // 2026-11-24 마을 인구 팻말
+    if (rqdQ.length && !rH && !rF && !rqdOn && (!Dlg.cur || Dlg.wait > 0) && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 · 210절 가: 그 의뢰인의 대사가 끝난 바로 뒤(뒤의 대사가 줄 서 있어도)
     if (!Dlg.cur && Dlg.gap > 0) { if (dlgHold()) { stage.ui.classList.remove('dlgOn'); return; } if ((Dlg.gap -= dt) <= 0) { Dlg.gap = 0; if (Dlg.lines.length) next(); } return; }   // 장면 사이 쉼
     lkFx();   // 2026-11-23 메뉴 잠금: 열리는 연출
     foodChip();   // 2026-11-23 3차 13번: 리나 옆 남은 음식
     guestChip();   // 화-31
-    if (rqdQ.length && !rH && !rF && !rqdOn && !Dlg.cur && !stage.ui.querySelector('.rq-stamp')) rqdNext();   // 2026-11-23 3차 14번: 「수락」 도장이 끝난 뒤에 (돈 내기 · 납품은 도장과 카드가 겹쳐 카드를 못 봤음)   // 리퀘스트 완료 카드: 대사가 다 끝난 뒤
     if (talkEndQ.length && !rH && !rF && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !nmQ.length && !(nmEl && nmEl.classList.contains('on')) && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40 · 42-104): 어두운 덮개의 안내가 떠 있는 동안은 대화 뒤에 여는 책(월말 결산 등)도 기다림 — 안내가 끝난 뒤에 */ const f = talkEndQ.shift(); try { f(); } catch (e) { console.error(e); } }   // P-24: 대화가 모두 끝난 뒤에 여는 책 · 창 (한 번에 하나 — 책이 열리면 다음 것은 닫힌 뒤)
     if (carOpenQ && !rH && !rF && !Dlg.cur && !Dlg.lines.length && !(Dlg.gap > 0) && !popup && !rqdOn && !(root.Tutorial && root.Tutorial.sitHold && root.Tutorial.sitHold())) {   /* 105절 덧붙임 (P-40): 상단의 책도 덮개의 안내가 끝난 뒤에 */ carOpenQ = false; if (Gm.carHere(s).length || rareHere()) { UI.autoPop = 'car'; UI.open('car'); } }   // 상단 도착 대화 뒤 상단 화면
     if (!Dlg.cur) return;

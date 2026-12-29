@@ -458,7 +458,7 @@
         if (f.hard && kind !== 'magic' && kind !== 'trap' && !(o && o.pierce)) d = Math.max(1, d - f.def);
         const real = Math.min(f.hp, d); f.hp -= d; if (b.log && src !== 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, by: b.by, k: b.byK, c: b.byC, die: f.hp <= 0 });   /* 199절: 화면이 읽는 일 — log가 있을 때만(셈과 난수는 그대로) */
         if (typeof src === 'number') b.st.dmg.line[src] += real; else b.st.dmg[src] += real;
-        if (f.hp <= 0) { if (f.boss && f.state === 'bar') b.st.bossOut = 'dead'; f.state = 'dead'; if (typeof src === 'number') b.st.kills[src]++; else b.st.bldKill++; if (f.boss) b.st.bossBy = src;   /* 199절 라: 우두머리를 쓰러뜨린 곳 */ if (b.log && src === 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, die: true }); }
+        if (f.hp <= 0) { if (f.boss && f.state === 'bar') b.st.bossOut = 'dead'; f.state = 'dead'; if (typeof src === 'number') b.st.kills[src]++; else b.st.bldKill++; if (f.boss) { b.st.bossBy = src; b.st.bossAt = f.fly ? 2 : f.L >= 0 ? f.L : (k => k < 0 ? 2 : k)([0, 1, 2].findIndex(L => !(f.pass || [])[L])); /* 210절 하 (V-60): 우두머리가 있던 곳의 선 — 걷는 중 · 방책 앞이면 아직 지나지 않은 첫 선 */ }   /* 199절 라: 우두머리를 쓰러뜨린 곳 */ if (b.log && src === 'trap') b.log.push({ t: 'hit', f: f.id, d: real, src, die: true }); }
       }
       function hurtU(b, u, v) { if (u.down) return; u.hp -= v; if (u.hp <= 0) { u.hp = 0; u.down = true; u.fell = true; b.st.downN++; b.st.downL[u.L]++; if (b.log) b.log.push({ t: 'down', u: u.id }); if (!up(b, u.L) && b.broken[u.L] == null) { b.broken[u.L] = b.wi; b.st.brokenT[u.L] = b.t; if (b.log) b.log.push({ t: 'broken', L: u.L }); } } }
       const near2 = (b, list, t0, pos) => { const P = pos || posOf, p = P(t0), r = b.V.areaRow * ROW; return list.filter(f => f.hp > 0 && (f === t0 || gd(P(f), p) <= r)); };

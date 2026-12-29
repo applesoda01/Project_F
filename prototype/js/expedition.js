@@ -124,7 +124,7 @@
   document.addEventListener('mousemove', ev => { mX = ev.clientX; mY = ev.clientY; }, { passive: true });
   function render() {
     const s = getS(), E = entries(), panel = ui.querySelector('#hudExp'), TRs = trainees(s), SCs = scouts(s);
-    ui.querySelector('#expHd').textContent = `원정 중 (${E.filter(e => !e.done).length + TRs.length + SCs.length})`;
+    ui.querySelector('#expHd').textContent = `원정 중 (${E.length + TRs.length + SCs.length})`   /* 210절 타 (K-118): 보이는 줄의 수 — 막 돌아온 사람의 「귀환」 줄도 셈 */;
     panel.style.display = E.length || TRs.length || SCs.length ? '' : 'none';
     const tipWas = tipId; tipId = null; list.innerHTML = '';   // 5-67 P-20: 줄을 통째로 새로 만들므로, 풍선을 띄운 줄(tipId)이 다시 그려지면 그 줄에 붙여 그대로 두고 · 없으면(원정이 끝나 사라짐 · 목록이 빔) 아래에서 끔
     E.sort((a, b) => (a.done ? -1 : 0) - (b.done ? -1 : 0) || backTk(a) - backTk(b) || a.x.back - b.x.back).forEach(e => {   /* 139절 12: 먼저 돌아오는 사람이 위 */
@@ -157,7 +157,7 @@
     });
     for (const a of TRs) { const T = trTk(a), r = document.createElement('div'), d = trDays(s, a);   /* 113절 나-3: 수행 중인 사람도 같은 목록에 한 줄 — 누르면 수행의 미니뷰 */
       r.className = 'row nwr trr' + (sel === 'tr' + a.id ? ' sel' : ''); r.dataset.id = 'tr' + a.id;
-      r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? T.names[(a.train.lv || 1) - 1] : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${trEnd(getS(), a)}</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
+      r.innerHTML = `<div class="badge">수</div><div class="l1"><span class="nm">${esc(a.name)}</span><span class="qn">수행 · ${esc(T ? Gm.trainNm(s, T, a.train.lv) : '')}</span></div><div class="l2"><div class="pb"><i style="width:${Math.round(d / 7 * 100)}%"></i></div><span class="left">${trEnd(getS(), a)}</span><span class="risk r-safe">수행 중</span></div>`;   // [임시 글]
       r.onclick = () => openTrain(a.id); list.appendChild(r); }
     for (const a of SCs) { const op = a.train.op, r = document.createElement('div');   /* 209절 바-4 (VN-63 · 42-658): 정찰 · 대비 의뢰에 나간 사람도 한 줄 — 누르면 리퀘스트 책의 「침공」 쪽 (미니뷰 없음) */
       r.className = 'row nwr trr'; r.dataset.id = 'sc' + a.id;
@@ -270,7 +270,7 @@
     // ① ~ ③ 위 띠
     const box = ev.querySelector('.nwStrip'); if (box) { let sq = ''; for (let i = 0; i < 7; i++) sq += `<b class="${i < d ? 'on' : ''}"></b>`;
       const gl = can >= 1 ? `${STATS_[st]} +${Math.round(can)} 예정` : '높이에 닿음';   // [임시 글]
-      const h = `<div class="r1"><span class="t">${esc(A.name)}</span><span class="lv">Lv ${a ? a.lv : ''}</span><span class="dl">수행 · ${esc(T ? T.names[lv - 1] : '')} ${sq}</span></div><div class="r2"><div class="chs"><span class="ch c"><i></i>${a && a.train ? trEnd(s, a) : '이번 주에 끝남'}</span></div><span class="nmat">${gl}</span></div>`;
+      const h = `<div class="r1"><span class="t">${esc(A.name)}</span><span class="lv">Lv ${a ? a.lv : ''}</span><span class="dl">수행 · ${esc(T ? Gm.trainNm(getS(), T, lv) : '')} ${sq}</span></div><div class="r2"><div class="chs"><span class="ch c"><i></i>${a && a.train ? trEnd(s, a) : '이번 주에 끝남'}</span></div><span class="nmat">${gl}</span></div>`;
       if (h !== v.strip) { v.strip = h; box.innerHTML = h; } }
     // ④ 바탕
     g.clearRect(0, 0, EVW, EVH); const PS = PAS[v.pl] || PAS.forest; pasBack(v, PS); pasGround(v, PS, -1e9, 0);
@@ -282,7 +282,7 @@
       g.font = '700 12px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff3dc'; /* 141절 바-3: 막대 위의 「d / 7일」을 뺌 */ }
     if (v.doneAt || d >= 7) { const k = Math.min(1, (clock - (v.doneAt || clock)) / 1.2); g.save(); g.globalAlpha = 1 - k * 0.6; g.font = '800 22px "MaruBuri", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,24,10,.9)'; const t = `${STATS_[st]} +${Math.max(1, Math.round(v.got != null ? v.got : full))}`; g.strokeText(t, 230, SURF - 100 - k * 24); g.fillStyle = '#ffe38a'; g.fillText(t, 230, SURF - 100 - k * 24); g.restore(); }   // [임시 글]
     if (a && a.train) v.got = can;
-    { const m = v.doneAt || d >= 7 ? '수행 끝! 길드로 돌아갑니다' : `${T ? T.names[lv - 1] : '수행'} 중${'.'.repeat(1 + Math.floor(v.t * 2) % 3)}`, el = ui.querySelector('#expMsg'); if (el && el.textContent !== m) el.textContent = m; }   /* 209절 가 (V-47): 수행의 미니뷰도 아래 글을 스스로 씀 — 전에는 앞서 보던 의뢰의 마지막 글이 남았음 [임시 글] */
+    { const m = v.doneAt || d >= 7 ? '수행 끝! 길드로 돌아갑니다' : `${T ? Gm.trainNm(getS(), T, lv) : '수행'} 중${'.'.repeat(1 + Math.floor(v.t * 2) % 3)}`, el = ui.querySelector('#expMsg'); if (el && el.textContent !== m) el.textContent = m; }   /* 209절 가 (V-47): 수행의 미니뷰도 아래 글을 스스로 씀 — 전에는 앞서 보던 의뢰의 마지막 글이 남았음 [임시 글] */
   }
   function close() { sel = null; view = null; if (!ev) return; ev.classList.remove('vis'); setTimeout(() => { if (!view) ev.classList.remove('nw'); }, 200); setTimeout(() => { if (!view) ev.classList.remove('on'); }, 200); ui.querySelector('#hudExp').classList.remove('small'); render(); }
   X.close = close;
