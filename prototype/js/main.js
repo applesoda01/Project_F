@@ -50,7 +50,11 @@
   // 2026-12-08 5-65 (P-18): 사람이 누른 배속(1 · 2 · 3 키 · 스페이스 · 화면의 배속 단추) — 튜토리얼이 걸음을 열어 시간을 세운 동안(t.pause)에는 기억만 하고(t.sp · 원정이 나가면 그 배속으로) 시간은 흘리지 않음.
   //   전에는 키마다 setSpeed → 다음 프레임에 튜토리얼이 0으로 되돌려 한 프레임씩 샜음(3 키 80번에 한 주). 원정 중 · 튜토리얼이 끝난 뒤(t.base) · 옛 저장(t 없음)은 그대로. 튜토리얼 · 책 · 창이 부르는 setSpeed는 그대로
   let userAt = 0, userV = null;   /* 154절 라 (42-485 ㉮): 사람이 마지막으로 누른 배속과 그때 — 저장 칸 창이 닫히며 배속을 되돌릴 때 그 사이 누른 배속을 지킴 */
-  function userSpeed(v) { userAt = performance.now(); userV = v; const t = s && s.tut; if (UI.speedNote) setTimeout(() => UI.speedNote(speed), 0);   /* 139절 6: 사람이 바꾼 배속을 알림(튜토리얼이 세운 동안은 「일시정지」) */
+  function userSpeed(v) {   // v: 배속 · 'tg' = 일시정지를 뒤집음(스페이스 · 일시정지 단추)
+    /* 221절 마 (V-65 · 42-692): 시계를 세우는 창(ui.js clkStop — 책 · 이름 창 · 승급 카드 · 대사 멈춤 · 놓기 · 계약 결산)이 하나라도 떠 있으면 시계를 풀지 않고 기억만 → 모두 닫힌 뒤 그 배속으로. 머리 위 메뉴는 닫고 바로(화면의 배속 단추와 같게) */
+    if (UI.advMenuOff) UI.advMenuOff(); if (UI.clkHeld && UI.clkHeld()) { const r = UI.clkWant(v); userAt = performance.now(); userV = r; if (r > 0) lastSp = r; if (UI.speedNote) UI.speedNote(speed); return; }
+    if (v === 'tg') v = speed ? 0 : lastSp;
+    userAt = performance.now(); userV = v; const t = s && s.tut; if (UI.speedNote) setTimeout(() => UI.speedNote(speed), 0);   /* 139절 6: 사람이 바꾼 배속을 알림(튜토리얼이 세운 동안은 「일시정지」) */
     if (v > 0 && t && t.pause && !t.base) { t.sp = v; lastSp = v; UI.setSpeed(0); return; } setSpeed(v); }
   // 2026-12-01 넘김 글 42절 [임시 글]: 돈의 눈금을 바꾸기 전(저장 판 6)의 저장은 열지 않고 까닭을 한 줄로 알림
   const OLD_MONEY_MSG = '돈의 값이 바뀌기 전의 저장이라 이 판에서는 열 수 없습니다.';
@@ -74,7 +78,7 @@
   // 2026-11-18 튜토리얼: 새 게임은 모험가 0명으로 시작하고 튜토리얼이 첫 전사(FT0002) · 두 번째 모험가(FT0005)를 데려옴 (docs/design/튜토리얼.md)
   const TEN = /[?&]ten=1/.test(location.search);   // 5-80 ① (결정 42-190): 10분 판을 여는 주소 [임시 이름] — ?ten=1로 연 새 게임만 원정의 시계(trip,door 1) + 나눌 점수(hand,on 1). 주소 없이 연 판 · 기본 스위치는 그대로
   const V7 = /[?&]v7=1/.test(location.search);   // 106절 0 (결정 42-216): V7을 여는 주소 [임시 이름] — ?v7=1로 연 새 게임만 ?ten=1의 둘(trip,door · hand,on) + V7 묶음의 스위치(이 묶음 = plan,on). 주소 없이 연 판 · ?ten=1만 붙인 판은 그대로
-  function freshGame() { const c = Sim.defaults(); if (TEN || V7) { c.trip = Object.assign({}, c.trip, { door: 1 }); c.hand = Object.assign({}, c.hand, { on: 1 }); } if (V7) { c.plan = Object.assign({}, c.plan, { on: 1 }); c.raid = Object.assign({}, c.raid, { on: 1, lines: 1, ops: 1 }); c.grow = Object.assign({}, c.grow, { on: 1 }); c.pot = Object.assign({}, c.pot, { on: 1 });   /* 178절 (42-540): 새 게임에서만 */ c.fac2 = Object.assign({}, c.fac2, { on: 1 }); c.skill2 = Object.assign({}, c.skill2, { on: 1 }); c.fort = Object.assign({}, c.fort, { on: 1 }); c.town2 = Object.assign({}, c.town2, { on: 1 });   /* 210절 나 (42-664): V7의 새 게임은 새 마을 — 저장에 남음 · 불러온 판은 그 판의 설정대로 */ c.dungeon = Object.assign({}, c.dungeon, { on: 0 }); c.econ = Object.assign({}, c.econ, { carOn: 0 }); c.gift = Object.assign({}, c.gift, { rarePop: 0 }); } /* 145절 바 (42-456): 먼 나라 상단(희귀 상인)도 오지 않게 — rareWeekly가 rarePop 0이면 바로 돌아감(s.rare를 만들지 않음 · rareHere() 거짓) */ /* 143절 (결정 42-434 · 42-435): ?v7=1의 새 게임만 던전 · 떠돌이 상단을 끔 — 코드 · 그림 · 대사는 남김(다시 켜면 그대로) · 불러온 판은 그 판의 설정대로 */ /* 106절 0 (결정 42-216): ?v7=1의 새 게임 = ?ten=1 + plan,on 1 + raid,on 1(107절) + grow,on 1(108절) + raid,lines 1(109절) + raid,ops 1(110절) + fac2,on 1(113절) + skill2,on 1(115절) + fort,on 1(117절) */ else if (/[?&]trip=1/.test(location.search)) c.trip = Object.assign({}, c.trip, { door: 1 }); /* 5-83 다: ?trip=1의 새 게임도 첫 박자부터 켬(첫 모험가를 들일 때 꺼져 있던 것) — 불러온 판은 frame의 TRIP_PEEK 그대로 */ c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
+  function freshGame() { const c = Sim.defaults(); if (TEN || V7) { c.trip = Object.assign({}, c.trip, { door: 1 }); c.hand = Object.assign({}, c.hand, { on: 1 }); } if (V7) { c.plan = Object.assign({}, c.plan, { on: 1 }); c.raid = Object.assign({}, c.raid, { on: 1, lines: 1, ops: 1, rt: /[?&]rt=0/.test(location.search) ? 0 : 1 });   /* 217절 (42-684): V7의 새 게임은 새 침공 — 주소 &rt=0이면 옛 침공으로 새 게임 · 저장에 남음 · 불러온 판은 그 판의 설정대로 */ c.grow = Object.assign({}, c.grow, { on: 1 }); c.pot = Object.assign({}, c.pot, { on: 1 });   /* 178절 (42-540): 새 게임에서만 */ c.fac2 = Object.assign({}, c.fac2, { on: 1 }); c.skill2 = Object.assign({}, c.skill2, { on: 1 }); c.fort = Object.assign({}, c.fort, { on: 1 }); c.town2 = Object.assign({}, c.town2, { on: 1 });   /* 210절 나 (42-664): V7의 새 게임은 새 마을 — 저장에 남음 · 불러온 판은 그 판의 설정대로 */ c.dungeon = Object.assign({}, c.dungeon, { on: 0 }); c.econ = Object.assign({}, c.econ, { carOn: 0, feeOn: /[?&]fee=1/.test(location.search) ? 1 : 0 });   /* 219절 (42-686): V7의 새 게임은 수수료 고르기를 끈 채로 — 주소 &fee=1이면 켠 채로 · 저장에 남음 · 불러온 판은 그 판의 설정대로 */ c.gift = Object.assign({}, c.gift, { rarePop: 0 }); } /* 145절 바 (42-456): 먼 나라 상단(희귀 상인)도 오지 않게 — rareWeekly가 rarePop 0이면 바로 돌아감(s.rare를 만들지 않음 · rareHere() 거짓) */ /* 143절 (결정 42-434 · 42-435): ?v7=1의 새 게임만 던전 · 떠돌이 상단을 끔 — 코드 · 그림 · 대사는 남김(다시 켜면 그대로) · 불러온 판은 그 판의 설정대로 */ /* 106절 0 (결정 42-216): ?v7=1의 새 게임 = ?ten=1 + plan,on 1 + raid,on 1(107절) + grow,on 1(108절) + raid,lines 1(109절) + raid,ops 1(110절) + fac2,on 1(113절) + skill2,on 1(115절) + fort,on 1(117절) */ else if (/[?&]trip=1/.test(location.search)) c.trip = Object.assign({}, c.trip, { door: 1 }); /* 5-83 다: ?trip=1의 새 게임도 첫 박자부터 켬(첫 모험가를 들일 때 꺼져 있던 것) — 불러온 판은 frame의 TRIP_PEEK 그대로 */ c.adv.startCount = 0; c.tut = Object.assign({}, c.tut, { on: 1, auto: 0, seq: 1 }); c.req = Object.assign({}, c.req, { nw: 1 }); return Tutorial.fresh(Gm.newGame(c, (Date.now() % 1e9) >>> 0)); }   // 83절: seq 1 = 걸음을 이어서 엶(결정 42-131 ~ 42-133) · 2026-12-07 5-58 (결정 42-117 · 42-118): 사람의 새 게임 = 튜토리얼 두 묶음(규칙이 걸음을 쥠 · 사람의 손) · 첫 주를 미리 돌리지 않음(걸음 1이 첫 박자에 전사와 첫 의뢰를 냄) · 5-60: 리퀘스트도 원정의 시계로(req,nw 1) — balance.csv의 tut,on · req,nw는 그대로(봇 · 검사의 기준)
   function tutGo() { if (!Tutorial.active()) return false; if (s.tut.started) Tutorial.resume(); else { s.tut.started = true; Tutorial.start(); } return true; }
   function newGame() {
     // 새 게임은 비어 있는 첫 슬롯에서 시작한다 (모두 차 있으면 지금 슬롯을 덮어쓴다)
@@ -88,12 +92,13 @@
   UI.init(stage, s, { setSpeed, userSpeed, save, load, newGame, slots: () => ({ cur: slot, list: Array.from({ length: SLOTS }, (_, i) => slotInfo(i + 1)) }), saveTo, loadSlot,   // 책 설정 장 오른쪽: 슬롯 3칸 정보 · 칸 골라 저장 / 불러오기 (2026-11-13)
     changed: () => UI.hud(), promoted: a => Director.celebrate(a.id), town: () => Town.open() });
   Town.init(stage, () => s, {});
+  const runSp = () => speed || (UI.clkSp ? UI.clkSp() : 0);   // 216절 가: 창 · 메뉴가 시계를 세워 둔 채 침공이 시작돼도, 끝나면 그 앞의 배속으로
   Tutorial.init(() => s, { setSpeed, getSpeed: () => speed, save: () => save(true) });   // 83절: 월말로 넘긴 뒤 저장
   if (window.Speech && Speech.bind) Speech.bind(() => s);   // 2026-11-18 기억 대화 · 친밀도
   Gm.live = true;   // 게임 화면: 침공은 마을 화면에서 차례마다 보여 줌 (검증 · 시뮬레이터는 한 번에 처리)
-  if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });
-  if (window.Defense) Defense.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 109절 나: 방어선 셋의 방어전
-  if (window.RaidBattle) RaidBattle.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 199절
+  if (window.Invasion) Invasion.init(stage, () => s, { setSpeed, getSpeed: runSp, save });
+  if (window.Defense) Defense.init(stage, () => s, { setSpeed, getSpeed: runSp, save });   // 109절 나: 방어선 셋의 방어전
+  if (window.RaidBattle) RaidBattle.init(stage, () => s, { setSpeed, getSpeed: runSp, save });   // 199절
   if (window.RaidField) RaidField.init(stage, () => s, { setSpeed, getSpeed: () => speed, save });   // 198절
   Expedition.init(stage, () => s); // 원정 현황 패널 + 미니 뷰 (expedition.js)
   const q = sel => stage.ui.querySelector(sel);
@@ -122,8 +127,8 @@
     // 2026-11-19 사용자: 스페이스 = 대사 넘기기(대사 중, ui.js) · 일시정지/재생(쓰던 배속으로) / 1 · 2 · 3 = 1 · 2 · 4배속. 글 입력 칸에서는 안 먹음
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
-    const block = document.querySelector('#placeLay.on, #popBack.open, #slotPick.on, #optPick.on'), talk = UI.dlgBusy && UI.dlgBusy();
-    if (e.code === 'Space') { e.preventDefault(); if (e.repeat || talk || block) return; userSpeed(speed ? 0 : lastSp); return; }   // 눌린 단추가 스페이스로 다시 눌리지 않게 막음
+    const block = document.querySelector('#slotPick.on, #optPick.on') || !(UI.clkHeld && UI.clkHeld()) && document.querySelector('#placeLay.on, #popBack.open') /* 221절 마: 책 · 놓기 동안 누른 배속도 기억 */, talk = UI.dlgBusy && UI.dlgBusy();
+    if (e.code === 'Space') { e.preventDefault(); if (e.repeat || talk || block) return; userSpeed('tg'); return; }   // 눌린 단추가 스페이스로 다시 눌리지 않게 막음
     const k = { Digit1: 1, Digit2: 2, Digit3: 4, Numpad1: 1, Numpad2: 2, Numpad3: 4 }[e.code];
     if (k && !block) { e.preventDefault(); userSpeed(k); }
   });
@@ -254,7 +259,7 @@
 
   // ---------- 루프 ----------
   const TRIP_PEEK = /[?&]trip=1/.test(location.search);   // 5-78: 원정의 시계를 미리 보기 — 주소에 ?trip=1을 붙인 판만 trip,door 1 (사람의 새 게임 · 저장에는 켜지 않음 — 켜는 때는 사용자가 정함)
-  const RT1 = /[?&]rt=1/.test(location.search);   // 198절: 새 침공(raid,rt)을 미리 보기 — 주소에 &rt=1을 붙인 V7 판만(새 게임 · 불러온 저장). 붙이지 않으면 꺼진 채 [임시 이름]
+  const RT1 = /[?&]rt=1/.test(location.search);   // 217절 (42-684): V7의 새 게임에는 새 침공(raid,rt)이 처음부터 들어 있음(freshGame) — 이 주소 &rt=1은 옛 침공으로 하던 V7의 저장을 새 침공으로 바꿔 이어 할 때만 씀. 붙이지 않으면 불러온 판은 그 판의 설정대로
   let tenEl = null;   // 5-80 ①: 켠 판(원정의 시계 + 나눌 점수)이면 왼쪽 아래 구석에 「10분 판」 [임시 글] — 저장에 함께 남으므로 주소 없이 이어 해도 보임
   function tenTag() { const on = !!(s && s.cfg && s.cfg.trip && s.cfg.trip.door && s.cfg.hand && s.cfg.hand.on);
     if (!tenEl) { if (!on) return; tenEl = document.createElement('div'); tenEl.id = 'tenTag'; tenEl.textContent = '10분 판 [임시 글]'; tenEl.style.cssText = 'position:absolute;left:112px;bottom:6px;z-index:30;font:700 13px var(--hf,"MaruBuri","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif);color:#fff6dc;background:rgba(59,42,30,.78);border:1px solid #ffd75e;border-radius:9px;padding:2px 9px;pointer-events:none'; }

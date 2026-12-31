@@ -1753,6 +1753,7 @@ em.tmp{font-style:normal;font-size:11px;color:#b0451f;font-weight:700;margin-lef
 .pl-n>b{min-width:22px;text-align:center;font-size:17px}
 .pl-n .bx-b,.pl-fee .bx-b{padding:3px 9px;font-size:14px;box-shadow:none}
 .pl-fee{display:flex;gap:4px;margin-left:auto}
+.pl-box.one{position:relative}.pl-one{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:176px;text-align:center;line-height:1.35}.pl-one small{display:block;color:#7a5c3c;font-size:15px}.pl-one b{font-size:26px;color:#4a321c}   /* 219절 다: 수수료 고르기를 끈 판 — 요율 단추 스물의 자리에 지금의 요율 하나 */
 .bx-b.is-no{opacity:.45}
 /* 134절 다-2: 뒤로 가기 = 접힌 모서리 (1920에서 왼쪽 199 · 위 57 · 한 변 100 → 책 좌표 ÷1.12) [출발값] */
 #bookEar{position:absolute;left:96px;top:8px;z-index:6;display:none;align-items:flex-start;gap:6px;cursor:pointer;pointer-events:auto}

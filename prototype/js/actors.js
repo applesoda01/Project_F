@@ -113,7 +113,7 @@
   }
   // P-8 · D-16: 나가는 일을 걸어 둔 사람(그 일이 아직 차례를 기다려도) — 박자마다 오는 onWeek가 같은 사람에게 leave를 거듭 걸지 않게(전에는 D.flush가 대본을 비워 가려졌음)
   const goingOut = ac => !!ac.out || ac.tasks.some(t => t.k === 'remove');
-  function leave(ac, lab) { ac.out = true; T(ac, 'do', { fn: () => { ac.lab = lab || (ac.lab === '출발' ? '출발' : '떠나는 중'); standUp(ac); ac.tasks.push({ k: 'walk', to: INSIDE }, { k: 'walk', to: EXIT }, { k: 'remove' }); } }); }
+  function leave(ac, lab) { ac.out = true; T(ac, 'do', { fn: () => { ac.lab = lab || (ac.lab === '출발' ? '출발' : '떠나는 중'); standUp(ac); const w = doorGap(ac); /* 215절 라 */ ac.tasks.push(...(w > 0 ? [{ k: 'wait', t: w }] : []), { k: 'walk', to: INSIDE }, { k: 'walk', to: EXIT }, { k: 'remove' }); } }); }
   // 2026-12-07 5-61 (P-4 다시): 돌아온 사람은 미니뷰(expedition.js X.retBusy)가 그 원정을 「…중」으로 보이는 동안 문 밖에서 기다렸다가(ac.off: 그리지 않음 · 누를 수 없음 · 말 걸지 않음) 들어옴.
   //   대본의 맨 앞에 두므로 같은 박자에 이어 붙는 일(보고 · 다시 떠남 · 자리 찾기)은 그 뒤에 차례대로. 미니뷰가 없으면(봇 등) 기다리지 않음
   function atGate(ac, qid) { ac.off = true; T(ac, 'hold', { fn: () => !(root.Expedition && root.Expedition.retBusy && root.Expedition.retBusy(qid)), max: 1e9 }); T(ac, 'do', { fn: () => { ac.off = false; } }); }
@@ -325,7 +325,7 @@
     ac.rd = false; ac.tasks = []; ac.out = true; ac.bk = null; ac.rep = b.uid; { const r = ((D.s.lob || {}).rep || []).find(z => z.aid === a.id && z.uid === b.uid); ac.repS = r ? r.i : null; } ac.repLead = !!b.lead; ac.lab = b.line ? '보고 중' : '귀환 중';
     { const q = D.uidQ.get(b.uid); if (q != null) setParty(ac, q); }
     if (!b.line) {
-      if (!b.inn) enter(ac);
+      if (!b.inn) { const w = D.dq && far(ac, EXIT) < 5 ? doorAt('in', tnNow()) * 30 / 70 : 0; if (w > 0) { ac.off = true; T(ac, 'wait', { t: w }); T(ac, 'do', { fn: () => { ac.off = false; } }); } /* 215절 라: 문 밖에서 제 차례를 기다림 */ enter(ac); }
       T(ac, 'do', { fn: () => { let i = b.slot; if (i == null) i = ac.repS; if (i == null) { const S = (D.s.lob || {}).slots || []; i = 0; while (S[i] != null) i++; }   /* 211절: 칸은 규칙이 보고가 끝날 때까지 잡아 둔 것(s.lob.rep) — 화면이 어림하지 않음 */ ac.repI = i; ac.tasks.unshift({ k: 'walk', to: at(i) }, { k: 'face', dir: 'back' }); } });
       LAB(ac, '보고 중');
     }
@@ -371,10 +371,32 @@
     ac.x = x; ac.y = y; ac.tr = k < way.length ? way.slice(k, way.length - 1) : null; if (ac.tr && !ac.tr.length) ac.tr = null; ac.zMin = k < way.length && way[k].z ? way[k].z : null;
     return k >= way.length;
   }
+  /* ===== 215절 라 (V-63 · 42-681) — 화면만: 규칙이 준 단계(lobbyOf)를 그리기 전에 한 번 거름 ===== */
+  const LMx = () => root.GAME_DATA.lobbyMap, eqC = (p, q) => !!p && !!q && Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6, legB = (p, q) => far(cellPt(p), cellPt(q)) / WALK_PX();   // 걷는 박자(규칙의 lobWalk와 같은 셈)
+  const DOOR_GAP = 0.5, DOOR_MIN = 0.25;   // [출발값] 박자: 문을 함께 드나드는 사람의 사이 — 215절 다의 「나가지 않는 나들이」는 220절 나로 없앰(규칙이 문을 나간 때부터 세므로 모두 나갔다 옴)
+  /* 라: 문의 차례표 — 같은 때에 문을 지나는 사람이 여럿이면 DOOR_GAP박자씩 사이를 둠. 돌려주는 값 = 늦출 박자 */
+  function doorAt(k, t, g) { const Q = D.dq[k], G = g || DOOR_GAP; let x = t; Q.sort((p, q) => p - q); for (const q of Q) if (Math.abs(q - x) < G - 1e-6) x = q + G; Q.push(x); if (Q.length > 40) Q.splice(0, 20); return x - t; }
+  const tnNow = () => D.s.tick - 1 + (D.bf || 0);
+  function doorGap(ac) { if (!D.dq || !D.s || !tdOn(D.s)) return 0; return doorAt('out', tnNow() + far(ac, INSIDE) / WALK_PX()) * 30 / 70; }   // 화면의 걸음으로 나가는 사람(수행 · 부상 · 정찰) — 초
+  /* 라: 늦춘 사람은 규칙의 다리를 그만큼 늦은 시각으로 차례대로 그림(다리마다 그대로 걸음). 문 안쪽의 다리 하나까지 늦추고, 그 다음 일이 시작되면 규칙의 자리로 따라잡음(FOLLOW배) */
+  const deskB = () => legB(LMx().doorIn, LMx().line0);   // 문 안에서 접수대까지(박자)
+  function doorShift(a, L, Tn) {
+    const S = D.sh.get(a.id); if (!S) return L; const z = S.legs[S.legs.length - 1];
+    if (!S.end) { if (L && L.ph === 'walk') { const k = L.t0 + '|' + L.from; if (!z || k !== z.k) { if (z && !eqC(z.L.to, L.from)) { D.sh.delete(a.id); return L; /* 220절: 가던 길이 끊기고 다른 데로 감(자리로 가다 새 의뢰) — 옛 자리까지 갔다 오지 않고 바로 따라감 */ } else { const d = L.t1 - L.t0, r = S.lag - (S.got || 0), q = S.in && S.lead ? Math.min(S.legs.length ? r : r * d / (d + deskB()), d * (1 - 1 / FOLLOW)) : 0;   /* 응대를 받을 사람은 접수대까지 가며 늦은 몫을 고르게 따라잡음(FOLLOW배까지) */ S.legs.push({ k, q, d, g0: S.got || 0, L: Object.assign({}, L, { t0: L.t0 + r, t1: L.t1 + r - q }) }); S.got = (S.got || 0) + q; if (!S.in && eqC(L.to, LMx().doorOut)) S.end = true; } } else if (!eqC(z.L.to, L.to)) z.L = Object.assign({}, L, { t0: z.L.t0, t1: L.t1 + S.lag - z.g0 - z.q }); /* 줄의 칸이 다음 박자에 갈림 */ } else S.end = true; }
+    const g = S.legs.find(x => x.L.t1 > Tn); if (g && a.alive) return g.L; if (S.end) D.sh.delete(a.id); return L; }
+  function doorSync(s, Tn, snap) {   // 이 장면의 모든 사람의 단계 → id마다 그릴 단계
+    const G = GMx(), M = LMx(), O = new Map(), news = []; if (!D.dq || snap) { D.dq = { in: [], out: [] }; D.sh = new Map(); D.dk = new Map(); }
+    for (const a of s.advs) { let L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; if (!snap) { if (L && L.ph === 'walk' && !isSc(a)) { const inn = eqC(L.from, M.doorOut), out = eqC(L.to, M.doorIn) && !inn || eqC(L.from, M.doorIn) && eqC(L.to, M.doorOut) && !eqC(D.dk.get(a.id + ':to'), M.doorIn), k = L.t0 + '|' + L.from; if ((inn && !(D.actors.get(a.id) && far(D.actors.get(a.id), EXIT) > 100) || out) && D.dk.get(a.id) !== k && !D.sh.has(a.id)) { D.dk.set(a.id, k); news.push({ a, L, inn, t: inn || eqC(L.to, M.doorOut) ? L.t0 : L.t1, lead: (a.lob && [a.lob.cur].concat(a.lob.run || []).some(z => z && z.k === 'serve')) ? 0 : 1 }); } D.dk.set(a.id + ':to', L.to); } }
+      O.set(a.id, L); }
+    news.sort((x, y) => x.t - y.t || x.lead - y.lead || x.a.id - y.a.id);
+    { const H = news.filter(n => n.inn && !n.lead); if (H.length > 1) { const c = (deskB() + legB(M.doorOut, M.doorIn)) * (1 - 1 / FOLLOW), b = Math.max(0, ...D.dq.in.map(q => q + DOOR_GAP - H[0].t)); if (b + (H.length - 1) * DOOR_GAP > c) for (const n of H) n.g = Math.max(DOOR_MIN, Math.min(DOOR_GAP, (c - b) / (H.length - 1))); } }   /* 닿자마자 응대가 시작되는 사람(술 주문 등)이 많이 몰리면 모두 제때 닿을 만큼만 사이를 좁힘 */
+    for (const n of news) { const lag = doorAt(n.inn ? 'in' : 'out', n.t, n.g); if (lag > 1e-6) D.sh.set(n.a.id, { lag, in: n.inn, lead: !n.lead, legs: [] }); }
+    if (!snap) for (const a of s.advs) if (D.sh.has(a.id)) { if (!a.alive || isSc(a)) D.sh.delete(a.id); else O.set(a.id, doorShift(a, O.get(a.id), Tn)); }
+    return O; }
   function ruleSync(s, first) {   // 매 프레임: 규칙의 단계를 그대로 그림
-    const G = GMx(), Tn = s.tick - 1 + (D.bf || 0), held = new Map(), dT = D.tnL != null ? Math.max(0, Tn - D.tnL) : 0, snap = !!first || dT > 35; D.tnL = Tn;   /* 213절: dT = 앞 장면부터 흐른 박자 · 반 주 넘게 건너뛰면 그 자리로 */   /* 105절 답 2 (P-38): 화면의 지금 = 규칙이 마지막으로 셈한 박자 + 박자 사이의 몫 — stepBeat는 박자 k를 s.tick = k로 셈하고 끝에 k + 1로 올리므로, 그 결과(떠남 · 끊음 · 돌아옴이 k에 시작)는 화면의 k부터 그려야 맞음(전: k + 1부터 그려 1박자 늦게 알고 뜀) */
+    const G = GMx(), Tn = s.tick - 1 + (D.bf || 0), held = new Map(), dT = D.tnL != null ? Math.max(0, Tn - D.tnL) : 0, snap = !!first || dT > 35; D.tnL = Tn; const LO = doorSync(s, Tn, snap); /* 215절 */   /* 213절: dT = 앞 장면부터 흐른 박자 · 반 주 넘게 건너뛰면 그 자리로 */   /* 105절 답 2 (P-38): 화면의 지금 = 규칙이 마지막으로 셈한 박자 + 박자 사이의 몫 — stepBeat는 박자 k를 s.tick = k로 셈하고 끝에 k + 1로 올리므로, 그 결과(떠남 · 끊음 · 돌아옴이 k에 시작)는 화면의 k부터 그려야 맞음(전: k + 1부터 그려 1박자 늦게 알고 뜀) */
     for (const a of s.advs) {
-      const L = a.alive ? G.lobbyOf(s, a.id, Tn) : null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
+      const L = LO.get(a.id) || null; let ac = D.actors.get(a.id);   /* 105절 답 2 (P-38): 화면의 지금(Tn)을 주어 규칙이 아직 넘기지 않은 다리도 그 다리가 시작하는 때에 앎 */
       if (a.state === 'quest') { const x = s.active.find(y => (y.party || []).includes(a.id)); if (x && x.uid != null) D.quest.set(a.id, x.uid); }
       else if (D.quest.has(a.id)) { const uid = D.quest.get(a.id); D.quest.delete(a.id); if ((isSc(a) || !L && a.state === 'train') && !ac && !first && a.alive && D.uidQ.has(uid)) { const x0 = (D.pty.get(uid) || []).map(id => s.advs.find(z => z.id === id)).find(z => z && z.alive && z.state !== 'injured'); ac = actor(a, EXIT); tdReport(ac, a, { uid, lead: x0 === a, line: false, slot: null, inn: false }, isSc(a) ? scLab(a) : null); if (isSc(a)) { ac.sw = true; D.scs.add(a.id); } continue; } }   /* 208절 가: 예약한 수행이 돌아온 그 박자에 시작된 사람 — 들어와 보고하고 나감 */
       /* 209절 바-3 (V-52): 정찰 · 대비 의뢰(작전)에 나간 사람 — 규칙에서는 길드에 있는 사람(state 'town')이라 로비의 자리를 그대로 쥐고 있어, 예약한 일이 시작되면 다른 자리로 뛰거나 한 주 내내 앉아 있었음 → 화면은 하던 것을 마치고 문으로 걸어 나간 뒤 돌아올 때까지 그리지 않음(규칙 · 값은 그대로) */
@@ -388,8 +410,9 @@
       if (!L && ac && ac.rd && ac.bk && a.alive && a.state === 'train' && !ac.out) { tdReport(ac, a, ac.bk); continue; }   /* 208절 가 */
       if (!L) { if (ac && ac.rd && !a.alive && a.gone && !snap) { ac.xo = true; ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, '떠나는 중'); } /* 213절: 길드를 떠나는 사람도 걸어 나감 */ else if (ac && ac.rd && !a.alive) { release(ac); D.actors.delete(a.id); } else if (ac && ac.rd && a.alive && a.state === 'train' && !ac.out) { ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, '수행'); } continue; }   /* 114-8 (113절 가-6): 수행에 나간 사람(규칙의 로비에서 빠짐)은 문으로 걸어 나감 — 전에는 그 자리에 남아 보였음 */   // 규칙이 아직 쥐지 않음(켠 첫 박자) — 화면의 사람은 그대로
       if (L.ph === 'out') { if (L.tutIn && ac && (ac.tw || ac.twEnd)) continue;   /* 130절 나 (V-2): 다 걸어 들어온 뒤 「다 들어옴」(0.4초 뒤)까지 규칙은 아직 문 밖이라 사람을 지웠다가 다시 그렸음(깜빡임) — 들어온 사람은 그대로 둠 */ if (ac) { if (!snap && ac.rd && far(ac, EXIT) > 40) { ac.xo = true; ac.rd = false; ac.hold = false; ac.tasks = []; leave(ac, a.state === 'away' ? '마을 나들이' : a.state === 'injured' ? '부상' : ac.lab); } else { release(ac); D.actors.delete(a.id); } } D.tdk.delete(a.id); continue; }   /* 213절: 문 앞이 아니면 걸어 나간 뒤에 사라짐 */
+      if (!ac && L.ph === 'walk' && Tn < L.t0) continue;   /* 215절 라: 제 차례가 될 때까지 문 밖에서 기다림(그리지 않음) */
       if (!ac) { const p0 = cellPt(L.ph === 'walk' ? L.from : L.pos), door = snap || far(p0, EXIT) < 60; ac = actor(a, door ? p0 : EXIT); if (!door) ac.tr = [INSIDE]; }   /* 213절: 로비 한가운데에 나타나지 않고 문으로 */
-      ac.bk = L.busy === 'back' && L.uid != null ? { uid: L.uid, lead: !!(a.lob && [a.lob.cur].concat(a.lob.run || []).some(z => z && z.k === 'serve' && z.kind === 'back')), line: L.ph === 'serve' || L.ph === 'waitFor', slot: L.slot != null ? L.slot : null, inn: L.slot != null || !(L.ph === 'walk' && L.to && L.to[0] === root.GAME_DATA.lobbyMap.doorIn[0] && L.to[1] === root.GAME_DATA.lobbyMap.doorIn[1]) } : null;   /* 208절 가: 지금 하는 「돌아와 보고」의 자리 — 수행을 보내면 여기서 이어 마침 */
+      ac.bk = L.busy === 'back' && L.uid != null ? { uid: L.uid, lead: !!(a.lob && [a.lob.cur].concat(a.lob.run || []).some(z => z && z.k === 'serve' && z.kind === 'back')), line: (L.sv || L.ph) === 'serve' || (L.sv || L.ph) === 'waitFor' /* 220절: sv = 줄에서 당겨 서는 동안 하던 일 */, slot: L.slot != null ? L.slot : null, inn: L.slot != null || !(L.ph === 'walk' && L.to && L.to[0] === root.GAME_DATA.lobbyMap.doorIn[0] && L.to[1] === root.GAME_DATA.lobbyMap.doorIn[1]) } : null;   /* 208절 가: 지금 하는 「돌아와 보고」의 자리 — 수행을 보내면 여기서 이어 마침 */
       ac.twEnd = null;
       if (!ac.rd) { ac.rd = true; ac.tasks = []; ac.off = false; ac.out = false; if (ac.loiter != null) { LOITER[ac.loiter].by = null; ac.loiter = null; } }
       if (ac.hold) continue;   /* 114-8: 메뉴가 떠 있는 동안 화면의 그 사람만 그 자리에 — 규칙의 로비의 일은 그대로 흐르고, 닫으면 규칙의 자리로 이어 그림 */
@@ -397,7 +420,7 @@
       // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
       const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
       if (x && G.tripLeaving(s, x, Tn)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
-      ac.lab = L.ph === 'serve' ? (TD_LAB[L.kind] || '응대 중') : L.ph === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : a.state === 'away' ? '마을 나들이' /* 213절 나 [임시 글] */ : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
+      ac.lab = (L.sv || L.ph) === 'serve' ? (TD_LAB[L.kind] || '응대 중') : (L.sv || L.ph) === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : a.state === 'away' && L.ph === 'walk' && (eqC(L.to, LMx().doorIn) || eqC(L.to, LMx().doorOut)) ? '마을 나들이' /* 213절 나 [임시 글] */ : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
       const seat = seatOf(L.spot); if (seat) held.set(seat, a.id); else if (L.ph === 'up' && ac.seat) held.set(ac.seat, a.id);
       if (L.ph === 'walk') {
         const span = Math.max(1e-6, (L.t1 != null ? L.t1 : Tn) - L.t0), f = Math.max(0, Math.min(1, (Tn - L.t0) / span));
@@ -409,7 +432,7 @@
         if (ac.sp && ac.sp.mode === 'up') { ac.xfOut = { t0: D.t, ax: ac.sp.ax, ay: ac.sp.ay, flip: ac.sp.flip }; ac.sp = null; }
         ac.seat = null; ac.trS = null;
         const sq = seat && !snap && !ac.tr && far(to, seat.ap) < 60 ? standPos(ac, seat) : null; if (sq && far(ac, sq) < 45) { ac.pose = follow(ac, Object.assign({ z: seat.z }, sq), dT) ? 'stand' : 'walk'; ac.zMin = seat.z; }   /* 제 의자를 지나가는 길이면 의자 곁에서 멈춰 앉음 */
-        else ac.pose = !follow(ac, p, dT, snap) || f < 1 ? 'walk' : 'stand';
+        else { const at = follow(ac, p, dT, snap); ac.pose = !at || (f < 1 && Tn >= L.t0) ? 'walk' : 'stand'; }
       } else if (L.ph === 'up') {
         const st = ac.seat || seat; if (st && sheet(ac, 'sit') && (ac.sp || snap)) { if (!ac.sp) startSit(ac, st, 'up'); ac.sp.mode = 'up'; const span = Math.max(1e-6, (L.t1 || Tn) - L.t0); ac.sp.t = Math.max(0, Math.min(1, (Tn - L.t0) / span)) * (sitN(ac) / I.SIT.fps); ac.pose = 'sit'; }
         else { ac.trS = null; ac.sp = null; ac.pose = follow(ac, cellPt(L.pos), dT, snap) ? 'stand' : 'walk'; }
