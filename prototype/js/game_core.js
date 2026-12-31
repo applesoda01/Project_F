@@ -2821,7 +2821,9 @@
     const MC = mealCookOn(s), E = s.cfg.econ; m.wallet -= price; s.seatUsed++; if (s.seatUsed > 2 * tablesOf(s).length) s.stats.benchMeals = (s.stats.benchMeals || 0) + 1; facUseAdd(s, 'kitchen');   // 57절 레-A · 확-5
     if (MC) { takeBowl(s, dish); const W = s.soldW = s.soldW || {}; W[dish.name] = (W[dish.name] || 0) + 1; if (sale) { s.month.saleN = (s.month.saleN || 0) + 1; const D = s.month.dishSale = s.month.dishSale || {}; D[dish.name] = (D[dish.name] || 0) + 1; } }
     const inc = (MC ? price : price * E.mealMargin) + (upg(s, '주점') ? (E.upMargin || 1) : 0); s.gold += inc; s.month.meal += inc; const md = s.month.dishes = s.month.dishes || {}; md[dish.name] = (md[dish.name] || 0) + 1;
+    if (eatOn(s)) (EATPAY = EATPAY || {})[m.id] = { price, inc, w: s.week };   // 225절: 이 출발에서 길드의 밥을 산 사람(nqLaunch가 바로 읽고 비움)
   }
+  let EATPAY = null;
   function prepPayFac(s, m, id, price) {   // 품-C: 소재 1개 · 금고에 값 · s.month.fac[시설] · used · monthN
     const D = PREP_BY[id], F = facOf(s, D.fac), uses = (s.cfg.fac || {}).matUses || 1; m.wallet -= price; s.gold += price;
     F.half = F.half || {}; const h = F.half[id] || 0; F.half[id] = h + 1;   // 57절 0-2: 홀수째 판매에서 소재 1개
@@ -2974,6 +2976,27 @@
     L.t = Math.max(L.t, s.tick);
   }
   const lobAtDoor = L => { const d = LMAP().doorOut; return !L.spot && L.pos[0] === d[0] && L.pos[1] === d[1]; };
+  /* 225절 (42-385 ④ · 42-698 · VN-11): 앉아서 먹고 → 버프 → 출발. 주문(값 · 재료 · 자리의 수)은 떠날 의뢰를 잡은 때 그대로 · 버프는 다 먹은 때. 새 침공을 켠 V7의 판만(eatBeats 0이면 앞의 규칙)
+     x.eat = { 사람: { st, val, name, tier(요리의 효과), pay(값을 돌려줄 때) } } — 아직 먹지 않은 사람 · x.eatT = 마지막 사람이 다 먹은(그만둔) 때 */
+  const mealV = (s, k, d) => { const v = Object.assign({}, (GD.balance || {}).meal || {}, s.cfg.meal || {})[k]; return v != null ? +v : d; };
+  const eatOn = s => TV7(s) && TD(s) && RTON(s) /* 새 침공을 켠 V7의 판(217절부터의 새 게임)만 — 옛 침공으로 이어 하는 판은 앞의 규칙 */ && mealV(s, 'eatBeats', 0) > 0;
+  const eatX = (s, uid) => s.active.find(y => y.uid === uid);
+  function eatSeat(s, a) {   // 빈 자리: 같은 일행이 앉은 테이블 먼저 → 접수대에서 들렀다 문으로 가는 길이 가장 짧은 자리
+    const L = a.lob, held = new Set(), tab = new Set(), x = eatX(s, L.uid), T = s.tick; for (const b of s.advs) if (b !== a && b.lob && b.lob.spot && b.lob.spot.k === 'seat') { held.add(b.lob.spot.key); if (x && x.party.includes(b.id)) tab.add(b.lob.spot.key); }
+    const A = lobbySeats(s), tabs = new Set(A.filter(z => tab.has(z.key)).map(z => z.tab)), fr = A.filter(z => !held.has(z.key)); if (!fr.length) return null; const p = lobPos(s, L, T);
+    return fr.map(z => ({ z, d: lobWalk(p, z.ap) + lobWalk(z.ap, LMAP().doorIn) - (tabs.has(z.tab) ? 100 : 0) })).sort((q, r) => q.d - r.d)[0].z; }
+  function loitFree(s, a) { const held = new Set(); for (const b of s.advs) if (b !== a && b.lob && b.lob.spot && b.lob.spot.k === 'loit') held.add(b.lob.spot.i); const p = lobPos(s, a.lob, s.tick), F = LMAP().loiter.map((q, i) => ({ i, d: lobWalk(p, q) })).filter(q => !held.has(q.i)).sort((q, r) => q.d - r.d)[0]; return F ? { k: 'loit', i: F.i } : { k: 'in' }; }
+  function eatDone(s, a, t) {   // 다 먹음 → 버프
+    const x = eatX(s, a.lob.uid), e = x && x.eat && x.eat[a.id]; if (!e) return; delete x.eat[a.id]; if (!Object.keys(x.eat).length) delete x.eat; x.eatT = Math.max(x.eatT || 0, t);
+    if (x.dishBy) x.dishBy[a.id] = { st: e.st, val: e.val, name: e.name, tier: e.tier }; else { x.dishSt = e.st.slice(); x.dishVal = e.val; } x.dish = x.dish || e.name; x.ateIds.push(a.id); x.ate = (x.ate || 0) + 1; const E = s.stats.eat = s.stats.eat || { ok: 0, no: 0 }; E.ok++; mealGrow(s, a, e.st); }
+  function eatFail(s, a, t) {   // 자리가 없어 먹지 못하고 떠남: 받은 돈을 돌려줌(계약의 지원으로 낸 몫은 금고로) · 버프 없음 · 재료는 돌아오지 않음
+    const x = eatX(s, a.lob.uid), e = x && x.eat && x.eat[a.id]; if (!e) return; delete x.eat[a.id]; const left = Object.keys(x.eat).length; if (!left) delete x.eat; x.eatT = Math.max(x.eatT || 0, t); const E = s.stats.eat = s.stats.eat || { ok: 0, no: 0 }; E.no++;
+    const p = e.pay; if (p) { const sup = p.sup || 0; a.wallet += p.price - sup; s.gold += sup - p.inc; s.month.meal -= p.inc; const md = s.month.dishes || {}; if (md[e.name] > 0) md[e.name]--; if (p.w === s.week && s.seatUsed > 0) s.seatUsed--; if (sup && a.contract) { a.contract.supMonth = Math.max(0, (a.contract.supMonth || 0) - sup); s.month.csup = (s.month.csup || 0) + sup; } }
+    const pl = (x.prep || []).find(l => l.id === a.id && l.item === 'meal'); if (pl) { pl.n = 0; pl.why = 'full'; }   // 원정 목록의 「밥: 안 먹음」
+    const L = s.log.find(l => l.goUid === x.uid); if (L) { const n = (x.ate || 0) + left; L.text = L.text.replace(/ \(출발 전 (.*) \d+명\)$/, (m, d) => n ? ` (출발 전 ${d} ${n}명)` : ''); } }
+  function eatPoll(s, a, T) {   // 자리를 기다림 · 일행을 기다림
+    const L = a.lob, c = L.cur; if (c.k === 'mseat') { const z = eatSeat(s, a); if (z) { L.spot = { k: 'seat', key: z.key }; c.seat = true; c.t1 = Math.max(c.t0, T); } else if (T >= c.w0 + mealV(s, 'waitBeats', 4)) { c.fail = true; c.t1 = Math.max(c.t0, T); } }
+    else if (c.k === 'gather') { const x = eatX(s, c.uid); if (!x || !x.eat) c.t1 = Math.max(c.t0, (x && x.eatT) || 0); } }
   const outDoor = s => { const v = (s.cfg.trip || {}).outDoor; return v != null ? v : 4; };   // 220절 나 (42-689): 나들이에서 문 밖에 있는 박자(trip,outDoor) [임시 이름]
   const lobRest = a => { const L = a.lob; return !!(L && !L.out && (L.busy || (L.spot && !L.cur && !L.run.length))); };   // 220절 나: 제 자리에서 쉬는 사람, 또는 접수대의 일(보고 · 술 주문 · 등록)을 하는 사람 — 그 일을 마친 접수대에서 바로 문으로 나감(들어오던 문 앞에서 돌아서지 않음)
   function lobStroll(s, a) {   // 213절 나: 마을로 놀러 나감 — 하던 로비의 일(보고 · 등록 · 술)을 마치고 문으로 걸어 나감
@@ -2994,7 +3017,8 @@
       run.push({ k: 'slot' });
       if (a === lead) run.push({ k: 'serve', kind: 'go', eid, dur: serveB(s) * (1 + (ate ? 1 : 0)) + (isNew ? M.greet : 0) });   // 식사는 대표에게만 한 번 더(11장 3) · 처음 온 주는 등록 인사도 같은 응대에
       else { if (isNew) run.push({ k: 'serve', kind: 'greet', eid: 'gr' + a.id + '_' + x.uid, dur: M.greet }); run.push({ k: 'waitFor', eid }); }
-      run.push({ k: 'unslot' }, { k: 'walk', to: M.doorIn }, { k: 'walk', to: M.doorOut }, { k: 'out', uid: x.uid });
+      run.push({ k: 'unslot' }); if (x.eat) run.push(x.eat[a.id] ? { k: 'mseat', uid: x.uid } : { k: 'wspot' }, { k: 'gather', uid: x.uid }, { k: 'up', ifSit: true });   /* 225절: 줄에서 나와 자리로 → 먹음 → 일행이 모두 다 먹으면 → 일어나 문으로 */
+      run.push({ k: 'walk', to: M.doorIn }, { k: 'walk', to: M.doorOut }, { k: 'out', uid: x.uid });
       L.run = L.run.concat(run); L.busy = null; L.reg = true; L.spot = null; L.uid = x.uid;
     }
   }
@@ -3036,7 +3060,11 @@
     const L = a.lob, M = LMAP(), T = L.t, c = Object.assign({ t0: T, t1: null }, st); L.arrive = false;   // 101절: 다음 단계를 시작하면 「막 찾아옴」이 끝남
     if (st.k === 'walk') { c.from = L.pos.slice(); c.to = st.to.slice(); c.t1 = T + lobWalk(c.from, c.to); }
     else if (st.k === 'slot') { const S = lobS(s).slots; if (L.slot != null && TV7(s)) { S[L.slot] = null; L.slot = null; }   /* 211절: 리나와 이야기하는 중에 새 일이 걸리면(lobCut이 그 응대를 기다림) 앞의 칸을 쥔 채 새 칸을 잡아 앞의 칸이 막혔음 — V7의 판만(끈 판의 기준값은 그대로) */ let i = S.indexOf(null); if (i < 0) { i = S.length; S.push(null); } S[i] = a.id; L.slot = i; const k = Math.min(i, M.lineMax); c.k = 'walk'; c.slot = i; c.from = L.pos.slice(); c.to = [M.line0[0] + M.lineStep[0] * k, M.line0[1] + M.lineStep[1] * k]; c.t1 = T + lobWalk(c.from, c.to); }
-    else if (st.k === 'up') { c.t1 = T + M.standUp; }
+    else if (st.k === 'up') { c.t1 = T + (st.ifSit && !L.sit ? 0 : M.standUp); }
+    else if (st.k === 'mseat') { if (c.w0 == null) c.w0 = T; const z = eatSeat(s, a); if (z) { L.spot = { k: 'seat', key: z.key }; c.seat = true; c.t1 = T; } else if (!st.at) { L.spot = loitFree(s, a); c.go = true; c.t1 = T; } }   // 225절
+    else if (st.k === 'wspot') { L.spot = loitFree(s, a); c.t1 = T; }
+    else if (st.k === 'eat') { c.t1 = T + mealV(s, 'eatBeats', 3); }
+    else if (st.k === 'gather') { L.cur = c; eatPoll(s, a, T); }
     else if (st.k === 'idle') { c.t1 = T + st.d; }
     else if (st.k === 'serve') { const D = lobS(s).desk; D.q.push({ id: st.eid, aid: a.id, arr: T, dur: st.dur, kind: st.kind, t0: null, t1: null }); }
     else if (st.k === 'waitFor') { /* 대표의 응대가 끝날 때까지 */ }
@@ -3046,7 +3074,10 @@
   function lobEnd(s, a) {   // 단계를 마침
     const L = a.lob, c = L.cur; if (L.sh) { L.pos = lobPos(s, L, c.t1); delete L.sh; }   /* 220절 가: 당겨 서다가 제 일이 끝남 */ L.t = c.t1; L.cur = null;
     if (c.k === 'walk') { L.pos = c.to.slice(); if (c.sitAt) L.sit = true; }
-    else if (c.k === 'up') L.sit = false;
+    else if (c.k === 'up') { L.sit = false; if (c.ifSit) L.spot = null; }
+    else if (c.k === 'mseat') { if (c.seat) L.run.unshift({ k: 'walk', to: spotPt(s, L.spot), sitAt: true }, { k: 'eat', uid: c.uid }); else if (c.go) L.run.unshift({ k: 'walk', to: spotPt(s, L.spot) }, { k: 'mseat', uid: c.uid, w0: c.w0, at: true }); else eatFail(s, a, c.t1); }   // 225절
+    else if (c.k === 'wspot') L.run.unshift({ k: 'walk', to: spotPt(s, L.spot) });
+    else if (c.k === 'eat') eatDone(s, a, c.t1);
     else if (c.k === 'unslot') { if (L.slot != null) { lobS(s).slots[L.slot] = null; L.slot = null; if (TV7(s)) lobS(s).vt = L.t; /* 220절: 칸이 빈 때 */ } const S = lobS(s).slots; while (S.length && S[S.length - 1] === null) S.pop(); }
     else if (c.k === 'out') { L.out = true; lobOut(s, c.uid); }
     else if (c.k === 'stroll') { L.out = true; a.outT = L.t + outDoor(s) - 1; }   /* 213절 나 · 220절 나 (42-689): 나들이의 길이는 문을 나간 이때부터(−1: funBeat가 돌려보낸 다음 박자의 lobbyBeat에서 걸어 들어오므로) */
@@ -3072,6 +3103,7 @@
             if (L.cur.k === 'serve' && L.cur.t1 == null) { const e = D.q.find(z => z.id === L.cur.eid); if (e && e.t1 != null) L.cur.t1 = e.t1; }
             if (L.cur.k === 'waitFor' && L.cur.t1 == null) { const e = D.q.find(z => z.id === L.cur.eid); if (e && e.t1 != null) L.cur.t1 = Math.max(L.cur.t0, e.t1);
               else if (!e && TV7(s) && !lobServer(s, L.cur.eid)) L.cur.t1 = Math.max(L.cur.t0, T); }   /* 186절 (1호-18 ㉡ · V-43 · 42-566): 보고할 대표가 떠났으면(수행 · 정찰 · 작전) 그 자리에서 마친 것으로 — V7의 판에서만 */
+            if (L.cur.t1 == null && (L.cur.k === 'mseat' || L.cur.k === 'gather')) eatPoll(s, a, T);   /* 225절 */
             if (L.cur.t1 == null || L.cur.t1 > T) break;
             lobEnd(s, a); moved = true;
           }
@@ -3105,7 +3137,7 @@
     const c = L.cur; let pos = (L.sh ? lobPos(s, L, c && c.t1 != null ? c.t1 : T) : L.pos).slice(), sit = L.sit, t = L.t;
     if (c) { if (c.t1 == null || c.t1 > T) return null; if (c.k === 'walk') { pos = c.to.slice(); if (c.sitAt) sit = true; } else if (c.k === 'up') sit = false; else if (c.k === 'out') return null; t = c.t1; }
     else if (!L.run.length) return null;
-    const M = LMAP();
+    const M = LMAP(); let spotPk = null;
     for (let i = 0; i < L.run.length && i < 16; i++) {
       const st = L.run[i]; let n = null;
       if (st.k === 'walk' || st.k === 'settle' || st.k === 'slot') {
@@ -3113,46 +3145,51 @@
         if (st.k === 'settle') { spot = spotFree(s, a); to = spotPt(s, spot); sitAt = spot.k === 'seat'; }   // 규칙이 그 박자에 고를 자리(지금 고르면 같음 — 그사이 남이 먼저 쥐면 다를 수 있음)
         else if (st.k === 'slot') { const S = lobS(s).slots; slot = S.indexOf(null); if (slot < 0) slot = S.length; const k = Math.min(slot, M.lineMax); to = [M.line0[0] + M.lineStep[0] * k, M.line0[1] + M.lineStep[1] * k]; }
         n = { k: 'walk', from: pos.slice(), to: to.slice(), t0: t, t1: t + lobWalk(pos, to), sitAt, spot, slot };
-      } else if (st.k === 'up') n = { k: 'up', from: pos.slice(), to: pos.slice(), t0: t, t1: t + M.standUp };
+      } else if (st.k === 'up' && st.ifSit && !sit) continue; else if (st.k === 'mseat' || st.k === 'wspot') { const z = st.k === 'mseat' ? eatSeat(s, a) : null; spotPk = z ? { k: 'seat', key: z.key } : st.at ? null : loitFree(s, a); if (!spotPk) return { k: 'mseat', from: pos, to: pos, t0: t, t1: null, sit }; const to = spotPt(s, spotPk); n = { k: 'walk', from: pos.slice(), to: to.slice(), t0: t, t1: t + lobWalk(pos, to), sitAt: !!z, spot: spotPk, slot: null };   /* 225절 */
+      } else if (st.k === 'eat') n = { k: 'eat', from: pos.slice(), to: pos.slice(), t0: t, t1: t + mealV(s, 'eatBeats', 3), spot: spotPk }; else if (st.k === 'gather') return { k: 'gather', from: pos, to: pos, t0: t, t1: null, sit, spot: spotPk };
+      else if (st.k === 'up') n = { k: 'up', from: pos.slice(), to: pos.slice(), t0: t, t1: t + M.standUp };
       else if (st.k === 'idle') n = { k: 'idle', from: pos.slice(), to: pos.slice(), t0: t, t1: t + st.d };   /* 213절: 자리를 적지 않아 화면이 앞 걸음의 출발점으로 읽었음(시설에 다녀올 때 한 박자 깜빡임) */
       else if (st.k === 'serve' || st.k === 'waitFor') return { k: st.k, from: pos, to: pos, t0: t, t1: null, sit, kind: st.kind || null };   // 응대가 시작되는 때는 리나의 줄이 정함 — 그 자리에 서 있음
       else if (st.k === 'out') return { k: 'out', from: pos, to: pos, t0: t, t1: null, sit: false };
       else continue;   // unslot · free · finish — 그 자리에서(움직임 없음)
-      if (n.t1 > T) return Object.assign(n, { sit: n.k === 'up' ? sit : false });
+      if (n.t1 > T) return Object.assign(n, { sit: n.k === 'up' || n.k === 'eat' ? sit : false });
       if (n.k === 'walk') { pos = n.to.slice(); if (n.sitAt) sit = true; } else if (n.k === 'up') sit = false; t = n.t1;
     }
     return { k: 'rest', from: pos, to: pos, t0: t, t1: null, sit };
   }
+  const EATK = { eat: 1, gather: 1, mseat: 1 };   // 225절: 먹는 중 · 일행을 기다림 · 자리를 기다림 — 화면에는 앉음/섬으로, 무엇을 하는지는 meal에
   function lobbyOf(s, aid, T) {   // 105절 답 2: T(화면의 지금 · 박자)를 주면 규칙이 아직 넘기지 않은 단계도 그때의 것으로(lobPeek) — 없으면 지금처럼   // 화면이 읽음 — 지금 단계 { ph: walk | up | idle | serve | waitFor | stand | sit | out, from, to, t0, t1, pos, spot, sit, busy, slot }
     const a = s.advs.find(x => x.id === aid); if (a && a.tutIn && a.alive && TD(s)) { const M = LMAP(); return { ph: 'out', from: M.doorOut, to: M.doorOut, t0: s.tick, t1: null, pos: M.doorOut.slice(), spot: null, sit: false, busy: null, slot: null, uid: null, kind: 'tutIn', tutIn: true }; }   // 101절: 아직 문 밖 — 화면은 그리지 않음(들이는 장면만 · ruleSync는 건너뜀)
     if (!a || !a.lob) return null; const L = a.lob, c = L.cur;
     const pk = T != null && T >= s.tick - 1 ? lobPeek(s, a, L, T) : null;
-    if (pk) { const ph = pk.k === 'rest' ? (pk.sit ? 'sit' : 'stand') : pk.k; return { ph, from: pk.from || pk.to || L.pos, to: pk.to || pk.from || L.pos, t0: pk.t0, t1: pk.t1, pos: pk.to || L.pos, spot: pk.spot || L.spot, sit: pk.k === 'rest' ? pk.sit : L.sit, busy: L.busy, slot: pk.slot != null ? pk.slot : L.slot, uid: L.uid, kind: pk.kind || null, peek: true }; }
+    if (pk) { const eat = EATK[pk.k], ph = pk.k === 'rest' || eat ? (pk.sit ? 'sit' : 'stand') : pk.k; return { ph, meal: eat ? pk.k : null, from: pk.from || pk.to || L.pos, to: pk.to || pk.from || L.pos, t0: pk.t0, t1: pk.t1, pos: pk.to || L.pos, spot: pk.spot || L.spot, sit: pk.k === 'rest' || eat ? pk.sit : L.sit, busy: L.busy, slot: pk.slot != null ? pk.slot : L.slot, uid: L.uid, kind: pk.kind || null, peek: true }; }
     if (L.sh && (T != null ? T : s.tick) < L.sh.t1) { const h = L.sh; return { ph: 'walk', sv: c ? c.k : null, from: h.from, to: h.to, t0: h.t0, t1: h.t1, pos: lobPos(s, L, T != null ? T : s.tick), spot: null, sit: false, busy: L.busy, slot: L.slot, uid: L.uid, kind: (c && c.kind) || null }; }   /* 220절 가: 줄에서 당겨 서는 중 — sv = 하던 일(serve · waitFor) */
-    const ph = c ? c.k : L.out ? 'out' : L.sit ? 'sit' : 'stand';
-    return { ph, from: c && c.from ? c.from : L.pos, to: c && c.to ? c.to : L.pos, t0: c ? c.t0 : L.t, t1: c ? c.t1 : null, pos: lobPos(s, L, s.tick), spot: L.spot, sit: L.sit, busy: L.busy, slot: L.slot, uid: L.uid, kind: (c && c.kind) || (L.arrive ? 'arrive' : null) };   // 101절: arrive = 막 찾아옴(이름표 「도착」 · busy 아님)
+    const eat = c && EATK[c.k], ph = eat ? (L.sit ? 'sit' : 'stand') : c ? c.k : L.out ? 'out' : L.sit ? 'sit' : 'stand';
+    return { ph, meal: eat ? c.k : null, from: c && c.from ? c.from : L.pos, to: c && c.to ? c.to : L.pos, t0: c ? c.t0 : L.t, t1: c ? c.t1 : null, pos: lobPos(s, L, s.tick), spot: L.spot, sit: L.sit, busy: L.busy, slot: L.slot, uid: L.uid, kind: (c && c.kind) || (L.arrive ? 'arrive' : null) };   // 101절: arrive = 막 찾아옴(이름표 「도착」 · busy 아님)
   }
   const lobbyDesk = s => (s.lob ? { free: s.lob.desk.free, q: s.lob.desk.q.map(e => Object.assign({}, e)) } : null);   // 화면: 리나의 줄(누가 · 언제부터 · 언제까지)
   function nqLaunch(s, q, party, o) {   // ③-G 떠남 · 55절: o.big = 큰일 (보스 · 준비해서 가는 종이): 원정 x = { uid, q, party, startT, deadT, i, cs, mats, ev, rates }
     for (const m of party) if (m.tutIn) tutInDone(s, m);   // 101절 ⓐ: 아직 문 밖인 사람을 보냄 → 들어온 셈(켠 판은 접수대 앞에서 떠남 — 시간이 선 동안 걸어 들어온 사람의 판과 같게)
-    const w0 = party.map(m => m.wallet), C = CB.C, price = C.potionPrice[0];
+    const w0 = party.map(m => m.wallet), C = CB.C, price = C.potionPrice[0]; EATPAY = null;
     const pv = prepOn(s) ? prepBuy(s, q, party, !!(o && o.big) || q.boss != null) : null;   // 55절: 사는 판단 (prep,on 0이면 옛 규칙)
     const ml = pv || nqMeal(s, q, party);
     const DB = ml.dishBy ? Object.fromEntries(Object.entries(ml.dishBy).map(([id, c]) => [id, { st: c.st.slice(), val: c.val, name: c.d.name, tier: c.tier }])) : null;   // 5-25: 사람마다 먹은 밥
     for (const m of party) if (m.treat) { const d = DISH.find(z => z.name === m.treat.dish); if (d && DB) { DB[m.id] = { st: d.stats.slice(), val: d.val, name: d.name, tier: 1 }; if (!ml.dish) ml.dish = d; ml.eaters++; ml.ate.add(m.id); } else if (d && (!ml.eaters || (ml.dish && ml.dish.name === d.name))) { ml.dish = d; ml.eaters++; ml.ate.add(m.id); } m.treat = null; }   // 6-7: 얻어먹은 밥의 효과는 다음 원정에서
-    for (const m of party) mealGrow(s, m, DB ? (DB[m.id] && DB[m.id].st) : ml.dish && ml.ate.has(m.id) ? ml.dish.stats : null);   /* 116절 (meal,growEvery 0이면 아무것도 안 함) */
+    let EAT = null; if (EATPAY && eatOn(s)) { for (const m of party) { const p = EATPAY[m.id], e = p && ml.ate.has(m.id) ? DB ? DB[m.id] : ml.dish && { st: ml.dish.stats.slice(), val: ml.dish.val, name: ml.dish.name, tier: 1 } : null; if (e) (EAT = EAT || {})[m.id] = Object.assign({}, e, { pay: p }); } } EATPAY = null; const eatN = EAT ? Object.keys(EAT).length : 0;   /* 225절: 아직 먹지 않은 사람 — 다 먹은 때 버프(eatDone) */
+    for (const m of party) if (!(EAT && EAT[m.id])) mealGrow(s, m, DB ? (DB[m.id] && DB[m.id].st) : ml.dish && ml.ate.has(m.id) ? ml.dish.stats : null);   /* 116절 (meal,growEvery 0이면 아무것도 안 함) */
     if (!pv) for (const m of party) { const want = C.potionCarry[m.spend] - (s.R() < 0.5 ? 1 : 0), p0 = m.pots; while (m.pots < want && m.wallet >= price) { m.wallet -= price; m.pots++; } if (m.pots > p0 && (s.townUnlock || {}).potion) { (s.potLog = s.potLog || []).unshift({ w: s.week, id: m.id, n: m.pots - p0, price }); if (s.potLog.length > 30) s.potLog.length = 30; } }
-    party.forEach((m, i) => { const c = m.contract; if (!c || s.week < c.start || s.week > c.end) return; const used = Math.max(0, Math.floor(w0[i] - m.wallet)), back = Math.min(used, Math.max(0, c.sup - (c.supMonth || 0))); if (back > 0) { m.wallet += back; s.gold -= back; c.supMonth = (c.supMonth || 0) + back; ctLog(c, 'sup', back); s.month.csup = (s.month.csup || 0) - back; } });
+    party.forEach((m, i) => { const c = m.contract; if (!c || s.week < c.start || s.week > c.end) return; const used = Math.max(0, Math.floor(w0[i] - m.wallet)), back = Math.min(used, Math.max(0, c.sup - (c.supMonth || 0))); if (back > 0) { if (EAT && EAT[m.id]) EAT[m.id].pay.sup = Math.min(back, EAT[m.id].pay.price); m.wallet += back; s.gold -= back; c.supMonth = (c.supMonth || 0) + back; ctLog(c, 'sup', back); s.month.csup = (s.month.csup || 0) - back; } });
     for (const m of party) { m.state = 'quest'; m.sub = 'idle'; m.until = s.week + 1; }
     const t0 = s.tick, TDX = TD(s);   // 92절: trip,door 1이면 원정은 「아직 문을 나가지 않음」(goT = LEAVING)으로 생기고, 파티의 마지막 사람이 문을 나간 박자에 startT · 기한 · 첫 걸음이 그 박자부터 (lobbyOut)
     const e = nqEst(s, q, party), wks = q.rq != null ? (o && o.weeks) || q.weeks || 1 : 1, dead = t0 + nqDead(s) * wks, QC = s.cfg.quest;   // 81절 리-규-A: 리퀘스트의 기한 = 한 주 × 그 리퀘스트의 주 (3-5의 10)
     const cb = chestBase(s, q), chest = q.boss == null && q.rq == null && QC.chestRate && s.R() < QC.chestRate ?   /* 81절: 리퀘스트는 상자를 굴리지 않음(3-5의 18) */ { amt: Math.round(cb * (0.85 + 0.3 * s.R())), base: cb } : null;   // 70절 5장: 양 = 그 종이의 계단의 값(틀 자료 chest) · 없으면 quest,chestAmt   // 48절 상-A: 게시판의 새 의뢰서만 · 30% · 양 ±15% (종이 · 어림셈에 안 보임 — 상-B)
     s.active.push(Object.assign({ nw: true, uid: s.uidNext++, q, party: party.map(m => m.id), rates: party.map(m => rateOf(s, m, q)), startT: t0, deadT: dead, ...(TDX ? { goT: LEAVING } : {}), acc: BPW(s) - SPW(s), mv: s.cfg.quest.moveFirst || 0, i: 0, cs: null, mats: 0, ev: [], down: {},
-      start: s.week, weeks: wks, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
+      start: s.week, weeks: wks, back: Math.floor(dead / BPW(s)), rate: Math.round((1 - e.risk) * 100), p: 1 - e.risk, chest, ate: ml.eaters, dish: ml.dish && ml.eaters ? ml.dish.name : null, ateIds: [...ml.ate], dishSt: ml.dish && ml.eaters ? ml.dish.stats.slice() : null, dishVal: ml.dish ? ml.dish.val : 0, inn: pv && pv.inn.length ? pv.inn.slice() : null, prep: pv ? pv.lines : null }, DB ? { dishBy: DB } : {}, EAT ? { eat: EAT } : {}, o && o.prepGo ? { prepGo: true } : {}, o && o.escort != null && party.some(m => m.id === o.escort) ? { escort: o.escort } : {}));   // 60절 동-E: x.escort = 선배 id
+    if (EAT) { const x = s.active[s.active.length - 1], left = [...ml.ate].filter(id => !EAT[id]); x.ate = left.length; x.ateIds = left; if (!left.length) { x.dish = null; x.dishSt = null; } if (DB) for (const id in EAT) delete DB[id]; }
     if (QKN(s)) nqQkLaunch(s, s.active[s.active.length - 1], party, ml);   // 87절 묶음 2
     if (o && o.escort != null && party.some(m => m.id === o.escort)) { const E = s.stats.escort = s.stats.escort || { go: 0, ok: 0 }; E.go++; }
     if (TDX) lobGo(s, s.active.find(y => y.uid === s.uidNext - 1), party, ml.eaters > 0);   // 92절: 떠나는 일을 규칙이 진행
-    log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', { who: party.map(x => x.name) });
+    log(s, `${J(names(party), '이', '가')} ${qn(q)} ${q.rq != null ? '리퀘스트' : '의뢰'}를 맡아 떠났습니다.${ml.eaters ? ` (출발 전 ${ml.dish.name} ${ml.eaters}명)` : ''}`, 'depart', eatN ? { who: party.map(x => x.name), goUid: s.uidNext - 1 } : { who: party.map(x => x.name) });
   }
   // 박자마다 칸을 지남 (명세 ②-I · 3-2 ~ 3-3): 몬스터 칸 = 전투 한 라운드 · 일 칸 = 그 능력치의 합만큼 깎음 · 함정 = 기교의 합만큼 깎고 5박자를 넘으면 모두 최대 체력의 30%
   // ---------- 48절 · 명세 2장: 보물상자 — 마지막 칸 뒤의 덤 (상-C ~ 상-L) ----------
@@ -4629,7 +4666,7 @@
       if (p.kind === 'op') { raidOpBack(s, R, p, a); lobReturn(s, a); continue; }   /* 110절: 작전에서 돌아옴 */
       lobReturn(s, a); const P = scoutP(s, a, R.scout), ok = s.R() < P;
       if (ok) R.scout = Math.min(3, R.scout + 1);
-      log(s, ok ? `${J(a.name, '이', '가')} 정찰에서 돌아왔습니다 — ${['', RTON(s) ? '첫째 · 둘째 무리를 알아냈습니다' /* 204절 나 ④ */ : '무엇이 오는지 알아냈습니다', RTON(s) ? '무리마다 몇 마리인지와 특성을 알아냈습니다' /* 205절 다 ② */ : '몇 마리씩 오는지 알아냈습니다', RTON(s) ? '셋째 무리와 우두머리를 보고 왔습니다' /* 205절 다 ③ */ : '우두머리를 보고 왔습니다'][R.scout]}.` : `${J(a.name, '이', '가')} 정찰에서 돌아왔지만 새로 알아낸 것이 없습니다.`, 'main', { who: [a.name] });   // [임시 글]
+      log(s, ok ? `${J(a.name, '이', '가')} 정찰에서 돌아왔습니다 — ${['', RTON(s) ? '첫째 · 둘째 무리를 알아냈습니다' /* 204절 나 ④ */ : '무엇이 오는지 알아냈습니다', RTON(s) ? '무리마다의 수와 특성을 알아냈습니다' /* 226절 라 (K-111) */ : '몇 마리씩 오는지 알아냈습니다', RTON(s) ? '셋째 무리와 우두머리를 보고 왔습니다' /* 205절 다 ③ */ : '우두머리를 보고 왔습니다'][R.scout]}.` : `${J(a.name, '이', '가')} 정찰에서 돌아왔지만 새로 알아낸 것이 없습니다.`, 'main', { who: [a.name] });   // [임시 글]
       (R.slog = R.slog || []).push({ w: s.week, aid: a.id, ok, p: Math.round(P * 100), to: R.scout }); }
   }
   // ---------- 110절 V7 4단계: 사전 작전 다섯 (docs/book-v7/src/improve/03-invasion-prep.md 4장 · 결정 42-227 · 42-260 · 42-263) — 스위치 raid,ops [임시 이름] ----------
@@ -4976,7 +5013,7 @@
   const rtSkyTwo = (s, defs, C) => C.dir === 1 && RTV(s).botSky !== 0 ? defs.filter(a => a.core >= 1 && a.core <= 3).sort((x, y) => y.lv - x.lv).slice(0, 2) : [];   // 188절 다: 동쪽이면 원거리(궁수 · 마법사 · 성직자) 가운데 레벨이 높은 둘을 3차에 먼저 — 나머지는 지금의 차례(1차 → 2차 → 3차)
   const rtLordLine = s => { const d = rtDir(s); return `${RT_DIR.filter((x, i) => i !== d).join(' · ')}쪽은 영주의 군이 막아 냈습니다.`; };   // [임시 글]
   function rtCfg(s, k, n) {   // 그 침공의 표 — raidCfg의 꼴(제목 · 떼 · 무리)에 어려움을 곱함
-    const R = raidOf(s), C = RC(s), V = RTV(s); k = k != null ? k : R.k; n = n != null ? n : R.n; const X = rtOf(s), d = rtDir(s), H = RT_HERD[d], df = X.diff[d], sc = (C.scale || [1, 1, 1])[k] || 1, mN = V.diffMul[df], xh = (Array.isArray(V.hpMul) ? V.hpMul[d] : V.hpMul) || 1 /* 218절 (42-687): 방향마다(북 · 동 · 남 · 서) */, xn = (V.nMul || 1) * ((V.herdMul || [])[d] || 1) /* 192 · 196절: 「보통」의 세기 둘 · 떼마다의 보정 */, M4 = (GD.content.monsters || []).find(m => m.id === 'mon_04'), M5 = (GD.content.monsters || []).find(m => m.id === 'mon_05');
+    const R = raidOf(s), C = RC(s), V = RTV(s); k = k != null ? k : R.k; n = n != null ? n : R.n; const X = rtOf(s), d = rtDir(s), H = RT_HERD[d], df = X.diff[d], sc = ((C.scale || [1, 1, 1])[k] || 1) * ((V.nthMul || [])[k] || 1) /* 227절 다 (42-694): 새 침공의 첫째 · 둘째 · 셋째의 세기(체력 · 공격) — raid.scale은 옛 침공과 함께 쓰는 값이라 따로 곱함 */, mN = V.diffMul[df], xh = (Array.isArray(V.hpMul) ? V.hpMul[d] : V.hpMul) || 1 /* 218절 (42-687): 방향마다(북 · 동 · 남 · 서) */, xn = (V.nMul || 1) * ((V.herdMul || [])[d] || 1) /* 192 · 196절: 「보통」의 세기 둘 · 떼마다의 보정 */, M4 = (GD.content.monsters || []).find(m => m.id === 'mon_04'), M5 = (GD.content.monsters || []).find(m => m.id === 'mon_05');
     const O = R.ops || {}, E = (key, dv) => O[key] && O[key].done ? (opArr(s, key, dv)[O[key].size] || 0) : 0, nest = E('opNest', [0.08, 0.15, 0.25]), van = E('opVan', [0.15, 0.3, 0.5]), weak = E('opWeak', [0.1, 0.2, 0.35]);   // 사전 작전은 지금의 뜻 그대로
     const W = H.w.map((names, i) => ({ names, name: names.join(' · '), n: Math.max(1, Math.round(n * V.count[i] * mN * xn * (1 - nest) * (i === 0 ? 1 - van : 1))), hp: M4.hp * sc * V.hpShare[i] * mN * xh, atk: M4.atk * sc }));
     const bn = H.boss[X.boss[d]]; W.push({ names: [bn], name: bn, n: 1, boss: true, hp: M5.hp * sc * (C.bossHp != null ? C.bossHp : 5) * mN * xh * (V.bossMul != null ? V.bossMul : 1) /* 212절: 우두머리만의 체력 */ * (1 - weak), atk: M5.atk * sc * (C.bossAtk != null ? C.bossAtk : 3) });
@@ -5026,7 +5063,7 @@
     const V0 = RTV(s), C = raidCfg(s), O = raidOf(s).ops || {}, lines = [[], [], []]; for (const id in P) { const a = s.advs.find(x => x.id === +id); if (a && a.alive) lines[P[id]].push(a); }
     const V = Object.assign({}, V0, { downRegen: RLV(s, 'downRegen', 0.05), rise: RLV(s, 'reviveAt', 0.4), restHeal: MAIN_CFG.rest, townHit: RLV(s, 'townHit', 8), barHit: RLV(s, 'barHit', 2), ambush: RLV(s, 'ambush', 2) });
     const units = [].concat(...lines.map((A, L) => A.map(a => Object.assign(unitOf(s, a, 0), { id: a.id, L, pots: 0 }))));   /* 194절: 지금의 침공처럼 물약은 정비에서 산 것만 */
-    return { V, C, map: C.dir, lines, units, waves: C.waves.map((W, i) => ({ foes: rtFoes(W, V), iv: V.iv[i] })), blds: Object.keys(s.rtb || {}).map(k => ({ slot: +k, id: s.rtb[k].id, lv: s.rtb[k].lv, gift: s.rtb[k].gift ? 1 : 0 })), bar: barStart(s), barMax: Math.max(barMaxOf(s), barStart(s)), town: townMaxOf(s), trapCut: O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0 };
+    return { V, C, map: C.dir, lines, units, waves: C.waves.map((W, i) => ({ foes: rtFoes(W, V), iv: V.iv[i] })), blds: Object.keys(s.rtb || {}).map(k => ({ slot: +k, id: s.rtb[k].id, lv: s.rtb[k].lv, gift: s.rtb[k].gift ? 1 : 0 })), bar: barStart(s), barMax: Math.max(barMaxOf(s), barStart(s)), town: townMaxOf(s), wall: ftLv(s, 'ft_wall') > 0, trapCut: O.opTrap && O.opTrap.done ? (opArr(s, 'opTrap', [0.05, 0.1, 0.18])[O.opTrap.size] || 0) : 0 };
   }
   // 194절 나 (42-589): 무리 사이의 정비 — 지금의 침공에서 정비 창이 하는 일을 같은 규칙으로 (물약 mainBuy · 방책 raidFixBar와 값 · 한도 · 조건이 같음). b = 멈춰 있는 싸움
   function rtPot(s, b, id, n) {   // 한 사람 최대 3병 · 금고에서 · 남은 것을 되돌리면 값을 돌려받음
@@ -5504,7 +5541,7 @@
   Object.assign(api, { live: false, wakeGo, MEM, memOf, memSaid, relOf, relTier, relAdd, remember, qlvOf, tutPost, tutLaunch, tutSpawn, tutReq, handEst, nqUnk, TD, lobbyP, lobbySeats, lobbyOf, lobbyDesk, tripLeaving, LEAVING, tutCheck, tutDone, tutMenu, tutTick, tutNoGo, TUT_K, tutAck, tutPass, TUT_SEQ, eqOf, eqNext, EQ_NAME, smithWhy, smithGift, fameStepOf, fameNextOf, orderSources, gqOn, gqMax, gqSrc, gqUnitBase, gqBase, gqRange, gqWeekOpts, gqWhy, gqPlace, gqCancel, gqOpen, autoGq, GQ_KIND, gqKindOpen, gqSrcK, gqBaseK, gqRangeK, gqLabel, gqPlaceName, scoutOn, sellTh, setBuyRate, setBuyGold, isStaple, canMarket, buyGoldOf, buyGoldMax, CARS, carOn, carState, carHere, carOpenList, carSell, carPrice, carBuy, carWarePrice, carTalk, carEscort, carLastMult, carRelLv, consN, consWant, orderPrice, orderWhy, orderPlace, orderCancel, orderBonus, orderEdit, questEta, matBase, mktLogOf: (s, id) => ((s.mktLog || {})[id] || []), reqReserve, setMenuLeft, salePrice, oldBowl, consignFeeOf, contractMinPay, resBand, resOf, baseMatOf, matPrice, mktMult, mktTrend, matPol, polRate, setMatPol, sellPreview, mktWeekly, orderLive, orderPriceOf, orderBiasOf, orderMultOpts, autoOrders, feeLock, SPICE, menuOf, setMenu, dishBase, priceK, stockOf, dishCost, shopPrice, kitchenWeekly, consignBuy, econSplit, rateOf, questFee, feeOptions, setGradeFee, setQuestFee, needsMoney, questEff, matSellPrice, matBuyPrice, sellMats, autoSell, contractOpen, contractWhy, contractTermsWhy, contractEval, contractPropose, contractDefault, earnMonthly, cActive, cCallsLeft, cPastEnd, reqWaitOf, reqReserved, mainStart, mainNextWave, mainBuy, mainLiveView, mainPotPrice, MAIN_CFG, mainView, mainAccept, mainPredict, mainBlocked, autoMain, scoutFee, NQ, NQ_BY, QLINES, REQ_CFG, SEASON_NAME, seasonOf, reqOf, reqView, reqHints, reqProgress, reqLock, reqNeed, reqCanPay, reqGive, reqRefuse, reqNomList, reqNominate, reqSendWhy, reqSend, reqLaunchTut, reqUnsend, reqPredict, reqChance, reqMeets, reqCheck, reqName, reqGiver, reqPartyOf, autoRequests, HOUSE_SLOTS, housingCap, autoPlace, hasDeco, seatsOf, DECO, DECO_BY, placeOk, placeBuy, capOf, unlockReward, placeMove, placeDestroy, placedN, cellsOf, tablesOf, lobbyGrid: grid, expireWeeks, stepBeat, BPW, hpFrac, mpFrac, maxOf, afterReturn, statGain, mileBonus, gainXp, tryGradeUp, SAVE_VER, upgrade, upg, upgCost, facCost, UPG, advCap, CLASS2, CLASS3, ATTACH_TITLE, attachTier, lvCapOf, growthOf, promoOptions, decidePromotion, finalStat, serialize, deserialize, GR, STATS, CLASS1, QTYPE, RISK, SPEND, SOCIAL, WPM, WPY, FAC_COST, newGame, stepWeek, setFilter, withdrawQuest, build, debugSetGrade, successP, questP, isCombat, boardQuota, FILTER_W, FILTER_NAME, filterLevel, openGrades, cook, autoCook, debugKitchen, DISH, dateLabel, boardCap, feeRate, spawnAdv, log });   // 2026-11-20 main 병합: 시장 · 길드 의뢰 · 상단 쪽 API
   Object.assign(api, { PLON, PLC, planOf, planCap, planWhy, planSet, planFee, planView, planFillT: s => planFill(s) });   // 106절 V7 의뢰 편성 (plan,on)
   Object.assign(api, { SK2D, SK2_SRC, SK2_WHY, SK2_TN, SK2_TAG, sk2Icon, SK2ON, SK2C, sk2Ensure, skillAdd, skillNext, sk2Cnt, sk2Env });   /* 115절 */
-  Object.assign(api, { RTON, RTcore: CB && CB.RT, rtMap, rtMapOf, rtPick, rtBuildWhy, rtBuild, rtGiftWhy, rtGift, rtRaze, rtView, rtPot, rtFix, rtFixNo, rtSpecT: rtSpec, rtFightT: rtFight, rtRngT: rtRng, RT_DIR, RT_DIFF, RT_HERD, RT_TR, RT_B, rtLvCap, rtEnsure, rtOdds, rtPredJob, RT_LINE, rtScreen: false, rtLive, rtLiveStep, rtLiveGo, rtLiveEnd, RT_TRN, rtPotPrice: () => mainPotPrice(), barFixMat: s => RLV(s, 'barFixMat', 4) });   /* 187절 */
+  Object.assign(api, { RTON, RTcore: CB && CB.RT, rtMap, rtMapOf, rtPick, rtBuildWhy, rtBuild, rtGiftWhy, rtGift, rtRaze, rtView, rtPot, rtFix, rtFixNo, rtBarEnd: s => barMaxOf(s) /* 222절 나: 「방책 고치기」로 채울 수 있는 끝 */, rtSpecT: rtSpec, rtFightT: rtFight, rtRngT: rtRng, RT_DIR, RT_DIFF, RT_HERD, RT_TR, RT_B, rtLvCap, rtEnsure, rtOdds, rtPredJob, RT_LINE, rtScreen: false, rtLive, rtLiveStep, rtLiveGo, rtLiveEnd, RT_TRN, rtPotPrice: () => mainPotPrice(), barFixMat: s => RLV(s, 'barFixMat', 4) });   /* 187절 */
   Object.assign(api, { f2MonthT: s => f2Month(s), f2BeatT: s => f2Beat(s), f2Pick, F2ON, f2View, f2LvWhy, f2LvUp, f2Upkeep, f2Gain, f2Of, F2_NEW, F2_STNM, reqWeeks: r => ((NQ_BY[r.key] || {}).weeks) || 1, raidLate, raidAway, RON, RC, RAID_K, raidOf, raidCfg, raidView, raidScoutWhy, raidScout, raidPredict, raidBlocked, battleLive, raidWeeklyT: s => raidWeekly(s), raidRunT: s => raidRun(s), raidStartT: s => raidStart(s), mainFightT: (s, defs, R, C) => mainFight(s, defs, R, C), raidDefsT: (s, all) => raidDefs(s, all) });   // 107절 V7 작은 침공 (raid,on)
   Object.assign(api, { GON, GRC, growOf, growGuild, growStat, growLvUpT: (s, a) => growLvUp(s, a, s.cfg.growth) });   // 108절 V7 성장 (grow,on)
   Object.assign(api, { SKY2ON, SK2Y, sky2Reach });   /* 119절 */

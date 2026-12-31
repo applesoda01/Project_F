@@ -186,7 +186,7 @@
     if (!x.prep || !x.prep.length) return ''; const PN = Object.fromEntries((Gm.PREP_ALL || Gm.PREP || []).map(p => [p.id, (p.icon ? `<span class="upic${p.up ? ' up' : ''}"><img class="ppi" src="assets/${p.icon}" alt="">${p.up ? '<i>+</i>' : ''}</span>` : '') + p.name]));   // 화-34: 윗급은 기본 아이콘에 작은 표시   // 5-14: 준비물 그림
     return '<br>' + party.map(a => { const mine = x.prep.filter(l => l.id === a.id); if (!mine.length) return ''; const out = [];
       for (const l of mine) {
-        if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`) : `밥: 안 먹음${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`);
+        if (l.item === 'meal') out.push(l.n > 0 ? (l.where === 'guild' ? `밥: 길드 · ${x.dish || (x.eat && x.eat[l.id] || {}).name || '요리'} ${l.price}G` : `밥: 여관 ${l.price}G${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`) : `밥: 안 먹음${l.why ? ` (${whyOf(l.why, l.id)})` : ''}`);
         else if (l.item === 'potion') { if (l.n > 0) out.push(`물약 ${l.n}병 ${l.price}G`); }
         else if (l.item === 'potion_up') { if (l.n > 0) out.push(`윗급 물약 ${l.n}병 ${l.price}G`); }
         else if (l.n > 0) out.push(`${PN[l.item] || l.item} ${l.price}G`);

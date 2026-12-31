@@ -32,8 +32,7 @@
   const F = () => root.RaidField, M = () => root.RaidField.MAPS[(st && st.b && st.b.mi) || 0], CM = () => M().core;   // 224절: 그 싸움의 맵
   function along(d) { const m = M(), D = m.dist, P = m.path; d = Math.max(0, Math.min(D[D.length - 1], d)); let k = 1; while (k < D.length - 1 && d > D[k]) k++; const a = P[k - 1], b = P[k], L = D[k] - D[k - 1], w = (d - D[k - 1]) / L, a2 = P[Math.max(0, k - 2)], b2 = P[Math.min(P.length - 1, k + 1)], tx = b2[0] - a2[0], ty = b2[1] - a2[1], n = Math.hypot(tx, ty) || 1; return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, tx / n, ty / n]; }
   const nearD = p => { const m = M(); let k = 0, e = 1e9; m.path.forEach((q, i) => { const h = Math.hypot(q[0] - p[0], q[1] - p[1]); if (h < e) { e = h; k = i; } }); return m.dist[k]; };
-  const off = (q, lat) => [q[0] - q[3] * lat, q[1] + q[2] * lat, q[2]];   // 길을 가로질러 lat만큼
-  const LAT = [-11, 11, -33, 33], LATB = [-15, 15, -45, 45], BARAX = [0.842, -0.539] /* 뒤집은 방책이 뻗은 쪽 — 뒤집지 않는 맵(224절)에서는 세로만 반대(BARAX[1] × barK) */, hash = i => { const x = Math.sin((i + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const hash = i => { const x = Math.sin((i + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   // ---------- 나-3. 방어선에 서는 법: 앞줄 근접 · 뒷줄 원거리 · 가로로 셋까지 · 사람 사이 49 · 앞뒤 42 · 방어선의 좌표가 앞줄의 가운데 ----------
   const STAND = { gap: 49, row: 42, max: 3 };
   function stand(L, U, melee) {   // → Map(id → [x, y, flip])
@@ -44,7 +43,7 @@
   const now = () => st.t;
   function begin(s) {
     const b = Gm.rtLive(s), K = root.Defense && root.Defense.kit; if (!b || !K || RB.on) return false; const v = Gm.raidView(s), V = b.V;
-    RB.on = true; root.Defense.on = true; F().use(b.mi); st = { b }; st = { s, b, t: 0, acc: 0, sp: 1, ph: 'play', foes: new Map(), dead: [], units: new Map(), nums: [], fx: [], ban: null, wi: -1, v, hold: 0, healT: 0, trapT: 0, lineD: M().line.map(nearD), wall: Gm.ftLv(s, 'ft_wall') > 0, prev: hooks.getSpeed ? hooks.getSpeed() : 1 }; if (hooks.setSpeed) hooks.setSpeed(0);
+    RB.on = true; root.Defense.on = true; F().use(b.mi); st = { b }; st = { s, b, t: 0, acc: 0, sp: 1, ph: 'play', foes: new Map(), dead: [], units: new Map(), nums: [], fx: [], ban: null, wi: -1, v, hold: 0, healT: 0, trapT: 0, wall: Gm.ftLv(s, 'ft_wall') > 0, prev: hooks.getSpeed ? hooks.getSpeed() : 1 }; if (hooks.setSpeed) hooks.setSpeed(0);
     if (root.UI.close) root.UI.close(); if (root.Town && root.Town.active) root.Town.close(); ui = K(); ui.querySelectorAll('.df-mini, .rb-next').forEach(e => e.remove()); { const n = document.createElement('div'); n.className = 'rb-next'; ui.appendChild(n); }
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'rbCv'; cv.width = VW; cv.height = VH; cv.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6'; stage.ui.appendChild(cv); g = cv.getContext('2d'); const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty); ui.addEventListener('click', onClick); }
     cv.style.display = 'block'; document.body.classList.add('invOn'); FXN.forEach(n => im('assets/expedition/fx/' + n + '.png'));
@@ -59,17 +58,11 @@
   const waveTxt = (i, all) => { const w = (st.v.waves || [])[i] || {}, boss = !!w.boss; if (!w.name) return { nm: '정체 모를 적', tr: '' }; return { nm: w.name + (!boss && w.n != null ? ` ×${w.n}` : ''), tr: (w.tr || []).join(' · ') }; };
   const waveNm = i => i === st.b.waves.length - 1 ? '우두머리' : `${ORD[i]} 무리`;
   // ---------- 적의 자리 ----------
-  function place() {   // 이 프레임의 보이는 자리(목표) — 걷는 적은 길의 폭 안에서 흩어지고, 싸우는 적은 선 앞에 네 줄로
-    const b = st.b, frac = b.phase === 'hold' || b.done ? 0 : Math.min(1, st.acc / 0.1), row = CM().row;
-    const X = CM(); X.seat(b);   // 203절 나: 막힌 적 · 싸우는 적의 자리는 규칙(combat.js)의 식 하나로 — 건물도 이 자리로 사거리를 잼
-    for (const f of b.foes) { const o = st.foes.get(f.id); if (!o) continue; const wide = (hash(f.id) * 2 - 1) * 32; let p, lift = 0;
-      if (f.fly && f.state === 'fly') { const u = Math.min(1, f.u + f.sp * 0.1 * frac / 56), A = M().sky[0], B = M().sky[1]; p = [A[0] + (B[0] - A[0]) * u + wide * 0.9, A[1] + (B[1] - A[1]) * u + wide * 0.3, 1]; lift = 46; }
-      else if (f.state === 'dive') { p = off(along(st.lineD[2] + (M().dist[M().dist.length - 1] - st.lineD[2]) * Math.min(1, f.d / Math.max(1, CM().wall - CM().line[2]))), wide); lift = 46; }
-      else if (f.state === 'fight') { p = off(along(X.frontS(f) - (f.fly ? 14 : 0)), f.boss ? 0 : LAT[f.vn % 4]); lift = f.fly ? 46 : 0; }
-      else if (f.state === 'bar') { const q = along(X.frontS(f)), c = f.boss ? 0 /* 212절: 혼자 오는 우두머리는 방책의 가운데 앞 */ : LATB[f.vn % 4]; p = [q[0] + BARAX[0] * c, q[1] + BARAX[1] * M().barK * c, q[2]]; }   /* 203절 가: 넓어진 방책을 따라 늘어섬 */
-      else { const d = f.s + f.sp * row * 0.1 * frac, left = CM().wall - d; p = off(along(d), f.boss ? 0 : wide * (st.wall ? Math.max(0.15, Math.min(1, left / 200)) : 1)); o.gate = st.wall && left < 70; }   /* 202절: 마을 방벽을 지었으면 문으로 모여 들어가고, 벽 뒤에 든 적은 벽에 가려짐(그림만) */   // 201절: 규칙의 거리 = 그림의 px
-      o.tx = p[0]; o.ty = p[1]; o.dir = p[2]; o.lift = lift; o.f = f; o.mode = f.state;
-      if (o.x == null) { o.x = p[0]; o.y = p[1]; } }
+  function place(at0) {   // 이 프레임의 보이는 자리 — 226절 다(K-110): 규칙(combat.js의 settle)이 정한 두 자리(f.q)의 사이를 이어 그림. 건물은 규칙의 박자가 시작될 때 그려지던 자리(q[0])로 사거리를 잼 · at0 = 그때의 자리(쏘는 연출)
+    const b = st.b, frac = at0 ? 0 : b.phase === 'hold' || b.done ? 1 : Math.min(1, st.acc / 0.1);
+    for (const f of b.foes) { const o = st.foes.get(f.id); if (!o || !f.q) continue; const [p, q] = f.q;
+      o.x = p[0] + (q[0] - p[0]) * frac; o.y = p[1] + (q[1] - p[1]) * frac; o.tx = f.g[0]; o.ty = f.g[1]; o.dir = q[2]; o.lift = f.fly ? 46 : 0; o.f = f; o.mode = f.state;
+      o.gate = f.state === 'move' && st.wall && CM().wall - f.s < 70; }   /* 202절: 마을 방벽을 지었으면 문으로 모여 들어가고, 벽 뒤에 든 적은 벽에 가려짐(그림만) */
   }
   // ---------- 셈이 적어 준 일 → 연출 ----------
   function apply(e) {
@@ -90,17 +83,17 @@
     else if (e.t === 'town') { const p = M().wall; num(p[0], p[1] - 60, '마을 −' + e.d, '#ff9a8a', true); }
   }
   function sync() { const b = st.b; for (const f of b.foes) if (!st.foes.has(f.id)) { const m = MON[f.name] || ['wolf', 40]; st.foes.set(f.id, { id: f.id, f, sd: m, h: m[1] * (f.boss ? 1.25 : 1), boss: f.boss, fly: f.fly, mt: hash(f.id), act: 'idle', flash: 0, al: 0, x: null, y: null, lift: 0 }); }
-    const live = new Set(b.foes.map(f => f.id)); for (const [id, o] of st.foes) if (!live.has(id)) { st.foes.delete(id); o.gone = true; o.al = 1; st.dead.push(o); } if (b.foes.length > RB.perf.peak) RB.perf.peak = b.foes.length; }
+    const live = new Set(b.foes.map(f => f.id)); for (const [id, o] of st.foes) if (!live.has(id)) { st.foes.delete(id); if (o.f.q && o.x != null) { o.x = o.f.q[1][0]; o.y = o.f.q[1][1]; } /* 226절 다: 쓰러진 자리 = 맞은 때 그려지던 자리 */ o.gone = true; o.al = 1; st.dead.push(o); } if (b.foes.length > RB.perf.peak) RB.perf.peak = b.foes.length; }
   // ---------- 고리 ----------
   function loop(ts) {
     if (!RB.on || !st) return; if (getS && getS() !== st.s) { finish(true); return; } /* 다른 저장을 불러옴 → 이 싸움을 버림(새 판은 첫 무리부터) */ const rdt = Math.min(0.1, (ts - last) / 1000), talk = document.getElementById('dlg').classList.contains('open') /* 대사가 보이는 동안만 멈춤(방어전 뒤로 미뤄 둔 대사는 기다리지 않음) */, dt = rdt * st.sp; last = ts; const b = st.b; st.rdt = rdt;
     if (st.ph === 'play' && !talk) { st.t += dt; st.acc += dt; let n = 0;
-      while (st.acc >= 0.1 && n++ < 12 && !b.done && b.phase !== 'hold') { st.acc -= 0.1; Gm.rtLiveStep(st.s); sync(); place(); const L = b.log.splice(0); for (const e of L) apply(e); }
+      while (st.acc >= 0.1 && n++ < 12 && !b.done && b.phase !== 'hold') { st.acc -= 0.1; Gm.rtLiveStep(st.s); sync(); place(true); const L = b.log.splice(0); for (const e of L) apply(e); }
       if (b.wi !== st.wi) { st.wi = b.wi; const x = waveTxt(b.wi); banner(b.wi === b.waves.length - 1 ? '우두머리가 옵니다!' : `${ORD[b.wi]} 무리`, x.nm, 1.8); }
       if (b.done || b.phase === 'hold') { st.acc = 0; st.hold += rdt; if (st.hold > (b.done ? 1.4 : 0.9)) { st.hold = 0; if (b.done) result(); else { st.ph = 'prep'; prep(); F().tell(st.s, 'FT0045', 'rbPrep'); } } } }
     else st.t += rdt;
-    place(); if (st.ph === 'play' && !talk && b.phase === 'wave') barHits(dt); const k = Math.min(1, dt * 9);
-    for (const o of st.foes.values()) { if (o.x == null) continue; o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; o.al = Math.min(1, o.al + dt * 4); o.mt += dt; o.flash = Math.max(0, o.flash - dt); if (o.act === 'attack' && o.mt > 1) { o.act = 'idle'; o.mt = 0; } }
+    place(); if (st.ph === 'play' && !talk && b.phase === 'wave') barHits(dt);
+    for (const o of st.foes.values()) { if (o.x == null) continue; o.al = Math.min(1, o.al + dt * 4); o.mt += dt; o.flash = Math.max(0, o.flash - dt); if (o.act === 'attack' && o.mt > 1) { o.act = 'idle'; o.mt = 0; } }
     for (const o of st.dead) { o.mt += dt; if (o.gone || o.mt > 0.7) o.al -= dt * 2.4; } st.dead = st.dead.filter(o => o.al > 0);
     for (const a of st.units.values()) { a.flash = Math.max(0, a.flash - dt); a.glow = Math.max(0, a.glow - dt); if (a.anim === 'attack' && now() > a.end) a.anim = a.u.down ? 'fall' : 'idle'; }
     if (st.ph === 'play' && !talk && b.phase === 'wave') bldFx(dt);
@@ -171,10 +164,11 @@
     const tip = `물약 1개 · ${pr}G|금고 ${fmt(gold)}G → ${fmt(gold - pr)}G\n체력이 낮아지면 스스로 마십니다 · 최대 체력의 ${heal}% 회복 · 한 사람 3개까지`;
     const unit = u => { const k = u.hp / Math.max(1, u.maxHp), a = u.a || {}, p = u.pots || 0, why = p >= 3 ? '한 사람 3개까지' : gold < pr ? '금고가 모자랍니다' : null, add = lab => `<button class="sb2${lab === '+' ? ' st' : ''}" data-rb="pot" data-id="${u.id}" data-n="1" ${why ? `disabled title="${why}"` : `title="${esc(tip)}"`}>${lab}</button>`;
       return `<div class="u${u.down ? ' dn' : ''}"><div class="n"><b>${esc(a.name)}</b><small>${esc(a.cls)} Lv ${a.lv}</small>${u.down ? '<span class="dnx">쓰러짐</span>' : ''}</div><div class="h"><i><u class="${k < 0.75 ? 'lo' : ''}" style="width:${Math.round(Math.max(0, Math.min(1, k)) * 100)}%"></u></i>${fmt(u.hp)} / ${fmt(u.maxHp)}</div><div class="p"><span class="mut">물약${p ? '' : ' 0'}</span><span class="pb">${p ? `<button class="sb2 st" data-rb="pot" data-id="${u.id}" data-n="-1" title="물약 1개를 되돌립니다 · ${pr}G를 돌려받습니다">−</button><b>${p}</b>${add('+')}` : add('+ 물약')}</span></div></div>`; };
-    const fw = no || (b.bar >= b.barMax ? '방책이 멀쩡합니다' : got < need ? `참나무 가지가 ${need}개 있어야 합니다` : null);
+    const end = Gm.rtBarEnd(s), rein = b.barMax > end, NOTE = '보강한 몫은 고쳐지지 않습니다' /* 222절 나 (K-139 · 42-693) [임시 글]: 고칠 수 있는 끝 = 보강을 뺀 값 */;
+    const fw = no || (b.bar >= b.barMax ? '방책이 멀쩡합니다' : b.bar >= end ? NOTE : got < need ? `참나무 가지가 ${need}개 있어야 합니다` : null);
     const line = L => { const U = b.units.filter(u => u.L === L), nm = Gm.RT_LINE[L], brk = b.broken[L]; if (!U.length) return `<div class="em3"><b>${nm}</b>아무도 세우지 않았습니다 — ${L < 2 ? '적은 그대로 다음 선으로 갑니다' : '여기까지 온 적은 마을을 칩니다'}</div>`;
-      const right = brk != null ? '<span class="bad">뚫림</span>' : L === 1 ? `${fw ? `<span class="why">${fw}</span>` : ''}<button class="fixb" data-rb="fix" ${fw ? `disabled title="${fw}"` : ''}>방책 고치기 · 가지 ${need}개</button>` : `<span class="ok">버팀 · 잡은 수 ${b.st.kills[L]}</span>`;
-      return `<div class="ln"><div class="t"><b>${nm}</b><small>${L === 1 ? `방책 ${fmt(Math.max(0, b.bar))} / ${fmt(b.barMax)}` : DESC[L]}</small>${right}</div>${brk == null ? `<div class="us">${U.map(unit).join('')}</div>` : `<div class="brk">${brk === b.waves.length - 1 ? '우두머리에게' : ORD[brk] + ' 무리에'} 뚫렸습니다 — 이번 침공에 다시 서지 않습니다</div>`}</div>`; };
+      const right = brk != null ? '<span class="bad">뚫림</span>' : L === 1 ? `${fw && fw !== NOTE ? `<span class="why">${fw}</span>` : ''}<button class="fixb" data-rb="fix" ${fw ? `disabled title="${fw}"` : ''}>방책 고치기 · 가지 ${need}개</button>` : `<span class="ok">버팀 · 잡은 수 ${b.st.kills[L]}</span>`;
+      return `<div class="ln"><div class="t"><b>${nm}</b><small>${L === 1 ? `방책 ${fmt(Math.max(0, b.bar))} / ${fmt(b.barMax)}${rein ? ` · ${NOTE}` : ''}` : DESC[L]}</small>${right}</div>${brk == null ? `<div class="us">${U.map(unit).join('')}</div>` : `<div class="brk">${brk === b.waves.length - 1 ? '우두머리에게' : ORD[brk] + ' 무리에'} 뚫렸습니다 — 이번 침공에 다시 서지 않습니다</div>`}</div>`; };
     ui.querySelector('.df-slot').innerHTML = `<div class="dp-pq">정비 — ${ORD[b.wi]} 무리를 막았습니다</div><div class="dp-pn"><div class="nx rb-nx">${nextHtml(nx)}</div>${[0, 1, 2].map(line).join('')}<div class="ft"><div class="tx">물약 1개 <b>${pr}G</b> · 금고 <b>${fmt(gold)}G</b><br>싸움이 시작되면 손을 쓸 수 없습니다. 물약과 방책은 지금 챙깁니다.</div><button class="dp-go" data-rb="go">${waveNm(nx)} 맞서기</button></div></div>`;
   }
   // ---------- 라. 결과 창 ----------
@@ -204,6 +198,6 @@
     else if (k === 'go') { ui.querySelector('.df-slot').innerHTML = ''; st.ph = 'play'; st.hold = 0; Gm.rtLiveGo(st.s); } else if (k === 'end') finish(); }
   const CSS = `#defUi .rb-next{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:27px;padding:0 15px;border-radius:7px;background:rgba(34,22,13,.85);color:#f0e2c8;font:400 14px/27px var(--hf,"MaruBuri",serif);white-space:nowrap}#defUi .rb-next b{font-weight:400}#defUi .rb-next em{font-style:normal;font-weight:700;color:#ffc9b8}
 #defUi .rb-nx em{font-style:normal;color:#9a3b26}#defUi .rb-res .rw{grid-template-columns:repeat(3,1fr)}#defUi .rb-res .lr{grid-template-columns:140px 1fr 56px 86px 86px}#defUi .rb-res .two div,#defUi .rb-res .lr span{word-break:keep-all}#defUi .rb-res .nb{white-space:nowrap}#defUi .rb-res .dp-go.okb{height:45px}#defUi .rb-res .pip{letter-spacing:2px;font-size:13px;color:#9a3b26}#defUi .rb-res .pip i{display:inline;height:auto;background:none;margin:0;font-style:normal;color:#cdbb9a}`;
-  RB.init = (a, b, h) => { stage = a; getS = b; hooks = h || {}; Gm.rtScreen = true; }; RB.begin = begin; RB._st = () => st; RB._draw = () => draw();
+  RB.init = (a, b, h) => { stage = a; getS = b; hooks = h || {}; Gm.rtScreen = true; }; RB.begin = begin; RB._st = () => st; RB._draw = () => draw(); RB._prep = () => prep();
   root.RaidBattle = RB;
 })(this);

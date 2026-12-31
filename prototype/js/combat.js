@@ -444,17 +444,32 @@
         const V = spec.V, b = { V, t: 0, wi: -1, phase: 'pre', timer: V.pre, q: [], foes: [], fid: 0, bar: spec.bar, barMax: spec.barMax, town: spec.town, broken: [null, null, null], mods: { arrow: 1, magic: 1, boss: 1 }, volley: 0, volleyOn: false, cheerOn: false, cheerNext: false, picks: [], done: false, win: false, stall: false, townHit: 0,
           st: { peak: 0, kills: [0, 0, 0], leak: [0, 0, 0], arrive: [0, 0, 0], dmg: { line: [0, 0, 0], tower: 0, mage: 0, trap: 0, volley: 0 }, heal: 0, downN: 0, downL: [0, 0, 0], pots: 0, potHp: 0, fixN: 0, bossT: [0, 0, 0], waveT: [], bldKill: 0, barT: null, brokenT: [null, null, null] } };
         b.units = spec.units.map(u => Object.assign({}, u, { mp0: u.mp, cd: 0.3, kind: KIND[u.core], first: true, fw: true }));
-        b.blds = (spec.blds || []).map((x, i) => ({ slot: x.slot, id: x.id, lv: x.lv, cd: 0.5 + i * 0.3, p: SLOT[x.slot], line: SLOTLINE[x.slot], in: reach(SLOT[x.slot], V.range), v: (x.id === 'heal' ? V.heal : V[x.id])[x.lv - 1] || 0 }));
-        b.waves = spec.waves; b.trapCut = spec.trapCut || 0; b.pick = spec.pick || null; b.prep = spec.prep || null; return b;
+        b.blds = (spec.blds || []).map((x, i) => ({ slot: x.slot, id: x.id, lv: x.lv, cd: 0.5 + i * 0.3, r: V.range, p: SLOT[x.slot], line: SLOTLINE[x.slot], v: (x.id === 'heal' ? V.heal : V[x.id])[x.lv - 1] || 0 }));
+        b.wall = !!spec.wall; b.waves = spec.waves; b.trapCut = spec.trapCut || 0; b.pick = spec.pick || null; b.prep = spec.prep || null; return b;
       }
       const posOf = f => f.fly && f.state === 'fly' ? skyAt(f.u) : f.fly ? SKY[1] : at(f.s);
-      const b_r = B => B.r || 230, inR = (B, f) => f.fly ? gd(posOf(f), B.p) <= b_r(B) : !!B.in[Math.max(0, Math.min(B.in.length - 1, Math.round(f.s)))];
       /* 203절 나 (42-632 · K-99 · K-102): 방책에 막힌 적(bar)과 방어선에서 싸우는 적(fight)이 그림에 서는 자리 — 화면(raidbattle.js)과 건물의 사거리가 이 식 하나를 함께 씀
          줄마다 넷 · 줄의 가운데(흩어짐은 그림만) · 우두머리는 혼자 선 자리. 적이 멈추는 자리(f.s)와 싸움의 셈 · 모험가의 닿는 범위는 그대로 f.s를 씀 */
       const FRONT = { per: 4, fight: 50, fightRow: 34, boss: 66, bar: 52, barRow: 32 };
       const seat = b => { const n = {}; for (const f of b.foes) { if (f.hp <= 0 || (f.state !== 'bar' && f.state !== 'fight')) continue; const k = f.state === 'bar' ? 'bar' : f.L + (f.fly ? 'f' : ''); f.vn = f.boss ? 0 : (n[k] = (n[k] || 0) + 1) - 1; } };   // 그 줄의 몇째인지
       const frontS = f => { const r = Math.floor((f.vn || 0) / FRONT.per); return f.state === 'bar' ? BS - FRONT.bar - FRONT.barRow * r : f.state === 'fight' ? LS[f.L] - (f.boss ? FRONT.boss : FRONT.fight + FRONT.fightRow * r) : f.s; };   // 길 위의 거리
-      const posB = f => f.fly ? posOf(f) : at(frontS(f)), inB = (B, f) => f.fly ? inR(B, f) : !!B.in[Math.max(0, Math.min(B.in.length - 1, Math.round(frontS(f))))];   // 건물이 재는 자리 — 나는 적은 땅의 자리 · 걷는 적은 길의 가운데(앞과 같음)
+      /* 226절 다 (K-110 · 42-704): 적이 그림에 서는 자리(발) — 화면과 건물이 이 자리 하나를 함께 씀. 길의 폭 안에서 흩어진 자리 · 줄의 옆자리까지. f.q = [앞 박자의 끝, 이 박자의 끝] — 화면은 그 사이를 이어 그리고, 건물은 지금 그려지는 앞의 것으로 잼(타원 안에 그려진 적만)
+         나는 적은 그림자의 자리(그림은 46px 위) · 자리가 바뀌면(멈춤 · 줄이 당겨짐) 0.1초마다 남은 거리의 0.41배로 따라감 */
+      const DD = [0]; for (let i = 1; i < PT.length; i++) DD.push(DD[i - 1] + Math.hypot(PT[i][0] - PT[i - 1][0], PT[i][1] - PT[i - 1][1]));
+      function along(d) { d = Math.max(0, Math.min(LEN, d)); let k = Math.max(1, Math.min(DD.length - 1, Math.floor(d / 40))); while (k < DD.length - 1 && d > DD[k]) k++; while (k > 1 && d <= DD[k - 1]) k--; const a = PT[k - 1], b = PT[k], w = (d - DD[k - 1]) / (DD[k] - DD[k - 1]), a2 = PT[Math.max(0, k - 2)], b2 = PT[Math.min(PT.length - 1, k + 1)], tx = b2[0] - a2[0], ty = b2[1] - a2[1], n = Math.hypot(tx, ty) || 1; return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, tx / n, ty / n]; }
+      const off = (q, lat) => [q[0] - q[3] * lat, q[1] + q[2] * lat, q[2]], LAT = [-11, 11, -33, 33], LATB = [-15, 15, -45, 45], BK = ((p, q) => (q[0] - p[0]) * (q[1] - p[1]) > 0 ? 1 : -1)(at(BS - 30), at(BS + 30)) /* 방책 자리의 길의 기울기 — raidfield.js의 barK와 같은 식 */, wideOf = f => ((((f.id + 1) * 2654435761) % 4294967296) / 2147483648 - 1) * 32;
+      function goal(b, f) {   // 이 순간에 서야 할 자리 [x, y, 길의 가로 방향]
+        const W = f.boss ? 0 : wideOf(f);
+        if (f.fly && f.state === 'fly') { const p = skyAt(Math.min(1, f.u)); return [p[0] + wideOf(f) * 0.9, p[1] + wideOf(f) * 0.3, 1]; }
+        if (f.state === 'dive') return off(along(LS[2] + (LEN - LS[2]) * Math.min(1, (f.d || 0) / Math.max(1, WS - LS[2]))), wideOf(f));
+        if (f.state === 'fight') return off(along(frontS(f) - (f.fly ? 14 : 0)), f.boss ? 0 : LAT[f.vn % 4]);
+        if (f.state === 'bar') { const q = along(frontS(f)), c = f.boss ? 0 : LATB[f.vn % 4]; return [q[0] + 0.842 * c, q[1] - 0.539 * BK * c, q[2]]; }
+        return off(along(f.s), W * (b.wall ? Math.max(0.15, Math.min(1, (WS - f.s) / 200)) : 1)); }
+      function settle(b) {   // 한 박자의 끝: 그려지는 자리를 옮김
+        seat(b); for (const f of b.foes) { if (f.hp <= 0 || f.state === 'gone') continue; const g = goal(b, f), key = f.state === 'move' || f.state === 'fly' || f.state === 'dive' ? f.state : f.state + f.L + ':' + (f.vn || 0);
+          if (!f.q) f.q = [g, g]; else { const p = f.q[1], ex = f.gk === key ? p[0] - f.g[0] : p[0] - g[0], ey = f.gk === key ? p[1] - f.g[1] : p[1] - g[1]; f.q = [p, [g[0] + ex * 0.41, g[1] + ey * 0.41, g[2]]]; }
+          f.g = g; f.gk = key; } }
+      const posB = f => f.q ? f.q[1] : f.fly ? posOf(f) : at(frontS(f)), inB = (B, f) => !!f.q && gd(f.q[1], B.p) <= (B.r || 230);   // 건물이 재는 자리 = 지금 그려지는 자리
       const up = (b, L) => b.units.some(u => u.L === L && !u.down);
       const hold = (b, L) => b.units.reduce((t, u) => t + (u.L === L && !u.down ? b.V.block[u.core] : 0), 0);   // 가. 붙잡는 수
       const held = (b, L) => b.foes.reduce((t, f) => t + (f.state === 'fight' && f.L === L && !f.fly ? 1 : 0), 0);
@@ -572,11 +587,11 @@
         seat(b); for (const B of b.blds) {
           if (B.id === 'heal') { for (const u of b.units) if (u.L === B.line && !u.down) { const w = u.hp; u.hp = Math.min(u.maxHp, u.hp + u.maxHp * B.v * dt); b.st.heal += u.hp - w; } continue; }
           if (B.id === 'trap') continue; B.cd -= dt; if (B.cd > 0) continue;
-          B.r = V.range; const pool = live.filter(f => f.hp > 0 && f.state !== 'dive' && (f.fly || f.s > 0) && inB(B, f)); if (!pool.length) { B.cd = 0.15; continue; }
+          const pool = live.filter(f => f.hp > 0 && f.state !== 'dive' && (f.fly || f.s > 0) && inB(B, f)); if (!pool.length) { B.cd = 0.15; continue; }
           const far = f => f.fly ? (f.state === 'fly' ? f.u * SKYROW * ROW : LS[2]) : f.s;
           if (B.id === 'tower') { pool.sort((p, q) => (q.fly ? 1 : 0) - (p.fly ? 1 : 0) || far(q) - far(p)); B.cd = V.towerCd; if (b.log) b.log.push({ t: 'shot', B: B.slot, id: 'tower', f: pool[0].id }); hurt(b, pool[0], B.v * b.mods.arrow, 'arrow', 'tower'); }
           else { pool.sort((p, q) => (q.half ? 1 : 0) - (p.half ? 1 : 0) || far(q) - far(p)); B.cd = V.mageCd; if (b.log) b.log.push({ t: 'shot', B: B.slot, id: 'mage', f: pool[0].id }); for (const f of near2(b, live, pool[0], posB)) hurt(b, f, B.v * b.mods.magic, 'magic', 'mage'); } }
-        b.foes = b.foes.filter(f => f.hp > 0 && f.state !== 'gone');
+        b.foes = b.foes.filter(f => f.hp > 0 && f.state !== 'gone'); if (b.blds.length || b.log) settle(b);
         if (b.town <= 0) { b.town = 0; b.done = true; b.win = false; } else if (b.t > V.maxT) { b.done = true; b.win = false; b.stall = true; }
       }
       function run(spec, R) { const b = begin(spec); let n = 0; while (!b.done && n++ < 20000) step(b, R); return b; }

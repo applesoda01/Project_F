@@ -420,7 +420,8 @@
       // 파티 색: 떠나는 중 · 보고 중인 원정의 uid
       const x = L.uid != null ? s.active.find(y => y.uid === L.uid) : null;
       if (x && G.tripLeaving(s, x, Tn)) setParty(ac, x.q.id); else if (L.busy === 'back' && L.uid != null) { const q = D.uidQ.get(L.uid); if (q != null) setParty(ac, q); } else if (ac.pq != null && !L.busy) clearParty(ac, ac.pq);
-      ac.lab = (L.sv || L.ph) === 'serve' ? (TD_LAB[L.kind] || '응대 중') : (L.sv || L.ph) === 'waitFor' ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : a.state === 'away' && L.ph === 'walk' && (eqC(L.to, LMx().doorIn) || eqC(L.to, LMx().doorOut)) ? '마을 나들이' /* 213절 나 [임시 글] */ : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
+      ac.lab = (L.sv || L.ph) === 'serve' ? (TD_LAB[L.kind] || '응대 중') : (L.sv || L.ph) === 'waitFor' ? '출발 준비' : L.meal === 'eat' && ac.sp ? '식사 중' /* 225절 라 [임시 글] */ : L.meal || x && x.eat && L.ph === 'walk' && L.spot ? '출발 준비' : L.busy === 'back' ? '귀환 중' : L.busy === 'greet' ? '도착' : L.busy === 'drink' ? '주문 중' : L.kind === 'arrive' ? '도착' : (x && G.tripLeaving(s, x)) ? '출발' : a.state === 'away' && L.ph === 'walk' && (eqC(L.to, LMx().doorIn) || eqC(L.to, LMx().doorOut)) ? '마을 나들이' /* 213절 나 [임시 글] */ : L.ph === 'walk' && !L.spot ? ac.lab : restLab(a);
+      if (L.meal === 'eat') ac.mw = true; else if (ac.mw && G.mealBuffOf(s, a)) { ac.mw = false; if (!snap) ac.bfx = D.t; } else if (ac.mw && !(x && x.eat)) ac.mw = false;   /* 225절 라: 다 먹어 버프가 붙은 때 — 반짝임 한 번 */
       const seat = seatOf(L.spot); if (seat) held.set(seat, a.id); else if (L.ph === 'up' && ac.seat) held.set(ac.seat, a.id);
       if (L.ph === 'walk') {
         const span = Math.max(1e-6, (L.t1 != null ? L.t1 : Tn) - L.t0), f = Math.max(0, Math.min(1, (Tn - L.t0) / span));
@@ -440,7 +441,11 @@
         if (!ac.sp || ac.sp.seat !== seat) { const sp0 = standPos(ac, seat);
           if (!snap) { if (ac.sp) { ac.xfOut = { t0: D.t, ax: ac.sp.ax, ay: ac.sp.ay, flip: ac.sp.flip }; ac.sp = null; } if (ac.trS !== seat) { ac.trS = seat; ac.tr = far(ac, seat.ap) > 2 && far(ac, sp0) > 4 ? [seat.ap] : null; } if (!follow(ac, Object.assign({ z: seat.z }, sp0), dT)) { ac.pose = 'walk'; continue; } }   /* 213절 다: 테이블 앞 → 의자 곁까지 걸은 뒤에 앉음 */
           ac.trS = null; ac.tr = null; ac.zMin = null; ac.x = sp0.x; ac.y = sp0.y; ac.seat = seat; startSit(ac, seat, first || (prev && prev.ph === 'sit') ? 'idle' : 'down'); ac.xfIn = first ? null : D.t; ac.sp.tb = Tn; }
-        if (ac.sp.mode === 'down') { const need = sitN(ac) / I.SIT.fps; ac.sp.t = Math.max(0, (Tn - ac.sp.tb) * 30 / 70); if (ac.sp.t >= need) { ac.sp.mode = 'idle'; ac.sp.t = 0; } }
+        /* 225절 라: 먹으러 앉은 사람 — 규칙의 먹는 박자(meal,eatBeats) 안에 앉기와 먹기가 다 보이게 앉는 그림을 그 3분의 1(많아야 1박자)로 · 남은 동안 먹기 그림(sp.ml = 먹은 몫 0 ~ 1) */
+        const eatG = L.meal === 'eat' && L.t1 != null; if (eatG && ac.sp.mode === 'down' && !ac.sp.rt) ac.sp.rt = sitN(ac) / I.SIT.fps / Math.max(.2, Math.min(1, (L.t1 - ac.sp.tb) / 3));
+        if (ac.sp.mode === 'down') { const need = sitN(ac) / I.SIT.fps; ac.sp.t = Math.max(0, (Tn - ac.sp.tb) * (ac.sp.rt || 30 / 70)); if (ac.sp.t >= need) { ac.sp.mode = 'idle'; ac.sp.t = 0; } }
+        if (eatG && ac.sp.mode === 'idle') { if (ac.sp.m0 == null) ac.sp.m0 = Tn; ac.sp.ml = Math.max(0, Math.min(1, (Tn - ac.sp.m0) / Math.max(.2, L.t1 - ac.sp.m0))); ac.sp.ea = null; } else ac.sp.ml = null;
+        if (L.meal) ac.sp.nx = D.t + 8;   /* 다 먹고 일행을 기다리는 동안에는 저절로 먹지 않음 */
         ac.pose = 'sit';
       } else {   // stand · idle · serve · waitFor · (앉을 그림이 없는 sit)
         const p = cellPt(L.pos); if (ac.sp) { ac.xfOut = ac.sp.mode !== 'up' ? null : ac.xfOut; ac.sp = null; } ac.seat = null; ac.trS = null; const at = follow(ac, p, dT, snap); ac.pose = at ? 'stand' : 'walk';
@@ -694,7 +699,8 @@
           if (sp.mode === 'idle') {
             if (sp.nx == null) sp.nx = D.t + 2 + Math.random() * 6;
             if (!sp.ea && D.t >= sp.nx) { const v = Math.random() < (ac.food === 'beer' ? 0.75 : 0.25) ? 'beer' : 'eat'; if (sheet(ac, v)) sp.ea = { v, t0: D.t }; else sp.nx = D.t + 10; }
-            if (sp.ea) { const et = D.t - sp.ea.t0, f = Math.floor(et * EAT_FPS);
+            if (sp.ml != null && sheet(ac, 'eat')) { eatImg = sheet(ac, 'eat'); efi = 1 + Math.min(14, Math.floor(sp.ml * 15)); ek = 1; ac.eatN = (ac.eatN || 0) + 1; }   /* 225절 라: 한 입(1 ~ 15째 칸)을 먹는 박자에 맞춰 */
+            else if (sp.ea) { const et = D.t - sp.ea.t0, f = Math.floor(et * EAT_FPS);
               if (f >= EAT_N) { sp.ea = null; sp.nx = D.t + 5 + Math.random() * 9; }
               else { eatImg = sheet(ac, sp.ea.v); efi = f; ek = Math.min(1, et / 0.2, (EAT_N / EAT_FPS - et) / 0.2); } }
           }
@@ -796,7 +802,10 @@
     if (!dark) g.strokeText(lv, tx2, ty + NP.ldy); g.fillStyle = dark ? '#9a6228' : hv ? '#ffe66b' : NP.lvColor; g.fillText(lv, tx2, ty + NP.ldy);
     if (hv) { g.shadowColor = 'transparent'; g.shadowBlur = 0; }
     { const B = root.GuildGame && GuildGame.mealBuffOf && root.Director && D.s ? GuildGame.mealBuffOf(D.s, a) : null;   // 2026-11-19 요리 버프 (이번 원정 동안): 명찰 왼쪽 바깥 동그란 요리 그림
-      if (B && B.icon) { const im = buffImg(B.icon); if (im.complete && im.naturalWidth) { const r = 13, cx = x0 - r - 3, cy = y0 + H / 2; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#fff3cf'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#d9a64a'; g.stroke(); g.clip(); g.drawImage(im, cx - r + 2, cy - r + 2, r * 2 - 4, r * 2 - 4); g.restore(); } } }
+      if (B && B.icon) { const im = buffImg(B.icon); if (im.complete && im.naturalWidth) { const r = 13, cx = x0 - r - 3, cy = y0 + H / 2; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#fff3cf'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#d9a64a'; g.stroke(); g.clip(); g.drawImage(im, cx - r + 2, cy - r + 2, r * 2 - 4, r * 2 - 4); g.restore();
+          if (ac.bfx != null) { const u = (D.t - ac.bfx) / .9; if (u < 0 || u >= 1) ac.bfx = null; else { const al = u < .15 ? u / .15 : 1 - (u - .15) / .85, R = r + 3 + u * 15; g.save(); g.globalAlpha = al;   /* 225절 라: 버프가 붙는 순간의 작은 반짝임(0.9초 · 한 번) */
+            g.lineWidth = 3 * (1 - u) + .5; g.strokeStyle = '#ffe28a'; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.stroke();
+            for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283 + .5 + u * .6, px = cx + Math.cos(an) * R, py = cy + Math.sin(an) * R; g.fillStyle = i % 2 ? '#ffd75e' : '#fff8e8'; g.beginPath(); for (let j = 0; j < 8; j++) { const rr = (j % 2 ? 2 : 6.5) * (1 - u * .4), aa = j / 8 * 6.283; g.lineTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr); } g.fill(); } g.restore(); } } } } }
     let extra = 0;
     const lab = a.sub === 'prep' && a.state === 'town' ? '준비 중' : ac.lab;   // 2026-11-27 6-나 ④-C: 종이를 잡아 두고 떠날 채비를 하는 사람 (5-4 · 7-3 ③)
     if (lab) {   // 상태 문구 (2026-11-12): 명찰 바로 위 작은 글씨
